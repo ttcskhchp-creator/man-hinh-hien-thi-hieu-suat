@@ -2255,7 +2255,7 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
       const target = $('view-' + tab);
       if (target) target.classList.add('active');
       document.querySelectorAll('.hub-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-      /* removed topPageTitle */ void = TAB_TITLES[tab] || 'CHP Command Hub';
+      /* removed topPageTitle */ void (TAB_TITLES[tab] || 'CHP Command Hub');
       localStorage.setItem('chp_hub_last_tab', tab);
       document.body.classList.remove('side-peek', 'mob-nav-open');
 
