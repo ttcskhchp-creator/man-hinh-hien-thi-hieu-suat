@@ -1,1124 +1,1974 @@
 <!DOCTYPE html>
-<html lang="vi" class="dark">
+<html lang="vi" data-theme="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Tổ Hợp Chức Năng Giám Sát & Báo Cáo - Trung Tâm Khai Thác & DVKH Cảng Hải Phòng</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        darkBg: '#050811',
-                        cardBg: '#0b1120',
-                    }
-                }
-            }
-        }
-    </script>
-    <!-- FontAwesome 6 Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap');
-        
-        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        html, body {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            background-color: #050811;
-            color: #f1f5f9;
-        }
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>CHP Command Hub · Quản lý Tập trung Tài khoản, Phân quyền 5 Cấp &amp; Điều khiển 3 Bot</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg: #f1f6fc;
+  --bg-elev: #ffffff;
+  --bg-soft: #e7f1fb;
+  --ink: #0f172a;
+  --muted: #5b708b;
+  --line: #cbd9ea;
+  --navy: #0b3a78;
+  --navy2: #124d96;
+  --cyan: #0284c7;
+  --sky: #38bdf8;
+  --green: #059669;
+  --amber: #d97706;
+  --red: #dc2626;
+  --purple: #7c3aed;
+  --side-w: 248px;
+  --shadow: 0 6px 24px rgba(11, 58, 120, 0.08);
+  --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+}
+:root[data-theme="dark"] {
+  --bg: #07111e;
+  --bg-elev: #0e1e33;
+  --bg-soft: #132844;
+  --ink: #e2ecf8;
+  --muted: #90a7c4;
+  --line: #213a59;
+  --navy: #061428;
+  --navy2: #0e2e57;
+  --cyan: #38bdf8;
+  --sky: #7dd3fc;
+  --green: #10b981;
+  --amber: #f59e0b;
+  --red: #ef4444;
+  --purple: #a78bfa;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.42);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; padding: 0; height: 100%; width: 100%; overflow: hidden;
+  background: var(--bg); color: var(--ink);
+  font: 13px/1.45 Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+button, input, select, textarea { font: inherit; color: var(--ink); }
+button {
+  cursor: pointer; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg-elev); color: var(--ink); font-weight: 700; font-size: 12px;
+  padding: 6px 11px; min-height: 32px; display: inline-flex; align-items: center;
+  justify-content: center; gap: 5px; transition: all 0.15s ease; white-space: nowrap;
+}
+button:hover { border-color: var(--cyan); }
+button:active { transform: scale(0.98); }
+button:disabled, .role-locked { opacity: 0.42 !important; pointer-events: none !important; filter: grayscale(0.6); }
+button.primary { background: #0284c7; border-color: #0284c7; color: #fff; }
+button.primary:hover { background: #0369a1; }
+button.success { background: #059669; border-color: #059669; color: #fff; }
+button.warning { background: #d97706; border-color: #d97706; color: #fff; }
+button.danger { background: #dc2626; border-color: #dc2626; color: #fff; }
+button.ghost { background: transparent; border-color: var(--line); }
+button.sm { min-height: 27px; padding: 3px 9px; font-size: 11.2px; border-radius: 7px; }
+button.auto-on { background: #0284c7 !important; border-color: #38bdf8 !important; color: #fff !important; }
+input, select, textarea {
+  border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px;
+  background: var(--bg); color: var(--ink); min-height: 33px; outline: none;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(56,189,248,0.18); }
 
-        /* Thanh Header trượt mượt mà */
-        .auto-hide-wrapper {
-            transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
-            transform: translateY(0);
-        }
-        .auto-hide-wrapper.is-collapsed {
-            transform: translateY(-100%);
-            box-shadow: none;
-        }
+/* ==================== HELP (?) BUTTON ==================== */
+.q-btn {
+  width: 19px; height: 19px; min-height: 19px !important; padding: 0 !important;
+  border-radius: 50% !important; border: 1.5px solid var(--cyan) !important;
+  background: color-mix(in srgb, var(--cyan) 12%, var(--bg-elev)) !important;
+  color: var(--cyan) !important; font-size: 11px !important; font-weight: 900 !important;
+  flex: none;
+}
+.q-btn:hover { background: var(--cyan) !important; color: #fff !important; }
 
-        .glass-header {
-            background: linear-gradient(180deg, rgba(8, 14, 29, 0.98) 0%, rgba(5, 10, 22, 0.96) 100%);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border-bottom: 1px solid rgba(56, 189, 248, 0.2);
-        }
+/* ==================== SHELL LAYOUT ==================== */
+.hub-shell { display: flex; height: 100vh; height: 100dvh; width: 100vw; overflow: hidden; }
+.hub-side {
+  width: var(--side-w); flex: 0 0 var(--side-w); height: 100%;
+  background: linear-gradient(180deg, #0b3a78 0%, #092751 58%, #071c3a 100%);
+  color: #e2ecf8; border-right: 1px solid rgba(56, 189, 248, 0.28);
+  display: flex; flex-direction: column; z-index: 60;
+  transition: transform 0.24s cubic-bezier(.22,.61,.36,1), box-shadow 0.24s ease;
+}
+.hub-brand {
+  padding: 12px 12px 10px; border-bottom: 1px solid rgba(255,255,255,0.12);
+  display: flex; align-items: center; gap: 9px;
+}
+.hub-logo {
+  width: 38px; height: 38px; border-radius: 10px; flex: none;
+  background: linear-gradient(135deg, #38bdf8, #0284c7 55%, #0b3a78);
+  border: 1.5px solid rgba(255,255,255,0.55);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 14px rgba(2,132,199,0.45);
+}
+.hub-brand-txt { min-width: 0; flex: 1; }
+.hub-brand-txt b { display: block; font-size: 13px; color: #fff; letter-spacing: 0.2px; }
+.hub-brand-txt span { display: block; font-size: 10px; color: #7dd3fc; font-weight: 700; }
+.hub-side-pin {
+  width: 28px; height: 28px; min-height: 28px; padding: 0; border-radius: 7px;
+  background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.28); color: #fff; font-size: 13px;
+}
+.hub-nav-scroll { flex: 1; overflow-y: auto; padding: 10px 8px; display: flex; flex-direction: column; gap: 3px; }
+.hub-sec-lbl {
+  font-size: 9.5px; font-weight: 850; letter-spacing: 0.7px; color: #7dd3fc;
+  padding: 8px 8px 3px; text-transform: uppercase; opacity: 0.85;
+}
+.hub-nav-btn {
+  width: 100%; justify-content: flex-start; gap: 8px; padding: 8px 10px;
+  background: transparent; border: 1px solid transparent; color: #dbeafe;
+  font-size: 12.2px; font-weight: 700; border-radius: 9px; min-height: 36px;
+}
+.hub-nav-btn:hover { background: rgba(56,189,248,0.14); border-color: rgba(56,189,248,0.26); }
+.hub-nav-btn.active {
+  background: linear-gradient(95deg, rgba(2,132,199,0.92), rgba(56,189,248,0.28));
+  border-color: rgba(125,211,252,0.55); color: #fff;
+  box-shadow: 0 3px 12px rgba(2,132,199,0.35);
+}
+.hub-nav-pill {
+  margin-left: auto; font-size: 10px; font-weight: 800; font-family: var(--mono);
+  padding: 1px 6px; border-radius: 99px; background: rgba(0,0,0,0.28); color: #e0f2fe;
+}
+.hub-side-foot {
+  padding: 9px 10px; border-top: 1px solid rgba(255,255,255,0.12);
+  background: rgba(0,0,0,0.18); display: flex; flex-direction: column; gap: 6px;
+}
+.hub-user-box { display: flex; align-items: center; gap: 8px; }
+.hub-user-av {
+  width: 32px; height: 32px; border-radius: 9px; background: rgba(56,189,248,0.22);
+  border: 1px solid rgba(125,211,252,0.5); display: flex; align-items: center;
+  justify-content: center; font-size: 15px; flex: none;
+}
+.hub-user-meta { min-width: 0; flex: 1; }
+.hub-user-meta b { display: block; font-size: 12px; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hub-user-meta span { display: block; font-size: 10px; color: #7dd3fc; font-weight: 700; }
 
-        /* Nút mini ẩn/hiện mép dưới Header */
-        .mini-toggle-pill {
-            position: absolute;
-            left: 50%;
-            bottom: -24px;
-            transform: translateX(-50%);
-            background: rgba(11, 19, 38, 0.95);
-            border: 1px solid rgba(56, 189, 248, 0.35);
-            border-top: none;
-            border-radius: 0 0 12px 12px;
-            padding: 2px 22px;
-            font-size: 11px;
-            color: #94a3b8;
-            box-shadow: 0 6px 20px rgba(0,0,0,0.6);
-            cursor: pointer;
-            z-index: 60;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            transition: all 0.2s ease;
-        }
-        .mini-toggle-pill:hover {
-            color: #38bdf8;
-            background: #1e293b;
-            border-color: rgba(56, 189, 248, 0.8);
-            bottom: -26px;
-        }
+/* Auto-hide Sidebar (Desktop) & Mobile Drawer */
+@media (min-width: 961px) {
+  body.side-autohide .hub-side {
+    position: fixed; left: 0; top: 0; bottom: 0;
+    transform: translateX(-105%); pointer-events: none;
+  }
+  body.side-autohide.side-peek .hub-side {
+    transform: translateX(0); pointer-events: auto;
+    box-shadow: 10px 0 34px rgba(0, 0, 0, 0.42);
+  }
+}
+@media (min-width: 961px) and (hover: hover) and (pointer: fine) {
+  body.side-autohide:not(.force-hide-side) .hub-side:hover {
+    transform: translateX(0); pointer-events: auto;
+    box-shadow: 10px 0 34px rgba(0, 0, 0, 0.42);
+  }
+}
+#sideEdgeSensor {
+  display: none; position: fixed; left: 0; top: 0; bottom: 0; width: 10px; z-index: 55;
+}
+#sideEdgeTab {
+  display: none; position: fixed; left: 0; top: 50%; transform: translateY(-50%); z-index: 56;
+  width: 18px; height: 58px; padding: 0; border-radius: 0 10px 10px 0; border-left: 0;
+  background: #0284c7; color: #fff; border-color: rgba(255,255,255,0.45); opacity: 0.78;
+}
+#sideEdgeTab:hover { opacity: 1; width: 24px; }
+@media (min-width: 961px) {
+  body.side-autohide:not(.side-peek) #sideEdgeSensor { display: block; }
+  body.side-autohide:not(.side-peek) #sideEdgeTab { display: flex; }
+}
+.hub-backdrop {
+  display: none; position: fixed; inset: 0; z-index: 58;
+  background: rgba(5, 11, 22, 0.56); backdrop-filter: blur(2px);
+}
+@media (max-width: 960px) {
+  .hub-side { position: fixed; left: 0; top: 0; bottom: 0; transform: translateX(-105%); }
+  body.mob-nav-open .hub-side { transform: translateX(0); box-shadow: 10px 0 32px rgba(0,0,0,0.45); }
+  body.mob-nav-open .hub-backdrop { display: block; }
+}
 
-        /* Huy hiệu 1874 Hoàng Gia Nổi Bật */
-        .badge-1874 {
-            background: linear-gradient(135deg, #1e1b18 0%, #291e0a 50%, #151006 100%);
-            border: 1.5px solid #f59e0b;
-            box-shadow: 0 0 16px rgba(245, 158, 11, 0.35), inset 0 0 12px rgba(245, 158, 11, 0.2);
-            position: relative;
-        }
-        .badge-1874::after {
-            content: '';
-            position: absolute;
-            top: -2px; left: -2px; right: -2px; bottom: -2px;
-            border-radius: inherit;
-            background: linear-gradient(90deg, #f59e0b, #fef08a, #d97706);
-            z-index: -1;
-            filter: blur(4px);
-            opacity: 0.4;
-        }
+/* ==================== MAIN WORKSPACE & TOPBAR ==================== */
+.hub-main { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+.hub-topbar {
+  flex: none; min-height: 46px; padding: 5px 12px;
+  background: var(--bg-elev); border-bottom: 2px solid var(--cyan);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+}
+.hub-top-left, .hub-top-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.hub-mob-btn { display: none; }
+@media (max-width: 960px) { .hub-mob-btn { display: inline-flex; } }
+.hub-page-title { font-weight: 900; font-size: 13.5px; color: var(--navy); }
+:root[data-theme="dark"] .hub-page-title { color: var(--sky); }
+.badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
+  border-radius: 99px; font-size: 10.5px; font-weight: 800; font-family: var(--mono);
+  background: color-mix(in srgb, var(--cyan) 14%, var(--bg-elev));
+  color: var(--cyan); border: 1px solid color-mix(in srgb, var(--cyan) 36%, transparent);
+}
+.badge.ok { background: rgba(16,185,129,0.14); color: var(--green); border-color: rgba(16,185,129,0.4); }
+.badge.warn { background: rgba(245,158,11,0.15); color: var(--amber); border-color: rgba(245,158,11,0.42); }
+.badge.err { background: rgba(239,68,68,0.15); color: var(--red); border-color: rgba(239,68,68,0.42); }
+.badge.purple { background: rgba(124,58,237,0.14); color: var(--purple); border-color: rgba(124,58,237,0.38); }
 
-        /* Thẻ Điều Hướng 4 Chức Năng */
-        .nav-card {
-            position: relative;
-            overflow: hidden;
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 10px;
-            cursor: pointer;
-        }
-        .nav-card:hover {
-            transform: translateY(-2px);
-            filter: brightness(1.15);
-        }
-        .nav-card.active {
-            box-shadow: 0 0 0 2px var(--card-accent), 0 8px 24px var(--card-glow);
-            border-color: var(--card-accent);
-        }
+.hub-body { flex: 1; min-height: 0; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+.hub-view { display: none; flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px 20px; }
+.hub-view.active { display: flex; flex-direction: column; gap: 12px; }
+.hub-view.iframe-view { padding: 0; gap: 0; overflow: hidden; }
 
-        .nav-card-watermark {
-            position: absolute;
-            right: -6px;
-            bottom: -8px;
-            font-size: 44px;
-            opacity: 0.12;
-            pointer-events: none;
-            transition: transform 0.3s ease;
-        }
-        .nav-card:hover .nav-card-watermark {
-            transform: scale(1.15) rotate(-6deg);
-            opacity: 0.25;
-        }
+/* ==================== IFRAME APP BAR ==================== */
+.app-bar {
+  flex: none; padding: 5px 10px; background: var(--bg-elev); border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+}
+.app-bar-left, .app-bar-right { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.app-frame-wrap { flex: 1; min-height: 0; position: relative; background: var(--bg); }
+.app-frame-wrap iframe { width: 100%; height: 100%; border: 0; display: block; background: var(--bg); }
+.app-blocked-note {
+  position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+  flex-direction: column; gap: 10px; text-align: center; padding: 20px; background: var(--bg);
+}
+.app-blocked-note.show { display: flex; }
 
-        /* Lưới hiển thị các màn hình */
-        .grid-viewer {
-            display: grid;
-            width: 100%;
-            height: 100%;
-            gap: 4px;
-            background-color: transparent;
-            padding: 4px;
-            transition: all 0.3s ease;
-            position: relative;
-            z-index: 10;
-        }
-        .grid-layout-1 { grid-template-columns: 1fr; grid-template-rows: 1fr; }
-        .grid-layout-2 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; }
-        .grid-layout-3 { grid-template-columns: 1.2fr 1fr; grid-template-rows: 1fr 1fr; }
-        .grid-layout-3 > .pane-slot-0 { grid-row: span 2; }
-        .grid-layout-4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+/* ==================== CARDS, GRIDS & TABLES ==================== */
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+@media (max-width: 1120px) { .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .grid-3, .grid-2 { grid-template-columns: 1fr; } .hub-view { padding: 9px; } }
 
-        @media (max-width: 860px) {
-            .grid-layout-2, .grid-layout-3, .grid-layout-4 {
-                grid-template-columns: 1fr !important;
-                grid-template-rows: repeat(auto-fit, minmax(320px, 1fr)) !important;
-                overflow-y: auto !important;
-            }
-        }
+.card {
+  background: var(--bg-elev); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column;
+}
+.card-head {
+  padding: 9px 12px; background: color-mix(in srgb, var(--cyan) 8%, var(--bg-elev));
+  border-bottom: 1px solid var(--line); display: flex; align-items: center;
+  justify-content: space-between; gap: 6px; flex-wrap: wrap;
+}
+.card-head h3 { margin: 0; font-size: 13px; font-weight: 850; display: inline-flex; align-items: center; gap: 6px; }
+.card-body { padding: 11px 12px; display: flex; flex-direction: column; gap: 9px; }
+.stat-mini {
+  background: var(--bg); border: 1px solid var(--line); border-left: 3.5px solid var(--cyan);
+  border-radius: 9px; padding: 8px 10px;
+}
+.stat-mini small { display: block; font-size: 10px; font-weight: 800; color: var(--muted); text-transform: uppercase; }
+.stat-mini strong { display: block; font-size: 16px; font-weight: 900; margin-top: 2px; }
+.stat-mini span { font-size: 10.5px; color: var(--muted); }
 
-        .pane-container {
-            position: relative;
-            background: #080d1a;
-            border-radius: 8px;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
-        }
+.app-launch-card {
+  background: var(--bg-elev); border: 1.5px solid var(--line); border-top: 3.5px solid var(--cyan);
+  border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
+  cursor: pointer; transition: transform 0.14s, border-color 0.14s;
+}
+.app-launch-card:hover { transform: translateY(-2px); border-color: var(--cyan); }
+.app-launch-card b { font-size: 13.5px; }
+.app-launch-card p { margin: 0; font-size: 11.5px; color: var(--muted); }
 
-        .pane-header {
-            height: 30px;
-            background: rgba(15, 23, 42, 0.96);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 0 10px;
-            font-size: 11px;
-            flex-shrink: 0;
-            gap: 8px;
-            z-index: 20;
-        }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label { font-size: 11px; font-weight: 800; color: var(--muted); }
+.field input, .field select { width: 100%; }
 
-        .dashboard-iframe {
-            width: 100%;
-            height: 100%;
-            border: none;
-            background: #040711;
-        }
+.log-box {
+  background: #060f1d; color: #93c5fd; border: 1px solid #1e3a5f; border-radius: 9px;
+  padding: 8px 10px; font-family: var(--mono); font-size: 11px; line-height: 1.45;
+  max-height: 195px; overflow-y: auto; white-space: pre-wrap; word-break: break-word;
+}
+.tbl-wrap { overflow: auto; max-height: 360px; border: 1px solid var(--line); border-radius: 9px; }
+table.data-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+table.data-tbl th {
+  position: sticky; top: 0; z-index: 2; background: var(--bg-soft); color: var(--navy);
+  text-align: left; padding: 7px 9px; font-weight: 850; border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+:root[data-theme="dark"] table.data-tbl th { color: var(--sky); }
+table.data-tbl td { padding: 6px 9px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, transparent); }
 
-        /* LỚP PHỦ NỀN CHÌM NGHỆ THUẬT */
-        .grand-watermark-overlay {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            pointer-events: none;
-            user-select: none;
-            z-index: 25;
-            overflow: hidden;
-            opacity: 0.045;
-        }
-        .grand-watermark-svg {
-            width: 85vw;
-            max-width: 1200px;
-            transform: translateY(20px);
-        }
+/* ==================== LOGIN GATE & MODALS ==================== */
+.login-gate {
+  position: fixed; inset: 0; z-index: 900;
+  background: radial-gradient(circle at 20% 15%, rgba(2,132,199,0.26), rgba(6,16,32,0.97) 65%);
+  backdrop-filter: blur(10px); display: flex; align-items: center; justify-content: center; padding: 14px;
+}
+.login-gate.hidden { display: none; }
+.login-card {
+  width: min(430px, 96vw); background: var(--bg-elev); border: 1.5px solid var(--cyan);
+  border-radius: 16px; padding: 22px 20px; box-shadow: 0 28px 70px rgba(0,0,0,0.62);
+}
+.modal-bg {
+  position: fixed; inset: 0; z-index: 950; display: none; align-items: center; justify-content: center;
+  padding: 14px; background: rgba(5,12,24,0.72); backdrop-filter: blur(5px);
+}
+.modal-bg.open { display: flex; }
+.modal-box {
+  width: min(560px, 96vw); max-height: 88vh; overflow: auto;
+  background: var(--bg-elev); border: 1.5px solid var(--cyan); border-radius: 14px;
+  box-shadow: 0 26px 65px rgba(0,0,0,0.55);
+}
+.modal-head {
+  padding: 11px 14px; border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--cyan) 10%, var(--bg-elev));
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.modal-head h3 { margin: 0; font-size: 14px; font-weight: 900; }
+.modal-body { padding: 13px 14px; display: flex; flex-direction: column; gap: 10px; }
 
-        /* Ticker chạy chữ */
-        @keyframes marqueeAnim {
-            0% { transform: translateX(100%); }
-            100% { transform: translateX(-100%); }
-        }
-        .ticker-text {
-            display: inline-block;
-            white-space: nowrap;
-            animation: marqueeAnim 36s linear infinite;
-        }
-        .ticker-wrapper:hover .ticker-text {
-            animation-play-state: paused;
-        }
+.chk-row { display: flex; flex-wrap: wrap; gap: 7px; }
+.chk-pill {
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px;
+  border-radius: 8px; border: 1px solid var(--line); background: var(--bg);
+  font-size: 11.5px; font-weight: 700; cursor: pointer;
+}
+.chk-pill input { min-height: auto; width: 14px; height: 14px; margin: 0; }
 
-        /* Tùy chỉnh select đổi chỗ */
-        .pane-select {
-            background-color: #0f172a;
-            color: #cbd5e1;
-            border: 1px solid #334155;
-            border-radius: 4px;
-            padding: 1px 4px;
-            font-size: 11px;
-            font-weight: 600;
-            outline: none;
-            cursor: pointer;
-        }
-        .pane-select:focus {
-            border-color: #38bdf8;
-        }
-    </style>
+.toast-wrap { position: fixed; right: 14px; bottom: 14px; z-index: 1200; display: flex; flex-direction: column; gap: 6px; }
+.toast {
+  background: #0d2240; color: #fff; border: 1.5px solid #38bdf8; border-radius: 10px;
+  padding: 9px 13px; font-size: 12px; font-weight: 700; max-width: 360px;
+  box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+}
+.toast.ok { border-color: #10b981; background: #0a2a20; }
+.toast.err { border-color: #ef4444; background: #331018; }
+</style>
 </head>
-<body class="bg-darkBg text-slate-100 h-screen w-screen flex flex-col relative select-none">
+<body>
 
-    <!-- KHU VỰC HEADER TỔ HỢP ĐIỀU HÀNH -->
-    <div id="headerWrapper" class="auto-hide-wrapper fixed top-0 left-0 right-0 z-50 flex flex-col shadow-2xl">
-        <header class="glass-header px-4 pt-2 pb-2 border-b border-cyan-500/20">
-            <div class="max-w-[2100px] mx-auto flex flex-col gap-2">
-                
-                <!-- DÒNG 1: LOGO CHÍNH THỨC, TÊN TỔ HỢP, HUY HIỆU 1874 & CÔNG CỤ -->
-                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-2">
-                    
-                    <!-- Nhóm Logo Cảng Hải Phòng + Tên Tổ Hợp & Đơn Vị Vận Hành -->
-                    <div class="flex items-center gap-3">
-                        
-                        <!-- LOGO CHÍNH THỨC CẢNG HẢI PHÒNG (VECTOR SVG NGUYÊN BẢN CHUẨN NÉT) -->
-                        <div class="flex items-center shrink-0">
-                            <svg class="h-11 sm:h-12 w-auto drop-shadow-[0_0_12px_rgba(56,189,248,0.5)] transition-transform hover:scale-105" viewBox="0 0 260 280" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <text x="130" y="32" font-family="'Plus Jakarta Sans', sans-serif" font-size="28" font-weight="900" fill="#38bdf8" text-anchor="middle" letter-spacing="1">Since 1874</text>
-                                <ellipse cx="130" cy="135" rx="124" ry="94" fill="#0263b8" stroke="#ffffff" stroke-width="4"/>
-                                <ellipse cx="130" cy="135" rx="114" ry="84" fill="#0263b8" stroke="#ffffff" stroke-width="2.5" opacity="0.9"/>
-                                <path d="M168 68 L174 68 L176 118 L166 118 Z" fill="#ffffff"/>
-                                <rect x="167" y="62" width="8" height="6" rx="1" fill="#ffffff"/>
-                                <polygon points="166,80 128,74 128,86" fill="#ffffff" opacity="0.95"/>
-                                <polygon points="176,80 214,74 214,86" fill="#ffffff" opacity="0.95"/>
-                                <path d="M72 74 L84 46 L94 46 L106 74 Z" fill="none" stroke="#ffffff" stroke-width="4"/>
-                                <rect x="68" y="74" width="42" height="28" rx="5" fill="#ffffff"/>
-                                <polygon points="89,80 81,88 84,97 94,97 97,88" fill="#0263b8"/>
-                                <path d="M42 142 C42 120, 56 108, 78 108 C96 108, 107 116, 110 126 L94 130 C92 124, 87 121, 78 121 C67 121, 58 128, 58 142 C58 156, 67 163, 78 163 C87 163, 92 160, 94 154 L110 158 C107 168, 96 176, 78 176 C56 176, 42 164, 42 142 Z" fill="#ffffff"/>
-                                <rect x="126" y="110" width="16" height="64" fill="#ffffff"/>
-                                <rect x="156" y="110" width="16" height="64" fill="#ffffff"/>
-                                <rect x="140" y="134" width="18" height="15" fill="#ffffff"/>
-                                <path d="M182 110 L226 113 L204 150 L212 174 L182 174 Z" fill="#ffffff"/>
-                                <circle cx="197" cy="132" r="6" fill="#0263b8"/>
-                                <line x1="40" y1="184" x2="220" y2="184" stroke="#ffffff" stroke-width="3"/>
-                                <text x="130" y="260" font-family="'Plus Jakarta Sans', sans-serif" font-size="25" font-weight="900" fill="#38bdf8" text-anchor="middle" letter-spacing="1.5">PORT OF HAI PHONG</text>
-                                <text x="238" y="246" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="bold" fill="#38bdf8">®</text>
-                            </svg>
-                        </div>
-
-                        <!-- Khối Tên Đơn Vị & Tổ Hợp -->
-                        <div class="flex flex-col">
-                            <div class="flex items-center gap-2">
-                                <h1 class="text-sm md:text-base font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-white via-cyan-100 to-sky-300 uppercase leading-snug">
-                                    TỔ HỢP CHỨC NĂNG GIÁM SÁT VÀ BÁO CÁO
-                                </h1>
-                                <span class="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> TRỰC TUYẾN 24/7
-                                </span>
-                            </div>
-                            <div class="text-[11px] font-bold text-cyan-300 tracking-wide flex items-center gap-1.5 flex-wrap">
-                                <span>Trung tâm Khai thác và Dịch vụ khách hàng - Công ty CP Cảng Hải Phòng</span>
-                            </div>
-                            <div class="text-[10px] text-slate-400 font-medium italic truncate max-w-xl">
-                                Operations & Customer Service Center - Port of Haiphong JSC • Vận hành & Thiết kế
-                            </div>
-                        </div>
-
-                        <!-- HUY HIỆU DI SẢN 1874 HOÀNG GIA -->
-                        <div class="badge-1874 px-3 py-1 rounded-xl flex items-center gap-2 shadow-lg ml-1 hidden lg:flex">
-                            <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 font-black shadow">
-                                <i class="fa-solid fa-anchor text-xs"></i>
-                            </div>
-                            <div class="flex flex-col">
-                                <span class="text-[8px] uppercase tracking-widest text-amber-300/90 font-extrabold leading-none">CẢNG HẢI PHÒNG</span>
-                                <span class="text-xs font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-300 to-amber-500 font-mono tracking-wider">
-                                    EST. 1874
-                                </span>
-                            </div>
-                            <div class="h-5 w-px bg-amber-500/40"></div>
-                            <span class="text-[9px] bg-amber-400 text-slate-950 font-black px-1.5 py-0.5 rounded shadow">150+ NĂM</span>
-                        </div>
-                    </div>
-
-                    <!-- Lời chúc, Đồng hồ & Cụm điều khiển -->
-                    <div class="flex items-center gap-2 ml-auto">
-                        
-                        <!-- Lời chúc theo ca -->
-                        <div class="hidden xl:flex items-center gap-1.5 text-xs text-amber-300 font-medium bg-amber-500/10 px-2.5 py-1 rounded-full border border-amber-500/30 shadow-inner">
-                            <i id="greetingIcon" class="fa-solid fa-sun text-amber-400"></i>
-                            <span id="greetingText">Chúc ca làm việc hiệu quả!</span>
-                        </div>
-
-                        <!-- Lịch ngày & Đồng hồ -->
-                        <div class="hidden md:flex items-center gap-2 text-xs text-slate-300 bg-slate-900/90 px-2.5 py-1 rounded-lg border border-slate-800">
-                            <i class="fa-regular fa-calendar-days text-cyan-400"></i>
-                            <span id="liveDate">Đang tải...</span>
-                            <span class="text-slate-600">|</span>
-                            <i class="fa-regular fa-clock text-emerald-400"></i>
-                            <span id="liveClock" class="font-mono font-bold text-emerald-300 tracking-wider">00:00:00</span>
-                        </div>
-
-                        <!-- BỘ CHỌN BỐ CỤC 1, 2, 3, 4 TRANG -->
-                        <div class="bg-slate-950 p-1 rounded-lg border border-slate-800 flex items-center gap-1 shadow-inner">
-                            <button onclick="setLayout(1)" id="btnLayout1" title="Toàn màn hình 1 trang" class="px-2 py-1 rounded text-xs font-semibold transition flex items-center gap-1.5 text-slate-400 hover:text-white hover:bg-slate-800">
-                                <i class="fa-solid fa-square"></i> <span class="hidden sm:inline">1 Trang</span>
-                            </button>
-                            <button onclick="setLayout(2)" id="btnLayout2" title="Chia đôi 2 màn hình" class="px-2 py-1 rounded text-xs font-semibold transition flex items-center gap-1.5 text-slate-400 hover:text-white hover:bg-slate-800">
-                                <i class="fa-solid fa-columns"></i> <span class="hidden sm:inline">2 Trang</span>
-                            </button>
-                            <button onclick="setLayout(3)" id="btnLayout3" title="Bố cục 3 màn hình" class="px-2 py-1 rounded text-xs font-semibold transition flex items-center gap-1.5 text-slate-400 hover:text-white hover:bg-slate-800">
-                                <i class="fa-solid fa-table-columns"></i> <span class="hidden sm:inline">3 Trang</span>
-                            </button>
-                            <button onclick="setLayout(4)" id="btnLayout4" title="Mở cả 4 màn hình (2x2)" class="px-2 py-1 rounded text-xs font-semibold transition flex items-center gap-1.5 bg-blue-600 text-white shadow">
-                                <i class="fa-solid fa-border-all"></i> <span class="hidden sm:inline">4 Trang (2x2)</span>
-                            </button>
-                        </div>
-
-                        <!-- Nút Đặt lại thứ tự mặc định -->
-                        <button onclick="resetDefaultOrder()" title="Khôi phục thứ tự mặc định: Daily Task & Lịch tàu lên hàng trên" class="px-2 py-1 bg-slate-900 hover:bg-slate-800 border border-slate-700/80 rounded-lg text-amber-300 hover:text-amber-200 text-xs font-semibold flex items-center gap-1 transition">
-                            <i class="fa-solid fa-arrow-rotate-left"></i> <span class="hidden lg:inline">Mặc định</span>
-                        </button>
-
-                        <!-- Nút Ghim Header cố định -->
-                        <button id="pinHeaderBtn" onclick="togglePinHeader()" title="Ghim thanh công cụ không tự thu gọn" class="p-1.5 px-2 bg-slate-900 hover:bg-slate-800 border border-slate-700/80 rounded-lg text-slate-400 hover:text-white text-xs transition flex items-center gap-1">
-                            <i id="pinIcon" class="fa-solid fa-thumbtack text-slate-400"></i>
-                            <span id="pinText" class="hidden xl:inline text-[11px]">Tự thu</span>
-                        </button>
-
-                        <!-- Phóng to toàn màn hình -->
-                        <button onclick="toggleFullScreen()" title="Toàn màn hình F11" class="p-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700/80 rounded-lg text-slate-300 hover:text-white text-xs transition">
-                            <i id="fullscreenIcon" class="fa-solid fa-expand"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- DÒNG 2: 4 THẺ CHỨC NĂNG -->
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-                    
-                    <!-- THẺ 1: Daily Task -->
-                    <div onclick="selectPrimaryCard('task')" id="card-task" 
-                         style="--card-accent: #d97706; --card-glow: rgba(217, 119, 6, 0.4);" 
-                         class="nav-card active bg-gradient-to-br from-amber-950/80 via-slate-900/90 to-orange-950/70 p-2.5">
-                        <i class="fa-solid fa-clipboard-check nav-card-watermark text-amber-400"></i>
-                        <div class="flex items-center gap-2.5 relative z-10">
-                            <div class="w-9 h-9 rounded-lg bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-400 shadow-inner">
-                                <i class="fa-solid fa-list-check text-sm"></i>
-                            </div>
-                            <div class="flex flex-col min-w-0">
-                                <span class="text-xs font-bold text-white tracking-wide truncate flex items-center gap-1.5">
-                                    Daily Task <span class="text-[9px] px-1 py-0.2 rounded bg-amber-500/30 text-amber-300 font-normal">Hàng 1</span>
-                                </span>
-                                <span class="text-[10px] text-amber-300/80 truncate">Sự vụ & Nhiệm vụ thường nhật</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- THẺ 2: Berthing Window -->
-                    <div onclick="selectPrimaryCard('berthing')" id="card-berthing" 
-                         style="--card-accent: #0d9488; --card-glow: rgba(13, 148, 136, 0.4);" 
-                         class="nav-card bg-gradient-to-br from-teal-950/80 via-slate-900/90 to-emerald-950/70 p-2.5">
-                        <i class="fa-solid fa-ship nav-card-watermark text-teal-400"></i>
-                        <div class="flex items-center gap-2.5 relative z-10">
-                            <div class="w-9 h-9 rounded-lg bg-teal-500/20 border border-teal-400/40 flex items-center justify-center text-teal-400 shadow-inner">
-                                <i class="fa-solid fa-ferry text-sm"></i>
-                            </div>
-                            <div class="flex flex-col min-w-0">
-                                <span class="text-xs font-bold text-white tracking-wide truncate flex items-center gap-1.5">
-                                    Berthing Window <span class="text-[9px] px-1 py-0.2 rounded bg-teal-500/30 text-teal-300 font-normal">Hàng 1</span>
-                                </span>
-                                <span class="text-[10px] text-teal-300/80 truncate">Kế hoạch tàu & Cầu bến</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- THẺ 3: CSKH Daily -->
-                    <div onclick="selectPrimaryCard('day')" id="card-day" 
-                         style="--card-accent: #0284c7; --card-glow: rgba(2, 132, 199, 0.4);" 
-                         class="nav-card bg-gradient-to-br from-sky-950/80 via-slate-900/90 to-blue-950/70 p-2.5">
-                        <i class="fa-solid fa-chart-pie nav-card-watermark text-sky-400"></i>
-                        <div class="flex items-center gap-2.5 relative z-10">
-                            <div class="w-9 h-9 rounded-lg bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-400 shadow-inner">
-                                <i class="fa-solid fa-calendar-day text-sm"></i>
-                            </div>
-                            <div class="flex flex-col min-w-0">
-                                <span class="text-xs font-bold text-white tracking-wide truncate flex items-center gap-1.5">
-                                    CSKH Daily <span class="text-[9px] px-1 py-0.2 rounded bg-sky-500/30 text-sky-300 font-normal">Hàng 2</span>
-                                </span>
-                                <span class="text-[10px] text-sky-300/80 truncate">Giám sát & Báo cáo ngày</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- THẺ 4: TÙY CHỌN (Có thể để trống và thiết lập bằng mã 6868) -->
-                    <div onclick="selectPrimaryCard('week')" id="card-week" 
-                         style="--card-accent: #8b5cf6; --card-glow: rgba(139, 92, 246, 0.4);" 
-                         class="nav-card bg-gradient-to-br from-indigo-950/80 via-slate-900/90 to-purple-950/70 p-2.5">
-                        <i class="fa-solid fa-chart-line nav-card-watermark text-purple-400"></i>
-                        <div class="flex items-center gap-2.5 relative z-10">
-                            <div class="w-9 h-9 rounded-lg bg-purple-500/20 border border-purple-400/40 flex items-center justify-center text-purple-400 shadow-inner">
-                                <i class="fa-solid fa-calendar-week text-sm"></i>
-                            </div>
-                            <div class="flex flex-col min-w-0">
-                                <span class="text-xs font-bold text-white tracking-wide truncate flex items-center gap-1.5">
-                                    TÙY CHỌN <span id="badge-week-status" class="text-[9px] px-1 py-0.2 rounded font-normal">Hàng 2</span>
-                                </span>
-                                <span id="desc-week-status" class="text-[10px] text-purple-300/80 truncate">Tổng hợp Tuần & Tháng</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- DÒNG 3: DÒNG CHỮ HƯỚNG DẪN CÁCH ĐỔI CHỖ & MỞ CÁC CHỨC NĂNG (TICKER) -->
-                <div class="ticker-wrapper overflow-hidden bg-slate-950/80 border border-cyan-500/20 rounded-md py-1 px-3 text-[11px] text-slate-300 flex items-center">
-                    <span class="bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 px-2 py-0.5 rounded text-[10px] font-bold uppercase mr-2.5 shrink-0 flex items-center gap-1">
-                        <i class="fa-solid fa-anchor"></i> CẢNG HẢI PHÒNG 1874
-                    </span>
-                    <div class="w-full overflow-hidden relative">
-                        <div class="ticker-text">
-                            ⚙️ <b>Cấu hình TÙY CHỌN:</b> Màn hình hiện đang để trống • Nhấp nút thiết lập tại ô màn hình hoặc biểu tượng bánh răng và nhập mã <b>6868</b> để kết nối liên kết mới. • 
-                            🚢 <b>Biểu tượng & Nền chìm:</b> Logo Cảng Hải Phòng nhận diện chính thức ở đầu trang • Hình nền đại dương với cánh chim hải âu và tàu container chìm to mờ bao quát không gian làm việc. • 
-                            💾 <b>Lưu tự động:</b> Mọi thao tác chọn bố cục, đổi chỗ ô và ghim header được lưu vĩnh viễn, khi tải lại trang sẽ giữ nguyên 100%.
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-        </header>
-
-        <!-- NÚT MINI THU/MỞ HEADER CHỦ ĐỘNG Ở MÉP DƯỚI -->
-        <button id="toggleHeaderBtn" onclick="toggleHeaderManually(event)" class="mini-toggle-pill" title="Nhấp để ẩn/hiện thanh điều khiển">
-            <i id="toggleIcon" class="fa-solid fa-chevron-up"></i>
-            <span id="toggleText" class="text-[10px] font-bold uppercase tracking-wider hidden sm:inline">Thu gọn</span>
-        </button>
+<!-- ==================== LOGIN GATE ==================== -->
+<div id="loginGate" class="login-gate">
+  <div class="login-card">
+    <div style="text-align:center;margin-bottom:16px;">
+      <div class="hub-logo" style="width:52px;height:52px;margin:0 auto 10px;border-radius:14px;">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+          <path d="M2 20h20M4 17l2-7h12l2 7M9 10V6h6v4M12 3v3" />
+        </svg>
+      </div>
+      <div style="font-size:10px;font-weight:900;letter-spacing:1.1px;color:var(--cyan);">CÔNG TY CP CẢNG HẢI PHÒNG · EST. 1874</div>
+      <h2 style="margin:4px 0 3px;font-size:18px;">CHP Admin Auth &amp; Bot Hub</h2>
+      <div style="font-size:11.5px;color:var(--muted);">Đăng nhập 1 lần (SSO) · Phân quyền 5 cấp · Điều khiển 3 Bot <button type="button" class="q-btn" onclick="HelpModal.open('rbac')">?</button></div>
     </div>
 
-    <!-- MAIN VIEWER - KHÔNG GIAN LƯỚI ĐA CỬA SỔ HIỂN THỊ -->
-    <main id="mainViewer" class="w-full h-full relative overflow-hidden bg-slate-950">
-        
-        <!-- HÌNH ẢNH NỀN CHÌM NỔI: CÁNH CHIM HẢI ÂU VÀ TÀU CONTAINER TO MỜ -->
-        <div class="grand-watermark-overlay">
-            <svg class="grand-watermark-svg" viewBox="0 0 1000 550" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <g stroke="#38bdf8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none">
-                    <path d="M120 120 Q180 70 240 120 Q300 70 360 120" opacity="0.9" />
-                    <path d="M300 60 Q340 20 380 60 Q420 20 460 60" opacity="0.75" />
-                    <path d="M680 80 Q730 35 780 80 Q830 35 880 80" opacity="0.85" />
-                    <path d="M520 140 Q550 110 580 140 Q610 110 640 140" opacity="0.65" />
-                </g>
-                <g fill="#38bdf8" opacity="0.85">
-                    <path d="M100 420 L210 420 L290 280 L760 280 L880 420 L940 420 L900 480 L160 480 Z" />
-                    <path d="M780 180 H830 V280 H770 Z" />
-                    <rect x="790" y="140" width="10" height="40" />
-                    <line x1="770" y1="140" x2="820" y2="140" stroke="#38bdf8" stroke-width="4" />
-                    <rect x="785" y="200" width="40" height="15" fill="#080d1a" />
-                    <rect x="300" y="225" width="80" height="50" rx="3" />
-                    <rect x="390" y="225" width="80" height="50" rx="3" />
-                    <rect x="480" y="225" width="80" height="50" rx="3" />
-                    <rect x="570" y="225" width="80" height="50" rx="3" />
-                    <rect x="660" y="225" width="80" height="50" rx="3" />
-                    <rect x="340" y="170" width="80" height="50" rx="3" />
-                    <rect x="430" y="170" width="80" height="50" rx="3" />
-                    <rect x="520" y="170" width="80" height="50" rx="3" />
-                    <rect x="610" y="170" width="80" height="50" rx="3" />
-                    <rect x="400" y="115" width="80" height="50" rx="3" />
-                    <rect x="490" y="115" width="80" height="50" rx="3" />
-                    <rect x="580" y="115" width="70" height="50" rx="3" />
-                </g>
-                <g stroke="#38bdf8" stroke-width="5" opacity="0.6">
-                    <line x1="160" y1="280" x2="200" y2="80" />
-                    <line x1="240" y1="280" x2="200" y2="80" />
-                    <line x1="150" y1="120" x2="450" y2="120" stroke-width="7" />
-                    <line x1="280" y1="120" x2="280" y2="190" stroke-width="3" stroke-dasharray="6 6" />
-                </g>
-                <path d="M50 495 C180 470, 260 520, 390 495 C520 470, 630 520, 760 495 C860 475, 920 510, 970 495" stroke="#38bdf8" stroke-width="8" stroke-linecap="round" fill="none" opacity="0.8" />
-                <path d="M30 520 C160 500, 240 540, 370 520 C500 500, 610 540, 740 520 C840 505, 910 535, 990 520" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.5" />
-            </svg>
-        </div>
+    <form id="loginForm" onsubmit="HubAuth.handleLogin(event)" style="display:flex;flex-direction:column;gap:10px;">
+      <div class="field">
+        <label for="loginUser">Tài khoản</label>
+        <input id="loginUser" type="text" placeholder="VD: admin" autocomplete="username" required />
+      </div>
+      <div class="field">
+        <label for="loginPass">Mật khẩu</label>
+        <input id="loginPass" type="password" placeholder="Nhập mật khẩu..." autocomplete="current-password" required />
+      </div>
+      <div id="loginErrMsg" style="font-size:11.5px;color:var(--red);min-height:16px;font-weight:700;"></div>
+      <button type="submit" id="loginSubmitBtn" class="primary" style="min-height:40px;font-size:13px;">🔐 Đăng nhập Trung tâm</button>
+    </form>
 
-        <!-- Vòng xoay tải trang -->
-        <div id="loadingOverlay" class="absolute inset-0 bg-slate-950/85 backdrop-blur-sm z-30 flex flex-col items-center justify-center gap-2.5 transition-opacity duration-300 pointer-events-none opacity-0" style="display: none;">
-            <div class="w-9 h-9 border-3 border-cyan-500 border-t-transparent rounded-full animate-spin"></div>
-            <p class="text-xs font-semibold text-cyan-200">Đang cập nhật bố cục cửa sổ...</p>
-        </div>
+    <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);">
+      <span>Mặc định lần đầu: <b>admin</b> / <b>Chp@2026</b></span>
+      <button type="button" class="sm ghost" onclick="HelpModal.open('setup_sql')">❓ Cài SQL</button>
+    </div>
+  </div>
+</div>
 
-        <!-- Khung Grid hiển thị các Iframe -->
-        <div id="gridContainer" class="grid-viewer grid-layout-4"></div>
-    </main>
+<!-- ==================== SIDEBAR EDGE SENSORS ==================== -->
+<div id="sideEdgeSensor"></div>
+<button id="sideEdgeTab" type="button" title="Mở Menu trái">❯</button>
+<div id="mobBackdrop" class="hub-backdrop" onclick="HubUI.closeMobNav()"></div>
 
-    <!-- MODAL THIẾT LẬP ĐƯỜNG DẪN BẢO MẬT (MÃ 6868) -->
-    <div id="setupModal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 hidden">
-        <div class="bg-slate-900/95 border border-slate-700/80 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col">
-            <div class="bg-slate-950/80 px-5 py-3.5 border-b border-slate-800 flex justify-between items-center">
-                <h3 class="text-xs font-bold text-white flex items-center gap-2 tracking-wide uppercase">
-                    <i class="fa-solid fa-shield-halved text-amber-400"></i> Thiết Lập Đường Dẫn TÙY CHỌN
-                </h3>
-                <button onclick="closeSetupModal()" class="text-slate-400 hover:text-white transition text-xs">
-                    <i class="fa-solid fa-xmark text-sm"></i>
-                </button>
-            </div>
-            
-            <div class="p-5 space-y-4">
-                <div class="space-y-1.5">
-                    <label class="text-[11px] font-bold text-amber-400 uppercase flex items-center gap-1.5">
-                        <i class="fa-solid fa-key"></i> 1. Mã Xác Thực Quản Trị
-                    </label>
-                    <input type="password" id="modalPasscode" placeholder="Nhập mã xác thực (6868)..." class="w-full bg-slate-950 border border-slate-700 text-xs rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400">
-                </div>
-
-                <div class="space-y-1.5">
-                    <label class="text-[11px] font-bold text-purple-400 uppercase flex items-center gap-1.5">
-                        <i class="fa-solid fa-link"></i> 2. Đường Dẫn URL Dashboard Mới
-                    </label>
-                    <input type="text" id="modalUrl" placeholder="https://..." class="w-full bg-slate-950 border border-slate-700 text-xs rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400">
-                    <p class="text-[10px] text-slate-400 italic">Dán liên kết dashboard Vercel, Looker Studio, PowerBI hoặc trang web mới vào đây.</p>
-                </div>
-
-                <div id="modalErrorMsg" class="text-xs text-rose-400 font-medium hidden flex items-center gap-1.5 bg-rose-500/10 p-2 rounded border border-rose-500/20">
-                    <i class="fa-solid fa-circle-exclamation"></i> <span id="modalErrorText">Mã xác thực không chính xác!</span>
-                </div>
-
-                <div class="pt-2 flex items-center justify-between gap-2">
-                    <button onclick="clearSetupUrl()" type="button" class="px-3 py-1.5 bg-rose-950/60 hover:bg-rose-900 border border-rose-700/60 text-rose-300 text-xs font-semibold rounded-lg transition flex items-center gap-1.5">
-                        <i class="fa-solid fa-trash-can"></i> Để trống màn hình
-                    </button>
-                    <div class="flex items-center gap-2">
-                        <button onclick="closeSetupModal()" type="button" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-lg transition">Hủy</button>
-                        <button onclick="saveSetupUrl()" type="button" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg shadow-md transition flex items-center gap-1.5">
-                            <i class="fa-solid fa-check"></i> Lưu cấu hình
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
+<!-- ==================== MAIN APP SHELL ==================== -->
+<div class="hub-shell">
+  <aside class="hub-side" id="hubSide">
+    <div class="hub-brand">
+      <div class="hub-logo">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+          <path d="M2 20h20M4 17l2-7h12l2 7M9 10V6h6v4M12 3v3" />
+        </svg>
+      </div>
+      <div class="hub-brand-txt">
+        <b>CHP COMMAND HUB</b>
+        <span>TT Khai thác &amp; DVKH</span>
+      </div>
+      <button type="button" id="btnSideAuto" class="hub-side-pin" onclick="HubUI.toggleSideAuto()" title="Chuyển Tự ẩn (Auto) / Ghim cố định">⇄</button>
     </div>
 
-    <!-- KỊCH BẢN ĐIỀU HÀNH TỔ HỢP & GHI NHỚ TRẠNG THÁI LOCALSTORAGE -->
-    <script>
-        // CẤU HÌNH THÔNG TIN 4 ỨNG DỤNG (TÙY CHỌN mặc định để trống "")
-        const APPS_DICT = {
-            'task': {
-                id: 'task',
-                name: 'Daily Task',
-                desc: 'Sự vụ & Nhiệm vụ thường nhật',
-                url: 'https://dsuktdvkhhpport.vercel.app/?utm_source=zalo&utm_medium=zalo&utm_campaign=zalo&zarsrc=30&gidzl=3m-IIq1b_Ye96Pj5J7Z-90GRdqLMBFykJqsP50f-g7KL6yaQ3okaT4GQmauDUF8k5KcK4sHyKbHOGcpt9m',
-                color: '#d97706',
-                icon: 'fa-solid fa-clipboard-check',
-                tag: 'Tasks (Hàng 1)'
-            },
-            'berthing': {
-                id: 'berthing',
-                name: 'Berthing Window',
-                desc: 'Kế hoạch tàu & Cầu bến',
-                url: 'https://vesselcalldaily.vercel.app/',
-                color: '#0d9488',
-                icon: 'fa-solid fa-ferry',
-                tag: 'Lịch tàu (Hàng 1)'
-            },
-            'day': {
-                id: 'day',
-                name: 'CSKH Daily',
-                desc: 'Giám sát & Báo cáo ngày',
-                url: 'https://cskh247-daily-chp-dashboard.vercel.app/',
-                color: '#0284c7',
-                icon: 'fa-solid fa-calendar-day',
-                tag: 'Daily (Hàng 2)'
-            },
-            'week': {
-                id: 'week',
-                name: 'TÙY CHỌN',
-                desc: 'Tổng hợp Tuần & Tháng',
-                url: '', // ĐÃ BỎ LINK MẶC ĐỊNH, ĐỂ TRỐNG
-                color: '#8b5cf6',
-                icon: 'fa-solid fa-calendar-week',
-                tag: 'Monthly (Hàng 2)'
-            }
+    <div class="hub-nav-scroll">
+      <div class="hub-sec-lbl">Tổng quan</div>
+      <button type="button" class="hub-nav-btn active" data-tab="overview" onclick="HubUI.switchTab('overview')">
+        <span>🧭</span><span>Trung tâm Điều hành</span><span class="hub-nav-pill" id="navBotHealthPill">3 Bot</span>
+      </button>
+
+      <div class="hub-sec-lbl">3 Ứng dụng Khai thác (SSO)</div>
+      <button type="button" class="hub-nav-btn" data-tab="app-berth" data-app="BERTH_DAILY" onclick="HubUI.switchTab('app-berth')">
+        <span>🚢</span><span>Lịch tàu &amp; Cầu bến</span><span class="hub-nav-pill">v4.7</span>
+      </button>
+      <button type="button" class="hub-nav-btn" data-tab="app-export" data-app="VESSEL_EXPORT" onclick="HubUI.switchTab('app-export')">
+        <span>📦</span><span>Điều độ Hàng Xuất</span><span class="hub-nav-pill">v2.61</span>
+      </button>
+      <button type="button" class="hub-nav-btn" data-tab="app-yard" data-app="YARD_3D" onclick="HubUI.switchTab('app-yard')">
+        <span>🧱</span><span>Giám sát Bãi 2D/3D</span><span class="hub-nav-pill">v15.19</span>
+      </button>
+
+      <div class="hub-sec-lbl">Điều khiển &amp; Quản trị</div>
+      <button type="button" class="hub-nav-btn" data-tab="bots" onclick="HubUI.switchTab('bots')">
+        <span>🤖</span><span>Ra lệnh Hệ thống 3 Bot</span><span class="hub-nav-pill" id="navBotQueuePill">0</span>
+      </button>
+      <button type="button" class="hub-nav-btn" data-tab="admin" id="navAdminBtn" onclick="HubUI.switchTab('admin')">
+        <span>🔐</span><span>Tài khoản · PIN · Audit</span><span class="hub-nav-pill">RBAC</span>
+      </button>
+    </div>
+
+    <div class="hub-side-foot">
+      <div class="hub-user-box">
+        <div class="hub-user-av" id="sideRoleIcon">👤</div>
+        <div class="hub-user-meta">
+          <b id="sideUserName">Chưa đăng nhập</b>
+          <span id="sideUserRole">—</span>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+        <button type="button" class="sm" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.25);" onclick="HubAuth.openChangePinModal()">🔑 Đổi PIN</button>
+        <button type="button" class="sm danger" onclick="HubAuth.logoutAll()">🚪 Đăng xuất</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="hub-main">
+    <header class="hub-topbar">
+      <div class="hub-top-left">
+        <button type="button" class="sm hub-mob-btn" onclick="HubUI.openMobNav()">☰</button>
+        <span class="hub-page-title" id="topPageTitle">🧭 Trung tâm Điều hành</span>
+        <span class="badge" id="topRoleBadge">RBAC 5 Cấp</span>
+        <span class="badge ok" id="topExpBadge" style="display:none;">⏱ —</span>
+      </div>
+      <div class="hub-top-right">
+        <button type="button" class="sm" onclick="BotHub.refreshAll(true)" title="Quét lại trạng thái cả 3 Bot">🔄 3 Bot</button>
+        <button type="button" class="sm" onclick="HubAuth.broadcastSSO()" title="Đẩy lại phiên SSO tới cả 3 App con">⚡ Sync SSO</button>
+        <button type="button" class="sm" id="btnTheme" onclick="HubUI.toggleTheme()" title="Đổi Sáng / Tối">☀️ Sáng</button>
+        <button type="button" class="q-btn" onclick="HelpModal.open('architecture')" title="Kiến trúc SSO &amp; 3 Bot">?</button>
+      </div>
+    </header>
+
+    <div class="hub-body">
+      <!-- ==================== VIEW 1: OVERVIEW ==================== -->
+      <section id="view-overview" class="hub-view active">
+        <div class="grid-4">
+          <div class="stat-mini">
+            <small>Phiên SSO Hiện tại</small>
+            <strong id="ovUserVal">—</strong>
+            <span id="ovUserSub">Phân quyền 5 cấp (RBAC)</span>
+          </div>
+          <div class="stat-mini" style="border-left-color:var(--green);">
+            <small>Bot 1 · Tàu Xuất (P2)</small>
+            <strong id="ovBot1Val">Đang kiểm tra...</strong>
+            <span id="ovBot1Sub">tncacmmosygygbplwobr</span>
+          </div>
+          <div class="stat-mini" style="border-left-color:var(--amber);">
+            <small>Bot 2 · Bãi Tân Vũ (P3)</small>
+            <strong id="ovBot2Val">Đang kiểm tra...</strong>
+            <span id="ovBot2Sub">yahjghnicwomhezbqotv</span>
+          </div>
+          <div class="stat-mini" style="border-left-color:var(--purple);">
+            <small>Bot 3 · ePort &amp; CSKH (P4)</small>
+            <strong id="ovBot3Val">Đang kiểm tra...</strong>
+            <span id="ovBot3Sub">cyxjnexehyoblzwzrmsu</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>🌐 3 Ứng dụng Khai thác Tích hợp SSO <button type="button" class="q-btn" onclick="HelpModal.open('sso')">?</button></h3>
+            <span class="badge" id="ovAppsCount">3 Phân hệ</span>
+          </div>
+          <div class="card-body">
+            <div class="grid-3">
+              <div class="app-launch-card" data-app="BERTH_DAILY" onclick="HubUI.switchTab('app-berth')">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <b>🚢 Lịch tàu &amp; Cầu bến</b>
+                  <span class="badge">v4.7.0</span>
+                </div>
+                <p>Toàn cảnh 18 cảng HP, Tiêu điểm Tân Vũ B1–B5, Thủy triều Hòn Dáu, UKC &amp; Gantt.</p>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;">
+                  <span class="badge ok" id="ovAppStatusBerth">Sẵn sàng</span>
+                  <span style="font-size:11px;color:var(--cyan);font-weight:800;">Mở ngay →</span>
+                </div>
+              </div>
+
+              <div class="app-launch-card" style="border-top-color:var(--green);" data-app="VESSEL_EXPORT" onclick="HubUI.switchTab('app-export')">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <b>📦 Điều độ Hàng Container Xuất</b>
+                  <span class="badge ok">v2.61.0</span>
+                </div>
+                <p>Mô phỏng 3D Hầm/Bay, gọi hàng đuổi, năng suất QC/TK, định mức &amp; Excel 7 sheet.</p>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;">
+                  <span class="badge ok" id="ovAppStatusExport">Sẵn sàng</span>
+                  <span style="font-size:11px;color:var(--green);font-weight:800;">Mở ngay →</span>
+                </div>
+              </div>
+
+              <div class="app-launch-card" style="border-top-color:var(--amber);" data-app="YARD_3D" onclick="HubUI.switchTab('app-yard')">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <b>🧱 Giám sát Bãi 2D/3D Tân Vũ</b>
+                  <span class="badge warn">v15.19</span>
+                </div>
+                <p>Tồn bãi 59 Block, tách Bay 20'/40', xe cổng, đảo chuyển &amp; quy hoạch hạ bãi.</p>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;">
+                  <span class="badge ok" id="ovAppStatusYard">Sẵn sàng</span>
+                  <span style="font-size:11px;color:var(--amber);font-weight:800;">Mở ngay →</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>📡 Giám sát Nhanh Hệ thống 3 Bot (Tự cập nhật 15 giây) <button type="button" class="q-btn" onclick="HelpModal.open('coordinator')">?</button></h3>
+            <button type="button" class="sm primary" onclick="HubUI.switchTab('bots')">🤖 Mở Bảng Ra lệnh 3 Bot →</button>
+          </div>
+          <div class="card-body">
+            <div class="grid-3">
+              <div class="stat-mini">
+                <small>Bot 1 · Hàng đợi &amp; Login Guard</small>
+                <div id="ovBot1Detail" style="font-size:11.5px;margin-top:4px;">Đang tải...</div>
+              </div>
+              <div class="stat-mini" style="border-left-color:var(--amber);">
+                <small>Bot 2 · Nhịp tim &amp; Đồng bộ Bãi</small>
+                <div id="ovBot2Detail" style="font-size:11.5px;margin-top:4px;">Đang tải...</div>
+              </div>
+              <div class="stat-mini" style="border-left-color:var(--purple);">
+                <small>Bot 3 · ePort, Cảng vụ &amp; CSKH</small>
+                <div id="ovBot3Detail" style="font-size:11.5px;margin-top:4px;">Đang tải...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: APP 1 BERTH DAILY ==================== -->
+      <section id="view-app-berth" class="hub-view iframe-view">
+        <div class="app-bar">
+          <div class="app-bar-left">
+            <b>🚢 VesselCallDaily v4.7.0</b>
+            <span class="badge" id="ackBerthBadge">Chờ SSO...</span>
+          </div>
+          <div class="app-bar-right">
+            <button type="button" class="sm" onclick="HubFrames.sendBerthCmd('REFRESH_SCHEDULE')">🔄 Làm mới lịch</button>
+            <button type="button" class="sm" onclick="HubFrames.syncOne('berth')">⚡ Sync SSO</button>
+            <button type="button" class="sm" onclick="HubFrames.reload('berth')">↻ Tải lại</button>
+            <button type="button" class="sm" onclick="HubFrames.openExt('berth')">↗ Tab mới</button>
+            <button type="button" class="sm primary" onclick="HubFrames.fullscreen('wrap-berth')">⛶ Toàn màn hình</button>
+          </div>
+        </div>
+        <div class="app-frame-wrap" id="wrap-berth">
+          <iframe id="iframeVesselDaily" allow="fullscreen; clipboard-write" referrerpolicy="no-referrer"></iframe>
+          <div class="app-blocked-note" id="block-berth">
+            <h3>⛔ Không có quyền truy cập phân hệ Lịch tàu &amp; Cầu bến</h3>
+            <p class="muted">Liên hệ SUPER_ADMIN để bật <code>BERTH_DAILY</code> trong danh sách ứng dụng cho phép.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: APP 2 VESSEL EXPORT ==================== -->
+      <section id="view-app-export" class="hub-view iframe-view">
+        <div class="app-bar">
+          <div class="app-bar-left">
+            <b>📦 Điều độ Hàng Container Xuất v2.61.0</b>
+            <span class="badge ok" id="ackExportBadge">SSO Ready</span>
+          </div>
+          <div class="app-bar-right">
+            <button type="button" class="sm" onclick="HubFrames.sendExportBotCmd('REFRESH_STATUS')">🔄 Trạng thái Bot</button>
+            <button type="button" class="sm" onclick="HubFrames.syncOne('export')">⚡ Sync SSO</button>
+            <button type="button" class="sm" onclick="HubFrames.reload('export')">↻ Tải lại</button>
+            <button type="button" class="sm" onclick="HubFrames.openExt('export')">↗ Tab mới</button>
+            <button type="button" class="sm primary" onclick="HubFrames.fullscreen('wrap-export')">⛶ Toàn màn hình</button>
+          </div>
+        </div>
+        <div class="app-frame-wrap" id="wrap-export">
+          <iframe id="iframeVesselExport" allow="fullscreen; clipboard-write" referrerpolicy="no-referrer"></iframe>
+          <div class="app-blocked-note" id="block-export">
+            <h3>⛔ Không có quyền truy cập phân hệ Điều độ Hàng Xuất</h3>
+            <p class="muted">Liên hệ SUPER_ADMIN để bật <code>VESSEL_EXPORT</code> trong danh sách ứng dụng cho phép.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: APP 3 YARD 2D/3D ==================== -->
+      <section id="view-app-yard" class="hub-view iframe-view">
+        <div class="app-bar">
+          <div class="app-bar-left">
+            <b>🧱 Giám sát Bãi 2D/3D v15.19</b>
+            <span class="badge warn" id="ackYardBadge">Chờ SSO...</span>
+            <button type="button" class="sm" onclick="HubFrames.switchYardTab('tab2d')">🗺️ 2D</button>
+            <button type="button" class="sm" onclick="HubFrames.switchYardTab('tab3d')">🧊 3D</button>
+            <button type="button" class="sm" onclick="HubFrames.switchYardTab('tabTrucks')">🚚 Xe/Cổng</button>
+            <button type="button" class="sm" onclick="HubFrames.switchYardTab('tabBot')">🤖 Bot</button>
+          </div>
+          <div class="app-bar-right">
+            <button type="button" class="sm" onclick="BotHub.openYardTokenModal()" title="Đăng nhập đồng bộ Token RPC riêng cho dự án Bãi (nếu Yard đã bật 06_PORTAL_MULTI_ROLE SQL)">🔑 Token Bãi</button>
+            <button type="button" class="sm" onclick="HubFrames.syncOne('yard')">⚡ Sync SSO</button>
+            <button type="button" class="sm" onclick="HubFrames.reload('yard')">↻ Tải lại</button>
+            <button type="button" class="sm" onclick="HubFrames.openExt('yard')">↗ Tab mới</button>
+            <button type="button" class="sm primary" onclick="HubFrames.fullscreen('wrap-yard')">⛶ Toàn màn hình</button>
+          </div>
+        </div>
+        <div class="app-frame-wrap" id="wrap-yard">
+          <iframe id="iframeYardOps" allow="fullscreen; clipboard-write" referrerpolicy="no-referrer"></iframe>
+          <div class="app-blocked-note" id="block-yard">
+            <h3>⛔ Không có quyền truy cập phân hệ Giám sát Bãi 2D/3D</h3>
+            <p class="muted">Liên hệ SUPER_ADMIN để bật <code>YARD_3D</code> trong danh sách ứng dụng cho phép.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 5: 3-BOT COMMAND CENTER ==================== -->
+      <section id="view-bots" class="hub-view">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:7px;">
+            <b style="font-size:14px;">🤖 Trung tâm Ra lệnh Hệ thống 3 Bot Windows</b>
+            <button type="button" class="q-btn" onclick="HelpModal.open('coordinator')">?</button>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <span class="badge" id="botLastPollBadge">Cập nhật: —</span>
+            <button type="button" class="sm primary" onclick="BotHub.refreshAll(true)">🔄 Quét Telemetry ngay</button>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <!-- BOT 1: BOT TÀU XUẤT -->
+          <div class="card" id="cardBot1">
+            <div class="card-head">
+              <h3>🚢 Bot 1 · Tàu Xuất (P2)</h3>
+              <span class="badge" id="b1StateBadge">Đang tải...</span>
+            </div>
+            <div class="card-body">
+              <div id="b1GuardAlert" style="display:none;padding:7px 9px;border-radius:8px;background:rgba(239,68,68,0.14);border:1px solid var(--red);font-size:11.5px;font-weight:700;color:var(--red);"></div>
+              <div class="form-grid">
+                <div class="field"><label>Session ID (Tàu)</label><input id="b1SessionId" placeholder="VD: SITC_HP_2612" /></div>
+                <div class="field"><label>Mã tàu OM (Vessel Code)</label><input id="b1VesselCode" placeholder="VD: SIHP" /></div>
+                <div class="field"><label>Năm / Chuyến</label><input id="b1VesselSeq" value="AUTO_LATEST" placeholder="AUTO_LATEST" /></div>
+                <div class="field"><label>Chế độ trích xuất</label>
+                  <select id="b1ExtractMode">
+                    <option value="EXCEL_ALL">EXCEL_ALL (3 màn hình)</option>
+                    <option value="EXCEL">EXCEL (Job + Tent/Final)</option>
+                    <option value="EXCEL_EXPORT_ONLY">EXCEL_EXPORT_ONLY</option>
+                    <option value="CLIPBOARD">CLIPBOARD nhanh</option>
+                  </select>
+                </div>
+                <div class="field"><label>User OM (trống = giữ sẵn)</label><input id="b1TosUser" placeholder="Tùy chọn" autocomplete="off" /></div>
+                <div class="field"><label>Pass OM (tự xóa sau đọc)</label><input id="b1TosPass" type="password" placeholder="Tùy chọn" autocomplete="new-password" /></div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="sm success" data-bot="BOT_VESSEL" data-perm="RUN_BOT" onclick="BotHub.sendVesselQueue('START')">▶ Xếp hàng đợi (START)</button>
+                <button type="button" class="sm danger" data-bot="BOT_VESSEL" data-perm="RUN_BOT" onclick="BotHub.sendVesselQueue('STOPPED')">⏹ Dừng tàu</button>
+              </div>
+              <div style="border-top:1px dashed var(--line);padding-top:8px;display:flex;gap:5px;flex-wrap:wrap;">
+                <button type="button" class="sm warning" data-bot="BOT_VESSEL" data-perm="RUN_BOT" onclick="BotHub.sendVesselProcess('RESTART_OM')">🔄 Restart OM</button>
+                <button type="button" class="sm" data-bot="BOT_VESSEL" data-perm="RUN_BOT" onclick="BotHub.sendVesselProcess('RESTART_BOT')">🔁 Restart Bot</button>
+                <button type="button" class="sm primary" data-bot="BOT_VESSEL" data-perm="RUN_BOT" onclick="BotHub.sendVesselProcess('RESTART_BOTH')">⚡ Restart Cả 2</button>
+                <button type="button" class="sm danger" data-bot="BOT_VESSEL" data-perm="RUN_BOT" data-admin-cmd="1" onclick="BotHub.sendVesselProcess('KILL_OM')">🔪 Kill OM</button>
+                <button type="button" class="sm warning" data-bot="BOT_VESSEL" data-perm="RUN_BOT" data-admin-cmd="1" onclick="BotHub.sendVesselProcess('UNLOCK_LOGIN_GUARD')">🔓 Mở khóa 3 lần sai</button>
+              </div>
+              <div class="log-box" id="b1LogBox">Đang tải _bot_control/live_log.json...</div>
+            </div>
+          </div>
+
+          <!-- BOT 2: BOT BÃI TÂN VŨ -->
+          <div class="card" id="cardBot2">
+            <div class="card-head">
+              <h3>🧱 Bot 2 · Bãi Tân Vũ (P3)</h3>
+              <span class="badge" id="b2StateBadge">Đang tải...</span>
+            </div>
+            <div class="card-body">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;">
+                <span id="b2SyncMeta" style="color:var(--muted);">Chưa có dữ liệu đồng bộ</span>
+                <button type="button" class="sm ghost" onclick="BotHub.openYardTokenModal()">🔑 Token RPC Bãi</button>
+              </div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                <button type="button" class="sm success" data-bot="BOT_YARD" data-perm="RUN_BOT" onclick="BotHub.sendYardCmd('RUN_ONCE')">⚡ Cào 1 chu kỳ</button>
+                <button type="button" class="sm warning" data-bot="BOT_YARD" data-perm="RUN_BOT" onclick="BotHub.sendYardCmd('PAUSE')">⏸ Tạm dừng</button>
+                <button type="button" class="sm primary" data-bot="BOT_YARD" data-perm="RUN_BOT" onclick="BotHub.sendYardCmd('RESUME')">▶ Chạy 24/7</button>
+                <button type="button" class="sm" data-bot="BOT_YARD" data-perm="RUN_BOT" onclick="BotHub.sendYardCmd('ARCHIVE_NOW')">📦 Chốt sổ</button>
+                <button type="button" class="sm warning" data-bot="BOT_YARD" data-perm="RUN_BOT" onclick="BotHub.sendYardCmd('RESTART_OM')">🔄 Restart OM</button>
+                <button type="button" class="sm danger" data-bot="BOT_YARD" data-perm="RUN_BOT" data-admin-cmd="1" onclick="BotHub.sendYardCmd('STOP_OM')">🛑 Đóng OM</button>
+              </div>
+              <div style="border-top:1px dashed var(--line);padding-top:8px;">
+                <div class="form-grid">
+                  <div class="field"><label>User OM (START_LOGIN)</label><input id="b2OmUser" placeholder="Tài khoản PL-TOS" autocomplete="off" /></div>
+                  <div class="field"><label>Pass OM (tự xóa Cloud)</label><input id="b2OmPass" type="password" placeholder="Mật khẩu PL-TOS" autocomplete="new-password" /></div>
+                </div>
+                <div style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                  <button type="button" class="sm primary" data-bot="BOT_YARD" data-perm="RUN_BOT" data-admin-cmd="1" onclick="BotHub.sendYardCmd('START_LOGIN')">🚀 Mở &amp; Đăng nhập OM</button>
+                  <button type="button" class="sm" data-bot="BOT_YARD" data-perm="RUN_BOT" onclick="BotHub.sendYardConfig()">⚙️ Lưu chu kỳ (90/180/300s)</button>
+                </div>
+              </div>
+              <div class="log-box" id="b2LogBox">Đang tải trạng thái tos_bot_control (id=1)...</div>
+            </div>
+          </div>
+
+          <!-- BOT 3: BOT CSKH & EPORT & CẢNG VỤ -->
+          <div class="card" id="cardBot3">
+            <div class="card-head">
+              <h3>⚓ Bot 3 · ePort / Cảng vụ / CSKH</h3>
+              <span class="badge" id="b3StateBadge">Đang tải...</span>
+            </div>
+            <div class="card-body">
+              <div id="b3MetaBox" style="font-size:11.5px;color:var(--muted);line-height:1.55;">Đang kiểm tra ePort, Cảng vụ &amp; CSKH...</div>
+              <div style="border-top:1px dashed var(--line);padding-top:8px;">
+                <div style="font-size:11.5px;font-weight:850;margin-bottom:6px;">🔑 Cập nhật TK/MK ePort động (Tự mở khóa sau 3 lần sai)</div>
+                <div class="form-grid">
+                  <div class="field"><label>Tài khoản ePort mới</label><input id="b3EportUser" placeholder="VD: 05066" autocomplete="off" /></div>
+                  <div class="field"><label>Mật khẩu ePort mới</label><input id="b3EportPass" type="password" placeholder="Nhập mật khẩu mới..." autocomplete="new-password" /></div>
+                </div>
+                <div class="field" style="margin-top:6px;">
+                  <label>Mã PIN quản trị VesselCallDaily (nếu khác PIN cá nhân Hub)</label>
+                  <input id="b3PortPin" type="password" inputmode="numeric" placeholder="Để trống = dùng chung PIN xác nhận" />
+                </div>
+                <div style="margin-top:7px;">
+                  <button type="button" class="sm primary" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.updateEportCreds()">💾 Lưu TK/MK ePort lên Cloud</button>
+                </div>
+              </div>
+              <div class="log-box" id="b3LogBox">Đang đọc trạng thái port-documents &amp; cskh_reports...</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 6: ADMIN USERS, RBAC, AUDIT & URL CONFIG ==================== -->
+      <section id="view-admin" class="hub-view">
+        <div class="card">
+          <div class="card-head">
+            <h3>🔐 Quản lý Tài khoản &amp; Phân quyền 5 Cấp <button type="button" class="q-btn" onclick="HelpModal.open('rbac')">?</button></h3>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="sm primary" onclick="HubAdmin.loadOverview()">🔄 Tải DS &amp; Audit (PIN)</button>
+              <button type="button" class="sm success" id="btnNewUser" onclick="HubAdmin.openUserModal(null)">+ Tạo tài khoản</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="tbl-wrap">
+              <table class="data-tbl">
+                <thead>
+                  <tr>
+                    <th>Tài khoản</th>
+                    <th>Họ tên · Phòng ban</th>
+                    <th>Cấp quyền (5 cấp → Bãi 4 cấp)</th>
+                    <th>Phạm vi App</th>
+                    <th>Phạm vi Bot</th>
+                    <th>Trạng thái</th>
+                    <th>Đăng nhập gần nhất</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="adminUsersTbody">
+                  <tr><td colspan="8" style="text-align:center;color:var(--muted);padding:18px;">Bấm <b>"Tải DS &amp; Audit (PIN)"</b> để xác thực quản trị và nạp danh sách tài khoản.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <h3>📜 Nhật ký Audit Log (100 sự kiện gần nhất)</h3>
+              <div style="display:flex;gap:5px;">
+                <select id="auditOkFilter" onchange="HubAdmin.renderLogs()" style="min-height:26px;padding:2px 6px;font-size:11px;">
+                  <option value="ALL">Tất cả</option>
+                  <option value="OK">✅ Hợp lệ</option>
+                  <option value="FAIL">❌ Thất bại / Bị chặn</option>
+                </select>
+                <input id="auditSearch" type="search" placeholder="Lọc user / lệnh..." oninput="HubAdmin.renderLogs()" style="min-height:26px;padding:2px 7px;font-size:11px;width:140px;" />
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="tbl-wrap" style="max-height:300px;">
+                <table class="data-tbl">
+                  <thead><tr><th>Thời gian</th><th>Tài khoản</th><th>Hành động</th><th>KQ</th><th>Chi tiết</th></tr></thead>
+                  <tbody id="adminLogsTbody">
+                    <tr><td colspan="5" style="text-align:center;color:var(--muted);padding:14px;">Chưa tải Audit Log.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>🔗 Cấu hình URL 3 Ứng dụng con (Lưu trên trình duyệt)</h3>
+              <button type="button" class="sm ghost" onclick="HubFrames.resetUrls()">↺ Mặc định</button>
+            </div>
+            <div class="card-body">
+              <div class="field"><label>URL App 1 · VesselCallDaily v4.7.0</label><input id="cfgUrlBerth" type="url" /></div>
+              <div class="field"><label>URL App 2 · Điều độ Hàng Xuất v2.61.0</label><input id="cfgUrlExport" type="url" /></div>
+              <div class="field"><label>URL App 3 · Giám sát Bãi 2D/3D v15.19</label><input id="cfgUrlYard" type="url" /></div>
+              <div style="display:flex;justify-content:flex-end;gap:6px;">
+                <button type="button" class="sm primary" onclick="HubFrames.saveUrls()">💾 Lưu URL &amp; Áp dụng</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: CONFIRM PERSONAL PIN ==================== -->
+<div id="pinModal" class="modal-bg" onclick="if(event.target===this) PinPrompt.cancel()">
+  <div class="modal-box" style="width:min(400px,95vw);">
+    <div class="modal-head">
+      <h3 id="pinModalTitle">🔒 Xác thực Mã PIN Cá nhân</h3>
+      <button type="button" class="sm ghost" onclick="PinPrompt.cancel()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="pinModalDesc" style="font-size:12px;color:var(--muted);">Nhập mã PIN cá nhân để thực hiện thao tác và ghi nhật ký Audit Log.</div>
+      <input id="pinModalInput" type="password" inputmode="numeric" maxlength="12" placeholder="••••" style="text-align:center;font-size:20px;letter-spacing:6px;font-family:var(--mono);" onkeydown="if(event.key==='Enter') PinPrompt.confirm()" />
+      <div style="display:flex;justify-content:flex-end;gap:6px;">
+        <button type="button" onclick="PinPrompt.cancel()">Hủy</button>
+        <button type="button" class="primary" onclick="PinPrompt.confirm()">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: CHANGE MY PIN ==================== -->
+<div id="changePinModal" class="modal-bg" onclick="if(event.target===this) HubUI.closeModal('changePinModal')">
+  <div class="modal-box" style="width:min(400px,95vw);">
+    <div class="modal-head">
+      <h3>🔑 Đổi Mã PIN Cá nhân</h3>
+      <button type="button" class="sm ghost" onclick="HubUI.closeModal('changePinModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field"><label>Mã PIN hiện tại</label><input id="cpOldPin" type="password" inputmode="numeric" maxlength="12" /></div>
+      <div class="field"><label>Mã PIN mới (4–12 ký tự)</label><input id="cpNewPin" type="password" inputmode="numeric" maxlength="12" /></div>
+      <div class="field"><label>Nhập lại mã PIN mới</label><input id="cpConfirmPin" type="password" inputmode="numeric" maxlength="12" /></div>
+      <div id="cpMsg" style="font-size:11.5px;min-height:16px;font-weight:700;"></div>
+      <div style="display:flex;justify-content:flex-end;gap:6px;">
+        <button type="button" onclick="HubUI.closeModal('changePinModal')">Đóng</button>
+        <button type="button" class="success" onclick="HubAuth.submitChangeMyPin()">💾 Cập nhật PIN</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: UPSERT USER ==================== -->
+<div id="userModal" class="modal-bg" onclick="if(event.target===this) HubUI.closeModal('userModal')">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="userModalTitle">👤 Tạo / Cập nhật Tài khoản</h3>
+      <button type="button" class="sm ghost" onclick="HubUI.closeModal('userModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="field"><label>Tên đăng nhập (*)</label><input id="umUsername" placeholder="VD: dungvt" /></div>
+        <div class="field"><label>Họ và tên (*)</label><input id="umFullName" placeholder="VD: Vũ Tiến Dũng" /></div>
+        <div class="field"><label>Cấp phân quyền (5 cấp)</label>
+          <select id="umRole">
+            <option value="SUPER_ADMIN">1 · SUPER_ADMIN (Toàn quyền → Yard: ADMIN)</option>
+            <option value="OPS_ADMIN">2 · OPS_ADMIN (Quản trị KT → Yard: MANAGER)</option>
+            <option value="SHIFT_DISPATCHER" selected>3 · SHIFT_DISPATCHER (Chỉ đạo ca → Yard: OPERATOR)</option>
+            <option value="FIELD_OPERATOR">4 · FIELD_OPERATOR (Lái xe/giàn → Yard: VIEWER)</option>
+            <option value="VIEWER">5 · VIEWER (Xem báo cáo → Yard: VIEWER)</option>
+          </select>
+        </div>
+        <div class="field"><label>Trạng thái tài khoản</label>
+          <select id="umActive">
+            <option value="1">🟢 Đang hoạt động</option>
+            <option value="0">🔴 Tạm khóa (Vô hiệu hóa)</option>
+          </select>
+        </div>
+        <div class="field"><label>Mật khẩu mới (để trống = giữ nguyên)</label><input id="umNewPass" type="password" placeholder="Tài khoản mới mặc định Chp@1234" /></div>
+        <div class="field"><label>PIN cá nhân mới (để trống = giữ nguyên)</label><input id="umNewPin" type="password" inputmode="numeric" placeholder="Tài khoản mới mặc định 6868" /></div>
+      </div>
+      <div class="field">
+        <label>Phạm vi Ứng dụng được mở (allowed_apps)</label>
+        <div class="chk-row" id="umAppsRow">
+          <label class="chk-pill"><input type="checkbox" value="BERTH_DAILY" checked /> 🚢 Lịch tàu (v4.7)</label>
+          <label class="chk-pill"><input type="checkbox" value="VESSEL_EXPORT" checked /> 📦 Hàng Xuất (v2.61)</label>
+          <label class="chk-pill"><input type="checkbox" value="YARD_3D" checked /> 🧱 Bãi 2D/3D (v15.19)</label>
+          <label class="chk-pill"><input type="checkbox" value="CSKH_PORTAL" checked /> 📊 CSKH Portal</label>
+        </div>
+      </div>
+      <div class="field">
+        <label>Phạm vi Bot được ra lệnh (allowed_bots)</label>
+        <div class="chk-row" id="umBotsRow">
+          <label class="chk-pill"><input type="checkbox" value="BOT_VESSEL" checked /> Bot 1 (Tàu)</label>
+          <label class="chk-pill"><input type="checkbox" value="BOT_YARD" checked /> Bot 2 (Bãi)</label>
+          <label class="chk-pill"><input type="checkbox" value="BOT_CSKH" /> Bot 3 (ePort/CSKH)</label>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:6px;padding-top:6px;border-top:1px solid var(--line);">
+        <button type="button" onclick="HubUI.closeModal('userModal')">Hủy</button>
+        <button type="button" class="success" onclick="HubAdmin.submitUpsertUser()">🔐 Lưu Tài khoản (PIN Super Admin)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: YARD RPC TOKEN SYNC ==================== -->
+<div id="yardTokenModal" class="modal-bg" onclick="if(event.target===this) HubUI.closeModal('yardTokenModal')">
+  <div class="modal-box" style="width:min(420px,95vw);">
+    <div class="modal-head">
+      <h3>🔑 Đồng bộ Token RPC Dự án Bãi (v15.19)</h3>
+      <button type="button" class="sm ghost" onclick="HubUI.closeModal('yardTokenModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:11.5px;color:var(--muted);">
+        Nếu dự án Bãi (<code>yahjghnicwomhezbqotv</code>) đã cài bảng <code>portal_users</code> &amp; khóa RLS bảng <code>tos_bot_control</code>, đăng nhập 1 lần để Hub lấy <code>p_token</code> gọi RPC <code>tos_bot_get_status</code> / <code>tos_bot_send_command</code> và truyền SSO thẳng vào iframe Bãi.
+      </div>
+      <div class="field"><label>Username trên Dự án Bãi</label><input id="ytUser" placeholder="VD: admin" /></div>
+      <div class="field"><label>PIN trên Dự án Bãi</label><input id="ytPin" type="password" inputmode="numeric" placeholder="••••" /></div>
+      <div id="ytMsg" style="font-size:11.5px;font-weight:700;min-height:16px;"></div>
+      <div style="display:flex;justify-content:flex-end;gap:6px;">
+        <button type="button" onclick="HubUI.closeModal('yardTokenModal')">Đóng</button>
+        <button type="button" class="primary" onclick="BotHub.loginYardToken()">🔗 Lấy Token &amp; Sync</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: HELP POPUP (?) ==================== -->
+<div id="helpModal" class="modal-bg" onclick="if(event.target===this) HubUI.closeModal('helpModal')">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="helpTitle">❓ Hướng dẫn</h3>
+      <button type="button" class="sm ghost" onclick="HubUI.closeModal('helpModal')">✕ Đóng</button>
+    </div>
+    <div class="modal-body" id="helpBody" style="font-size:12.5px;line-height:1.6;"></div>
+  </div>
+</div>
+
+<div id="toastWrap" class="toast-wrap"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // =========================================================================
+  // 1. SUPABASE CLIENTS (CHỈ DÙNG PUBLISHABLE / ANON KEY — KHÔNG LỘ SECRET)
+  // =========================================================================
+  const CFG = {
+    VESSEL_URL: 'https://tncacmmosygygbplwobr.supabase.co',
+    VESSEL_KEY: 'sb_publishable_sIaJPsZCE_1GNMZJF7DfLQ_7Vbg3gsL',
+    YARD_URL:   'https://yahjghnicwomhezbqotv.supabase.co',
+    YARD_KEY:   'sb_publishable_3udKuLqI25qid--26DgOng_9KlrpmTL',
+    PORT_URL:   'https://cyxjnexehyoblzwzrmsu.supabase.co',
+    PORT_KEY:   'sb_publishable_ZQdpAmhE4LLfsbKGsRiHIw_ShoTsfIe',
+    CSKH_URL:   'https://mcbdazrdhdrinnpuxdys.supabase.co',
+    CSKH_KEY:   'sb_publishable_4CWN9Ny-tu5oSEhlSuzJ_w__mP8oRhm',
+    SESSION_KEY: 'chp_central_auth_session_v1',
+    YARD_TOKEN_KEY: 'chp_hub_yard_token_v1',
+    URLS_KEY: 'chp_hub_app_urls_v1',
+    DEFAULT_URLS: {
+      berth:  'https://vesselcalldaily.vercel.app/',
+      export: 'https://dailyoperationsreport.vercel.app/',
+      yard:   'https://operation-8y8k.vercel.app/'
+    }
+  };
+
+  const sbVessel = window.supabase.createClient(CFG.VESSEL_URL, CFG.VESSEL_KEY);
+  const sbYard   = window.supabase.createClient(CFG.YARD_URL, CFG.YARD_KEY);
+  const sbPort   = window.supabase.createClient(CFG.PORT_URL, CFG.PORT_KEY);
+  const sbCskh   = window.supabase.createClient(CFG.CSKH_URL, CFG.CSKH_KEY);
+
+  const YARD_ROLE_MAP = {
+    SUPER_ADMIN: 'ADMIN',
+    OPS_ADMIN: 'MANAGER',
+    SHIFT_DISPATCHER: 'OPERATOR',
+    FIELD_OPERATOR: 'VIEWER',
+    VIEWER: 'VIEWER'
+  };
+  const ROLE_ICON = { SUPER_ADMIN: '👑', OPS_ADMIN: '🛡️', SHIFT_DISPATCHER: '🎯', FIELD_OPERATOR: '🔧', VIEWER: '👁️' };
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+
+  function toast(msg, type = 'info') {
+    const wrap = $('toastWrap');
+    const el = document.createElement('div');
+    el.className = 'toast' + (type === 'ok' ? ' ok' : (type === 'err' ? ' err' : ''));
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 3600);
+  }
+
+  function fmtTime(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso);
+    return d.toLocaleString('vi-VN', { hour12: false, day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit' });
+  }
+
+  // =========================================================================
+  // 2. HELP POPUPS (?)
+  // =========================================================================
+  const HELP_CONTENT = {
+    rbac: {
+      title: '🔐 Ma trận Phân quyền 5 Cấp (RBAC) & Ánh xạ Yard 4 Cấp',
+      html: `
+        <ul>
+          <li><b>Cấp 1 · SUPER_ADMIN (Yard: ADMIN):</b> Toàn quyền tài khoản, cấp/reset PIN, Audit Log, toàn quyền 3 Bot (gồm <code>KILL_OM</code>, <code>START_LOGIN</code>, <code>STOP_OM</code>, <code>UNLOCK_LOGIN_GUARD</code>).</li>
+          <li><b>Cấp 2 · OPS_ADMIN (Yard: MANAGER):</b> Lưu định mức, xóa tàu, đổi cầu, quản lý ePort, chạy/dừng/Restart Bot Tàu &amp; Bot Bãi.</li>
+          <li><b>Cấp 3 · SHIFT_DISPATCHER (Yard: OPERATOR):</b> Đổi cầu nhanh, cập nhật lịch, xếp hàng đợi Bot Tàu, <code>RUN_ONCE/PAUSE/RESUME/ARCHIVE_NOW</code> Bot Bãi.</li>
+          <li><b>Cấp 4 · FIELD_OPERATOR (Yard: VIEWER):</b> Xem tiến độ, nhận lệnh gọi xe, nhắn Messenger; khóa toàn bộ nút sửa/xóa/Bot.</li>
+          <li><b>Cấp 5 · VIEWER (Yard: VIEWER):</b> Chỉ xem trực quan 2D/3D, theo dõi trạng thái Bot, xuất Excel.</li>
+        </ul>`
+    },
+    sso: {
+      title: '⚡ Cơ chế Đăng nhập 1 lần (SSO) xuống 3 App con',
+      html: `
+        <ul>
+          <li><b>Kênh 1 (Cùng tên miền):</b> Ghi vào <code>localStorage['chp_central_auth_session_v1']</code> — mọi tab con tự mở khóa và tự khóa đồng loạt khi đăng xuất.</li>
+          <li><b>Kênh 2 (Khác tên miền qua iframe):</b> Gửi <code>CHP_AUTH_SYNC</code> tới VesselCallDaily v4.7 &amp; Xuất tàu v2.61; gửi <code>PORTAL_AUTH_SYNC</code> (kèm role 4 cấp ánh xạ) tới Yard Monitoring v15.19.</li>
+          <li><b>Zero-Downtime:</b> Nếu mở lẻ từng trang con không qua Hub, cổng PIN cũ vẫn hoạt động độc lập bình thường.</li>
+        </ul>`
+    },
+    coordinator: {
+      title: '🤖 Cơ chế Phối hợp & Chống đè màn hình 3 Bot Windows',
+      html: `
+        <ul>
+          <li>Cả 3 Bot trên máy Windows dùng chung khóa độc quyền <code>%TEMP%\\chp_bot_coordinator\\desktop_om.lock</code> theo ưu tiên: <b>P1 (Lệnh Web khẩn) → P2 (Bot Tàu) → P3 (Bot Bãi) → P4 (Bot CSKH GUI)</b>.</li>
+          <li>Các tác vụ Headless (ePort 5p, Cảng vụ 30p, Thủy triều 5n) chạy song song không bị chặn.</li>
+          <li><b>Bảo vệ tài khoản:</b> Khi <code>login_guard.json</code> khóa sau 3 lần sai, hệ thống chặn lệnh <code>RESTART_OM</code> cho tới khi Admin mở khóa (<code>UNLOCK_LOGIN_GUARD</code>).</li>
+        </ul>`
+    },
+    architecture: {
+      title: '🏛️ Kiến trúc Tập trung 3 Tầng (Hub → 3 App → 3 Bot)',
+      html: `
+        <ul>
+          <li><b>Tầng 1 (Trang này):</b> Quản trị danh tính tập trung (Auth), kiểm tra RBAC, ghi vết <code>auth_audit_logs</code>, và giám sát Telemetry 3 Bot mỗi 15 giây.</li>
+          <li><b>Tầng 2 (3 App con Lazy-Load):</b> Chỉ tải iframe khi bấm mở tab để tiết kiệm RAM/4G trên điện thoại.</li>
+          <li><b>Tầng 3 (4 Dự án Supabase + 3 Bot):</b> Mọi thao tác trình duyệt chỉ dùng Publishable Key qua RPC <code>SECURITY DEFINER</code>; tuyệt đối không chứa Secret Key.</li>
+        </ul>`
+    },
+    setup_sql: {
+      title: '🗄️ Checklist Cài đặt SQL trước khi Đăng nhập Hub',
+      html: `
+        <ul>
+          <li><b>Bước 1 (Supabase chính <code>tncacmmosygygbplwobr</code>):</b> Chạy <code>01_chp_central_auth_rbac.sql</code> (tạo bảng <code>auth_users</code>, <code>auth_roles</code>, <code>auth_audit_logs</code> &amp; 5 RPC) và <code>02_CHP_UNIFIED_HUB_RBAC_BRIDGE.sql</code>.</li>
+          <li><b>Bước 2 (Đổi mật khẩu &amp; PIN mặc định):</b> Đăng nhập <code>admin</code> / <code>Chp@2026</code> (PIN mặc định <code>6868</code>) rồi đổi ngay trong mục <b>Tài khoản · PIN</b>.</li>
+          <li><b>Bước 3 (Tùy chọn Dự án Bãi <code>yahjghnicwomhezbqotv</code>):</b> Chạy <code>06_PORTAL_MULTI_ROLE_AUTH_AND_BOT_RBAC.sql</code> nếu muốn khóa chặt bảng <code>tos_bot_control</code> bằng RPC token.</li>
+        </ul>`
+    }
+  };
+
+  window.HelpModal = {
+    open(key) {
+      const h = HELP_CONTENT[key] || HELP_CONTENT.architecture;
+      $('helpTitle').textContent = h.title;
+      $('helpBody').innerHTML = h.html;
+      $('helpModal').classList.add('open');
+    }
+  };
+
+  // =========================================================================
+  // 3. PIN CONFIRMATION MODAL PROMISE
+  // =========================================================================
+  let _pinResolve = null;
+  window.PinPrompt = {
+    ask(title, desc) {
+      $('pinModalTitle').textContent = title || '🔒 Xác thực Mã PIN Cá nhân';
+      $('pinModalDesc').textContent = desc || 'Nhập mã PIN cá nhân để thực thi lệnh và ghi vết Audit Log.';
+      $('pinModalInput').value = '';
+      $('pinModal').classList.add('open');
+      setTimeout(() => $('pinModalInput').focus(), 60);
+      return new Promise((resolve) => { _pinResolve = resolve; });
+    },
+    confirm() {
+      const v = $('pinModalInput').value.trim();
+      $('pinModal').classList.remove('open');
+      if (_pinResolve) { const r = _pinResolve; _pinResolve = null; r(v || null); }
+    },
+    cancel() {
+      $('pinModal').classList.remove('open');
+      if (_pinResolve) { const r = _pinResolve; _pinResolve = null; r(null); }
+    }
+  };
+
+  // =========================================================================
+  // 4. AUTH & RBAC ENGINE
+  // =========================================================================
+  window.HubAuth = {
+    session: null,
+    yardToken: '',
+
+    init() {
+      try {
+        this.yardToken = sessionStorage.getItem(CFG.YARD_TOKEN_KEY) || '';
+        const raw = localStorage.getItem(CFG.SESSION_KEY);
+        if (raw) {
+          const s = JSON.parse(raw);
+          if (s && s.username && (!s.exp_ms || s.exp_ms > Date.now())) {
+            this.session = s;
+          } else {
+            localStorage.removeItem(CFG.SESSION_KEY);
+          }
+        }
+      } catch (_) {}
+      this.applySessionUI();
+    },
+
+    async handleLogin(ev) {
+      ev.preventDefault();
+      const u = $('loginUser').value.trim();
+      const p = $('loginPass').value;
+      const errEl = $('loginErrMsg');
+      const btn = $('loginSubmitBtn');
+      errEl.textContent = '';
+      btn.disabled = true;
+      btn.textContent = '⏳ Đang xác thực...';
+      try {
+        const { data, error } = await sbVessel.rpc('auth_login_user', {
+          p_username: u,
+          p_password: p,
+          p_app_code: 'ADMIN_HUB'
+        });
+        if (error) throw new Error(error.message);
+        if (!data || !data.ok || !data.session) {
+          throw new Error((data && data.message) || 'Đăng nhập thất bại.');
+        }
+        this.session = data.session;
+        localStorage.setItem(CFG.SESSION_KEY, JSON.stringify(this.session));
+        $('loginPass').value = '';
+        this.applySessionUI();
+        this.broadcastSSO();
+        toast(`Chào mừng ${this.session.full_name} (${this.session.role_code})!`, 'ok');
+        BotHub.refreshAll(true);
+      } catch (e) {
+        errEl.textContent = '❌ ' + (e.message || 'Lỗi kết nối Supabase Auth');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔐 Đăng nhập Trung tâm';
+      }
+    },
+
+    hasPerm(perm) {
+      const perms = (this.session && this.session.permissions) || [];
+      return perms.includes('*') || perms.includes(perm);
+    },
+
+    canApp(appCode) {
+      if (!this.session) return false;
+      if (this.hasPerm('*')) return true;
+      return (this.session.allowed_apps || []).includes(appCode);
+    },
+
+    canBot(botCode) {
+      if (!this.session) return false;
+      if (this.hasPerm('*')) return true;
+      return this.hasPerm('RUN_BOT') && (this.session.allowed_bots || []).includes(botCode);
+    },
+
+    async verifyPinForBot(botCode, actionCode, label) {
+      if (!this.session) throw new Error('Chưa đăng nhập.');
+      if (!this.canBot(botCode)) {
+        throw new Error(`Tài khoản ${this.session.username} (${this.session.role_code}) không có quyền điều khiển ${botCode}.`);
+      }
+      const pin = await PinPrompt.ask(`🔒 Xác nhận PIN · ${botCode}`, `Nhập mã PIN cá nhân của [${this.session.username}] để gửi lệnh [${actionCode}] (${label || ''}):`);
+      if (!pin) return null;
+
+      // Ưu tiên gọi RPC hợp nhất auth_verify_bot_dispatch; fallback sang auth_verify_action_pin nếu chưa cài SQL 02
+      let res = await sbVessel.rpc('auth_verify_bot_dispatch', {
+        p_username: this.session.username,
+        p_pin: pin,
+        p_bot_code: botCode,
+        p_command: actionCode
+      });
+      if (res.error && /Could not find the function|does not exist/i.test(res.error.message || '')) {
+        res = await sbVessel.rpc('auth_verify_action_pin', {
+          p_username: this.session.username,
+          p_pin: pin,
+          p_action_code: `${botCode}:${actionCode}`
+        });
+      }
+      if (res.error || !res.data || !res.data.ok) {
+        throw new Error((res.data && res.data.message) || (res.error && res.error.message) || 'Xác thực PIN thất bại.');
+      }
+      return { pin, actor: `${this.session.username}(${this.session.role_code})` };
+    },
+
+    applySessionUI() {
+      const gate = $('loginGate');
+      if (!this.session) {
+        gate.classList.remove('hidden');
+        return;
+      }
+      gate.classList.add('hidden');
+      const s = this.session;
+      const ic = ROLE_ICON[s.role_code] || '👤';
+      $('sideRoleIcon').textContent = ic;
+      $('sideUserName').textContent = s.full_name || s.username;
+      $('sideUserRole').textContent = `${s.role_code} · ${s.department || 'TTKT&DVKH'}`;
+      $('topRoleBadge').textContent = `${ic} ${s.username} · ${s.role_code}`;
+      $('ovUserVal').textContent = `${ic} ${s.full_name || s.username}`;
+      $('ovUserSub').textContent = `${s.role_code} (Bãi: ${YARD_ROLE_MAP[s.role_code] || 'VIEWER'})`;
+
+      const expEl = $('topExpBadge');
+      if (s.exp_ms) {
+        const mins = Math.max(0, Math.round((s.exp_ms - Date.now()) / 60000));
+        expEl.textContent = `⏱ ${Math.floor(mins / 60)}g${String(mins % 60).padStart(2, '0')}p`;
+        expEl.style.display = 'inline-flex';
+      }
+
+      // Khóa/mở phân hệ App theo allowed_apps
+      const apps = [
+        ['BERTH_DAILY', 'ovAppStatusBerth', 'block-berth'],
+        ['VESSEL_EXPORT', 'ovAppStatusExport', 'block-export'],
+        ['YARD_3D', 'ovAppStatusYard', 'block-yard']
+      ];
+      let okApps = 0;
+      apps.forEach(([code, stId, blkId]) => {
+        const allow = this.canApp(code);
+        if (allow) okApps++;
+        const stEl = $(stId);
+        if (stEl) {
+          stEl.textContent = allow ? 'Được cấp quyền' : 'Đã khóa';
+          stEl.className = allow ? 'badge ok' : 'badge err';
+        }
+        const blkEl = $(blkId);
+        if (blkEl) blkEl.classList.toggle('show', !allow);
+      });
+      $('ovAppsCount').textContent = `${okApps}/3 Phân hệ`;
+
+      // Khóa/mở nút Bot theo quyền
+      const isHighAdmin = ['SUPER_ADMIN', 'OPS_ADMIN'].includes(s.role_code);
+      document.querySelectorAll('#view-bots button[data-bot]').forEach(btn => {
+        const botCode = btn.getAttribute('data-bot');
+        const needHigh = btn.getAttribute('data-admin-cmd') === '1';
+        const allow = this.canBot(botCode) && (!needHigh || isHighAdmin);
+        btn.classList.toggle('role-locked', !allow);
+      });
+
+      // Khóa mục Admin nếu không phải SUPER_ADMIN / OPS_ADMIN
+      $('navAdminBtn').classList.toggle('role-locked', !isHighAdmin);
+      $('btnNewUser').classList.toggle('role-locked', s.role_code !== 'SUPER_ADMIN');
+    },
+
+    broadcastSSO() {
+      if (!this.session) return;
+      localStorage.setItem(CFG.SESSION_KEY, JSON.stringify(this.session));
+      HubFrames.syncOne('berth');
+      HubFrames.syncOne('export');
+      HubFrames.syncOne('yard');
+      toast('Đã đồng bộ phiên SSO tới các ứng dụng đang mở.', 'ok');
+    },
+
+    logoutAll() {
+      this.session = null;
+      this.yardToken = '';
+      localStorage.removeItem(CFG.SESSION_KEY);
+      sessionStorage.removeItem(CFG.YARD_TOKEN_KEY);
+      ['iframeVesselDaily', 'iframeVesselExport'].forEach(id => {
+        try { $(id)?.contentWindow?.postMessage({ type: 'CHP_AUTH_LOGOUT' }, '*'); } catch (_) {}
+      });
+      try { $('iframeYardOps')?.contentWindow?.postMessage({ type: 'PORTAL_LOGOUT' }, '*'); } catch (_) {}
+      $('adminUsersTbody').innerHTML = '';
+      $('adminLogsTbody').innerHTML = '';
+      this.applySessionUI();
+      toast('Đã đăng xuất đồng loạt toàn hệ thống.', 'ok');
+    },
+
+    openChangePinModal() {
+      $('cpOldPin').value = '';
+      $('cpNewPin').value = '';
+      $('cpConfirmPin').value = '';
+      $('cpMsg').textContent = '';
+      $('changePinModal').classList.add('open');
+    },
+
+    async submitChangeMyPin() {
+      if (!this.session) return;
+      const oldP = $('cpOldPin').value.trim();
+      const newP = $('cpNewPin').value.trim();
+      const cfmP = $('cpConfirmPin').value.trim();
+      const msg = $('cpMsg');
+      if (newP.length < 4 || newP.length > 12) { msg.style.color = 'var(--red)'; msg.textContent = 'PIN mới phải từ 4–12 ký tự.'; return; }
+      if (newP !== cfmP) { msg.style.color = 'var(--red)'; msg.textContent = 'Xác nhận PIN mới không khớp.'; return; }
+      try {
+        const { data, error } = await sbVessel.rpc('auth_change_my_pin', {
+          p_username: this.session.username,
+          p_old_pin: oldP,
+          p_new_pin: newP
+        });
+        if (error || !data?.ok) throw new Error(data?.message || error?.message || 'Đổi PIN thất bại.');
+        msg.style.color = 'var(--green)';
+        msg.textContent = '✅ ' + data.message;
+        toast('Đã cập nhật mã PIN cá nhân!', 'ok');
+        setTimeout(() => HubUI.closeModal('changePinModal'), 900);
+      } catch (e) {
+        msg.style.color = 'var(--red)';
+        msg.textContent = '❌ ' + e.message;
+      }
+    }
+  };
+
+  // =========================================================================
+  // 5. EMBEDDED IFRAMES MANAGER (LAZY-LOAD + SSO BRIDGE)
+  // =========================================================================
+  window.HubFrames = {
+    loaded: { berth: false, export: false, yard: false },
+    urls: { ...CFG.DEFAULT_URLS },
+
+    initUrls() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CFG.URLS_KEY) || '{}');
+        if (saved.berth) this.urls.berth = saved.berth;
+        if (saved.export) this.urls.export = saved.export;
+        if (saved.yard) this.urls.yard = saved.yard;
+      } catch (_) {}
+      $('cfgUrlBerth').value = this.urls.berth;
+      $('cfgUrlExport').value = this.urls.export;
+      $('cfgUrlYard').value = this.urls.yard;
+    },
+
+    saveUrls() {
+      this.urls = {
+        berth: $('cfgUrlBerth').value.trim() || CFG.DEFAULT_URLS.berth,
+        export: $('cfgUrlExport').value.trim() || CFG.DEFAULT_URLS.export,
+        yard: $('cfgUrlYard').value.trim() || CFG.DEFAULT_URLS.yard
+      };
+      localStorage.setItem(CFG.URLS_KEY, JSON.stringify(this.urls));
+      this.loaded = { berth: false, export: false, yard: false };
+      toast('Đã lưu URL 3 ứng dụng con!', 'ok');
+    },
+
+    resetUrls() {
+      this.urls = { ...CFG.DEFAULT_URLS };
+      localStorage.removeItem(CFG.URLS_KEY);
+      this.initUrls();
+      this.loaded = { berth: false, export: false, yard: false };
+      toast('Đã khôi phục URL mặc định.', 'ok');
+    },
+
+    getMeta(key) {
+      return {
+        berth:  { id: 'iframeVesselDaily', appCode: 'BERTH_DAILY', url: this.urls.berth },
+        export: { id: 'iframeVesselExport', appCode: 'VESSEL_EXPORT', url: this.urls.export },
+        yard:   { id: 'iframeYardOps', appCode: 'YARD_3D', url: this.urls.yard }
+      }[key];
+    },
+
+    ensureLoaded(key) {
+      const m = this.getMeta(key);
+      if (!m || !HubAuth.canApp(m.appCode)) return;
+      const f = $(m.id);
+      if (!f) return;
+      if (!this.loaded[key]) {
+        f.onload = () => setTimeout(() => this.syncOne(key), 180);
+        f.src = m.url;
+        this.loaded[key] = true;
+      } else {
+        this.syncOne(key);
+      }
+    },
+
+    syncOne(key) {
+      if (!HubAuth.session) return;
+      const m = this.getMeta(key);
+      const f = m && $(m.id);
+      if (!f || !f.contentWindow || !this.loaded[key]) return;
+      try {
+        if (key === 'yard') {
+          const yardRole = YARD_ROLE_MAP[HubAuth.session.role_code] || 'VIEWER';
+          f.contentWindow.postMessage({
+            type: 'PORTAL_AUTH_SYNC',
+            token: HubAuth.yardToken || HubAuth.session.token || '',
+            user: { ...HubAuth.session, role: yardRole }
+          }, '*');
+        } else {
+          f.contentWindow.postMessage({ type: 'CHP_AUTH_SYNC', session: HubAuth.session }, '*');
+        }
+      } catch (_) {}
+    },
+
+    reload(key) {
+      const m = this.getMeta(key);
+      const f = m && $(m.id);
+      if (!f) return;
+      this.loaded[key] = false;
+      this.ensureLoaded(key);
+    },
+
+    openExt(key) {
+      const m = this.getMeta(key);
+      if (m) window.open(m.url, '_blank', 'noopener,noreferrer');
+    },
+
+    fullscreen(wrapId) {
+      const el = $(wrapId);
+      if (!el) return;
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      } else if (el.requestFullscreen) {
+        el.requestFullscreen().catch(() => {});
+      }
+    },
+
+    sendBerthCmd(action, extra = {}) {
+      const f = $('iframeVesselDaily');
+      if (!f || !f.contentWindow) return;
+      f.contentWindow.postMessage({ type: 'CHP_BOT_CMD', target: 'BERTH_DAILY', request_id: 'hub_' + Date.now(), action, ...extra }, '*');
+    },
+
+    sendExportBotCmd(action) {
+      const f = $('iframeVesselExport');
+      if (!f || !f.contentWindow) return;
+      f.contentWindow.postMessage({ type: 'CHP_BOT_CMD', request_id: 'hub_' + Date.now(), action }, '*');
+    },
+
+    switchYardTab(tab) {
+      const f = $('iframeYardOps');
+      if (!f || !f.contentWindow) return;
+      f.contentWindow.postMessage({ type: 'PORTAL_SWITCH_TAB', tab }, '*');
+    }
+  };
+
+  window.addEventListener('message', (ev) => {
+    const d = ev.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'VESSEL_DAILY_READY') {
+      HubFrames.syncOne('berth');
+    } else if (d.type === 'VESSEL_DAILY_AUTH_ACK') {
+      $('ackBerthBadge').textContent = d.ok ? `✓ SSO ${d.role}` : 'SSO lỗi';
+      $('ackBerthBadge').className = d.ok ? 'badge ok' : 'badge err';
+    } else if (d.type === 'YARD_APP_READY') {
+      HubFrames.syncOne('yard');
+    } else if (d.type === 'YARD_AUTH_ACK') {
+      $('ackYardBadge').textContent = d.ok ? `✓ SSO ${d.role}` : 'SSO lỗi';
+      $('ackYardBadge').className = d.ok ? 'badge ok' : 'badge err';
+    } else if (d.type === 'CHP_BOT_CMD_RES') {
+      toast(d.message || `Phản hồi lệnh: ${d.ok ? 'OK' : 'FAIL'}`, d.ok ? 'ok' : 'err');
+    }
+  });
+
+  // =========================================================================
+  // 6. 3-BOT COMMAND & TELEMETRY HUB
+  // =========================================================================
+  window.BotHub = {
+    b1LoginGuard: null,
+    timer: null,
+
+    async refreshAll(manual = false) {
+      if (!HubAuth.session) return;
+      const ts = Date.now();
+      const vHeaders = { apikey: CFG.VESSEL_KEY, Authorization: `Bearer ${CFG.VESSEL_KEY}` };
+
+      const [qRes, liveLog, loginGuard, yardStatus, eportMeta, eportGuard, cangvuCalls, cskhLatest] = await Promise.allSettled([
+        sbVessel.from('bot_commands').select('session_id,status,vessel_code,last_message,updated_at').in('status', ['START', 'RUNNING']),
+        fetch(`${CFG.VESSEL_URL}/storage/v1/object/tos-vessel-plans/_bot_control/live_log.json?t=${ts}`, { headers: vHeaders }).then(r => r.ok ? r.json() : null),
+        fetch(`${CFG.VESSEL_URL}/storage/v1/object/tos-vessel-plans/_bot_control/login_guard.json?t=${ts}`, { headers: vHeaders }).then(r => r.ok ? r.json() : null),
+        this.fetchYardTelemetry(),
+        sbPort.rpc('get_eport_credentials_meta').then(r => r.data || null),
+        fetch(`${CFG.PORT_URL}/storage/v1/object/public/port-documents/eport_auth_guard.json?t=${ts}`, { cache: 'no-store' }).then(r => r.ok ? r.json() : null),
+        fetch(`${CFG.PORT_URL}/storage/v1/object/public/port-documents/cangvu_calls.json?t=${ts}`, { cache: 'no-store' }).then(r => r.ok ? r.json() : null),
+        sbCskh.from('cskh_reports').select('report_date').order('report_date', { ascending: false }).limit(1).maybeSingle()
+      ]);
+
+      // --- Render Bot 1 ---
+      const queue = qRes.status === 'fulfilled' ? (qRes.value.data || []) : [];
+      const vlog = liveLog.status === 'fulfilled' ? liveLog.value : null;
+      const vguard = loginGuard.status === 'fulfilled' ? loginGuard.value : null;
+      this.b1LoginGuard = vguard;
+
+      $('navBotQueuePill').textContent = String(queue.length);
+      const b1Locked = Boolean(vguard && (vguard.locked || Number(vguard.failCount) >= 3));
+      const b1Alert = $('b1GuardAlert');
+      if (b1Locked) {
+        b1Alert.style.display = 'block';
+        b1Alert.textContent = `🛑 Login Guard ĐANG KHÓA (${vguard.failCount || 3}/3 lần sai). Bấm "Mở khóa 3 lần sai" trước khi Restart OM!`;
+      } else {
+        b1Alert.style.display = 'none';
+      }
+
+      const b1State = b1Locked ? 'LOGIN_LOCKED' : (queue.length ? `RUNNING (${queue.length})` : 'IDLE');
+      $('b1StateBadge').textContent = b1State;
+      $('b1StateBadge').className = b1Locked ? 'badge err' : (queue.length ? 'badge ok' : 'badge');
+      $('ovBot1Val').textContent = b1State;
+      $('ovBot1Sub').textContent = vlog?.updated_at ? `Cập nhật ${fmtTime(vlog.updated_at)}` : 'Hàng đợi FIFO';
+      $('ovBot1Detail').innerHTML = `Hàng đợi: <b>${queue.length} tàu</b> · Guard: <b>${b1Locked ? 'KHÓA' : 'OK'}</b><br>${esc(vlog?.step || vlog?.message || (queue[0]?.last_message || 'Đang rảnh'))}`;
+
+      const b1Lines = [];
+      if (queue.length) {
+        b1Lines.push('=== HÀNG ĐỢI FIFO ===');
+        queue.forEach((q, idx) => b1Lines.push(`${idx + 1}. [${q.status}] ${q.session_id} (${q.vessel_code || '—'}) · ${q.last_message || ''}`));
+      }
+      if (vlog) {
+        b1Lines.push('=== LIVE LOG ===');
+        if (Array.isArray(vlog.lines)) b1Lines.push(...vlog.lines.slice(-12).map(x => typeof x === 'string' ? x : `[${x.ts || ''}] ${x.msg || JSON.stringify(x)}`));
+        else b1Lines.push(JSON.stringify(vlog, null, 2).slice(0, 900));
+      }
+      $('b1LogBox').textContent = b1Lines.length ? b1Lines.join('\n') : 'Chưa có tàu trong hàng đợi & chưa có live_log.json.';
+
+      // --- Render Bot 2 ---
+      const yst = yardStatus.status === 'fulfilled' ? yardStatus.value : null;
+      if (yst) {
+        const nowMs = yst.server_now ? Date.parse(yst.server_now) : Date.now();
+        const hbMs = yst.last_heartbeat ? Date.parse(yst.last_heartbeat) : (yst.updated_at ? Date.parse(yst.updated_at) : 0);
+        const ageSec = hbMs ? Math.max(0, Math.round((nowMs - hbMs) / 1000)) : 99999;
+        const online = ageSec <= 35;
+        $('b2StateBadge').textContent = online ? `ONLINE · ${yst.bot_status || 'OK'}` : `OFFLINE (${ageSec > 9000 ? '—' : ageSec + 's'})`;
+        $('b2StateBadge').className = online ? 'badge ok' : 'badge warn';
+        $('ovBot2Val').textContent = online ? (yst.bot_status || 'ONLINE') : 'OFFLINE';
+        $('ovBot2Sub').textContent = `OM: ${yst.om_running ? 'Đang chạy' : 'Chưa rõ'} · Lệnh: ${yst.command_status || 'IDLE'}`;
+        $('b2SyncMeta').textContent = `Bãi: ${fmtTime(yst.last_yard_sync)} · Cổng: ${fmtTime(yst.last_gate_sync)}`;
+        $('ovBot2Detail').innerHTML = `Trạng thái: <b>${esc(yst.bot_status || '—')}</b> · Lệnh: <b>${esc(yst.command || 'IDLE')} (${esc(yst.command_status || '—')})</b><br>${esc(yst.command_message || '—')}`;
+        const yLogs = Array.isArray(yst.recent_logs) && yst.recent_logs.length
+          ? yst.recent_logs.slice(-14).reverse().map(x => typeof x === 'string' ? x : JSON.stringify(x)).join('\n')
+          : `Lệnh gần nhất: ${yst.command || 'IDLE'} [${yst.command_status || '—'}]\n${yst.command_message || ''}`;
+        $('b2LogBox').textContent = yLogs;
+      } else {
+        $('b2StateBadge').textContent = 'Cần Token RPC';
+        $('b2StateBadge').className = 'badge warn';
+        $('ovBot2Val').textContent = 'Khóa RLS';
+        $('ovBot2Detail').textContent = 'Bấm "Token RPC Bãi" để đồng bộ trạng thái Bot Bãi (v15.19).';
+        $('b2LogBox').textContent = 'Bảng tos_bot_control đang khóa RLS cho anon key.\nBấm nút "🔑 Token RPC Bãi" để đọc trạng thái qua tos_bot_get_status.';
+      }
+
+      // --- Render Bot 3 ---
+      const ep = eportMeta.status === 'fulfilled' ? eportMeta.value : null;
+      const eg = eportGuard.status === 'fulfilled' ? eportGuard.value : null;
+      const cv = cangvuCalls.status === 'fulfilled' && Array.isArray(cangvuCalls.value) ? cangvuCalls.value : [];
+      const cs = cskhLatest.status === 'fulfilled' ? (cskhLatest.value?.data?.report_date || '—') : '—';
+      const epBad = Boolean((ep && ep.auth_status === 'AUTH_FAILED') || (eg && eg.halted));
+      $('b3StateBadge').textContent = epBad ? 'EPORT_HALTED' : 'OK · HEADLESS';
+      $('b3StateBadge').className = epBad ? 'badge err' : 'badge ok';
+      $('ovBot3Val').textContent = epBad ? 'Cần đổi MK ePort' : `${cv.length} lượt tàu`;
+      $('ovBot3Sub').textContent = `CSKH mới nhất: ${cs}`;
+      $('ovBot3Detail').innerHTML = `ePort: <b>${esc(ep?.username_masked || '—')} (${esc(ep?.auth_status || 'OK')})</b><br>Cảng vụ: <b>${cv.length} chuyến</b> · CSKH: <b>${esc(cs)}</b>`;
+      $('b3MetaBox').innerHTML = `• ePort TK: <b>${esc(ep?.username_masked || '—')}</b> · Trạng thái: <b>${esc(ep?.auth_status || 'OK')}</b>${eg?.halted ? ` · 🛑 Dừng sau ${eg.failCount}/3 lần sai` : ''}<br>• Cảng vụ: <b>${cv.length} lượt tàu</b> trong <code>cangvu_calls.json</code><br>• Báo cáo CSKH mới nhất: <b>${esc(cs)}</b>`;
+      $('b3LogBox').textContent = `ePort updated: ${fmtTime(ep?.updated_at)}\nePort last_error: ${ep?.last_error || 'Không có lỗi'}\nGuard halted: ${Boolean(eg?.halted)} (fails: ${eg?.failCount || 0}/3)\nCảng vụ snapshot: ${cv.length} lượt · CSKH latest: ${cs}`;
+
+      $('botLastPollBadge').textContent = `Cập nhật: ${new Date().toLocaleTimeString('vi-VN', { hour12: false })}`;
+      if (manual) toast('Đã làm mới Telemetry cả 3 Bot.', 'ok');
+    },
+
+    async fetchYardTelemetry() {
+      if (HubAuth.yardToken) {
+        const { data, error } = await sbYard.rpc('tos_bot_get_status', { p_token: HubAuth.yardToken });
+        if (!error && data && data.ok) return data;
+      }
+      const { data, error } = await sbYard
+        .from('tos_bot_control')
+        .select('bot_status,om_running,command,command_status,command_message,last_heartbeat,last_yard_sync,last_gate_sync,recent_logs,updated_at')
+        .eq('id', 1)
+        .maybeSingle();
+      if (!error && data) return data;
+      return null;
+    },
+
+    async sendVesselQueue(status) {
+      const sessionId = $('b1SessionId').value.trim();
+      const vesselCode = $('b1VesselCode').value.trim().toUpperCase();
+      if (!sessionId || !vesselCode) { toast('Vui lòng nhập Session ID và Mã tàu OM!', 'err'); return; }
+      try {
+        const auth = await HubAuth.verifyPinForBot('BOT_VESSEL', `QUEUE_${status}`, `${sessionId} (${vesselCode})`);
+        if (!auth) return;
+        const { error } = await sbVessel.from('bot_commands').upsert({
+          session_id: sessionId,
+          status,
+          tos_user: $('b1TosUser').value.trim() || null,
+          tos_pass: status === 'STOPPED' ? null : ($('b1TosPass').value || null),
+          vessel_code: vesselCode,
+          vessel_year: String(new Date().getFullYear()),
+          vessel_seq: $('b1VesselSeq').value.trim() || 'AUTO_LATEST',
+          extract_mode: $('b1ExtractMode').value,
+          interval_minutes: 5,
+          last_message: `[HUB:${auth.actor}] Gửi lệnh ${status} lúc ${new Date().toLocaleTimeString('vi-VN')}`,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'session_id' });
+        if (error) throw error;
+        $('b1TosPass').value = '';
+        toast(`Đã gửi lệnh ${status} cho Bot Tàu (${sessionId})!`, 'ok');
+        this.refreshAll();
+      } catch (e) {
+        toast('Lỗi Bot Tàu: ' + e.message, 'err');
+      }
+    },
+
+    async sendVesselProcess(action) {
+      if ((action === 'RESTART_OM' || action === 'RESTART_BOTH') && this.b1LoginGuard && (this.b1LoginGuard.locked || Number(this.b1LoginGuard.failCount) >= 3)) {
+        toast('⛔ Login Guard đang KHÓA (3 lần sai)! Hãy chạy UNLOCK_LOGIN_GUARD trước.', 'err');
+        return;
+      }
+      try {
+        const auth = await HubAuth.verifyPinForBot('BOT_VESSEL', action, 'Điều khiển tiến trình OM/Bot Tàu');
+        if (!auth) return;
+        const nowIso = new Date().toISOString();
+        const payload = {
+          action,
+          force_task_manager: action !== 'RESTART_BOT' && action !== 'UNLOCK_LOGIN_GUARD',
+          request_id: `hub_${action.toLowerCase()}_${Date.now()}`,
+          requested_at: nowIso,
+          requested_by: `HUB:${auth.actor}`,
+          status: 'PENDING',
+          tos_user: $('b1TosUser').value.trim() || null,
+          tos_pass: $('b1TosPass').value || null,
+          exe_path: null,
+          message: `[HUB:${auth.actor}] Đã gửi lệnh [${action}]...`,
+          updated_at: nowIso
         };
+        const { error } = await sbVessel.storage.from('tos-vessel-plans').upload(
+          '_bot_control/action.json',
+          new Blob([JSON.stringify(payload)], { type: 'application/json' }),
+          { upsert: true, cacheControl: '0' }
+        );
+        if (error) throw error;
+        $('b1TosPass').value = '';
+        toast(`Đã phát lệnh [${action}] tới Bot Tàu!`, 'ok');
+        this.refreshAll();
+      } catch (e) {
+        toast('Lỗi gửi lệnh Bot Tàu: ' + e.message, 'err');
+      }
+    },
 
-        const DEFAULT_ORDER = ['task', 'berthing', 'day', 'week'];
-        let currentOrder = [...DEFAULT_ORDER];
-        let currentLayout = 4;
-        let activeCardId = 'task';
-        
-        let hideTimer = null;
-        let isHeaderHovered = false; 
-        let isPinned = false;        
-        const AUTO_HIDE_DELAY = 1200;
-
-        const headerWrapper = document.getElementById('headerWrapper');
-        const toggleIcon = document.getElementById('toggleIcon');
-        const toggleBtn = document.getElementById('toggleHeaderBtn');
-        const toggleText = document.getElementById('toggleText');
-        const gridContainer = document.getElementById('gridContainer');
-        const mainViewer = document.getElementById('mainViewer');
-        const pinHeaderBtn = document.getElementById('pinHeaderBtn');
-        const pinIcon = document.getElementById('pinIcon');
-        const pinText = document.getElementById('pinText');
-        const setupModal = document.getElementById('setupModal');
-
-        // ================= LƯU TRỮ VÀ KHÔI PHỤC TRẠNG THÁI LOCALSTORAGE =================
-        function saveAppState() {
-            try {
-                localStorage.setItem('chp_saved_layout', currentLayout);
-                localStorage.setItem('chp_saved_order', JSON.stringify(currentOrder));
-                localStorage.setItem('chp_saved_active_card', activeCardId);
-                localStorage.setItem('chp_saved_pinned', isPinned ? 'true' : 'false');
-                localStorage.setItem('chp_url_week', APPS_DICT['week'].url || '');
-            } catch (err) {
-                console.warn('Không thể lưu vào localStorage:', err);
-            }
+    async sendYardCmd(command, intervals = null) {
+      try {
+        const auth = await HubAuth.verifyPinForBot('BOT_YARD', command, 'Điều khiển Bot Bãi Tân Vũ');
+        if (!auth) return;
+        const omUser = $('b2OmUser').value.trim() || null;
+        const omPass = $('b2OmPass').value || null;
+        if (command === 'START_LOGIN' && (!omUser || !omPass)) {
+          toast('Vui lòng nhập User OM & Pass OM cho lệnh START_LOGIN!', 'err');
+          return;
         }
-
-        function loadAppState() {
-            try {
-                const savedLayout = localStorage.getItem('chp_saved_layout');
-                if (savedLayout && [1, 2, 3, 4].includes(Number(savedLayout))) {
-                    currentLayout = Number(savedLayout);
-                }
-
-                const savedOrder = localStorage.getItem('chp_saved_order');
-                if (savedOrder) {
-                    const parsed = JSON.parse(savedOrder);
-                    if (Array.isArray(parsed) && parsed.length === 4 && parsed.every(id => APPS_DICT[id])) {
-                        currentOrder = parsed;
-                    }
-                }
-
-                const savedActiveCard = localStorage.getItem('chp_saved_active_card');
-                if (savedActiveCard && APPS_DICT[savedActiveCard]) {
-                    activeCardId = savedActiveCard;
-                }
-
-                const savedPinned = localStorage.getItem('chp_saved_pinned');
-                if (savedPinned === 'true') {
-                    isPinned = true;
-                }
-
-                // Đọc đường dẫn TÙY CHỌN đã lưu (nếu có cấu hình trước đó)
-                const savedWeekUrl = localStorage.getItem('chp_url_week');
-                if (savedWeekUrl) {
-                    APPS_DICT['week'].url = savedWeekUrl;
-                } else {
-                    APPS_DICT['week'].url = '';
-                }
-            } catch (err) {
-                console.warn('Không thể đọc từ localStorage:', err);
-            }
+        if (HubAuth.yardToken) {
+          const { data, error } = await sbYard.rpc('tos_bot_send_command', {
+            p_token: HubAuth.yardToken,
+            p_command: command,
+            p_om_username: omUser,
+            p_om_password: omPass,
+            p_om_exe_path: null,
+            p_clear_pwd: true,
+            p_intervals: intervals
+          });
+          if (error || !data?.ok) throw new Error(data?.message || error?.message || 'RPC Bãi từ chối lệnh.');
+        } else {
+          const patch = {
+            id: 1,
+            command,
+            command_id: `hub_yard_${Date.now()}`,
+            command_status: 'PENDING',
+            command_message: `[HUB:${auth.actor}] Đã gửi lệnh [${command}]...`,
+            clear_pwd_after_read: true,
+            updated_at: new Date().toISOString()
+          };
+          if (omUser) patch.om_username = omUser;
+          if (omPass) patch.om_password = omPass;
+          if (intervals) patch.desired_intervals = intervals;
+          const { error } = await sbYard.from('tos_bot_control').upsert(patch, { onConflict: 'id' });
+          if (error) throw new Error('Bảng tos_bot_control yêu cầu Token RPC Bãi (bấm "🔑 Token RPC Bãi"): ' + error.message);
         }
+        $('b2OmPass').value = '';
+        toast(`Đã gửi lệnh [${command}] tới Bot Bãi!`, 'ok');
+        this.refreshAll();
+      } catch (e) {
+        toast('Lỗi Bot Bãi: ' + e.message, 'err');
+      }
+    },
 
-        // ================= XỬ LÝ MODAL CẤU HÌNH LIÊN KẾT (MÃ 6868) =================
-        function openSetupModal(appId = 'week') {
-            isHeaderHovered = true;
-            clearTimeout(hideTimer);
-            document.getElementById('modalPasscode').value = '';
-            document.getElementById('modalUrl').value = APPS_DICT[appId].url || '';
-            document.getElementById('modalErrorMsg').classList.add('hidden');
-            setupModal.classList.remove('hidden');
-            setTimeout(() => {
-                document.getElementById('modalPasscode').focus();
-            }, 100);
+    sendYardConfig() {
+      this.sendYardCmd('UPDATE_CONFIG', { gate: 90, yard: 180, forklift: 300, retentionDays: 548 });
+    },
+
+    openYardTokenModal() {
+      $('ytUser').value = HubAuth.session?.username || '';
+      $('ytPin').value = '';
+      $('ytMsg').textContent = '';
+      $('yardTokenModal').classList.add('open');
+    },
+
+    async loginYardToken() {
+      const u = $('ytUser').value.trim();
+      const p = $('ytPin').value.trim();
+      const msg = $('ytMsg');
+      try {
+        const { data, error } = await sbYard.rpc('portal_login', { p_username: u, p_pin: p });
+        if (error || !data?.ok || !data?.token) throw new Error(data?.message || error?.message || 'Không lấy được token Bãi.');
+        HubAuth.yardToken = data.token;
+        sessionStorage.setItem(CFG.YARD_TOKEN_KEY, data.token);
+        msg.style.color = 'var(--green)';
+        msg.textContent = `✅ Đã lấy Token RPC Bãi (${data.user?.role || 'OK'})!`;
+        HubFrames.syncOne('yard');
+        this.refreshAll(true);
+        setTimeout(() => HubUI.closeModal('yardTokenModal'), 700);
+      } catch (e) {
+        msg.style.color = 'var(--red)';
+        msg.textContent = '❌ ' + e.message;
+      }
+    },
+
+    async updateEportCreds() {
+      const u = $('b3EportUser').value.trim();
+      const p = $('b3EportPass').value;
+      if (!u || !p) { toast('Vui lòng nhập đủ Tài khoản & Mật khẩu ePort mới!', 'err'); return; }
+      try {
+        const auth = await HubAuth.verifyPinForBot('BOT_CSKH', 'UPDATE_EPORT_CREDS', `Đổi TK ePort -> ${u}`);
+        if (!auth) return;
+        const portPin = $('b3PortPin').value.trim() || auth.pin;
+        let res = await sbPort.rpc('update_eport_credentials', { p_pin: portPin, p_username: u, p_password: p });
+        if (res.error && /Could not find the function/i.test(res.error.message || '')) {
+          res = await sbPort.rpc('update_eport_credentials', { p_username: u, p_password: p });
         }
-
-        function closeSetupModal() {
-            setupModal.classList.add('hidden');
-            isHeaderHovered = false;
-            scheduleCollapse(1500);
+        if (res.error || (res.data && res.data.ok === false)) {
+          throw new Error((res.data && res.data.message) || (res.error && res.error.message) || 'Cập nhật ePort thất bại.');
         }
+        $('b3EportPass').value = '';
+        toast('Đã cập nhật TK/MK ePort mới lên Cloud!', 'ok');
+        this.refreshAll(true);
+      } catch (e) {
+        toast('Lỗi cập nhật ePort: ' + e.message, 'err');
+      }
+    },
 
-        function saveSetupUrl() {
-            const pass = document.getElementById('modalPasscode').value.trim();
-            const newUrl = document.getElementById('modalUrl').value.trim();
-            const errorEl = document.getElementById('modalErrorMsg');
-            const errorText = document.getElementById('modalErrorText');
+    startPolling() {
+      if (this.timer) clearInterval(this.timer);
+      this.timer = setInterval(() => {
+        if (HubAuth.session && !document.hidden) this.refreshAll(false);
+      }, 15000);
+    }
+  };
 
-            if (pass !== '6868') {
-                errorText.innerText = 'Mã xác thực không chính xác! Vui lòng nhập đúng 6868.';
-                errorEl.classList.remove('hidden');
-                return;
-            }
+  // =========================================================================
+  // 7. ADMIN USERS & AUDIT LOG MANAGER
+  // =========================================================================
+  window.HubAdmin = {
+    users: [],
+    logs: [],
+    lastAdminPin: '',
 
-            APPS_DICT['week'].url = newUrl;
-            saveAppState();
-            closeSetupModal();
-            showLoading();
-            renderViewports();
-        }
-
-        function clearSetupUrl() {
-            const pass = document.getElementById('modalPasscode').value.trim();
-            const errorEl = document.getElementById('modalErrorMsg');
-            const errorText = document.getElementById('modalErrorText');
-
-            if (pass !== '6868') {
-                errorText.innerText = 'Mã xác thực không chính xác! Vui lòng nhập đúng 6868.';
-                errorEl.classList.remove('hidden');
-                return;
-            }
-
-            APPS_DICT['week'].url = '';
-            saveAppState();
-            closeSetupModal();
-            showLoading();
-            renderViewports();
-        }
-
-        // ================= CẬP NHẬT ĐỒNG HỒ & LỜI CHÚC THEO CA =================
-        function updateLiveDateTime() {
-            const now = new Date();
-            const daysOfWeek = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
-            const dayName = daysOfWeek[now.getDay()];
-            const day = String(now.getDate()).padStart(2, '0');
-            const month = String(now.getMonth() + 1).padStart(2, '0');
-            const year = now.getFullYear();
-            document.getElementById('liveDate').innerText = `${dayName}, ${day}/${month}/${year}`;
-
-            const hours = String(now.getHours()).padStart(2, '0');
-            const minutes = String(now.getMinutes()).padStart(2, '0');
-            const seconds = String(now.getSeconds()).padStart(2, '0');
-            document.getElementById('liveClock').innerText = `${hours}:${minutes}:${seconds}`;
-
-            const currentHour = now.getHours();
-            const greetingTextEl = document.getElementById('greetingText');
-            const greetingIconEl = document.getElementById('greetingIcon');
-
-            if (currentHour >= 5 && currentHour < 11) {
-                greetingIconEl.className = 'fa-solid fa-cloud-sun text-amber-400';
-                greetingTextEl.innerText = 'Chúc ca sáng làm việc suôn sẻ, an toàn & khai thác năng suất! 🌅';
-            } else if (currentHour >= 11 && currentHour < 14) {
-                greetingIconEl.className = 'fa-solid fa-sun text-amber-400';
-                greetingTextEl.innerText = 'Chúc ca trực trưa phối hợp nhịp nhàng, thông suốt luồng hàng! ☀️';
-            } else if (currentHour >= 14 && currentHour < 18) {
-                greetingIconEl.className = 'fa-solid fa-ship text-cyan-400';
-                greetingTextEl.innerText = 'Chúc ca chiều đẩy nhanh tiến độ giải phóng tàu & dịch vụ! 🚢';
-            } else if (currentHour >= 18 && currentHour < 22) {
-                greetingIconEl.className = 'fa-solid fa-moon text-indigo-400';
-                greetingTextEl.innerText = 'Chúc ca tối giám sát chặt chẽ, cầu bến vận hành liên tục! ⚓';
-            } else {
-                greetingIconEl.className = 'fa-solid fa-compass text-teal-400';
-                greetingTextEl.innerText = 'Chúc ca đêm tỉnh táo, duy trì nhịp độ khai thác 24/7 an toàn! 🌙';
-            }
-        }
-
-        // ================= XỬ LÝ RENDER LƯỚI & TÙY CHỌN ĐỔI CHỖ =================
-        function renderViewports() {
-            gridContainer.innerHTML = '';
-            gridContainer.className = `grid-viewer grid-layout-${currentLayout}`;
-
-            let displayIds = [];
-            if (currentLayout === 1) {
-                displayIds = [activeCardId];
-            } else if (currentLayout === 2) {
-                displayIds = [currentOrder[0], currentOrder[1]];
-            } else if (currentLayout === 3) {
-                displayIds = [currentOrder[0], currentOrder[1], currentOrder[2]];
-            } else if (currentLayout === 4) {
-                displayIds = [...currentOrder];
-            }
-
-            displayIds.forEach((appId, slotIdx) => {
-                const app = APPS_DICT[appId];
-                const pane = document.createElement('div');
-                pane.className = `pane-container pane-slot-${slotIdx}`;
-                const showHeader = currentLayout > 1;
-
-                let selectOptionsHtml = '';
-                DEFAULT_ORDER.forEach(idKey => {
-                    const item = APPS_DICT[idKey];
-                    const selected = idKey === appId ? 'selected' : '';
-                    selectOptionsHtml += `<option value="${idKey}" ${selected}>${item.name}</option>`;
-                });
-
-                // Kiểm tra xem ô này có đường dẫn hay đang để trống
-                const isUrlEmpty = !app.url || app.url.trim() === '';
-
-                let bodyContentHtml = '';
-                if (isUrlEmpty) {
-                    // Màn hình để trống + Nút setup kết hợp mã 6868
-                    bodyContentHtml = `
-                        <div class="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-slate-950/80 backdrop-blur-sm border border-dashed border-slate-800/80 rounded-b-lg">
-                            <div class="w-16 h-16 rounded-2xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400 mb-3 shadow-[0_0_20px_rgba(168,85,247,0.15)]">
-                                <i class="fa-solid fa-chart-line text-2xl"></i>
-                            </div>
-                            <h3 class="text-sm font-bold text-slate-100 uppercase tracking-wider mb-1">Màn hình TÙY CHỌN đang để trống</h3>
-                            <p class="text-xs text-slate-400 max-w-sm mb-4 leading-relaxed">
-                                Chức năng này hiện chưa được gán đường dẫn web. Khi có liên kết mới, nhấp nút thiết lập bên dưới và nhập mã bảo mật <span class="text-amber-300 font-bold">6868</span>.
-                            </p>
-                            <button onclick="openSetupModal('${app.id}')" class="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-bold rounded-lg shadow-lg shadow-purple-900/40 flex items-center gap-2 transition hover:scale-105 active:scale-95 border border-purple-400/30">
-                                <i class="fa-solid fa-gear text-amber-300"></i> Thiết lập đường dẫn (Mã 6868)
-                            </button>
-                        </div>
-                    `;
-                } else {
-                    bodyContentHtml = `<iframe id="iframe-${app.id}" src="${app.url}" class="dashboard-iframe" allow="fullscreen" scrolling="yes"></iframe>`;
-                }
-
-                pane.innerHTML = `
-                    ${showHeader ? `
-                    <div class="pane-header">
-                        <div class="flex items-center gap-1.5 truncate">
-                            <span class="text-[10px] font-bold text-slate-400 bg-slate-800/80 px-1.5 py-0.5 rounded">Ô ${slotIdx + 1}</span>
-                            
-                            <select onchange="changeSlotApp(${slotIdx}, this.value)" class="pane-select text-slate-200" title="Chọn chức năng hiển thị tại ô này">
-                                ${selectOptionsHtml}
-                            </select>
-
-                            <div class="flex items-center gap-0.5 ml-1">
-                                <button onclick="swapWithNeighbor(${slotIdx}, -1)" title="Đổi chỗ với ô phía trước" class="px-1 py-0.5 text-slate-400 hover:text-cyan-400 text-[10px] rounded hover:bg-slate-800">
-                                    <i class="fa-solid fa-chevron-left"></i>
-                                </button>
-                                <button onclick="swapWithNeighbor(${slotIdx}, 1)" title="Đổi chỗ với ô phía sau" class="px-1 py-0.5 text-slate-400 hover:text-cyan-400 text-[10px] rounded hover:bg-slate-800">
-                                    <i class="fa-solid fa-chevron-right"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="flex items-center gap-2">
-                            ${app.id === 'week' ? `
-                            <button onclick="openSetupModal('week')" title="Cài đặt URL (Mã 6868)" class="text-amber-400 hover:text-amber-300 transition">
-                                <i class="fa-solid fa-gear text-[11px]"></i>
-                            </button>` : ''}
-                            
-                            ${!isUrlEmpty ? `
-                            <button onclick="refreshIframe('iframe-${app.id}')" title="Tải lại khung này" class="text-slate-400 hover:text-white transition">
-                                <i class="fa-solid fa-rotate-right text-[11px]"></i>
-                            </button>` : ''}
-
-                            <button onclick="zoomToSingle('${app.id}')" title="Xem 1 trang toàn màn hình" class="text-slate-400 hover:text-cyan-400 transition">
-                                <i class="fa-solid fa-maximize text-[11px]"></i>
-                            </button>
-
-                            ${!isUrlEmpty ? `
-                            <a href="${app.url}" target="_blank" title="Mở trang trong tab mới" class="text-slate-400 hover:text-emerald-400 transition">
-                                <i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i>
-                            </a>` : ''}
-                        </div>
-                    </div>` : ''}
-                    ${bodyContentHtml}
-                `;
-                gridContainer.appendChild(pane);
-            });
-
-            updateCardHighlight();
-            updateLayoutButtonsUI();
-            saveAppState();
-        }
-
-        function updateLayoutButtonsUI() {
-            [1, 2, 3, 4].forEach(n => {
-                const btn = document.getElementById(`btnLayout${n}`);
-                if (btn) {
-                    if (n === currentLayout) {
-                        btn.className = "px-2 py-1 rounded text-xs font-semibold transition flex items-center gap-1.5 bg-blue-600 text-white shadow";
-                    } else {
-                        btn.className = "px-2 py-1 rounded text-xs font-semibold transition flex items-center gap-1.5 text-slate-400 hover:text-white hover:bg-slate-800";
-                    }
-                }
-            });
-        }
-
-        function changeSlotApp(slotIndex, newAppId) {
-            const currentAppIdAtSlot = currentOrder[slotIndex];
-            if (currentAppIdAtSlot === newAppId) return;
-
-            const existingIdx = currentOrder.indexOf(newAppId);
-            if (existingIdx !== -1) {
-                currentOrder[slotIndex] = newAppId;
-                currentOrder[existingIdx] = currentAppIdAtSlot;
-            } else {
-                currentOrder[slotIndex] = newAppId;
-            }
-
-            activeCardId = newAppId;
-            renderViewports();
-        }
-
-        function swapWithNeighbor(slotIndex, direction) {
-            const targetIndex = slotIndex + direction;
-            if (targetIndex < 0 || targetIndex >= currentOrder.length) return;
-
-            const temp = currentOrder[slotIndex];
-            currentOrder[slotIndex] = currentOrder[targetIndex];
-            currentOrder[targetIndex] = temp;
-
-            renderViewports();
-        }
-
-        function resetDefaultOrder() {
-            currentOrder = [...DEFAULT_ORDER];
-            activeCardId = 'task';
-            showLoading();
-            renderViewports();
-        }
-
-        function selectPrimaryCard(appId) {
-            activeCardId = appId;
-            const foundIdx = currentOrder.indexOf(appId);
-            if (foundIdx > 0) {
-                currentOrder.splice(foundIdx, 1);
-                currentOrder.unshift(appId);
-            }
-            renderViewports();
-        }
-
-        function updateCardHighlight() {
-            DEFAULT_ORDER.forEach(appId => {
-                const card = document.getElementById(`card-${appId}`);
-                if (card) {
-                    if (appId === activeCardId) {
-                        card.classList.add('active');
-                    } else {
-                        card.classList.remove('active');
-                    }
-                }
-            });
-
-            // Cập nhật trạng thái hiển thị của thẻ TÙY CHỌN
-            const badgeWeek = document.getElementById('badge-week-status');
-            const descWeek = document.getElementById('desc-week-status');
-            if (badgeWeek && descWeek) {
-                if (!APPS_DICT['week'].url) {
-                    badgeWeek.innerText = 'Trống (6868)';
-                    badgeWeek.className = 'text-[9px] px-1 py-0.2 rounded bg-amber-500/30 text-amber-300 font-bold';
-                    descWeek.innerText = 'Chưa cài link • Bấm để thiết lập';
-                    descWeek.className = 'text-[10px] text-amber-300/90 truncate';
-                } else {
-                    badgeWeek.innerText = 'Hàng 2';
-                    badgeWeek.className = 'text-[9px] px-1 py-0.2 rounded bg-purple-500/30 text-purple-300 font-normal';
-                    descWeek.innerText = 'Tổng hợp Tuần & Tháng';
-                    descWeek.className = 'text-[10px] text-purple-300/80 truncate';
-                }
-            }
-        }
-
-        function setLayout(layoutNum) {
-            currentLayout = layoutNum;
-            showLoading();
-            renderViewports();
-        }
-
-        function zoomToSingle(appId) {
-            activeCardId = appId;
-            setLayout(1);
-        }
-
-        function refreshIframe(iframeId) {
-            const iframe = document.getElementById(iframeId);
-            if (iframe) {
-                const currentSrc = iframe.src;
-                iframe.src = '';
-                setTimeout(() => { iframe.src = currentSrc; }, 100);
-            }
-        }
-
-        function showLoading() {
-            const overlay = document.getElementById('loadingOverlay');
-            overlay.style.display = 'flex';
-            overlay.classList.remove('opacity-0');
-            overlay.classList.add('opacity-100');
-            setTimeout(() => {
-                overlay.classList.remove('opacity-100');
-                overlay.classList.add('opacity-0');
-                setTimeout(() => { overlay.style.display = 'none'; }, 200);
-            }, 300);
-        }
-
-        // ================= CƠ CHẾ ẨN/HIỆN & NÚT THU GỌN =================
-        function expandHeader() {
-            clearTimeout(hideTimer);
-            headerWrapper.classList.remove('is-collapsed');
-            toggleIcon.className = 'fa-solid fa-chevron-up';
-            if (toggleText) toggleText.innerText = 'Thu gọn';
-            toggleBtn.title = 'Nhấp để thu gọn thanh menu';
-        }
-
-        function collapseHeader(force = false) {
-            if (!force && (isHeaderHovered || isPinned)) return;
-            if (isPinned && !force) return;
-
-            clearTimeout(hideTimer);
-            headerWrapper.classList.add('is-collapsed');
-            toggleIcon.className = 'fa-solid fa-chevron-down';
-            if (toggleText) toggleText.innerText = 'Menu';
-            toggleBtn.title = 'Nhấp để mở thanh menu';
-        }
-
-        function scheduleCollapse(delay = AUTO_HIDE_DELAY) {
-            clearTimeout(hideTimer);
-            if (isPinned) return;
-            hideTimer = setTimeout(() => {
-                if (!isHeaderHovered && !isPinned) {
-                    collapseHeader(true);
-                }
-            }, delay);
-        }
-
-        function toggleHeaderManually(e) {
-            if (e) e.stopPropagation();
-            clearTimeout(hideTimer);
-
-            if (headerWrapper.classList.contains('is-collapsed')) {
-                expandHeader();
-                scheduleCollapse(3000);
-            } else {
-                isHeaderHovered = false;
-                collapseHeader(true);
-            }
-        }
-
-        function applyPinUI() {
-            if (isPinned) {
-                clearTimeout(hideTimer);
-                expandHeader();
-                pinIcon.className = 'fa-solid fa-thumbtack text-amber-400 rotate-45';
-                pinText.innerText = 'Đã ghim';
-                pinText.className = 'hidden xl:inline text-[11px] text-amber-300 font-bold';
-                pinHeaderBtn.classList.add('border-amber-500/60', 'bg-amber-500/10');
-            } else {
-                pinIcon.className = 'fa-solid fa-thumbtack text-slate-400';
-                pinText.innerText = 'Tự thu';
-                pinText.className = 'hidden xl:inline text-[11px] text-slate-400';
-                pinHeaderBtn.classList.remove('border-amber-500/60', 'bg-amber-500/10');
-            }
-        }
-
-        function togglePinHeader() {
-            isPinned = !isPinned;
-            applyPinUI();
-            saveAppState();
-            if (!isPinned) {
-                scheduleCollapse(AUTO_HIDE_DELAY);
-            }
-        }
-
-        headerWrapper.addEventListener('mouseenter', () => {
-            isHeaderHovered = true;
-            clearTimeout(hideTimer);
-            if (!headerWrapper.classList.contains('is-collapsed')) {
-                expandHeader();
-            }
+    async loadOverview() {
+      if (!HubAuth.session) return;
+      const pin = await PinPrompt.ask('🔐 Xác thực Quản trị', `Nhập PIN cá nhân của [${HubAuth.session.username}] để tải danh sách tài khoản & 100 Audit Log gần nhất:`);
+      if (!pin) return;
+      try {
+        const { data, error } = await sbVessel.rpc('auth_admin_overview', {
+          p_admin_user: HubAuth.session.username,
+          p_admin_pin: pin
         });
+        if (error || !data?.ok) throw new Error(data?.message || error?.message || 'Không tải được dữ liệu quản trị.');
+        this.lastAdminPin = pin;
+        this.users = Array.isArray(data.users) ? data.users : [];
+        this.logs = Array.isArray(data.logs) ? data.logs : [];
+        this.renderUsers();
+        this.renderLogs();
+        toast(`Đã nạp ${this.users.length} tài khoản & ${this.logs.length} dòng Audit Log.`, 'ok');
+      } catch (e) {
+        toast('Lỗi Quản trị: ' + e.message, 'err');
+      }
+    },
 
-        headerWrapper.addEventListener('mouseleave', () => {
-            isHeaderHovered = false;
-            scheduleCollapse(AUTO_HIDE_DELAY);
+    renderUsers() {
+      const tb = $('adminUsersTbody');
+      if (!this.users.length) {
+        tb.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:14px;">Chưa có tài khoản.</td></tr>';
+        return;
+      }
+      const isSuper = HubAuth.session?.role_code === 'SUPER_ADMIN';
+      tb.innerHTML = this.users.map(u => {
+        const yRole = YARD_ROLE_MAP[u.role_code] || 'VIEWER';
+        const apps = Array.isArray(u.allowed_apps) ? u.allowed_apps.join(', ') : '—';
+        const bots = Array.isArray(u.allowed_bots) ? u.allowed_bots.join(', ') : '—';
+        return `<tr>
+          <td><b>${esc(u.username)}</b></td>
+          <td>${esc(u.full_name)}<div style="font-size:10px;color:var(--muted);">${esc(u.department || '')}</div></td>
+          <td><span class="badge">${ROLE_ICON[u.role_code] || '👤'} ${esc(u.role_code)}</span> → <span class="badge warn">${yRole}</span></td>
+          <td style="font-size:10.5px;">${esc(apps)}</td>
+          <td style="font-size:10.5px;">${esc(bots)}</td>
+          <td>${u.is_active ? '<span class="badge ok">Hoạt động</span>' : '<span class="badge err">Đã khóa</span>'}</td>
+          <td style="font-family:var(--mono);font-size:10.5px;">${fmtTime(u.last_login_at)}</td>
+          <td>${isSuper ? `<button type="button" class="sm" onclick="HubAdmin.openUserModal('${esc(u.username)}')">✏️ Sửa</button>` : '—'}</td>
+        </tr>`;
+      }).join('');
+    },
+
+    renderLogs() {
+      const tb = $('adminLogsTbody');
+      const okF = $('auditOkFilter').value;
+      const q = $('auditSearch').value.trim().toLowerCase();
+      const list = this.logs.filter(l => {
+        if (okF === 'OK' && !l.ok) return false;
+        if (okF === 'FAIL' && l.ok) return false;
+        if (q && !`${l.username} ${l.action_code} ${l.detail || ''}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      if (!list.length) {
+        tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:12px;">Không có bản ghi phù hợp.</td></tr>';
+        return;
+      }
+      tb.innerHTML = list.map(l => `<tr>
+        <td style="font-family:var(--mono);font-size:10.5px;white-space:nowrap;">${fmtTime(l.created_at)}</td>
+        <td><b>${esc(l.username)}</b></td>
+        <td style="font-family:var(--mono);font-size:10.5px;">${esc(l.action_code)}</td>
+        <td>${l.ok ? '<span class="badge ok">OK</span>' : '<span class="badge err">FAIL</span>'}</td>
+        <td style="font-size:11px;">${esc(l.detail || '')}</td>
+      </tr>`).join('');
+    },
+
+    openUserModal(username) {
+      const u = username ? this.users.find(x => x.username === username) : null;
+      $('userModalTitle').textContent = u ? `✏️ Sửa tài khoản: ${u.username}` : '➕ Tạo tài khoản mới';
+      $('umUsername').value = u ? u.username : '';
+      $('umUsername').readOnly = Boolean(u);
+      $('umFullName').value = u ? (u.full_name || '') : '';
+      $('umRole').value = u ? (u.role_code || 'VIEWER') : 'SHIFT_DISPATCHER';
+      $('umActive').value = (!u || u.is_active) ? '1' : '0';
+      $('umNewPass').value = '';
+      $('umNewPin').value = '';
+      const apps = u && Array.isArray(u.allowed_apps) ? u.allowed_apps : ['BERTH_DAILY', 'VESSEL_EXPORT', 'YARD_3D', 'CSKH_PORTAL'];
+      const bots = u && Array.isArray(u.allowed_bots) ? u.allowed_bots : ['BOT_VESSEL', 'BOT_YARD'];
+      document.querySelectorAll('#umAppsRow input').forEach(cb => { cb.checked = apps.includes(cb.value); });
+      document.querySelectorAll('#umBotsRow input').forEach(cb => { cb.checked = bots.includes(cb.value); });
+      $('userModal').classList.add('open');
+    },
+
+    async submitUpsertUser() {
+      const targetUser = $('umUsername').value.trim();
+      const fullName = $('umFullName').value.trim();
+      if (!targetUser || !fullName) { toast('Vui lòng nhập Tên đăng nhập & Họ tên!', 'err'); return; }
+      const pin = await PinPrompt.ask('👑 Xác nhận SUPER_ADMIN', `Nhập mã PIN cá nhân của [${HubAuth.session.username}] để lưu tài khoản [${targetUser}]:`);
+      if (!pin) return;
+      const allowedApps = Array.from(document.querySelectorAll('#umAppsRow input:checked')).map(cb => cb.value);
+      const allowedBots = Array.from(document.querySelectorAll('#umBotsRow input:checked')).map(cb => cb.value);
+      try {
+        const { data, error } = await sbVessel.rpc('auth_admin_upsert_user', {
+          p_admin_user: HubAuth.session.username,
+          p_admin_pin: pin,
+          p_target_username: targetUser,
+          p_full_name: fullName,
+          p_role_code: $('umRole').value,
+          p_allowed_apps: allowedApps,
+          p_allowed_bots: allowedBots,
+          p_new_password: $('umNewPass').value || null,
+          p_new_pin: $('umNewPin').value.trim() || null,
+          p_is_active: $('umActive').value === '1'
         });
-
-        mainViewer.addEventListener('mouseenter', () => {
-            isHeaderHovered = false;
-            if (!headerWrapper.classList.contains('is-collapsed')) {
-                scheduleCollapse(500);
-            }
-        });
-
-        window.addEventListener('blur', () => {
-            isHeaderHovered = false;
-            if (!isPinned) {
-                collapseHeader(true);
-            }
-        });
-
-        document.addEventListener('touchstart', (e) => {
-            const isInside = headerWrapper.contains(e.target);
-            if (!isInside && !headerWrapper.classList.contains('is-collapsed')) {
-                if (!isPinned) collapseHeader(true);
-            }
-        }, { passive: true });
-
-        function toggleFullScreen() {
-            const icon = document.getElementById('fullscreenIcon');
-            if (!document.fullscreenElement) {
-                document.documentElement.requestFullscreen().catch(() => {});
-                icon.className = 'fa-solid fa-compress';
-            } else {
-                if (document.exitFullscreen) {
-                    document.exitFullscreen();
-                    icon.className = 'fa-solid fa-expand';
-                }
-            }
+        if (error || !data?.ok) throw new Error(data?.message || error?.message || 'Lưu tài khoản thất bại.');
+        toast('✅ ' + data.message, 'ok');
+        HubUI.closeModal('userModal');
+        // Refresh table silently using same pin
+        const ov = await sbVessel.rpc('auth_admin_overview', { p_admin_user: HubAuth.session.username, p_admin_pin: pin });
+        if (!ov.error && ov.data?.ok) {
+          this.users = ov.data.users || [];
+          this.logs = ov.data.logs || [];
+          this.renderUsers();
+          this.renderLogs();
         }
+      } catch (e) {
+        toast('Lỗi lưu tài khoản: ' + e.message, 'err');
+      }
+    }
+  };
 
-        // ================= KHỞI ĐỘNG HỆ THỐNG =================
-        window.addEventListener('DOMContentLoaded', () => {
-            updateLiveDateTime();
-            setInterval(updateLiveDateTime, 1000);
+  // =========================================================================
+  // 8. UI CONTROLLER (THEME, AUTO-HIDE SIDEBAR, TABS)
+  // =========================================================================
+  const TAB_TITLES = {
+    overview:     '🧭 Trung tâm Điều hành',
+    'app-berth':  '🚢 Lịch tàu & Cầu bến (v4.7.0)',
+    'app-export': '📦 Điều độ Hàng Container Xuất (v2.61.0)',
+    'app-yard':   '🧱 Giám sát Bãi 2D/3D (v15.19)',
+    bots:         '🤖 Ra lệnh Hệ thống 3 Bot Windows',
+    admin:        '🔐 Tài khoản · Phân quyền 5 Cấp · Audit Log'
+  };
 
-            loadAppState();
-            applyPinUI();
-            renderViewports();
+  let sideLeaveTimer = null;
+  window.HubUI = {
+    init() {
+      const savedTheme = localStorage.getItem('chp_hub_theme') || 'dark';
+      this.applyTheme(savedTheme);
 
-            if (!isPinned) {
-                scheduleCollapse(2500);
-            }
-        });
-    </script>
+      const autoSide = localStorage.getItem('chp_hub_side_auto') === '1';
+      this.applySideAuto(autoSide, false);
+
+      const isFine = () => window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+      const openPeek = () => {
+        if (sideLeaveTimer) { clearTimeout(sideLeaveTimer); sideLeaveTimer = null; }
+        if (document.body.classList.contains('side-autohide')) document.body.classList.add('side-peek');
+      };
+      const closePeek = () => {
+        if (sideLeaveTimer) clearTimeout(sideLeaveTimer);
+        sideLeaveTimer = setTimeout(() => document.body.classList.remove('side-peek'), 240);
+      };
+
+      [$('sideEdgeSensor'), $('sideEdgeTab')].forEach(el => {
+        el.addEventListener('mouseenter', () => { if (isFine()) openPeek(); });
+        el.addEventListener('click', (e) => { e.stopPropagation(); openPeek(); });
+      });
+      $('hubSide').addEventListener('mouseenter', () => { if (isFine()) openPeek(); });
+      $('hubSide').addEventListener('mouseleave', () => { if (isFine()) closePeek(); });
+
+      document.addEventListener('pointerdown', (ev) => {
+        if (document.body.classList.contains('side-peek') && !ev.target.closest('#hubSide, #sideEdgeTab, #sideEdgeSensor')) {
+          document.body.classList.remove('side-peek');
+        }
+      }, { passive: true });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          ['helpModal', 'changePinModal', 'userModal', 'yardTokenModal'].forEach(id => this.closeModal(id));
+          PinPrompt.cancel();
+        }
+      });
+
+      const lastTab = localStorage.getItem('chp_hub_last_tab') || 'overview';
+      this.switchTab(TAB_TITLES[lastTab] ? lastTab : 'overview');
+    },
+
+    applyTheme(t) {
+      const clean = t === 'light' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', clean);
+      localStorage.setItem('chp_hub_theme', clean);
+      $('btnTheme').textContent = clean === 'dark' ? '☀️ Sáng' : '🌙 Tối';
+    },
+
+    toggleTheme() {
+      const cur = document.documentElement.getAttribute('data-theme');
+      this.applyTheme(cur === 'dark' ? 'light' : 'dark');
+    },
+
+    applySideAuto(enabled, immediate) {
+      document.body.classList.toggle('side-autohide', enabled);
+      document.body.classList.remove('side-peek');
+      localStorage.setItem('chp_hub_side_auto', enabled ? '1' : '0');
+      const btn = $('btnSideAuto');
+      btn.blur();
+      btn.classList.toggle('auto-on', enabled);
+      btn.textContent = enabled ? '⇄' : '📌';
+      btn.title = enabled ? 'Menu đang TỰ ẨN (Auto) · Bấm để ghim cố định' : 'Menu đang GHIM CỐ ĐỊNH · Bấm để bật Tự ẩn';
+      if (enabled && immediate) {
+        document.body.classList.add('force-hide-side');
+        setTimeout(() => document.body.classList.remove('force-hide-side'), 600);
+      }
+    },
+
+    toggleSideAuto() {
+      const next = !document.body.classList.contains('side-autohide');
+      this.applySideAuto(next, next);
+    },
+
+    openMobNav() { document.body.classList.add('mob-nav-open'); },
+    closeMobNav() { document.body.classList.remove('mob-nav-open'); },
+    closeModal(id) { $(id)?.classList.remove('open'); },
+
+    switchTab(tab) {
+      document.querySelectorAll('.hub-view').forEach(v => v.classList.remove('active'));
+      const target = $('view-' + tab);
+      if (target) target.classList.add('active');
+      document.querySelectorAll('.hub-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      $('topPageTitle').textContent = TAB_TITLES[tab] || 'CHP Command Hub';
+      localStorage.setItem('chp_hub_last_tab', tab);
+      document.body.classList.remove('side-peek', 'mob-nav-open');
+
+      if (tab === 'app-berth') HubFrames.ensureLoaded('berth');
+      else if (tab === 'app-export') HubFrames.ensureLoaded('export');
+      else if (tab === 'app-yard') HubFrames.ensureLoaded('yard');
+      else if (tab === 'bots' || tab === 'overview') BotHub.refreshAll(false);
+    }
+  };
+
+  // =========================================================================
+  // 9. BOOTSTRAP
+  // =========================================================================
+  HubFrames.initUrls();
+  HubAuth.init();
+  HubUI.init();
+  BotHub.startPolling();
+  if (HubAuth.session) BotHub.refreshAll(false);
+})();
+</script>
 </body>
 </html>
