@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CHP Command Hub v2 · Quản lý Tập trung Tài khoản, Phân quyền 5 Cấp &amp; Điều khiển 3 Bot</title>
+<title>CHP Command Hub v4 · Quản lý Tập trung Tài khoản, Phân quyền 5 Cấp &amp; Điều khiển 3 Bot</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -1089,9 +1089,46 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
     session: null,
     yardToken: '',
 
+    setYardToken(tok) {
+      this.yardToken = String(tok || '').trim();
+      try {
+        if (this.yardToken) {
+          localStorage.setItem(CFG.YARD_TOKEN_KEY, this.yardToken);
+          sessionStorage.setItem(CFG.YARD_TOKEN_KEY, this.yardToken);
+        } else {
+          localStorage.removeItem(CFG.YARD_TOKEN_KEY);
+          sessionStorage.removeItem(CFG.YARD_TOKEN_KEY);
+        }
+      } catch (_) {}
+    },
+
+    async acquireYardTokenSmart(username, pin) {
+      const u = String(username || this.session?.username || 'admin').trim();
+      const p = String(pin || '').trim();
+      // Chỉ gọi xác thực PIN khi giá trị là mã PIN số hợp lệ (4–8 chữ số) để tránh tốn lượt sai khóa 15 phút
+      if (!/^[0-9]{4,8}$/.test(p)) return '';
+      // Bước 1: Thử RPC đa cấp portal_login trên dự án Bãi (yahjghnicwomhezbqotv)
+      try {
+        const r1 = await sbYard.rpc('portal_login', { p_username: u, p_pin: p });
+        if (!r1.error && r1.data?.ok && r1.data?.token) {
+          this.setYardToken(r1.data.token);
+          return r1.data.token;
+        }
+      } catch (_) {}
+      // Bước 2: Fallback tương thích ngược sang RPC gốc tos_verify_pin
+      try {
+        const r2 = await sbYard.rpc('tos_verify_pin', { p_pin: p });
+        if (!r2.error && r2.data?.ok && r2.data?.token) {
+          this.setYardToken(r2.data.token);
+          return r2.data.token;
+        }
+      } catch (_) {}
+      return '';
+    },
+
     init() {
       try {
-        this.yardToken = sessionStorage.getItem(CFG.YARD_TOKEN_KEY) || '';
+        this.yardToken = localStorage.getItem(CFG.YARD_TOKEN_KEY) || sessionStorage.getItem(CFG.YARD_TOKEN_KEY) || '';
         const raw = localStorage.getItem(CFG.SESSION_KEY);
         if (raw) {
           const s = JSON.parse(raw);
@@ -1127,6 +1164,7 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
         this.session = data.session;
         localStorage.setItem(CFG.SESSION_KEY, JSON.stringify(this.session));
         $('loginPass').value = '';
+
         this.applySessionUI();
         this.broadcastSSO();
         toast(`Chào mừng ${this.session.full_name} (${this.session.role_code})!`, 'ok');
@@ -1252,9 +1290,8 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
 
     logoutAll() {
       this.session = null;
-      this.yardToken = '';
+      this.setYardToken('');
       localStorage.removeItem(CFG.SESSION_KEY);
-      sessionStorage.removeItem(CFG.YARD_TOKEN_KEY);
       ['iframeVesselDaily', 'iframeVesselExport'].forEach(id => {
         try { $(id)?.contentWindow?.postMessage({ type: 'CHP_AUTH_LOGOUT' }, '*'); } catch (_) {}
       });
@@ -1312,6 +1349,12 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
         if (saved.berth) this.urls.berth = saved.berth;
         if (saved.export) this.urls.export = saved.export;
         if (saved.yard) this.urls.yard = saved.yard;
+        const qp = new URLSearchParams(window.location.search);
+        const qYard = (qp.get('yard_url') || '').trim();
+        if (qYard && /^https?:\/\//i.test(qYard)) {
+          this.urls.yard = qYard;
+          localStorage.setItem(CFG.URLS_KEY, JSON.stringify(this.urls));
+        }
       } catch (_) {}
       $('cfgUrlBerth').value = this.urls.berth;
       $('cfgUrlExport').value = this.urls.export;
@@ -1587,14 +1630,19 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
     },
 
     async fetchYardTelemetry() {
-      // Bảng tos_bot_control đã khóa RLS với anon key -> TUYỆT ĐỐI không query REST trực tiếp khi chưa có Token RPC (tắt hẳn lỗi 401 Console!)
-      if (!HubAuth.yardToken) return null;
-      const { data, error } = await sbYard.rpc('tos_bot_get_status', { p_token: HubAuth.yardToken });
-      if (!error && data && data.ok) return data;
-      if (data && data.auth_error) {
-        HubAuth.yardToken = '';
-        sessionStorage.removeItem(CFG.YARD_TOKEN_KEY);
+      // Ưu tiên đọc full status nếu đã có Token RPC Bãi
+      if (HubAuth.yardToken) {
+        const { data, error } = await sbYard.rpc('tos_bot_get_status', { p_token: HubAuth.yardToken });
+        if (!error && data && data.ok) return data;
+        if (data && data.auth_error) {
+          HubAuth.setYardToken('');
+        }
       }
+      // Fallback sang RPC Telemetry chỉ đọc (không lộ mật khẩu/tài khoản) để luôn hiển thị trạng thái Bot Bãi ngay lập tức
+      try {
+        const pub = await sbYard.rpc('tos_bot_get_telemetry_public');
+        if (!pub.error && pub.data && pub.data.ok) return pub.data;
+      } catch (_) {}
       return null;
     },
 
@@ -1673,33 +1721,40 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
           toast('Vui lòng nhập User OM & Pass OM cho lệnh START_LOGIN!', 'err');
           return;
         }
-        if (HubAuth.yardToken) {
-          const { data, error } = await sbYard.rpc('tos_bot_send_command', {
-            p_token: HubAuth.yardToken,
-            p_command: command,
-            p_om_username: omUser,
-            p_om_password: omPass,
-            p_om_exe_path: null,
-            p_clear_pwd: true,
-            p_intervals: intervals
-          });
-          if (error || !data?.ok) throw new Error(data?.message || error?.message || 'RPC Bãi từ chối lệnh.');
-        } else {
-          const patch = {
-            id: 1,
-            command,
-            command_id: `hub_yard_${Date.now()}`,
-            command_status: 'PENDING',
-            command_message: `[HUB:${auth.actor}] Đã gửi lệnh [${command}]...`,
-            clear_pwd_after_read: true,
-            updated_at: new Date().toISOString()
-          };
-          if (omUser) patch.om_username = omUser;
-          if (omPass) patch.om_password = omPass;
-          if (intervals) patch.desired_intervals = intervals;
-          const { error } = await sbYard.from('tos_bot_control').upsert(patch, { onConflict: 'id' });
-          if (error) throw new Error('Bảng tos_bot_control yêu cầu Token RPC Bãi (bấm "🔑 Token RPC Bãi"): ' + error.message);
+        if (!HubAuth.yardToken) {
+          await HubAuth.acquireYardTokenSmart(HubAuth.session?.username, auth.pin);
         }
+        if (!HubAuth.yardToken) {
+          throw new Error('Chưa kết nối được phiên RPC Bãi. Bấm "🔑 Token RPC Bãi" và nhập PIN Bãi (mặc định 6868).');
+        }
+        let { data, error } = await sbYard.rpc('tos_bot_send_command', {
+          p_token: HubAuth.yardToken,
+          p_command: command,
+          p_om_username: omUser,
+          p_om_password: omPass,
+          p_om_exe_path: null,
+          p_clear_pwd: true,
+          p_intervals: intervals
+        });
+        // Nếu token cũ hết hạn -> tự làm mới bằng PIN vừa nhập và gửi lại 1 lần
+        if (!error && data && data.auth_error) {
+          const fresh = await HubAuth.acquireYardTokenSmart(HubAuth.session?.username, auth.pin);
+          if (fresh) {
+            const retry = await sbYard.rpc('tos_bot_send_command', {
+              p_token: fresh,
+              p_command: command,
+              p_om_username: omUser,
+              p_om_password: omPass,
+              p_om_exe_path: null,
+              p_clear_pwd: true,
+              p_intervals: intervals
+            });
+            data = retry.data;
+            error = retry.error;
+          }
+        }
+        if (error || !data?.ok) throw new Error(data?.message || error?.message || 'RPC Bãi từ chối lệnh.');
+        HubFrames.syncOne('yard');
         $('b2OmPass').value = '';
         toast(`Đã gửi lệnh [${command}] tới Bot Bãi!`, 'ok');
         this.refreshAll();
@@ -1724,15 +1779,28 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
       const p = $('ytPin').value.trim();
       const msg = $('ytMsg');
       try {
-        const { data, error } = await sbYard.rpc('portal_login', { p_username: u, p_pin: p });
-        if (error || !data?.ok || !data?.token) throw new Error(data?.message || error?.message || 'Không lấy được token Bãi.');
-        HubAuth.yardToken = data.token;
-        sessionStorage.setItem(CFG.YARD_TOKEN_KEY, data.token);
+        let tok = '';
+        let roleTxt = 'ADMIN';
+        const r1 = await sbYard.rpc('portal_login', { p_username: u, p_pin: p });
+        if (!r1.error && r1.data?.ok && r1.data?.token) {
+          tok = r1.data.token;
+          roleTxt = r1.data.user?.role || 'ADMIN';
+        } else {
+          // Fallback sang RPC gốc tos_verify_pin nếu dự án Bãi chưa chạy SQL đa cấp
+          const r2 = await sbYard.rpc('tos_verify_pin', { p_pin: p });
+          if (!r2.error && r2.data?.ok && r2.data?.token) {
+            tok = r2.data.token;
+            roleTxt = 'PIN_RPC';
+          } else {
+            throw new Error(r1.data?.message || r2.data?.message || r1.error?.message || r2.error?.message || 'Sai tài khoản hoặc mã PIN Bãi.');
+          }
+        }
+        HubAuth.setYardToken(tok);
         msg.style.color = 'var(--green)';
-        msg.textContent = `✅ Đã lấy Token RPC Bãi (${data.user?.role || 'OK'})!`;
+        msg.textContent = `✅ Đã kết nối Token RPC Bãi (${roleTxt})!`;
         HubFrames.syncOne('yard');
         this.refreshAll(true);
-        setTimeout(() => HubUI.closeModal('yardTokenModal'), 700);
+        setTimeout(() => HubUI.closeModal('yardTokenModal'), 650);
       } catch (e) {
         msg.style.color = 'var(--red)';
         msg.textContent = '❌ ' + e.message;
