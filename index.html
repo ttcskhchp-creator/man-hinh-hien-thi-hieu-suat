@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CHP Command Hub v5 · Quản lý Tập trung Tài khoản, Phân quyền 5 Cấp &amp; Điều khiển 3 Bot</title>
+<title>CHP Command Hub v6 · 1 Mã PIN &amp; Phân quyền Tập trung 3 App (Xem · Bot · Dữ liệu)</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -750,6 +750,7 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
                     <th>Tài khoản</th>
                     <th>Họ tên · Phòng ban</th>
                     <th>Cấp quyền (5 cấp → Bãi 4 cấp)</th>
+                    <th>3 Quyền cốt lõi</th>
                     <th>Phạm vi App</th>
                     <th>Phạm vi Bot</th>
                     <th>Trạng thái</th>
@@ -758,7 +759,7 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
                   </tr>
                 </thead>
                 <tbody id="adminUsersTbody">
-                  <tr><td colspan="8" style="text-align:center;color:var(--muted);padding:18px;">Bấm <b>"Tải DS &amp; Audit (PIN)"</b> để xác thực quản trị và nạp danh sách tài khoản.</td></tr>
+                  <tr><td colspan="9" style="text-align:center;color:var(--muted);padding:18px;">Bấm <b>"Tải DS &amp; Audit (PIN)"</b> để xác thực quản trị và nạp danh sách tài khoản.</td></tr>
                 </tbody>
               </table>
             </div>
@@ -860,7 +861,7 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
         <div class="field"><label>Tên đăng nhập (*)</label><input id="umUsername" placeholder="VD: dungvt" /></div>
         <div class="field"><label>Họ và tên (*)</label><input id="umFullName" placeholder="VD: Vũ Tiến Dũng" /></div>
         <div class="field"><label>Cấp phân quyền (5 cấp)</label>
-          <select id="umRole">
+          <select id="umRole" onchange="HubAdmin.presetCapsByRole(this.value)">
             <option value="SUPER_ADMIN">1 · SUPER_ADMIN (Toàn quyền → Yard: ADMIN)</option>
             <option value="OPS_ADMIN">2 · OPS_ADMIN (Quản trị KT → Yard: MANAGER)</option>
             <option value="SHIFT_DISPATCHER" selected>3 · SHIFT_DISPATCHER (Chỉ đạo ca → Yard: OPERATOR)</option>
@@ -876,6 +877,14 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
         </div>
         <div class="field"><label>Mật khẩu mới (để trống = giữ nguyên)</label><input id="umNewPass" type="password" placeholder="Tài khoản mới mặc định Chp@1234" /></div>
         <div class="field"><label>PIN cá nhân mới (để trống = giữ nguyên)</label><input id="umNewPin" type="password" inputmode="numeric" placeholder="Tài khoản mới mặc định 6868" /></div>
+      </div>
+      <div class="field">
+        <label>3 Quyền cốt lõi áp dụng chung cho cả 3 App (Xem / Dùng Bot / Can thiệp dữ liệu)</label>
+        <div class="chk-row" id="umCapsRow">
+          <label class="chk-pill"><input type="checkbox" id="umCapView" value="VIEW_OPS" checked /> 👁️ Được Xem</label>
+          <label class="chk-pill"><input type="checkbox" id="umCapBot" value="RUN_BOT" checked /> 🤖 Được Dùng Bot</label>
+          <label class="chk-pill"><input type="checkbox" id="umCapEdit" value="EDIT_DATA" checked /> ✏️ Được Can thiệp Dữ liệu</label>
+        </div>
       </div>
       <div class="field">
         <label>Phạm vi Ứng dụng được mở (allowed_apps)</label>
@@ -1182,6 +1191,24 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
       return perms.includes('*') || perms.includes(perm);
     },
 
+    getCapabilities(sess = this.session) {
+      const s = sess || {};
+      if (s.capabilities && typeof s.capabilities === 'object') {
+        return {
+          can_view: Boolean(s.capabilities.can_view),
+          can_use_bot: Boolean(s.capabilities.can_use_bot),
+          can_edit_data: Boolean(s.capabilities.can_edit_data)
+        };
+      }
+      const perms = Array.isArray(s.permissions) ? s.permissions : [];
+      const isAll = perms.includes('*') || s.role_code === 'SUPER_ADMIN';
+      return {
+        can_view: isAll || perms.includes('VIEW_OPS') || true,
+        can_use_bot: isAll || perms.includes('RUN_BOT'),
+        can_edit_data: isAll || perms.includes('EDIT_DATA') || perms.includes('EDIT_VESSEL') || perms.includes('EDIT_BENCHMARKS')
+      };
+    },
+
     canApp(appCode) {
       if (!this.session) return false;
       if (this.hasPerm('*')) return true;
@@ -1424,16 +1451,31 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
       const m = this.getMeta(key);
       const f = m && $(m.id);
       if (!f || !f.contentWindow || !this.loaded[key]) return;
+      const caps = HubAuth.getCapabilities(HubAuth.session);
+      const enrichedSession = {
+        ...HubAuth.session,
+        capabilities: caps,
+        hub_url: window.location.origin
+      };
       try {
         if (key === 'yard') {
-          const yardRole = YARD_ROLE_MAP[HubAuth.session.role_code] || 'VIEWER';
+          let yardRole = YARD_ROLE_MAP[HubAuth.session.role_code] || 'VIEWER';
+          if (!caps.can_use_bot && !caps.can_edit_data) yardRole = 'VIEWER';
           f.contentWindow.postMessage({
             type: 'PORTAL_AUTH_SYNC',
             token: HubAuth.yardToken || HubAuth.session.token || '',
-            user: { ...HubAuth.session, role: yardRole }
+            hub_url: window.location.origin,
+            capabilities: caps,
+            session: enrichedSession,
+            user: { ...enrichedSession, role: yardRole }
           }, '*');
         } else {
-          f.contentWindow.postMessage({ type: 'CHP_AUTH_SYNC', session: HubAuth.session }, '*');
+          f.contentWindow.postMessage({
+            type: 'CHP_AUTH_SYNC',
+            hub_url: window.location.origin,
+            capabilities: caps,
+            session: enrichedSession
+          }, '*');
         }
       } catch (_) {}
     },
@@ -1498,7 +1540,64 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
   window.addEventListener('message', (ev) => {
     const d = ev.data;
     if (!d || typeof d !== 'object') return;
-    if (d.type === 'VESSEL_DAILY_READY') {
+    if (d.type === 'VESSEL_DAILY_READY' || d.type === 'CHP_APP_READY') {
+      if (d.app === 'VESSEL_EXPORT') HubFrames.syncOne('export');
+      else if (d.app === 'YARD_3D') HubFrames.syncOne('yard');
+      else {
+        HubFrames.syncOne('berth');
+        HubFrames.syncOne('export');
+        HubFrames.syncOne('yard');
+      }
+    } else if (d.type === 'CHP_AUTH_ACK') {
+      if (d.app === 'BERTH_DAILY') {
+        $('ackBerthBadge').textContent = d.ok ? `✓ SSO ${d.role || ''}` : 'SSO lỗi';
+        $('ackBerthBadge').className = d.ok ? 'badge ok' : 'badge err';
+      } else if (d.app === 'VESSEL_EXPORT') {
+        $('ackExportBadge').textContent = d.ok ? `✓ SSO ${d.role || ''}` : 'SSO lỗi';
+        $('ackExportBadge').className = d.ok ? 'badge ok' : 'badge err';
+      } else if (d.app === 'YARD_3D') {
+        if (d.ok) HubFrames.yardAcked = true;
+        $('ackYardBadge').textContent = d.ok ? `✓ SSO ${d.role || ''}` : 'SSO lỗi';
+        $('ackYardBadge').className = d.ok ? 'badge ok' : 'badge err';
+      }
+    } else if (d.type === 'CHP_PIN_VERIFY_REQ' && ev.source && typeof ev.source.postMessage === 'function') {
+      (async () => {
+        try {
+          if (!HubAuth.session) throw new Error('Chưa đăng nhập Hub.');
+          const pin = d.pin || await PinPrompt.ask(
+            `🔒 Xác thực 1 Mã PIN · ${d.app || 'APP'}`,
+            `Nhập mã PIN cá nhân của [${HubAuth.session.username}] cho thao tác: ${d.label || d.action || 'Can thiệp dữ liệu'}`
+          );
+          if (!pin) {
+            ev.source.postMessage({ type: 'CHP_PIN_VERIFY_RES', request_id: d.request_id, ok: false, cancelled: true, message: 'Đã hủy xác thực PIN.' }, '*');
+            return;
+          }
+          let res = await sbVessel.rpc('auth_verify_action_pin', {
+            p_username: HubAuth.session.username,
+            p_pin: pin,
+            p_action_code: d.action || 'APP_ACTION',
+            p_app_code: d.app || 'ADMIN_HUB',
+            p_required_perm: d.required_perm || null
+          });
+          if (res.error && /Could not find the function/i.test(res.error.message || '')) {
+            res = await sbVessel.rpc('auth_verify_action_pin', {
+              p_username: HubAuth.session.username,
+              p_pin: pin,
+              p_action_code: `${d.app || 'APP'}:${d.action || 'ACTION'}`
+            });
+          }
+          const ok = Boolean(!res.error && res.data && res.data.ok);
+          ev.source.postMessage({
+            type: 'CHP_PIN_VERIFY_RES',
+            request_id: d.request_id,
+            ok,
+            message: res.data?.message || res.error?.message || (ok ? 'OK' : 'Sai mã PIN')
+          }, '*');
+        } catch (err) {
+          ev.source.postMessage({ type: 'CHP_PIN_VERIFY_RES', request_id: d.request_id, ok: false, message: err.message }, '*');
+        }
+      })();
+    } else if (d.type === 'VESSEL_DAILY_READY_LEGACY') {
       HubFrames.syncOne('berth');
     } else if (d.type === 'VESSEL_DAILY_AUTH_ACK') {
       $('ackBerthBadge').textContent = d.ok ? `✓ SSO ${d.role}` : 'SSO lỗi';
@@ -1888,18 +1987,36 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
     renderUsers() {
       const tb = $('adminUsersTbody');
       if (!this.users.length) {
-        tb.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:14px;">Chưa có tài khoản.</td></tr>';
+        tb.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:14px;">Chưa có tài khoản.</td></tr>';
         return;
       }
       const isSuper = HubAuth.session?.role_code === 'SUPER_ADMIN';
+      const ROLE_DEFAULT_CAPS = {
+        SUPER_ADMIN:      { view: true, bot: true,  edit: true },
+        OPS_ADMIN:        { view: true, bot: true,  edit: true },
+        SHIFT_DISPATCHER: { view: true, bot: true,  edit: true },
+        FIELD_OPERATOR:   { view: true, bot: false, edit: false },
+        VIEWER:           { view: true, bot: false, edit: false }
+      };
       tb.innerHTML = this.users.map(u => {
         const yRole = YARD_ROLE_MAP[u.role_code] || 'VIEWER';
         const apps = Array.isArray(u.allowed_apps) ? u.allowed_apps.join(', ') : '—';
         const bots = Array.isArray(u.allowed_bots) ? u.allowed_bots.join(', ') : '—';
+        const eff = Array.isArray(u.effective_perms) ? u.effective_perms : (Array.isArray(u.custom_perms) ? u.custom_perms : null);
+        const def = ROLE_DEFAULT_CAPS[u.role_code] || ROLE_DEFAULT_CAPS.VIEWER;
+        const canView = eff ? (eff.includes('*') || eff.includes('VIEW_OPS')) : def.view;
+        const canBot  = eff ? (eff.includes('*') || eff.includes('RUN_BOT')) : def.bot;
+        const canEdit = eff ? (eff.includes('*') || eff.includes('EDIT_DATA') || eff.includes('EDIT_VESSEL') || eff.includes('EDIT_BENCHMARKS')) : def.edit;
+        const capsHtml = [
+          canView ? '<span class="badge ok">👁️ Xem</span>' : '<span class="badge err">✕ Xem</span>',
+          canBot  ? '<span class="badge purple">🤖 Bot</span>' : '<span class="badge" style="opacity:.45">✕ Bot</span>',
+          canEdit ? '<span class="badge warn">✏️ Sửa DL</span>' : '<span class="badge" style="opacity:.45">✕ Sửa DL</span>'
+        ].join(' ');
         return `<tr>
           <td><b>${esc(u.username)}</b></td>
           <td>${esc(u.full_name)}<div style="font-size:10px;color:var(--muted);">${esc(u.department || '')}</div></td>
           <td><span class="badge">${ROLE_ICON[u.role_code] || '👤'} ${esc(u.role_code)}</span> → <span class="badge warn">${yRole}</span></td>
+          <td style="white-space:nowrap;">${capsHtml}</td>
           <td style="font-size:10.5px;">${esc(apps)}</td>
           <td style="font-size:10.5px;">${esc(bots)}</td>
           <td>${u.is_active ? '<span class="badge ok">Hoạt động</span>' : '<span class="badge err">Đã khóa</span>'}</td>
@@ -1932,13 +2049,28 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
       </tr>`).join('');
     },
 
+    presetCapsByRole(roleCode) {
+      const map = {
+        SUPER_ADMIN:      { view: true, bot: true,  edit: true },
+        OPS_ADMIN:        { view: true, bot: true,  edit: true },
+        SHIFT_DISPATCHER: { view: true, bot: true,  edit: true },
+        FIELD_OPERATOR:   { view: true, bot: false, edit: false },
+        VIEWER:           { view: true, bot: false, edit: false }
+      };
+      const c = map[roleCode] || map.VIEWER;
+      if ($('umCapView')) $('umCapView').checked = c.view;
+      if ($('umCapBot'))  $('umCapBot').checked  = c.bot;
+      if ($('umCapEdit')) $('umCapEdit').checked = c.edit;
+    },
+
     openUserModal(username) {
       const u = username ? this.users.find(x => x.username === username) : null;
       $('userModalTitle').textContent = u ? `✏️ Sửa tài khoản: ${u.username}` : '➕ Tạo tài khoản mới';
       $('umUsername').value = u ? u.username : '';
       $('umUsername').readOnly = Boolean(u);
       $('umFullName').value = u ? (u.full_name || '') : '';
-      $('umRole').value = u ? (u.role_code || 'VIEWER') : 'SHIFT_DISPATCHER';
+      const roleVal = u ? (u.role_code || 'VIEWER') : 'SHIFT_DISPATCHER';
+      $('umRole').value = roleVal;
       $('umActive').value = (!u || u.is_active) ? '1' : '0';
       $('umNewPass').value = '';
       $('umNewPin').value = '';
@@ -1946,6 +2078,14 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
       const bots = u && Array.isArray(u.allowed_bots) ? u.allowed_bots : ['BOT_VESSEL', 'BOT_YARD'];
       document.querySelectorAll('#umAppsRow input').forEach(cb => { cb.checked = apps.includes(cb.value); });
       document.querySelectorAll('#umBotsRow input').forEach(cb => { cb.checked = bots.includes(cb.value); });
+      const eff = u && (Array.isArray(u.effective_perms) ? u.effective_perms : (Array.isArray(u.custom_perms) ? u.custom_perms : null));
+      if (eff) {
+        $('umCapView').checked = eff.includes('*') || eff.includes('VIEW_OPS');
+        $('umCapBot').checked  = eff.includes('*') || eff.includes('RUN_BOT');
+        $('umCapEdit').checked = eff.includes('*') || eff.includes('EDIT_DATA') || eff.includes('EDIT_VESSEL') || eff.includes('EDIT_BENCHMARKS');
+      } else {
+        this.presetCapsByRole(roleVal);
+      }
       $('userModal').classList.add('open');
     },
 
@@ -1957,19 +2097,50 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
       if (!pin) return;
       const allowedApps = Array.from(document.querySelectorAll('#umAppsRow input:checked')).map(cb => cb.value);
       const allowedBots = Array.from(document.querySelectorAll('#umBotsRow input:checked')).map(cb => cb.value);
+      const roleVal = $('umRole').value;
+      const customPerms = [];
+      if (roleVal === 'SUPER_ADMIN') customPerms.push('*');
+      if ($('umCapView')?.checked) customPerms.push('VIEW_OPS', 'EXPORT_EXCEL');
+      if ($('umCapBot')?.checked)  customPerms.push('RUN_BOT');
+      if ($('umCapEdit')?.checked) {
+        customPerms.push('EDIT_DATA', 'EDIT_VESSEL', 'CALL_CARGO');
+        if (roleVal === 'SUPER_ADMIN' || roleVal === 'OPS_ADMIN') {
+          customPerms.push('EDIT_BENCHMARKS', 'DELETE_SESSION');
+        }
+      } else if (roleVal === 'FIELD_OPERATOR') {
+        customPerms.push('CALL_CARGO');
+      }
+      const uniquePerms = Array.from(new Set(customPerms));
       try {
-        const { data, error } = await sbVessel.rpc('auth_admin_upsert_user', {
+        let res = await sbVessel.rpc('auth_admin_upsert_user', {
           p_admin_user: HubAuth.session.username,
           p_admin_pin: pin,
           p_target_username: targetUser,
           p_full_name: fullName,
-          p_role_code: $('umRole').value,
+          p_role_code: roleVal,
           p_allowed_apps: allowedApps,
           p_allowed_bots: allowedBots,
           p_new_password: $('umNewPass').value || null,
           p_new_pin: $('umNewPin').value.trim() || null,
-          p_is_active: $('umActive').value === '1'
+          p_is_active: $('umActive').value === '1',
+          p_custom_perms: uniquePerms
         });
+        // Fallback tương thích ngược nếu chưa chạy 03_CHP_UNIFIED_3APP_PIN_RBAC.sql
+        if (res.error && /Could not find the function/i.test(res.error.message || '')) {
+          res = await sbVessel.rpc('auth_admin_upsert_user', {
+            p_admin_user: HubAuth.session.username,
+            p_admin_pin: pin,
+            p_target_username: targetUser,
+            p_full_name: fullName,
+            p_role_code: roleVal,
+            p_allowed_apps: allowedApps,
+            p_allowed_bots: allowedBots,
+            p_new_password: $('umNewPass').value || null,
+            p_new_pin: $('umNewPin').value.trim() || null,
+            p_is_active: $('umActive').value === '1'
+          });
+        }
+        const { data, error } = res;
         if (error || !data?.ok) throw new Error(data?.message || error?.message || 'Lưu tài khoản thất bại.');
         toast('✅ ' + data.message, 'ok');
         HubUI.closeModal('userModal');
