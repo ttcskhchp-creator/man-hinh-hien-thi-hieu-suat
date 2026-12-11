@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CHP Command Hub v6 · 1 Mã PIN &amp; Tổ hợp Úng dụng khai thác</title>
+<title>CHP Command Hub v6 · 1 Mã PIN &amp; Phân quyền Tập trung 3 App (Xem · Bot · Dữ liệu)</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -329,15 +329,30 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
 .toast.ok { border-color: #10b981; background: #0a2a20; }
 .toast.err { border-color: #ef4444; background: #331018; }
 
-
-
-#mobFloatMenuBtn {
-  display: none; position: fixed; top: 8px; right: 10px; z-index: 65;
-  min-height: 32px; padding: 4px 10px; border-radius: 99px;
-  background: rgba(11, 58, 120, 0.92); color: #fff; border: 1px solid rgba(125, 211, 252, 0.55);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+/* Single-line app-bar & Header account dropdown */
+.app-bar, .app-bar-left, .app-bar-right {
+  flex-wrap: nowrap !important;
+  white-space: nowrap !important;
+  min-height: 36px;
+  padding: 4px 12px;
+  overflow-x: auto;
 }
-@media (max-width: 960px) { #mobFloatMenuBtn { display: inline-flex; } }
+.app-bar-left, .app-bar-right { padding: 0; min-height: auto; overflow: visible; }
+.hub-acct-wrap { position: relative; display: inline-flex; align-items: center; }
+.hub-acct-btn {
+  min-height: 28px; padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 800;
+  font-family: var(--mono); background: color-mix(in srgb, var(--cyan) 15%, var(--bg-elev));
+  color: var(--cyan); border: 1px solid color-mix(in srgb, var(--cyan) 42%, transparent);
+}
+.hub-acct-btn:hover { border-color: var(--cyan); }
+.hub-acct-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); min-width: 175px; z-index: 980;
+  display: none; flex-direction: column; gap: 4px; padding: 6px;
+  border-radius: 10px; background: var(--bg-elev); border: 1.5px solid var(--cyan);
+  box-shadow: var(--shadow);
+}
+.hub-acct-menu.open { display: flex; }
+.hub-acct-menu button { width: 100%; justify-content: flex-start; min-height: 32px; font-size: 12px; }
 
 </style>
 </head>
@@ -381,7 +396,6 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
 <div id="sideEdgeSensor"></div>
 <button id="sideEdgeTab" type="button" title="Mở Menu trái">❯</button>
 <div id="mobBackdrop" class="hub-backdrop" onclick="HubUI.closeMobNav()"></div>
-<button type="button" id="mobFloatMenuBtn" onclick="HubUI.openMobNav()">☰ Menu</button>
 
 <!-- ==================== MAIN APP SHELL ==================== -->
 <div class="hub-shell">
@@ -407,13 +421,13 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
 
       <div class="hub-sec-lbl">3 Ứng dụng Khai thác (SSO)</div>
       <button type="button" class="hub-nav-btn" data-tab="app-berth" data-app="BERTH_DAILY" onclick="HubUI.switchTab('app-berth')">
-        <span>🚢</span><span>Lịch tàu &amp; Cầu bến</span>
+        <span>🚢</span><span>Lịch tàu &amp; Cầu bến</span><span class="hub-nav-pill">v4.7</span>
       </button>
       <button type="button" class="hub-nav-btn" data-tab="app-export" data-app="VESSEL_EXPORT" onclick="HubUI.switchTab('app-export')">
-        <span>📦</span><span>Điều độ Hàng Xuất</span>
+        <span>📦</span><span>Điều độ Hàng Xuất</span><span class="hub-nav-pill">v2.61</span>
       </button>
       <button type="button" class="hub-nav-btn" data-tab="app-yard" data-app="YARD_3D" onclick="HubUI.switchTab('app-yard')">
-        <span>🧱</span><span>Giám sát Bãi 2D/3D</span>
+        <span>🧱</span><span>Giám sát Bãi 2D/3D</span><span class="hub-nav-pill">v15.19</span>
       </button>
 
       <div class="hub-sec-lbl">Điều khiển &amp; Quản trị</div>
@@ -437,14 +451,29 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
         <button type="button" class="sm" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.25);" onclick="HubAuth.openChangePinModal()">🔑 Đổi PIN</button>
         <button type="button" class="sm danger" onclick="HubAuth.logoutAll()">🚪 Đăng xuất</button>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
-        <button type="button" id="btnTheme" class="sm" style="background:rgba(255,255,255,0.10);color:#fff;border-color:rgba(255,255,255,0.22);" onclick="HubUI.toggleTheme()">☀️ Sáng</button>
-        <button type="button" id="btnSideReload" class="sm" style="background:rgba(255,255,255,0.10);color:#fff;border-color:rgba(255,255,255,0.22);" onclick="HubUI.reloadActiveApp()" title="Tải lại ứng dụng đang mở">↻ Tải lại</button>
-      </div>
     </div>
   </aside>
 
   <div class="hub-main">
+    <header class="hub-topbar">
+      <div class="hub-top-left">
+        <button type="button" class="sm hub-mob-btn" onclick="HubUI.openMobNav()">☰</button>
+        <span class="hub-page-title" id="topPageTitle">🧭 Trung tâm Điều hành</span>
+        <div class="hub-acct-wrap" id="hubAcctWrap">
+          <button type="button" class="hub-acct-btn" id="topRoleBadge" onclick="HubAuth.toggleAcctMenu(event)" title="Bấm để mở menu tài khoản / Thoát">RBAC 5 Cấp</button>
+          <div class="hub-acct-menu" id="hubAcctMenu">
+            <button type="button" onclick="HubAuth.openChangePinModal(); HubAuth.closeAcctMenu()">🔑 Đổi PIN cá nhân</button>
+            <button type="button" class="danger" onclick="HubAuth.logoutAll()">🚪 Thoát / Logout</button>
+          </div>
+        </div>
+        <span class="badge ok" id="topExpBadge" style="display:none;">⏱ —</span>
+      </div>
+      <div class="hub-top-right">
+        <button type="button" class="sm" id="btnTheme" onclick="HubUI.toggleTheme()" title="Đổi Sáng / Tối">☀️ Sáng</button>
+        
+      </div>
+    </header>
+
     <div class="hub-body">
       <!-- ==================== VIEW 1: OVERVIEW ==================== -->
       <section id="view-overview" class="hub-view active">
@@ -481,7 +510,7 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
               <div class="app-launch-card" data-app="BERTH_DAILY" onclick="HubUI.switchTab('app-berth')">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
                   <b>🚢 Lịch tàu &amp; Cầu bến</b>
-                  
+                  <span class="badge">v4.7.0</span>
                 </div>
                 <p>Toàn cảnh 18 cảng HP, Tiêu điểm Tân Vũ B1–B5, Thủy triều Hòn Dáu, UKC &amp; Gantt.</p>
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;">
@@ -493,7 +522,7 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
               <div class="app-launch-card" style="border-top-color:var(--green);" data-app="VESSEL_EXPORT" onclick="HubUI.switchTab('app-export')">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
                   <b>📦 Điều độ Hàng Container Xuất</b>
-                  
+                  <span class="badge ok">v2.61.0</span>
                 </div>
                 <p>Mô phỏng 3D Hầm/Bay, gọi hàng đuổi, năng suất QC/TK, định mức &amp; Excel 7 sheet.</p>
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;">
@@ -505,7 +534,7 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
               <div class="app-launch-card" style="border-top-color:var(--amber);" data-app="YARD_3D" onclick="HubUI.switchTab('app-yard')">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
                   <b>🧱 Giám sát Bãi 2D/3D Tân Vũ</b>
-                  
+                  <span class="badge warn">v15.19</span>
                 </div>
                 <p>Tồn bãi 59 Block, tách Bay 20'/40', xe cổng, đảo chuyển &amp; quy hoạch hạ bãi.</p>
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;">
@@ -543,7 +572,12 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
 
       <!-- ==================== VIEW 2: APP 1 BERTH DAILY ==================== -->
       <section id="view-app-berth" class="hub-view iframe-view">
-        <div class="app-bar-right">
+        <div class="app-bar">
+          <div class="app-bar-left">
+            <b>🚢 VesselCallDaily v4.7.0</b>
+            <span class="badge" id="ackBerthBadge">Chờ SSO...</span>
+          </div>
+          <div class="app-bar-right">
             <button type="button" class="sm" onclick="HubFrames.sendBerthCmd('REFRESH_SCHEDULE')">🔄 Làm mới lịch</button>
             <button type="button" class="sm" onclick="HubFrames.syncOne('berth')">⚡ Sync SSO</button>
             <button type="button" class="sm" onclick="HubFrames.reload('berth')">↻ Tải lại</button>
@@ -563,7 +597,12 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
 
       <!-- ==================== VIEW 3: APP 2 VESSEL EXPORT ==================== -->
       <section id="view-app-export" class="hub-view iframe-view">
-        <div class="app-bar-right">
+        <div class="app-bar">
+          <div class="app-bar-left">
+            <b>📦 Điều độ Hàng Container Xuất v2.61.0</b>
+            <span class="badge ok" id="ackExportBadge">SSO Ready</span>
+          </div>
+          <div class="app-bar-right">
             <button type="button" class="sm" onclick="HubFrames.sendExportBotCmd('REFRESH_STATUS')">🔄 Trạng thái Bot</button>
             <button type="button" class="sm" onclick="HubFrames.syncOne('export')">⚡ Sync SSO</button>
             <button type="button" class="sm" onclick="HubFrames.reload('export')">↻ Tải lại</button>
@@ -583,7 +622,16 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
 
       <!-- ==================== VIEW 4: APP 3 YARD 2D/3D ==================== -->
       <section id="view-app-yard" class="hub-view iframe-view">
-        <div class="app-bar-right">
+        <div class="app-bar">
+          <div class="app-bar-left">
+            <b>🧱 Giám sát Bãi 2D/3D v15.19</b>
+            <span class="badge warn" id="ackYardBadge">Chờ SSO...</span>
+            <button type="button" class="sm" onclick="HubFrames.switchYardTab('tab2d')">🗺️ 2D</button>
+            <button type="button" class="sm" onclick="HubFrames.switchYardTab('tab3d')">🧊 3D</button>
+            <button type="button" class="sm" onclick="HubFrames.switchYardTab('tabTrucks')">🚚 Xe/Cổng</button>
+            <button type="button" class="sm" onclick="HubFrames.switchYardTab('tabBot')">🤖 Bot</button>
+          </div>
+          <div class="app-bar-right">
             <button type="button" class="sm" onclick="BotHub.openYardTokenModal()" title="Đăng nhập đồng bộ Token RPC riêng cho dự án Bãi (nếu Yard đã bật 06_PORTAL_MULTI_ROLE SQL)">🔑 Token Bãi</button>
             <button type="button" class="sm" onclick="HubFrames.syncOne('yard')">⚡ Sync SSO</button>
             <button type="button" class="sm" onclick="HubFrames.reload('yard')">↻ Tải lại</button>
@@ -871,9 +919,9 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
       <div class="field">
         <label>Phạm vi Ứng dụng được mở (allowed_apps)</label>
         <div class="chk-row" id="umAppsRow">
-          <label class="chk-pill"><input type="checkbox" value="BERTH_DAILY" checked /> 🚢 Lịch tàu</label>
-          <label class="chk-pill"><input type="checkbox" value="VESSEL_EXPORT" checked /> 📦 Hàng Xuất</label>
-          <label class="chk-pill"><input type="checkbox" value="YARD_3D" checked /> 🧱 Bãi 2D/3D</label>
+          <label class="chk-pill"><input type="checkbox" value="BERTH_DAILY" checked /> 🚢 Lịch tàu (v4.7)</label>
+          <label class="chk-pill"><input type="checkbox" value="VESSEL_EXPORT" checked /> 📦 Hàng Xuất (v2.61)</label>
+          <label class="chk-pill"><input type="checkbox" value="YARD_3D" checked /> 🧱 Bãi 2D/3D (v15.19)</label>
           <label class="chk-pill"><input type="checkbox" value="CSKH_PORTAL" checked /> 📊 CSKH Portal</label>
         </div>
       </div>
@@ -897,7 +945,7 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
 <div id="yardTokenModal" class="modal-bg" onclick="if(event.target===this) HubUI.closeModal('yardTokenModal')">
   <div class="modal-box" style="width:min(420px,95vw);">
     <div class="modal-head">
-      <h3>🔑 Đồng bộ Token RPC Dự án Bãi</h3>
+      <h3>🔑 Đồng bộ Token RPC Dự án Bãi (v15.19)</h3>
       <button type="button" class="sm ghost" onclick="HubUI.closeModal('yardTokenModal')">✕</button>
     </div>
     <div class="modal-body">
@@ -1253,15 +1301,16 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
       $('sideRoleIcon').textContent = ic;
       $('sideUserName').textContent = s.full_name || s.username;
       $('sideUserRole').textContent = `${s.role_code} · ${s.department || 'TTKT&DVKH'}`;
-      /* removed topRoleBadge */ void (`${ic} ${s.username} · ${s.role_code}`);
+      $('topRoleBadge').textContent = `${ic} ${s.username} · ${s.role_code}`;
       $('ovUserVal').textContent = `${ic} ${s.full_name || s.username}`;
       $('ovUserSub').textContent = `${s.role_code} (Bãi: ${YARD_ROLE_MAP[s.role_code] || 'VIEWER'})`;
 
-      const expEl = document.createElement('span');
+      const expEl = $('topExpBadge');
       if (s.exp_ms) {
         const mins = Math.max(0, Math.round((s.exp_ms - Date.now()) / 60000));
         expEl.textContent = `⏱ ${Math.floor(mins / 60)}g${String(mins % 60).padStart(2, '0')}p`;
-        }
+        expEl.style.display = 'inline-flex';
+      }
 
       // Khóa/mở phân hệ App theo allowed_apps
       const apps = [
@@ -1307,6 +1356,7 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
     },
 
     logoutAll() {
+      this.closeAcctMenu();
       this.session = null;
       this.setYardToken('');
       localStorage.removeItem(CFG.SESSION_KEY);
@@ -1382,16 +1432,16 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
           localStorage.setItem(CFG.URLS_KEY, JSON.stringify(this.urls));
         }
       } catch (_) {}
-      document.createElement('input').value = this.urls.berth;
-      document.createElement('input').value = this.urls.export;
-      document.createElement('input').value = this.urls.yard;
+      $('cfgUrlBerth').value = this.urls.berth;
+      $('cfgUrlExport').value = this.urls.export;
+      $('cfgUrlYard').value = this.urls.yard;
     },
 
     saveUrls() {
       this.urls = {
-        berth: document.createElement('input').value.trim() || CFG.DEFAULT_URLS.berth,
-        export: document.createElement('input').value.trim() || CFG.DEFAULT_URLS.export,
-        yard: document.createElement('input').value.trim() || CFG.DEFAULT_URLS.yard
+        berth: $('cfgUrlBerth').value.trim() || CFG.DEFAULT_URLS.berth,
+        export: $('cfgUrlExport').value.trim() || CFG.DEFAULT_URLS.export,
+        yard: $('cfgUrlYard').value.trim() || CFG.DEFAULT_URLS.yard
       };
       localStorage.setItem(CFG.URLS_KEY, JSON.stringify(this.urls));
       this.loaded = { berth: false, export: false, yard: false };
@@ -1487,9 +1537,9 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
       const clean = next.trim();
       this.urls[key] = clean;
       localStorage.setItem(CFG.URLS_KEY, JSON.stringify(this.urls));
-      if (document.createElement('input')) document.createElement('input').value = this.urls.berth;
-      if (document.createElement('input')) document.createElement('input').value = this.urls.export;
-      if (document.createElement('input')) document.createElement('input').value = this.urls.yard;
+      if ($('cfgUrlBerth')) $('cfgUrlBerth').value = this.urls.berth;
+      if ($('cfgUrlExport')) $('cfgUrlExport').value = this.urls.export;
+      if ($('cfgUrlYard')) $('cfgUrlYard').value = this.urls.yard;
       this.reload(key);
       toast(`Đã cập nhật URL [${m.appCode}] → ${clean}`, 'ok');
     },
@@ -1541,15 +1591,15 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
       }
     } else if (d.type === 'CHP_AUTH_ACK') {
       if (d.app === 'BERTH_DAILY') {
-        document.createElement('span').textContent = d.ok ? `✓ SSO ${d.role || ''}` : 'SSO lỗi';
-        document.createElement('span').className = d.ok ? 'badge ok' : 'badge err';
+        $('ackBerthBadge').textContent = d.ok ? `✓ SSO ${d.role || ''}` : 'SSO lỗi';
+        $('ackBerthBadge').className = d.ok ? 'badge ok' : 'badge err';
       } else if (d.app === 'VESSEL_EXPORT') {
-        document.createElement('span').textContent = d.ok ? `✓ SSO ${d.role || ''}` : 'SSO lỗi';
-        document.createElement('span').className = d.ok ? 'badge ok' : 'badge err';
+        $('ackExportBadge').textContent = d.ok ? `✓ SSO ${d.role || ''}` : 'SSO lỗi';
+        $('ackExportBadge').className = d.ok ? 'badge ok' : 'badge err';
       } else if (d.app === 'YARD_3D') {
         if (d.ok) HubFrames.yardAcked = true;
-        document.createElement('span').textContent = d.ok ? `✓ SSO ${d.role || ''}` : 'SSO lỗi';
-        document.createElement('span').className = d.ok ? 'badge ok' : 'badge err';
+        $('ackYardBadge').textContent = d.ok ? `✓ SSO ${d.role || ''}` : 'SSO lỗi';
+        $('ackYardBadge').className = d.ok ? 'badge ok' : 'badge err';
       }
     } else if (d.type === 'CHP_PIN_VERIFY_REQ' && ev.source && typeof ev.source.postMessage === 'function') {
       (async () => {
@@ -1591,14 +1641,14 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
     } else if (d.type === 'VESSEL_DAILY_READY_LEGACY') {
       HubFrames.syncOne('berth');
     } else if (d.type === 'VESSEL_DAILY_AUTH_ACK') {
-      document.createElement('span').textContent = d.ok ? `✓ SSO ${d.role}` : 'SSO lỗi';
-      document.createElement('span').className = d.ok ? 'badge ok' : 'badge err';
+      $('ackBerthBadge').textContent = d.ok ? `✓ SSO ${d.role}` : 'SSO lỗi';
+      $('ackBerthBadge').className = d.ok ? 'badge ok' : 'badge err';
     } else if (d.type === 'YARD_APP_READY') {
       HubFrames.syncOne('yard');
     } else if (d.type === 'YARD_AUTH_ACK') {
       if (d.ok) HubFrames.yardAcked = true;
-      document.createElement('span').textContent = d.ok ? `✓ SSO ${d.role}` : 'SSO lỗi';
-      document.createElement('span').className = d.ok ? 'badge ok' : 'badge err';
+      $('ackYardBadge').textContent = d.ok ? `✓ SSO ${d.role}` : 'SSO lỗi';
+      $('ackYardBadge').className = d.ok ? 'badge ok' : 'badge err';
     } else if (d.type === 'CHP_BOT_CMD_RES') {
       toast(d.message || `Phản hồi lệnh: ${d.ok ? 'OK' : 'FAIL'}`, d.ok ? 'ok' : 'err');
     }
@@ -1715,7 +1765,7 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
         $('b2StateBadge').textContent = 'Cần Token RPC';
         $('b2StateBadge').className = 'badge warn';
         $('ovBot2Val').textContent = 'Khóa RLS';
-        $('ovBot2Detail').textContent = 'Bấm "Token RPC Bãi" để đồng bộ trạng thái Bot Bãi.';
+        $('ovBot2Detail').textContent = 'Bấm "Token RPC Bãi" để đồng bộ trạng thái Bot Bãi (v15.19).';
         $('b2LogBox').textContent = 'Bảng tos_bot_control đang khóa RLS cho anon key.\nBấm nút "🔑 Token RPC Bãi" để đọc trạng thái qua tos_bot_get_status.';
       }
 
@@ -2154,9 +2204,9 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
   // =========================================================================
   const TAB_TITLES = {
     overview:     '🧭 Trung tâm Điều hành',
-    'app-berth':  '🚢 Lịch tàu & Cầu bến',
-    'app-export': '📦 Điều độ Hàng Container Xuất',
-    'app-yard':   '🧱 Giám sát Bãi 2D/3D',
+    'app-berth':  '🚢 Lịch tàu & Cầu bến (v4.7.0)',
+    'app-export': '📦 Điều độ Hàng Container Xuất (v2.61.0)',
+    'app-yard':   '🧱 Giám sát Bãi 2D/3D (v15.19)',
     bots:         '🤖 Ra lệnh Hệ thống 3 Bot Windows',
     admin:        '🔐 Tài khoản · Phân quyền 5 Cấp · Audit Log'
   };
@@ -2188,7 +2238,7 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
       $('hubSide').addEventListener('mouseleave', () => { if (isFine()) closePeek(); });
 
       document.addEventListener('pointerdown', (ev) => {
-        
+        if (!ev.target.closest('#hubAcctWrap')) HubAuth.closeAcctMenu();
         if (document.body.classList.contains('side-peek') && !ev.target.closest('#hubSide, #sideEdgeTab, #sideEdgeSensor')) {
           document.body.classList.remove('side-peek');
         }
@@ -2241,21 +2291,12 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
     closeMobNav() { document.body.classList.remove('mob-nav-open'); },
     closeModal(id) { $(id)?.classList.remove('open'); },
 
-    reloadActiveApp() {
-      const activeTab = localStorage.getItem('chp_hub_last_tab') || 'overview';
-      if (activeTab === 'app-berth') HubFrames.reload('berth');
-      else if (activeTab === 'app-export') HubFrames.reload('export');
-      else if (activeTab === 'app-yard') HubFrames.reload('yard');
-      else if (activeTab === 'bots' || activeTab === 'overview') BotHub.refreshAll(true);
-      else if (activeTab === 'admin') HubAdmin.loadOverview();
-    },
-
     switchTab(tab) {
       document.querySelectorAll('.hub-view').forEach(v => v.classList.remove('active'));
       const target = $('view-' + tab);
       if (target) target.classList.add('active');
       document.querySelectorAll('.hub-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-      /* removed topPageTitle */ void (TAB_TITLES[tab] || 'CHP Command Hub');
+      $('topPageTitle').textContent = TAB_TITLES[tab] || 'CHP Command Hub';
       localStorage.setItem('chp_hub_last_tab', tab);
       document.body.classList.remove('side-peek', 'mob-nav-open');
 
