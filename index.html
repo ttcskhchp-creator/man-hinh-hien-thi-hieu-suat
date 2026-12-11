@@ -328,6 +328,32 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
 }
 .toast.ok { border-color: #10b981; background: #0a2a20; }
 .toast.err { border-color: #ef4444; background: #331018; }
+
+/* Single-line app-bar & Header account dropdown */
+.app-bar, .app-bar-left, .app-bar-right {
+  flex-wrap: nowrap !important;
+  white-space: nowrap !important;
+  min-height: 36px;
+  padding: 4px 12px;
+  overflow-x: auto;
+}
+.app-bar-left, .app-bar-right { padding: 0; min-height: auto; overflow: visible; }
+.hub-acct-wrap { position: relative; display: inline-flex; align-items: center; }
+.hub-acct-btn {
+  min-height: 28px; padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 800;
+  font-family: var(--mono); background: color-mix(in srgb, var(--cyan) 15%, var(--bg-elev));
+  color: var(--cyan); border: 1px solid color-mix(in srgb, var(--cyan) 42%, transparent);
+}
+.hub-acct-btn:hover { border-color: var(--cyan); }
+.hub-acct-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); min-width: 175px; z-index: 980;
+  display: none; flex-direction: column; gap: 4px; padding: 6px;
+  border-radius: 10px; background: var(--bg-elev); border: 1.5px solid var(--cyan);
+  box-shadow: var(--shadow);
+}
+.hub-acct-menu.open { display: flex; }
+.hub-acct-menu button { width: 100%; justify-content: flex-start; min-height: 32px; font-size: 12px; }
+
 </style>
 </head>
 <body>
@@ -343,7 +369,7 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
       </div>
       <div style="font-size:10px;font-weight:900;letter-spacing:1.1px;color:var(--cyan);">CÔNG TY CP CẢNG HẢI PHÒNG · EST. 1874</div>
       <h2 style="margin:4px 0 3px;font-size:18px;">CHP Admin Auth &amp; Bot Hub</h2>
-      <div style="font-size:11.5px;color:var(--muted);">Đăng nhập 1 lần (SSO) · Phân quyền 5 cấp · Điều khiển 3 Bot <button type="button" class="q-btn" onclick="HelpModal.open('rbac')">?</button></div>
+      <div style="font-size:11.5px;color:var(--muted);">Đăng nhập 1 lần (SSO) · Phân quyền 5 cấp · Điều khiển 3 Bot </div>
     </div>
 
     <form id="loginForm" onsubmit="HubAuth.handleLogin(event)" style="display:flex;flex-direction:column;gap:10px;">
@@ -433,14 +459,18 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
       <div class="hub-top-left">
         <button type="button" class="sm hub-mob-btn" onclick="HubUI.openMobNav()">☰</button>
         <span class="hub-page-title" id="topPageTitle">🧭 Trung tâm Điều hành</span>
-        <span class="badge" id="topRoleBadge">RBAC 5 Cấp</span>
+        <div class="hub-acct-wrap" id="hubAcctWrap">
+          <button type="button" class="hub-acct-btn" id="topRoleBadge" onclick="HubAuth.toggleAcctMenu(event)" title="Bấm để mở menu tài khoản / Thoát">RBAC 5 Cấp</button>
+          <div class="hub-acct-menu" id="hubAcctMenu">
+            <button type="button" onclick="HubAuth.openChangePinModal(); HubAuth.closeAcctMenu()">🔑 Đổi PIN cá nhân</button>
+            <button type="button" class="danger" onclick="HubAuth.logoutAll()">🚪 Thoát / Logout</button>
+          </div>
+        </div>
         <span class="badge ok" id="topExpBadge" style="display:none;">⏱ —</span>
       </div>
       <div class="hub-top-right">
-        <button type="button" class="sm" onclick="BotHub.refreshAll(true)" title="Quét lại trạng thái cả 3 Bot">🔄 3 Bot</button>
-        <button type="button" class="sm" onclick="HubAuth.broadcastSSO()" title="Đẩy lại phiên SSO tới cả 3 App con">⚡ Sync SSO</button>
         <button type="button" class="sm" id="btnTheme" onclick="HubUI.toggleTheme()" title="Đổi Sáng / Tối">☀️ Sáng</button>
-        <button type="button" class="q-btn" onclick="HelpModal.open('architecture')" title="Kiến trúc SSO &amp; 3 Bot">?</button>
+        
       </div>
     </header>
 
@@ -472,7 +502,7 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
 
         <div class="card">
           <div class="card-head">
-            <h3>🌐 3 Ứng dụng Khai thác Tích hợp SSO <button type="button" class="q-btn" onclick="HelpModal.open('sso')">?</button></h3>
+            <h3>🌐 3 Ứng dụng Khai thác Tích hợp SSO </h3>
             <span class="badge" id="ovAppsCount">3 Phân hệ</span>
           </div>
           <div class="card-body">
@@ -518,7 +548,7 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
 
         <div class="card">
           <div class="card-head">
-            <h3>📡 Giám sát Nhanh Hệ thống 3 Bot (Tự cập nhật 15 giây) <button type="button" class="q-btn" onclick="HelpModal.open('coordinator')">?</button></h3>
+            <h3>📡 Giám sát Nhanh Hệ thống 3 Bot (Tự cập nhật 15 giây) </h3>
             <button type="button" class="sm primary" onclick="HubUI.switchTab('bots')">🤖 Mở Bảng Ra lệnh 3 Bot →</button>
           </div>
           <div class="card-body">
@@ -624,7 +654,7 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <div style="display:flex;align-items:center;gap:7px;">
             <b style="font-size:14px;">🤖 Trung tâm Ra lệnh Hệ thống 3 Bot Windows</b>
-            <button type="button" class="q-btn" onclick="HelpModal.open('coordinator')">?</button>
+            
           </div>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
             <span class="badge" id="botLastPollBadge">Cập nhật: —</span>
@@ -736,7 +766,7 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
       <section id="view-admin" class="hub-view">
         <div class="card">
           <div class="card-head">
-            <h3>🔐 Quản lý Tài khoản &amp; Phân quyền 5 Cấp <button type="button" class="q-btn" onclick="HelpModal.open('rbac')">?</button></h3>
+            <h3>🔐 Quản lý Tài khoản &amp; Phân quyền 5 Cấp </h3>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button type="button" class="sm primary" onclick="HubAdmin.loadOverview()">🔄 Tải DS &amp; Audit (PIN)</button>
               <button type="button" class="sm success" id="btnNewUser" onclick="HubAdmin.openUserModal(null)">+ Tạo tài khoản</button>
@@ -1186,6 +1216,16 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
       }
     },
 
+    toggleAcctMenu(ev) {
+      if (ev) ev.stopPropagation();
+      const m = $('hubAcctMenu');
+      if (m) m.classList.toggle('open');
+    },
+    closeAcctMenu() {
+      const m = $('hubAcctMenu');
+      if (m) m.classList.remove('open');
+    },
+
     hasPerm(perm) {
       const perms = (this.session && this.session.permissions) || [];
       return perms.includes('*') || perms.includes(perm);
@@ -1316,6 +1356,7 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
     },
 
     logoutAll() {
+      this.closeAcctMenu();
       this.session = null;
       this.setYardToken('');
       localStorage.removeItem(CFG.SESSION_KEY);
@@ -2197,6 +2238,7 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
       $('hubSide').addEventListener('mouseleave', () => { if (isFine()) closePeek(); });
 
       document.addEventListener('pointerdown', (ev) => {
+        if (!ev.target.closest('#hubAcctWrap')) HubAuth.closeAcctMenu();
         if (document.body.classList.contains('side-peek') && !ev.target.closest('#hubSide, #sideEdgeTab, #sideEdgeSensor')) {
           document.body.classList.remove('side-peek');
         }
