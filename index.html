@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CHP Command Hub v4 · Quản lý Tập trung Tài khoản, Phân quyền 5 Cấp &amp; Điều khiển 3 Bot</title>
+<title>CHP Command Hub v5 · Quản lý Tập trung Tài khoản, Phân quyền 5 Cấp &amp; Điều khiển 3 Bot</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -959,7 +959,7 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
     DEFAULT_URLS: {
       berth:  'https://vesselcalldaily.vercel.app/',
       export: 'https://dailyoperationsreport.vercel.app/',
-      yard:   'https://operation-8y8k.vercel.app/'
+      yard:   'https://yardoperation-8y8k.vercel.app/'
     }
   };
 
@@ -1348,7 +1348,15 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
         const saved = JSON.parse(localStorage.getItem(CFG.URLS_KEY) || '{}');
         if (saved.berth) this.urls.berth = saved.berth;
         if (saved.export) this.urls.export = saved.export;
-        if (saved.yard) this.urls.yard = saved.yard;
+        if (saved.yard) {
+          // Tự động nâng cấp nếu trình duyệt còn lưu tên miền cũ bị 404 (operation-8y8k)
+          this.urls.yard = /https?:\/\/operation-8y8k\.vercel\.app/i.test(saved.yard)
+            ? CFG.DEFAULT_URLS.yard
+            : saved.yard;
+          if (this.urls.yard !== saved.yard) {
+            localStorage.setItem(CFG.URLS_KEY, JSON.stringify(this.urls));
+          }
+        }
         const qp = new URLSearchParams(window.location.search);
         const qYard = (qp.get('yard_url') || '').trim();
         if (qYard && /^https?:\/\//i.test(qYard)) {
@@ -1388,13 +1396,22 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
       }[key];
     },
 
+    yardAcked: false,
+
     ensureLoaded(key) {
       const m = this.getMeta(key);
       if (!m || !HubAuth.canApp(m.appCode)) return;
       const f = $(m.id);
       if (!f) return;
       if (!this.loaded[key]) {
-        f.onload = () => setTimeout(() => this.syncOne(key), 180);
+        if (key === 'yard') this.yardAcked = false;
+        f.onload = () => {
+          setTimeout(() => this.syncOne(key), 200);
+          if (key === 'yard') {
+            setTimeout(() => { if (!this.yardAcked) this.syncOne('yard'); }, 900);
+            setTimeout(() => { if (!this.yardAcked) this.syncOne('yard'); }, 2200);
+          }
+        };
         f.src = m.url;
         this.loaded[key] = true;
       } else {
@@ -1489,6 +1506,7 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
     } else if (d.type === 'YARD_APP_READY') {
       HubFrames.syncOne('yard');
     } else if (d.type === 'YARD_AUTH_ACK') {
+      if (d.ok) HubFrames.yardAcked = true;
       $('ackYardBadge').textContent = d.ok ? `✓ SSO ${d.role}` : 'SSO lỗi';
       $('ackYardBadge').className = d.ok ? 'badge ok' : 'badge err';
     } else if (d.type === 'CHP_BOT_CMD_RES') {
