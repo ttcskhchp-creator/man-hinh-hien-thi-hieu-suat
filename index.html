@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CHP Command Hub · Quản lý Tập trung Tài khoản, Phân quyền 5 Cấp &amp; Điều khiển 3 Bot</title>
+<title>CHP Command Hub v2 · Quản lý Tập trung Tài khoản, Phân quyền 5 Cấp &amp; Điều khiển 3 Bot</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -551,6 +551,7 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
             <button type="button" class="sm" onclick="HubFrames.sendBerthCmd('REFRESH_SCHEDULE')">🔄 Làm mới lịch</button>
             <button type="button" class="sm" onclick="HubFrames.syncOne('berth')">⚡ Sync SSO</button>
             <button type="button" class="sm" onclick="HubFrames.reload('berth')">↻ Tải lại</button>
+            <button type="button" class="sm" onclick="HubFrames.promptUrl('berth')" title="Đổi nhanh URL ứng dụng này">✏️ Đổi URL</button>
             <button type="button" class="sm" onclick="HubFrames.openExt('berth')">↗ Tab mới</button>
             <button type="button" class="sm primary" onclick="HubFrames.fullscreen('wrap-berth')">⛶ Toàn màn hình</button>
           </div>
@@ -575,6 +576,7 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
             <button type="button" class="sm" onclick="HubFrames.sendExportBotCmd('REFRESH_STATUS')">🔄 Trạng thái Bot</button>
             <button type="button" class="sm" onclick="HubFrames.syncOne('export')">⚡ Sync SSO</button>
             <button type="button" class="sm" onclick="HubFrames.reload('export')">↻ Tải lại</button>
+            <button type="button" class="sm" onclick="HubFrames.promptUrl('export')" title="Đổi nhanh URL ứng dụng này">✏️ Đổi URL</button>
             <button type="button" class="sm" onclick="HubFrames.openExt('export')">↗ Tab mới</button>
             <button type="button" class="sm primary" onclick="HubFrames.fullscreen('wrap-export')">⛶ Toàn màn hình</button>
           </div>
@@ -603,6 +605,7 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
             <button type="button" class="sm" onclick="BotHub.openYardTokenModal()" title="Đăng nhập đồng bộ Token RPC riêng cho dự án Bãi (nếu Yard đã bật 06_PORTAL_MULTI_ROLE SQL)">🔑 Token Bãi</button>
             <button type="button" class="sm" onclick="HubFrames.syncOne('yard')">⚡ Sync SSO</button>
             <button type="button" class="sm" onclick="HubFrames.reload('yard')">↻ Tải lại</button>
+            <button type="button" class="sm" onclick="HubFrames.promptUrl('yard')" title="Đổi nhanh URL ứng dụng này">✏️ Đổi URL</button>
             <button type="button" class="sm" onclick="HubFrames.openExt('yard')">↗ Tab mới</button>
             <button type="button" class="sm primary" onclick="HubFrames.fullscreen('wrap-yard')">⛶ Toàn màn hình</button>
           </div>
@@ -1383,6 +1386,21 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
       this.ensureLoaded(key);
     },
 
+    promptUrl(key) {
+      const m = this.getMeta(key);
+      if (!m) return;
+      const next = prompt(`Nhập URL thực tế trên Vercel cho phân hệ [${m.appCode}]:`, m.url);
+      if (!next || !next.trim()) return;
+      const clean = next.trim();
+      this.urls[key] = clean;
+      localStorage.setItem(CFG.URLS_KEY, JSON.stringify(this.urls));
+      if ($('cfgUrlBerth')) $('cfgUrlBerth').value = this.urls.berth;
+      if ($('cfgUrlExport')) $('cfgUrlExport').value = this.urls.export;
+      if ($('cfgUrlYard')) $('cfgUrlYard').value = this.urls.yard;
+      this.reload(key);
+      toast(`Đã cập nhật URL [${m.appCode}] → ${clean}`, 'ok');
+    },
+
     openExt(key) {
       const m = this.getMeta(key);
       if (m) window.open(m.url, '_blank', 'noopener,noreferrer');
@@ -1441,20 +1459,52 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
   window.BotHub = {
     b1LoginGuard: null,
     timer: null,
+    _bucketCache: {
+      vesselCtrl: { ts: 0, set: null },
+      portDocs: { ts: 0, set: null }
+    },
+
+    async listBucketSet(client, bucket, folder, cacheKey, ttlMs = 30000) {
+      const now = Date.now();
+      const slot = this._bucketCache[cacheKey];
+      if (slot && slot.set && (now - slot.ts) < ttlMs) return slot.set;
+      try {
+        const { data, error } = await client.storage.from(bucket).list(folder, { limit: 200 });
+        if (error || !Array.isArray(data)) return new Set();
+        const set = new Set(data.map(x => x && x.name).filter(Boolean));
+        if (slot) { slot.set = set; slot.ts = now; }
+        return set;
+      } catch (_) {
+        return new Set();
+      }
+    },
+
+    async safeFetchBucketJson(existsSet, fileName, url, headers = null) {
+      if (!existsSet || !existsSet.has(fileName)) return null;
+      const opts = headers ? { cache: 'no-store', headers } : { cache: 'no-store' };
+      const r = await fetch(url, opts);
+      return r.ok ? await r.json() : null;
+    },
 
     async refreshAll(manual = false) {
       if (!HubAuth.session) return;
       const ts = Date.now();
       const vHeaders = { apikey: CFG.VESSEL_KEY, Authorization: `Bearer ${CFG.VESSEL_KEY}` };
 
+      // 1) Kiểm tra danh sách file qua storage.list() (luôn 200 OK) trước khi fetch -> TẮT HẲN lỗi đỏ 400 trên Console!
+      const [vesselCtrlSet, portDocsSet] = await Promise.all([
+        this.listBucketSet(sbVessel, 'tos-vessel-plans', '_bot_control', 'vesselCtrl', manual ? 0 : 25000),
+        this.listBucketSet(sbPort, 'port-documents', '', 'portDocs', manual ? 0 : 60000)
+      ]);
+
       const [qRes, liveLog, loginGuard, yardStatus, eportMeta, eportGuard, cangvuCalls, cskhLatest] = await Promise.allSettled([
         sbVessel.from('bot_commands').select('session_id,status,vessel_code,last_message,updated_at').in('status', ['START', 'RUNNING']),
-        fetch(`${CFG.VESSEL_URL}/storage/v1/object/tos-vessel-plans/_bot_control/live_log.json?t=${ts}`, { headers: vHeaders }).then(r => r.ok ? r.json() : null),
-        fetch(`${CFG.VESSEL_URL}/storage/v1/object/tos-vessel-plans/_bot_control/login_guard.json?t=${ts}`, { headers: vHeaders }).then(r => r.ok ? r.json() : null),
+        this.safeFetchBucketJson(vesselCtrlSet, 'live_log.json', `${CFG.VESSEL_URL}/storage/v1/object/tos-vessel-plans/_bot_control/live_log.json?t=${ts}`, vHeaders),
+        this.safeFetchBucketJson(vesselCtrlSet, 'login_guard.json', `${CFG.VESSEL_URL}/storage/v1/object/tos-vessel-plans/_bot_control/login_guard.json?t=${ts}`, vHeaders),
         this.fetchYardTelemetry(),
         sbPort.rpc('get_eport_credentials_meta').then(r => r.data || null),
-        fetch(`${CFG.PORT_URL}/storage/v1/object/public/port-documents/eport_auth_guard.json?t=${ts}`, { cache: 'no-store' }).then(r => r.ok ? r.json() : null),
-        fetch(`${CFG.PORT_URL}/storage/v1/object/public/port-documents/cangvu_calls.json?t=${ts}`, { cache: 'no-store' }).then(r => r.ok ? r.json() : null),
+        this.safeFetchBucketJson(portDocsSet, 'eport_auth_guard.json', `${CFG.PORT_URL}/storage/v1/object/public/port-documents/eport_auth_guard.json?t=${ts}`),
+        this.safeFetchBucketJson(portDocsSet, 'cangvu_calls.json', `${CFG.PORT_URL}/storage/v1/object/public/port-documents/cangvu_calls.json?t=${ts}`),
         sbCskh.from('cskh_reports').select('report_date').order('report_date', { ascending: false }).limit(1).maybeSingle()
       ]);
 
@@ -1537,16 +1587,14 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
     },
 
     async fetchYardTelemetry() {
-      if (HubAuth.yardToken) {
-        const { data, error } = await sbYard.rpc('tos_bot_get_status', { p_token: HubAuth.yardToken });
-        if (!error && data && data.ok) return data;
+      // Bảng tos_bot_control đã khóa RLS với anon key -> TUYỆT ĐỐI không query REST trực tiếp khi chưa có Token RPC (tắt hẳn lỗi 401 Console!)
+      if (!HubAuth.yardToken) return null;
+      const { data, error } = await sbYard.rpc('tos_bot_get_status', { p_token: HubAuth.yardToken });
+      if (!error && data && data.ok) return data;
+      if (data && data.auth_error) {
+        HubAuth.yardToken = '';
+        sessionStorage.removeItem(CFG.YARD_TOKEN_KEY);
       }
-      const { data, error } = await sbYard
-        .from('tos_bot_control')
-        .select('bot_status,om_running,command,command_status,command_message,last_heartbeat,last_yard_sync,last_gate_sync,recent_logs,updated_at')
-        .eq('id', 1)
-        .maybeSingle();
-      if (!error && data) return data;
       return null;
     },
 
