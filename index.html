@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CHP Command Hub v9 </title>
+<title>CHP Command Hub v9 · Toàn trang 3 App &amp; SSO Tập trung</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -492,10 +492,6 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
       <button type="submit" id="loginSubmitBtn" class="primary" style="min-height:40px;font-size:13px;">🔐 Đăng nhập / 👁️ Mở xem bằng PIN</button>
     </form>
 
-    <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);">
-      <span>Mặc định lần đầu: <b>admin</b> / <b>Chp@2026</b></span>
-      <button type="button" class="sm ghost" onclick="HelpModal.open('setup_sql')">❓ Cài SQL</button>
-    </div>
   </div>
 </div>
 
@@ -1133,15 +1129,6 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
           <li><b>Tầng 1 (Trang này):</b> Quản trị danh tính tập trung (Auth), kiểm tra RBAC, ghi vết <code>auth_audit_logs</code>, và giám sát Telemetry 3 Bot mỗi 15 giây.</li>
           <li><b>Tầng 2 (3 App con Lazy-Load):</b> Chỉ tải iframe khi bấm mở tab để tiết kiệm RAM/4G trên điện thoại.</li>
           <li><b>Tầng 3 (4 Dự án Supabase + 3 Bot):</b> Mọi thao tác trình duyệt chỉ dùng Publishable Key qua RPC <code>SECURITY DEFINER</code>; tuyệt đối không chứa Secret Key.</li>
-        </ul>`
-    },
-    setup_sql: {
-      title: '🗄️ Checklist Cài đặt SQL trước khi Đăng nhập Hub',
-      html: `
-        <ul>
-          <li><b>Bước 1 (Supabase chính <code>tncacmmosygygbplwobr</code>):</b> Chạy <code>01_chp_central_auth_rbac.sql</code> (tạo bảng <code>auth_users</code>, <code>auth_roles</code>, <code>auth_audit_logs</code> &amp; 5 RPC) và <code>02_CHP_UNIFIED_HUB_RBAC_BRIDGE.sql</code>.</li>
-          <li><b>Bước 2 (Đổi mật khẩu &amp; PIN mặc định):</b> Đăng nhập <code>admin</code> / <code>Chp@2026</code> (PIN mặc định <code>6868</code>) rồi đổi ngay trong mục <b>Tài khoản · PIN</b>.</li>
-          <li><b>Bước 3 (Tùy chọn Dự án Bãi <code>yahjghnicwomhezbqotv</code>):</b> Chạy <code>06_PORTAL_MULTI_ROLE_AUTH_AND_BOT_RBAC.sql</code> nếu muốn khóa chặt bảng <code>tos_bot_control</code> bằng RPC token.</li>
         </ul>`
     }
   };
