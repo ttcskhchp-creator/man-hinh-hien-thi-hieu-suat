@@ -644,14 +644,14 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
     <form id="loginForm" onsubmit="HubAuth.handleLogin(event)" style="display:flex;flex-direction:column;gap:10px;">
       <div class="field">
         <label for="loginUser">Tài khoản (để trống nếu chỉ nhập Mã PIN để Xem)</label>
-        <input id="loginUser" type="text" placeholder="VD: admin (để trống nếu chỉ Xem bằng PIN)" autocomplete="username" />
+        <input id="loginUser" type="text" placeholder="VD: admin (để trống nếu chỉ Xem bằng PIN 6868)" autocomplete="username" />
       </div>
       <div class="field">
-        <label for="loginPass">Mật khẩu (theo phân quyền) hoặc Mã PIN (chỉ Xem)</label>
-        <input id="loginPass" type="password" placeholder="Nhập Mật khẩu Hub hoặc Mã PIN (chỉ Xem)..." autocomplete="current-password" required />
+        <label for="loginPass">Mật khẩu (theo phân quyền) hoặc Mã PIN (6868)</label>
+        <input id="loginPass" type="password" placeholder="Nhập Mật khẩu Hub hoặc Mã PIN (6868)..." autocomplete="current-password" required />
       </div>
       <div style="font-size:11px;color:var(--muted);background:color-mix(in srgb,var(--cyan) 8%,var(--bg));border:1px solid var(--line);border-radius:8px;padding:6px 9px;line-height:1.45;">
-        • <b>Chỉ nhập Mã PIN:</b> Mở quyền <b>VIEWER (chỉ xem)</b>.<br/>
+        • <b>Chỉ nhập Mã PIN 6868:</b> Mở quyền <b>VIEWER (chỉ xem)</b>.<br/>
         • <b>Sửa dữ liệu / Dùng Bot:</b> Đăng nhập <b>Tài khoản + Mật khẩu</b> phân quyền.
       </div>
       <div id="loginErrMsg" style="font-size:11.5px;color:var(--red);min-height:16px;font-weight:700;"></div>
