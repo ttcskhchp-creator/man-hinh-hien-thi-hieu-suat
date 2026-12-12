@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CHP Command Hub v9 · Toàn trang 3 App &amp; SSO Tập trung</title>
+<title>CHP Command Hub v9 </title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -477,15 +477,19 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
 
     <form id="loginForm" onsubmit="HubAuth.handleLogin(event)" style="display:flex;flex-direction:column;gap:10px;">
       <div class="field">
-        <label for="loginUser">Tài khoản</label>
-        <input id="loginUser" type="text" placeholder="VD: admin" autocomplete="username" required />
+        <label for="loginUser">Tài khoản (để trống nếu chỉ nhập Mã PIN để Xem)</label>
+        <input id="loginUser" type="text" placeholder="VD: admin (để trống nếu chỉ Xem bằng PIN)" autocomplete="username" />
       </div>
       <div class="field">
-        <label for="loginPass">Mật khẩu</label>
-        <input id="loginPass" type="password" placeholder="Nhập mật khẩu..." autocomplete="current-password" required />
+        <label for="loginPass">Mật khẩu (theo phân quyền) hoặc Mã PIN (chỉ Xem)</label>
+        <input id="loginPass" type="password" placeholder="Nhập Mật khẩu Hub hoặc Mã PIN (chỉ Xem)..." autocomplete="current-password" required />
+      </div>
+      <div style="font-size:11px;color:var(--muted);background:color-mix(in srgb,var(--cyan) 8%,var(--bg));border:1px solid var(--line);border-radius:8px;padding:6px 9px;line-height:1.45;">
+        • <b>Chỉ nhập Mã PIN:</b> Mở quyền <b>VIEWER (chỉ xem)</b>.<br/>
+        • <b>Sửa dữ liệu / Dùng Bot:</b> Đăng nhập <b>Tài khoản + Mật khẩu</b> phân quyền.
       </div>
       <div id="loginErrMsg" style="font-size:11.5px;color:var(--red);min-height:16px;font-weight:700;"></div>
-      <button type="submit" id="loginSubmitBtn" class="primary" style="min-height:40px;font-size:13px;">🔐 Đăng nhập Trung tâm</button>
+      <button type="submit" id="loginSubmitBtn" class="primary" style="min-height:40px;font-size:13px;">🔐 Đăng nhập / 👁️ Mở xem bằng PIN</button>
     </form>
 
     <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);">
@@ -520,13 +524,13 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
 
       <div class="hub-sec-lbl">3 Ứng dụng Khai thác (SSO)</div>
       <button type="button" class="hub-nav-btn" data-tab="app-berth" data-app="BERTH_DAILY" onclick="HubUI.switchTab('app-berth')">
-        <span>🚢</span><span>Lịch tàu &amp; Cầu bến</span><span class="hub-nav-pill">v2.68</span>
+        <span>🚢</span><span>Lịch tàu &amp; Cầu bến</span><span class="hub-nav-pill">v4.7</span>
       </button>
       <button type="button" class="hub-nav-btn" data-tab="app-export" data-app="VESSEL_EXPORT" onclick="HubUI.switchTab('app-export')">
-        <span>📦</span><span>Điều độ Hàng Xuất</span><span class="hub-nav-pill">v2.68</span>
+        <span>📦</span><span>Điều độ Hàng Xuất</span><span class="hub-nav-pill">v2.61</span>
       </button>
       <button type="button" class="hub-nav-btn" data-tab="app-yard" data-app="YARD_3D" onclick="HubUI.switchTab('app-yard')">
-        <span>🧱</span><span>Giám sát Bãi 2D/3D</span><span class="hub-nav-pill">v2.68</span>
+        <span>🧱</span><span>Giám sát Bãi 2D/3D</span><span class="hub-nav-pill">v15.19</span>
       </button>
 
       <div class="hub-sec-lbl">Điều khiển &amp; Quản trị</div>
@@ -1239,17 +1243,42 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
       ev.preventDefault();
       const u = $('loginUser').value.trim();
       const p = $('loginPass').value;
+      const trimmed = p.trim();
       const errEl = $('loginErrMsg');
       const btn = $('loginSubmitBtn');
       errEl.textContent = '';
+      if (!trimmed) { errEl.textContent = '❌ Vui lòng nhập Mã PIN (để Xem) hoặc Mật khẩu.'; return; }
       btn.disabled = true;
       btn.textContent = '⏳ Đang xác thực...';
       try {
-        const { data, error } = await sbVessel.rpc('auth_login_user', {
-          p_username: u,
-          p_password: p,
-          p_app_code: 'ADMIN_HUB'
-        });
+        let res;
+        if (!u) {
+          res = await sbVessel.rpc('auth_login_viewer_pin', {
+            p_pin: trimmed,
+            p_app_code: 'ADMIN_HUB'
+          });
+        } else {
+          res = await sbVessel.rpc('auth_login_user', {
+            p_username: u,
+            p_password: p,
+            p_app_code: 'ADMIN_HUB'
+          });
+          if ((res.error || !res.data || !res.data.ok) && /^[0-9]{4,12}$/.test(trimmed)) {
+            const resPin = await sbVessel.rpc('auth_login_with_pin', {
+              p_username: u,
+              p_pin: trimmed,
+              p_app_code: 'ADMIN_HUB'
+            });
+            if (!resPin.error && resPin.data && resPin.data.ok && resPin.data.session) {
+              resPin.data.session.role_code = 'VIEWER';
+              resPin.data.session.auth_mode = 'PIN_VIEWER';
+              resPin.data.session.permissions = ['VIEW_OPS', 'EXPORT_EXCEL'];
+              resPin.data.session.capabilities = { can_view: true, can_use_bot: false, can_edit_data: false };
+              res = resPin;
+            }
+          }
+        }
+        const { data, error } = res;
         if (error) throw new Error(error.message);
         if (!data || !data.ok || !data.session) {
           throw new Error((data && data.message) || 'Đăng nhập thất bại.');
@@ -1266,7 +1295,7 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
         errEl.textContent = '❌ ' + (e.message || 'Lỗi kết nối Supabase Auth');
       } finally {
         btn.disabled = false;
-        btn.textContent = '🔐 Đăng nhập Trung tâm';
+        btn.textContent = '🔐 Đăng nhập / 👁️ Mở xem bằng PIN';
       }
     },
 
