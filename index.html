@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CHP Command Hub v1.7 </title>
+<title>CHP Command Hub v18 · Trung tâm Điều hành KPI · Chữ chạy ngang &amp; RBAC</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
@@ -464,7 +464,7 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
 #fxCanvas{background:transparent !important}
 .chp-logo img{aspect-ratio:270/233;object-fit:contain}
 .hub-nav-scroll,.hub-body,.modal-box{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms !important;transition-duration:.01ms !important}}
+@media (prefers-reduced-motion:reduce){*:not(.hub-mq-track){animation-duration:.01ms !important;transition-duration:.01ms !important}}
 
 /* ==================== v15: HUB HOME EXECUTIVE DASHBOARD (APP 1 + APP 2 v2.6 + APP 3 + CSKH) ==================== */
 .hub-dash-bar {
@@ -487,9 +487,11 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
 .hub-kpi-card:hover { transform: translateY(-2px); border-color: var(--cyan); }
 .hub-kpi-lbl {
   font-size: 10px; font-weight: 850; text-transform: uppercase; letter-spacing: .3px;
-  color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 4px;
+  color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 5px;
+  min-width: 0; white-space: nowrap;
 }
-.hub-kpi-lbl > span:last-child { font-family: var(--mono); text-transform: none; font-size: 10px; }
+.hub-kpi-lbl > span:first-child { min-width: 0; flex: 1 1 auto; overflow: hidden; white-space: nowrap; }
+.hub-kpi-lbl > span:last-child { font-family: var(--mono); text-transform: none; font-size: 10px; flex: 0 0 auto; white-space: nowrap; }
 .hub-kpi-val {
   font-family: var(--mono); font-size: 17px; font-weight: 900; line-height: 1.2; color: var(--ink);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -554,13 +556,13 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
 }
 
 .hub-rot-pill {
-  display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px;
+  display: inline-block; padding: 1px 7px; line-height: 1.35;
   border-radius: 99px; font-size: 9.8px; font-weight: 850; font-family: var(--mono);
   background: color-mix(in srgb, var(--purple) 18%, var(--bg));
   color: var(--purple); border: 1px solid color-mix(in srgb, var(--purple) 45%, transparent);
-  max-width: 62%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  max-width: 58%; flex: 0 1 auto !important; min-width: 0; overflow: hidden; white-space: nowrap;
 }
-.hub-rot-nav { display: inline-flex; align-items: center; gap: 3px; }
+.hub-rot-nav { display: inline-flex; align-items: center; gap: 3px; flex: 0 0 auto; }
 .hub-rot-nav button {
   min-height: 18px !important; height: 18px; width: 20px; padding: 0 !important;
   font-size: 9.5px; border-radius: 5px; line-height: 1;
@@ -593,6 +595,38 @@ body.role-viewer .hub-cell-link {
 body.role-viewer .hub-move-pill { cursor: default !important; }
 body.role-viewer .hub-berth-slot { cursor: default !important; }
 body.role-viewer .hub-berth-acts .primary { display: none !important; }
+
+/* ==================== v18: TỰ ĐỘNG CHẠY CHỮ NGANG (MARQUEE) KHI THÔNG TIN TRÀN THẺ ==================== */
+.hub-mq-on {
+  overflow: hidden !important;
+  text-overflow: clip !important;
+  white-space: nowrap !important;
+  position: relative;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 94%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 94%, transparent 100%);
+}
+.hub-mq-track {
+  display: inline-block !important;
+  white-space: nowrap !important;
+  will-change: transform;
+  animation: hubCardMarquee var(--mq-dur, 7s) linear infinite;
+}
+.hub-kpi-card:hover .hub-mq-track,
+.hub-berth-slot:hover .hub-mq-track,
+.hub-mq-on:active .hub-mq-track {
+  animation-play-state: paused;
+}
+@keyframes hubCardMarquee {
+  0%, 16%   { transform: translate3d(0, 0, 0); }
+  46%, 64%  { transform: translate3d(var(--mq-shift, 0px), 0, 0); }
+  92%, 100% { transform: translate3d(0, 0, 0); }
+}
+#hkCraneWaitBadge {
+  flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; margin-right: 4px;
+}
+#hubKpiSourceBadge {
+  max-width: 100%; overflow: hidden; white-space: nowrap;
+}
 </style>
 </head>
 <body>
@@ -613,11 +647,11 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         <input id="loginUser" type="text" placeholder="VD: admin (để trống nếu chỉ Xem bằng PIN)" autocomplete="username" />
       </div>
       <div class="field">
-        <label for="loginPass">Mật khẩu hoặc Mã PIN 6868 (</label>
-        <input id="loginPass" type="password" placeholder="Nhập Mật khẩu Hub hoặc Mã PIN 6868" autocomplete="current-password" required />
+        <label for="loginPass">Mật khẩu (theo phân quyền) hoặc Mã PIN (chỉ Xem)</label>
+        <input id="loginPass" type="password" placeholder="Nhập Mật khẩu Hub hoặc Mã PIN (chỉ Xem)..." autocomplete="current-password" required />
       </div>
       <div style="font-size:11px;color:var(--muted);background:color-mix(in srgb,var(--cyan) 8%,var(--bg));border:1px solid var(--line);border-radius:8px;padding:6px 9px;line-height:1.45;">
-        • <b>Chỉ nhập Mã PIN 6868:</b> Mở quyền <b>VIEWER (chỉ xem)</b>.<br/>
+        • <b>Chỉ nhập Mã PIN:</b> Mở quyền <b>VIEWER (chỉ xem)</b>.<br/>
         • <b>Sửa dữ liệu / Dùng Bot:</b> Đăng nhập <b>Tài khoản + Mật khẩu</b> phân quyền.
       </div>
       <div id="loginErrMsg" style="font-size:11.5px;color:var(--red);min-height:16px;font-weight:700;"></div>
@@ -652,13 +686,13 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
 
       <div class="hub-sec-lbl">3 Ứng dụng Khai thác (SSO)</div>
       <button type="button" class="hub-nav-btn" data-tab="app-berth" data-app="BERTH_DAILY" onclick="HubUI.switchTab('app-berth')">
-        <span>🚢</span><span>Lịch tàu &amp; Cầu bến</span><span class="hub-nav-pill">v2.79</span>
+        <span>🚢</span><span>Lịch tàu &amp; Cầu bến</span><span class="hub-nav-pill">v4.7.9</span>
       </button>
       <button type="button" class="hub-nav-btn" data-tab="app-export" data-app="VESSEL_EXPORT" onclick="HubUI.switchTab('app-export')">
-        <span>📦</span><span>Điều độ Hàng Xuất</span><span class="hub-nav-pill">v2.68</span>
+        <span>📦</span><span>Điều độ Hàng Xuất</span><span class="hub-nav-pill">v2.62</span>
       </button>
       <button type="button" class="hub-nav-btn" data-tab="app-yard" data-app="YARD_3D" onclick="HubUI.switchTab('app-yard')">
-        <span>🧱</span><span>Giám sát Bãi 2D/3D</span><span class="hub-nav-pill">v2.66</span>
+        <span>🧱</span><span>Giám sát Bãi 2D/3D</span><span class="hub-nav-pill">v15.19</span>
       </button>
 
       <div class="hub-sec-lbl">Điều khiển &amp; Quản trị</div>
@@ -6171,7 +6205,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       else if (safeTab === 'app-export') HubFrames.ensureLoaded('export');
       else if (safeTab === 'app-yard') HubFrames.ensureLoaded('yard');
       else if (safeTab === 'bots') BotHub.refreshAll(false);
-      else if (safeTab === 'overview') { BotHub.refreshAll(false); if (window.HubKpiDashboard) HubKpiDashboard.refresh(false); }
+      else if (safeTab === 'overview') { BotHub.refreshAll(false); if (window.HubKpiDashboard) { HubKpiDashboard.refresh(false); setTimeout(() => HubKpiDashboard.scheduleMarqueeSync(), 120); } }
     }
   };
 
@@ -6781,6 +6815,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           el.classList.add('hub-rot-anim');
         });
       }
+      this.scheduleMarqueeSync();
     },
 
     stepRotatedVessel(delta) {
@@ -6811,7 +6846,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           this.rotIdx = (this.rotIdx + 1) % list.length;
           this.renderRotatedVesselCard(true);
         }
-      }, 5000);
+      }, 6500);
     },
 
     render(s) {
@@ -6930,6 +6965,64 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           </tr>`;
         }).join('');
       }
+      this.scheduleMarqueeSync();
+    },
+
+    _mqRaf: 0,
+    _mqResizeBound: false,
+    scheduleMarqueeSync() {
+      if (this._mqRaf) cancelAnimationFrame(this._mqRaf);
+      this._mqRaf = requestAnimationFrame(() => {
+        this._mqRaf = 0;
+        this.syncCardMarquees();
+      });
+    },
+
+    syncCardMarquees() {
+      const root = $('view-overview');
+      if (!root || !root.classList.contains('active')) return;
+      const targets = root.querySelectorAll(
+        '.hub-kpi-val, .hub-kpi-sub, .hub-rot-pill, #hkCraneWaitBadge, .hub-kpi-lbl > span:first-child, .hub-berth-slot > b, .hub-berth-slot > span.meta, #hubKpiSourceBadge'
+      );
+      targets.forEach(el => {
+        const existingTrack = el.querySelector(':scope > .hub-mq-track');
+        const txt = (existingTrack ? existingTrack.textContent : el.textContent || '').trim();
+        if (!txt) {
+          el.classList.remove('hub-mq-on');
+          return;
+        }
+        // Đo chính xác phần chữ tràn (khử sai số padding giữa trạng thái chưa bọc và đã bọc .hub-mq-track)
+        const boxStyle = window.getComputedStyle(el);
+        const padX = (parseFloat(boxStyle.paddingLeft) || 0) + (parseFloat(boxStyle.paddingRight) || 0);
+        const availW = Math.floor(el.clientWidth - padX);
+        const overflow = existingTrack
+          ? (Math.ceil(existingTrack.scrollWidth) - availW)
+          : (Math.ceil(el.scrollWidth) - Math.floor(el.clientWidth));
+
+        if (overflow > 3 && availW > 20) {
+          const shiftPx = -(overflow + 8);
+          const durSec = Math.max(4.8, Math.min(14, 3.0 + (overflow / 24))).toFixed(2) + 's';
+          if (existingTrack && existingTrack.dataset.mqTxt === txt && existingTrack.dataset.mqShift === String(shiftPx)) {
+            el.classList.add('hub-mq-on');
+            return;
+          }
+          el.textContent = '';
+          const track = document.createElement('span');
+          track.className = 'hub-mq-track';
+          track.textContent = txt;
+          track.dataset.mqTxt = txt;
+          track.dataset.mqShift = String(shiftPx);
+          track.style.setProperty('--mq-shift', `${shiftPx}px`);
+          track.style.setProperty('--mq-dur', durSec);
+          el.appendChild(track);
+          el.classList.add('hub-mq-on');
+        } else {
+          if (existingTrack) {
+            el.textContent = txt;
+          }
+          el.classList.remove('hub-mq-on');
+        }
+      });
     },
 
     setMoveFilter(mode, btnEl) {
@@ -7236,6 +7329,13 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
 
     startPolling() {
       this.startVesselRotator();
+      if (!this._mqResizeBound) {
+        this._mqResizeBound = true;
+        let mqResT = null;
+        const onRes = () => { clearTimeout(mqResT); mqResT = setTimeout(() => this.scheduleMarqueeSync(), 180); };
+        window.addEventListener('resize', onRes);
+        window.addEventListener('orientationchange', () => setTimeout(() => this.scheduleMarqueeSync(), 260));
+      }
       if (this.timer) clearInterval(this.timer);
       this.timer = setInterval(() => {
         if (HubAuth.session && !document.hidden && HubUI.currentTab === 'overview') this.refresh(false);
