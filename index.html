@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CHP Command Hub v8 · Quản lý Tập trung 3 App (1 Mã PIN &amp; Phân quyền)</title>
+<title>CHP Command Hub v9 · Toàn trang 3 App &amp; SSO Tập trung</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -372,6 +372,40 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
 .hub-acct-menu.open { display: flex; }
 .hub-acct-menu button { width: 100%; justify-content: flex-start; min-height: 32px; font-size: 12px; }
 
+
+/* ==================== FULL-PAGE APP MODE (NO 2-ROW HEADER · BACK RETURNS TO HUB) ==================== */
+body.app-fullscreen-mode .hub-side,
+body.app-fullscreen-mode #sideEdgeSensor,
+body.app-fullscreen-mode #sideEdgeTab,
+body.app-fullscreen-mode .hub-topbar,
+body.app-fullscreen-mode .hub-backdrop {
+  display: none !important;
+}
+body.app-fullscreen-mode .hub-main,
+body.app-fullscreen-mode .hub-body {
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+}
+body.app-fullscreen-mode .hub-view.iframe-view.active {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 500;
+  padding: 0;
+  margin: 0;
+  background: var(--bg);
+}
+body.app-fullscreen-mode .app-frame-wrap,
+body.app-fullscreen-mode .app-frame-wrap iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
 </style>
 </head>
 <body>
@@ -588,66 +622,36 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
 
       <!-- ==================== VIEW 2: APP 1 BERTH DAILY ==================== -->
       <section id="view-app-berth" class="hub-view iframe-view">
-        <div class="app-bar">
-          <div class="app-bar-left">
-            <b>🚢 Lịch tàu &amp; Cầu bến</b>
-            <span class="badge" id="ackBerthBadge">SSO</span>
-          </div>
-          <div class="app-bar-right">
-            <button type="button" class="sm" onclick="HubFrames.reload('berth')" title="Tải lại">↻</button>
-            <button type="button" class="sm" onclick="HubFrames.openExt('berth')" title="Mở tab mới">↗</button>
-            <button type="button" class="sm primary" onclick="HubFrames.fullscreen('wrap-berth')" title="Toàn màn hình">⛶</button>
-          </div>
-        </div>
         <div class="app-frame-wrap" id="wrap-berth">
           <iframe id="iframeVesselDaily" allow="fullscreen; clipboard-write" referrerpolicy="no-referrer"></iframe>
           <div class="app-blocked-note" id="block-berth">
             <h3>⛔ Không có quyền truy cập phân hệ Lịch tàu &amp; Cầu bến</h3>
             <p class="muted">Liên hệ SUPER_ADMIN để bật <code>BERTH_DAILY</code> trong danh sách ứng dụng cho phép.</p>
+            <button type="button" class="primary" onclick="HubUI.backToHub()">← Quay lại CHP Command Hub</button>
           </div>
         </div>
       </section>
 
       <!-- ==================== VIEW 3: APP 2 VESSEL EXPORT ==================== -->
       <section id="view-app-export" class="hub-view iframe-view">
-        <div class="app-bar">
-          <div class="app-bar-left">
-            <b>📦 Điều độ Hàng Xuất</b>
-            <span class="badge ok" id="ackExportBadge">SSO</span>
-          </div>
-          <div class="app-bar-right">
-            <button type="button" class="sm" onclick="HubFrames.reload('export')" title="Tải lại">↻</button>
-            <button type="button" class="sm" onclick="HubFrames.openExt('export')" title="Mở tab mới">↗</button>
-            <button type="button" class="sm primary" onclick="HubFrames.fullscreen('wrap-export')" title="Toàn màn hình">⛶</button>
-          </div>
-        </div>
         <div class="app-frame-wrap" id="wrap-export">
           <iframe id="iframeVesselExport" allow="fullscreen; clipboard-write" referrerpolicy="no-referrer"></iframe>
           <div class="app-blocked-note" id="block-export">
             <h3>⛔ Không có quyền truy cập phân hệ Điều độ Hàng Xuất</h3>
             <p class="muted">Liên hệ SUPER_ADMIN để bật <code>VESSEL_EXPORT</code> trong danh sách ứng dụng cho phép.</p>
+            <button type="button" class="primary" onclick="HubUI.backToHub()">← Quay lại CHP Command Hub</button>
           </div>
         </div>
       </section>
 
       <!-- ==================== VIEW 4: APP 3 YARD 2D/3D ==================== -->
       <section id="view-app-yard" class="hub-view iframe-view">
-        <div class="app-bar">
-          <div class="app-bar-left">
-            <b>🧱 Giám sát Bãi 2D/3D</b>
-            <span class="badge warn" id="ackYardBadge">SSO</span>
-          </div>
-          <div class="app-bar-right">
-            <button type="button" class="sm" onclick="HubFrames.reload('yard')" title="Tải lại">↻</button>
-            <button type="button" class="sm" onclick="HubFrames.openExt('yard')" title="Mở tab mới">↗</button>
-            <button type="button" class="sm primary" onclick="HubFrames.fullscreen('wrap-yard')" title="Toàn màn hình">⛶</button>
-          </div>
-        </div>
         <div class="app-frame-wrap" id="wrap-yard">
           <iframe id="iframeYardOps" allow="fullscreen; clipboard-write" referrerpolicy="no-referrer"></iframe>
           <div class="app-blocked-note" id="block-yard">
             <h3>⛔ Không có quyền truy cập phân hệ Giám sát Bãi 2D/3D</h3>
             <p class="muted">Liên hệ SUPER_ADMIN để bật <code>YARD_3D</code> trong danh sách ứng dụng cho phép.</p>
+            <button type="button" class="primary" onclick="HubUI.backToHub()">← Quay lại CHP Command Hub</button>
           </div>
         </div>
       </section>
@@ -1369,6 +1373,8 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
       try { $('iframeYardOps')?.contentWindow?.postMessage({ type: 'PORTAL_LOGOUT' }, '*'); } catch (_) {}
       $('adminUsersTbody').innerHTML = '';
       $('adminLogsTbody').innerHTML = '';
+      document.body.classList.remove('app-fullscreen-mode');
+      if (window.HubUI) HubUI.switchTab('overview', { fromPopState: true, replaceHistory: true });
       this.applySessionUI();
       toast('Đã đăng xuất đồng loạt toàn hệ thống.', 'ok');
     },
@@ -1593,16 +1599,17 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
         HubFrames.syncOne('yard');
       }
     } else if (d.type === 'CHP_AUTH_ACK') {
-      if (d.app === 'BERTH_DAILY') {
-        $('ackBerthBadge').textContent = d.ok ? `✓ SSO ${d.role || ''}` : 'SSO lỗi';
-        $('ackBerthBadge').className = d.ok ? 'badge ok' : 'badge err';
-      } else if (d.app === 'VESSEL_EXPORT') {
-        $('ackExportBadge').textContent = d.ok ? `✓ SSO ${d.role || ''}` : 'SSO lỗi';
-        $('ackExportBadge').className = d.ok ? 'badge ok' : 'badge err';
-      } else if (d.app === 'YARD_3D') {
+      const setAck = (ovId, ackId) => {
+        const txt = d.ok ? `✓ SSO ${d.role || ''}`.trim() : 'SSO lỗi';
+        const cls = d.ok ? 'badge ok' : 'badge err';
+        if ($(ackId)) { $(ackId).textContent = txt; $(ackId).className = cls; }
+        if ($(ovId)) { $(ovId).textContent = txt; $(ovId).className = cls; }
+      };
+      if (d.app === 'BERTH_DAILY') setAck('ovAppStatusBerth', 'ackBerthBadge');
+      else if (d.app === 'VESSEL_EXPORT') setAck('ovAppStatusExport', 'ackExportBadge');
+      else if (d.app === 'YARD_3D') {
         if (d.ok) HubFrames.yardAcked = true;
-        $('ackYardBadge').textContent = d.ok ? `✓ SSO ${d.role || ''}` : 'SSO lỗi';
-        $('ackYardBadge').className = d.ok ? 'badge ok' : 'badge err';
+        setAck('ovAppStatusYard', 'ackYardBadge');
       }
     } else if (d.type === 'CHP_PIN_VERIFY_REQ' && ev.source && typeof ev.source.postMessage === 'function') {
       (async () => {
@@ -1644,14 +1651,14 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
     } else if (d.type === 'VESSEL_DAILY_READY_LEGACY') {
       HubFrames.syncOne('berth');
     } else if (d.type === 'VESSEL_DAILY_AUTH_ACK') {
-      $('ackBerthBadge').textContent = d.ok ? `✓ SSO ${d.role}` : 'SSO lỗi';
-      $('ackBerthBadge').className = d.ok ? 'badge ok' : 'badge err';
+      const el = $('ackBerthBadge') || $('ovAppStatusBerth');
+      if (el) { el.textContent = d.ok ? `✓ SSO ${d.role}` : 'SSO lỗi'; el.className = d.ok ? 'badge ok' : 'badge err'; }
     } else if (d.type === 'YARD_APP_READY') {
       HubFrames.syncOne('yard');
     } else if (d.type === 'YARD_AUTH_ACK') {
       if (d.ok) HubFrames.yardAcked = true;
-      $('ackYardBadge').textContent = d.ok ? `✓ SSO ${d.role}` : 'SSO lỗi';
-      $('ackYardBadge').className = d.ok ? 'badge ok' : 'badge err';
+      const el = $('ackYardBadge') || $('ovAppStatusYard');
+      if (el) { el.textContent = d.ok ? `✓ SSO ${d.role}` : 'SSO lỗi'; el.className = d.ok ? 'badge ok' : 'badge err'; }
     } else if (d.type === 'CHP_BOT_CMD_RES') {
       toast(d.message || `Phản hồi lệnh: ${d.ok ? 'OK' : 'FAIL'}`, d.ok ? 'ok' : 'err');
     }
@@ -2255,8 +2262,28 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
         }
       });
 
-      const lastTab = localStorage.getItem('chp_hub_last_tab') || 'overview';
-      this.switchTab(TAB_TITLES[lastTab] ? lastTab : 'overview');
+      window.addEventListener('popstate', (ev) => {
+        const stTab = (ev.state && ev.state.tab) || (location.hash || '').replace(/^#/, '') || this.lastHubTab || 'overview';
+        this.switchTab(TAB_TITLES[stTab] ? stTab : 'overview', { fromPopState: true });
+      });
+
+      const hashTab = (location.hash || '').replace(/^#/, '');
+      const savedHubTab = localStorage.getItem('chp_hub_last_tab') || 'overview';
+      const baseHubTab = (TAB_TITLES[savedHubTab] && !this.isAppTab(savedHubTab)) ? savedHubTab : 'overview';
+      this.lastHubTab = baseHubTab;
+
+      if (this.isAppTab(hashTab)) {
+        // Seed Hub state first so pressing Browser Back ALWAYS returns to Hub
+        try {
+          history.replaceState({ tab: baseHubTab }, '', '#' + baseHubTab);
+          history.pushState({ tab: hashTab }, '', '#' + hashTab);
+        } catch (_) {}
+        this.switchTab(hashTab, { fromPopState: true });
+      } else {
+        const initTab = TAB_TITLES[hashTab] ? hashTab : baseHubTab;
+        try { history.replaceState({ tab: initTab }, '', '#' + initTab); } catch (_) {}
+        this.switchTab(initTab, { fromPopState: true });
+      }
     },
 
     applyTheme(t) {
@@ -2295,19 +2322,56 @@ table.data-tbl tr:hover td { background: color-mix(in srgb, var(--cyan) 7%, tran
     closeMobNav() { document.body.classList.remove('mob-nav-open'); },
     closeModal(id) { $(id)?.classList.remove('open'); },
 
-    switchTab(tab) {
+    lastHubTab: 'overview',
+    currentTab: 'overview',
+
+    isAppTab(tab) {
+      return tab === 'app-berth' || tab === 'app-export' || tab === 'app-yard';
+    },
+
+    backToHub() {
+      if (this.isAppTab(this.currentTab) && history.length > 1) {
+        history.back();
+      } else {
+        this.switchTab(this.lastHubTab || 'overview', { replaceHistory: true });
+      }
+    },
+
+    switchTab(tab, opts = {}) {
+      const safeTab = TAB_TITLES[tab] ? tab : 'overview';
+      const enteringApp = this.isAppTab(safeTab);
+      const wasApp = this.isAppTab(this.currentTab);
+
+      if (!enteringApp) {
+        this.lastHubTab = safeTab;
+        localStorage.setItem('chp_hub_last_tab', safeTab);
+      }
+
+      if (!opts.fromPopState) {
+        try {
+          if (enteringApp && !wasApp) {
+            history.pushState({ tab: safeTab }, '', '#' + safeTab);
+          } else if (enteringApp && wasApp && safeTab !== this.currentTab) {
+            history.replaceState({ tab: safeTab }, '', '#' + safeTab);
+          } else if (!enteringApp) {
+            history.replaceState({ tab: safeTab }, '', '#' + safeTab);
+          }
+        } catch (_) {}
+      }
+
+      this.currentTab = safeTab;
+      document.body.classList.toggle('app-fullscreen-mode', enteringApp);
       document.querySelectorAll('.hub-view').forEach(v => v.classList.remove('active'));
-      const target = $('view-' + tab);
+      const target = $('view-' + safeTab);
       if (target) target.classList.add('active');
-      document.querySelectorAll('.hub-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-      $('topPageTitle').textContent = TAB_TITLES[tab] || 'CHP Command Hub';
-      localStorage.setItem('chp_hub_last_tab', tab);
+      document.querySelectorAll('.hub-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === safeTab));
+      $('topPageTitle').textContent = TAB_TITLES[safeTab] || 'CHP Command Hub';
       document.body.classList.remove('side-peek', 'mob-nav-open');
 
-      if (tab === 'app-berth') HubFrames.ensureLoaded('berth');
-      else if (tab === 'app-export') HubFrames.ensureLoaded('export');
-      else if (tab === 'app-yard') HubFrames.ensureLoaded('yard');
-      else if (tab === 'bots' || tab === 'overview') BotHub.refreshAll(false);
+      if (safeTab === 'app-berth') HubFrames.ensureLoaded('berth');
+      else if (safeTab === 'app-export') HubFrames.ensureLoaded('export');
+      else if (safeTab === 'app-yard') HubFrames.ensureLoaded('yard');
+      else if (safeTab === 'bots' || safeTab === 'overview') BotHub.refreshAll(false);
     }
   };
 
