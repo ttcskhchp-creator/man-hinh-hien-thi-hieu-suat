@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CHP Command Hub v16 · Trung tâm Điều hành KPI &amp; SSO Tập trung</title>
+<title>CHP Command Hub v17 · Trung tâm Điều hành KPI · Kho Lịch sử &amp; RBAC</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
@@ -570,6 +570,29 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
   to   { opacity: 1; transform: translateY(0); }
 }
 .hub-rot-anim { animation: hubFadeSlide 0.28s ease; }
+
+/* ==================== v17: KHÓA CHI TIẾT & EXCEL CHO VAI TRÒ VIEWER ==================== */
+body.role-viewer .hub-excel-btn,
+body.role-viewer .hub-detail-btn,
+body.role-viewer .hub-kpi-hint,
+body.role-viewer [data-export-all],
+body.role-viewer #vogPopExportBtn,
+body.role-viewer [data-arc-xls],
+body.role-viewer [data-arc-vxls],
+body.role-viewer [data-arc-open],
+body.role-viewer [data-v-xls],
+body.role-viewer [data-v-modal],
+body.role-viewer #chp3dOpenExcel {
+  display: none !important;
+}
+body.role-viewer .hub-kpi-card { cursor: default !important; }
+body.role-viewer .hub-kpi-card:hover { transform: none !important; border-color: var(--line) !important; }
+body.role-viewer .hub-cell-link {
+  cursor: default !important; text-decoration: none !important; pointer-events: none !important;
+}
+body.role-viewer .hub-move-pill { cursor: default !important; }
+body.role-viewer .hub-berth-slot { cursor: default !important; }
+body.role-viewer .hub-berth-acts .primary { display: none !important; }
 </style>
 </head>
 <body>
@@ -692,7 +715,7 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
           <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
             <span style="color:var(--muted);font-family:var(--mono);font-size:10.5px;" id="hubKpiUpdatedAt">—</span>
             <button type="button" class="sm primary" onclick="HubKpiDashboard.refresh(true)">🔄 Làm mới</button>
-            <button type="button" class="sm success" onclick="HubKpiDashboard.exportHubExcel()">📥 Excel Hub</button>
+            <button type="button" class="sm success hub-excel-btn" onclick="HubKpiDashboard.exportHubExcel()">📥 Excel Hub</button>
           </div>
         </div>
 
@@ -731,7 +754,7 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
             </div>
             <div class="hub-kpi-val" id="hkFleetAnalytics">—</div>
             <div class="hub-kpi-sub" id="hkFleetAnalyticsSub">Cẩu Med/P90 · Khó R11/B4-5 · Nhường 25m</div>
-            <div class="hub-kpi-hint">
+            <div class="hub-kpi-rot-foot" style="margin-top:2px;font-size:9.8px;font-weight:800;color:var(--cyan);display:flex;align-items:center;justify-content:space-between;">
               <span id="hkCraneWaitBadge">Chờ —% · ĐM —%</span>
               <span class="hub-rot-nav" onclick="event.stopPropagation()">
                 <button type="button" onclick="HubKpiDashboard.stepRotatedVessel(-1)" title="Tàu trước">◀</button>
@@ -835,6 +858,17 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
                 </tbody>
               </table>
             </div>
+          </div>
+        </div>
+
+        <!-- TẦNG 4: KHO LỊCH SỬ HIỆU SUẤT TÀU · CHUYẾN · NGÀY · THÁNG (APP 2 v2.63 · CHỐNG GHI ĐÈ CHUYẾN) -->
+        <div class="card">
+          <div class="card-head">
+            <h3>📚 Kho Lịch sử Hiệu suất Tàu · Chuyến · Ngày · Tháng (App 2 v2.63)</h3>
+            <button type="button" class="sm" onclick="HubKpiDashboard.refreshArchive()">🔄 Tải lại Kho</button>
+          </div>
+          <div class="card-body">
+            <div id="hubArchiveExplorerMount" style="font-size:11.5px;color:var(--muted);">⏳ Đang nạp Kho lịch sử tàu từ Cloud...</div>
           </div>
         </div>
       </section>
@@ -1276,6 +1310,22 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
   let _inFlightFeed = new Map();      // cacheKey -> Promise
   let _inFlightBenchmarks = null;
   const _yieldFrame = () => new Promise(r => setTimeout(r, 0));
+
+  function isGwViewerRestricted() {
+    try {
+      if (typeof window !== 'undefined' && window.HubAuth && typeof window.HubAuth.isViewer === 'function') {
+        return window.HubAuth.isViewer();
+      }
+      if (typeof localStorage !== 'undefined') {
+        const raw = localStorage.getItem('chp_central_auth_session_v1');
+        if (raw) {
+          const s = JSON.parse(raw);
+          if (s && (s.role_code === 'VIEWER' || s.auth_mode === 'PIN_VIEWER')) return true;
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
 
   const OPS_BENCHMARKS_DEFAULTS = {
     qc_imp_mph: 28.0, qc_exp_mph: 26.0,
@@ -2558,10 +2608,14 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
       highDeck: hardPositions.filter(x => x.isHardDeck).length,
       sharedSweep: hardPositions.filter(x => x.isSharedSweepBay).length
     };
-    const nhuongQcCnt = stopEvents.filter(x => x.kind === 'NHƯỜNG_QC_RÀ' || x.kind === 'NHƯỜNG_CHÂN_25M').length;
+    const nhuongEvents = stopEvents.filter(x => x.kind === 'NHƯỜNG_QC_RÀ' || x.kind === 'NHƯỜNG_CHÂN_25M');
+    const nhuongQcCnt = nhuongEvents.length;
+    const nhuongQcMin = roundNum(nhuongEvents.reduce((acc, x) => acc + (Number(x.durationMin) || 0), 0), 1) || 0;
     const stopSummary = {
       total: stopEvents.length,
       nhuongQcCnt,
+      nhuongQcStops: nhuongQcCnt,
+      nhuongQcMin,
       vesselRestCnt: stopEvents.filter(x => x.kind === 'TÀU_NGHỈ').length,
       chuyenHamCnt: stopEvents.filter(x => x.kind === 'CHUYỂN_HẦM' || x.kind === 'ĐÓNG_MỞ_NẮP_HẦM').length,
       dungMangCnt: stopEvents.filter(x => x.kind === 'DỪNG_MÁNG_NGHỈ').length
@@ -2572,6 +2626,8 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
     return {
       sessionId: m.sessionId || '',
       vesselName: String(m.vesselName || m.sessionId || 'VESSEL').trim().toUpperCase(),
+      voyage: String(m.voyage || '').trim().toUpperCase(),
+      callDate: String(m.callDate || '').trim(),
       berth: String(m.berth || 'TV').trim().toUpperCase(),
       generatedAt: new Date().toISOString(),
       firstVesselMs,
@@ -2601,6 +2657,8 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
         hardDeckMoves: hardSummary.highDeck,
         stopEventsCount: stopSummary.total,
         nhuongQcCnt,
+        nhuongQcStops: nhuongQcCnt,
+        nhuongQcMin,
         fairAdjMph: fleetFairAdjMph,
         benchPct: fleetBenchPct,
         truckCount: trucks.length,
@@ -3020,6 +3078,7 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
   }
 
   async function exportAnalyticsExcel(report) {
+    if (isGwViewerRestricted()) return false;
     if (!report || !report.fleet) throw new Error('Thiếu dữ liệu phân tích để xuất Excel');
     const XLSX = await ensureXlsxLib();
     const r = report;
@@ -3094,7 +3153,10 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
     XLSX.utils.book_append_sheet(wb, autoFitSheet(XLSX.utils.json_to_sheet(s7.length ? s7 : [{ 'Thông báo': 'Không có nhịp dừng / nhường QC 25m' }]), s7), '7_Nhip_Dung_Nhuong_QC25m');
 
     const safe = String(r.vesselName || 'VESSEL').replace(/[^A-Z0-9_-]/gi, '_').slice(0, 32);
-    XLSX.writeFile(wb, `Phan_Tich_7Sheet_${safe}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    const safeVoy = String(r.voyage || '').replace(/[^A-Z0-9_-]/gi, '').slice(0, 16);
+    const dateTag = /^\d{4}-\d{2}-\d{2}$/.test(String(r.callDate || '')) ? r.callDate : new Date().toISOString().slice(0, 10);
+    const fname = safeVoy ? `Kho_NS_${safe}_${safeVoy}_${dateTag}.xlsx` : `Kho_NS_${safe}_${dateTag}.xlsx`;
+    XLSX.writeFile(wb, fname);
   }
 
   // ==================== SELF-CONTAINED EMBEDDABLE UI & POPUP DRILL-DOWN CHO TRANG VESSEL ====================
@@ -3148,6 +3210,7 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
   }
 
   function openGatewayDrilldownPopup(report, kind, id, initialChip) {
+    if (isGwViewerRestricted()) return;
     ensureGatewayUiStyles();
     let shade = document.getElementById('vog-drilldown-shade');
     if (!shade) {
@@ -3540,7 +3603,16 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
         ) || null;
         if (vMeta) sessionId = vMeta.session_id;
       }
-      let jobs = await fetchJobsCached(sessionId, vMeta?.updated_at || '', cfg, headers, forceJobs);
+      let jobs = null;
+      // Ưu tiên tải snapshot jobs riêng của chuyến lưu trữ cũ (_archive/YYYY/MM/{archive_id}_jobs.json)
+      if (opts && opts.jobsPath) {
+        const arcJobs = await fetchJson(storageUrl(cfg, opts.jobsPath), headers, cfg.fetchTimeoutMs || 15000);
+        if (arcJobs && Array.isArray(arcJobs.rows) && arcJobs.rows.length) jobs = arcJobs;
+        else if (Array.isArray(arcJobs) && arcJobs.length) jobs = { rows: arcJobs };
+      }
+      if (!jobs || !Array.isArray(jobs.rows)) {
+        jobs = await fetchJobsCached(sessionId, vMeta?.updated_at || '', cfg, headers, forceJobs);
+      }
       if (!jobs || !Array.isArray(jobs.rows)) {
         const feed = await this.fetchFeed(cfg);
         const norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -3557,11 +3629,15 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
       if (!vMeta) {
         vMeta = await fetchJson(storageUrl(cfg, `${sessionId}/ops_summary.json`), headers);
       }
-      const isFinalized = Boolean(vMeta && (vMeta.bot_status === 'COMPLETED_100' || vMeta.is_finalized));
+      const isFinalized = Boolean((opts && opts.jobsPath) || (vMeta && (vMeta.bot_status === 'COMPLETED_100' || vMeta.is_finalized)));
+      const vVoyage = (opts && opts.voyage) || vMeta?.voyage || vMeta?.vessel_seq || '';
+      const vCallDate = (opts && opts.callDate) || vMeta?.call_date || '';
       const report = computeDetailedAnalyticsFromJobs(jobs.rows, {
         sessionId,
-        vesselName: vMeta?.vessel_name || sessionId,
-        berth: vMeta?.berth || '',
+        vesselName: (opts && opts.vesselName) || vMeta?.vessel_name || sessionId,
+        voyage: vVoyage,
+        callDate: vCallDate,
+        berth: (opts && opts.berth) || vMeta?.berth || '',
         isFinalized
       });
       report.vesselSummary = vMeta || null;
@@ -3590,6 +3666,7 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
      * chỉ bằng 1 dòng gọi từ bất kỳ nút nào trên trang vesselcalldaily.vercel.app.
      */
     async openDrilldown(sessionIdOrVesselName, kind, id = '', initialChip = 'ALL', opts = {}) {
+      if (isGwViewerRestricted()) return null;
       const report = await this.fetchDetailedAnalytics(sessionIdOrVesselName, opts);
       if (!report) return null;
       openGatewayDrilldownPopup(report, kind || 'KPI_FLEET_JOBS', id || '', initialChip || 'ALL');
@@ -3597,6 +3674,7 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
     },
 
     async openAnalyticsModal(sessionIdOrVesselName, opts) {
+      if (isGwViewerRestricted()) return null;
       ensureGatewayUiStyles();
       let shade = document.getElementById('vog-main-analytics-shade');
       if (!shade) {
@@ -3714,8 +3792,11 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
           craneMedMin: v.equip_truck_analytics?.fleet?.craneCycle?.med ?? null,
           craneP90Min: v.equip_truck_analytics?.fleet?.craneCycle?.p90 ?? null,
           craneWaitPct: v.equip_truck_analytics?.fleet?.craneWaitPct ?? null,
+          voyage: v.voyage || v.vessel_seq || '',
           hardMoves: v.equip_truck_analytics?.fleet?.hardMoves ?? 0,
-          nhuongQcCnt: v.equip_truck_analytics?.fleet?.nhuongQcCnt ?? 0,
+          nhuongQcCnt: v.equip_truck_analytics?.fleet?.nhuongQcCnt ?? v.equip_truck_analytics?.fleet?.nhuongQcStops ?? 0,
+          nhuongQcStops: v.equip_truck_analytics?.fleet?.nhuongQcStops ?? v.equip_truck_analytics?.fleet?.nhuongQcCnt ?? 0,
+          nhuongQcMin: v.equip_truck_analytics?.fleet?.nhuongQcMin ?? 0,
           fairAdjMph: v.equip_truck_analytics?.fleet?.fairAdjMph ?? null,
           benchPct: v.equip_truck_analytics?.fleet?.benchPct ?? null,
           truckMedMin: v.equip_truck_analytics?.fleet?.truckCycle?.med ?? v.truck_wait?.tractor_cycle?.median_cycle_min ?? null,
@@ -3777,6 +3858,867 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
 
 </script>
 
+<script id="chp-hub-kpi-engine-v11-inline">
+/**
+ * ============================================================================
+ * chp-hub-kpi-engine-v1.1.js — BỘ TÍNH TOÁN KPI TỔNG HỢP TRANG HUB & KHO LỊCH SỬ DÀI HẠN (v2.63)
+ * Dành cho: Tổ hợp Giám sát & Báo cáo (CHP Command Hub) + Các App con
+ *           (vesselcalldaily · dailyoperationsreport · index yard.html)
+ * ============================================================================
+ * Cập nhật v1.1.1:
+ *  - Khóa chặt quyền VIEWER: KHÔNG được mở Popup chi tiết / Drilldown và KHÔNG được tải Excel.
+ *  - Đồng bộ chuẩn App 2 v2.63.0: hỗ trợ archive_id ({YYYY-MM-DD}__{TEN_TAU}__{SO_CHUYEN}),
+ *    tải đúng _archive/{YYYY}/{MM}/{archive_id}_jobs.json của từng chuyến cũ, tên file Excel
+ *    gắn đủ Tàu + Chuyến + Ngày, hỗ trợ 3 chế độ xem (Theo chuyến / Gom Tháng / Gom Tàu).
+ * ============================================================================
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.CHPHubKPI = factory();
+  }
+}(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const VERSION = '1.1.1';
+
+  const DEFAULT_SOURCES = {
+    vesselOps: {
+      supabaseUrl: 'https://tncacmmosygygbplwobr.supabase.co',
+      supabaseKey: 'sb_publishable_sIaJPsZCE_1GNMZJF7DfLQ_7Vbg3gsL',
+      bucket: 'tos-vessel-plans',
+      feedPath: '_integration/vessel_ops_feed.json',
+      benchmarksPath: '_bot_control/ops_benchmarks.json',
+      archiveIndexPath: '_archive/_index.json'
+    },
+    berthSchedule: {
+      cangVuUrl: 'https://cyxjnexehyoblzwzrmsu.supabase.co/storage/v1/object/public/port-documents/cangvu_calls.json',
+      berthsApiUrl: 'https://vesselcalldaily.vercel.app/api/berths'
+    },
+    yardLive: {
+      supabaseUrl: 'https://yahjghnicwomhezbqotv.supabase.co',
+      supabaseKey: 'sb_publishable_3udKuLqI25qid--26DgOng_9KlrpmTL',
+      bucket: 'tos-snapshots',
+      yardPath: 'snapshots/latest_yard.json.gz',
+      currentJobsPath: 'snapshots/latest_current_jobs.json.gz',
+      dailyJobsPath: 'snapshots/latest_daily_jobs.json.gz',
+      gateTurnaroundPath: 'snapshots/latest_gate_turnaround.json.gz'
+    },
+    appUrls: {
+      VESSEL_EXPORT: 'https://dailyoperationsreport.vercel.app/',
+      BERTH_DAILY: 'https://vesselcalldaily.vercel.app/',
+      YARD_3D: 'https://yardoperation-8y8k.vercel.app/',
+      EMBED_3D: './vessel-hold-3d-embed.html'
+    },
+    pollMs: 60000
+  };
+
+  let _cfg = deepClone(DEFAULT_SOURCES);
+  let _lastSnapshot = null;
+  const _detailedCache = new Map();
+  const _listeners = new Map();
+
+  function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
+  function escHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function round(v, d = 1) {
+    const n = Number(v);
+    return Number.isFinite(n) ? Number(n.toFixed(d)) : null;
+  }
+  function fmtVal(v, unit = '') {
+    if (v === null || v === undefined || !Number.isFinite(Number(v))) return '—';
+    return `${v}${unit}`;
+  }
+  function normKey(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  function emit(ev, payload) {
+    const set = _listeners.get(ev);
+    if (set) set.forEach(fn => { try { fn(payload); } catch (_) {} });
+  }
+
+  // Kiểm tra quyền VIEWER thống nhất (chặn xem chi tiết & tải Excel)
+  function isViewerRestricted() {
+    try {
+      if (typeof window !== 'undefined' && window.HubAuth && typeof window.HubAuth.isViewer === 'function') {
+        return window.HubAuth.isViewer();
+      }
+      if (typeof localStorage !== 'undefined') {
+        const raw = localStorage.getItem('chp_central_auth_session_v1');
+        if (raw) {
+          const s = JSON.parse(raw);
+          if (s && (s.role_code === 'VIEWER' || s.auth_mode === 'PIN_VIEWER')) return true;
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function notifyViewerBlocked(actionLabel) {
+    const msg = `🔒 Tài khoản VIEWER không có quyền ${actionLabel || 'xem chi tiết / xuất Excel'}.`;
+    if (typeof window !== 'undefined' && typeof window._chpHubToast === 'function') {
+      window._chpHubToast(msg, 'err');
+    } else if (typeof console !== 'undefined') {
+      console.warn(msg);
+    }
+    return null;
+  }
+
+  async function fetchJsonSafe(url, headers = {}, timeoutMs = 15000) {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const tid = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+    try {
+      const res = await fetch(url, { cache: 'no-store', headers, signal: ctrl ? ctrl.signal : undefined });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (_) { return null; }
+    finally { if (tid) clearTimeout(tid); }
+  }
+
+  async function fetchPrivateGzJson(srcCfg, pathStr) {
+    const base = srcCfg.supabaseUrl.replace(/\/+$/, '');
+    const encPath = pathStr.split('/').map(encodeURIComponent).join('/');
+    const url = `${base}/storage/v1/object/${encodeURIComponent(srcCfg.bucket)}/${encPath}?t=${Date.now()}`;
+    const headers = { apikey: srcCfg.supabaseKey, Authorization: `Bearer ${srcCfg.supabaseKey}`, 'Cache-Control': 'no-cache' };
+    try {
+      const res = await fetch(url, { cache: 'no-store', headers });
+      if (!res.ok) return null;
+      const buf = await res.arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      const isGzip = bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b;
+      if (!isGzip) return JSON.parse(new TextDecoder('utf-8').decode(bytes));
+      if (typeof DecompressionStream !== 'undefined') {
+        const text = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+        return JSON.parse(text);
+      }
+      if (typeof window !== 'undefined' && window.pako) return JSON.parse(window.pako.ungzip(bytes, { to: 'string' }));
+      return null;
+    } catch (_) { return null; }
+  }
+
+  function ensureXlsxLib() {
+    if (typeof window !== 'undefined' && window.XLSX) return Promise.resolve(window.XLSX);
+    if (typeof document === 'undefined') return Promise.reject(new Error('Thiếu thư viện XLSX'));
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+      s.async = true;
+      s.onload = () => window.XLSX ? resolve(window.XLSX) : reject(new Error('Không tải được XLSX'));
+      s.onerror = () => reject(new Error('Lỗi mạng khi tải XLSX'));
+      document.head.appendChild(s);
+    });
+  }
+
+  function autoFitSheet(ws, rows) {
+    if (!ws || !Array.isArray(rows) || !rows.length) return ws;
+    const keys = Object.keys(rows[0]);
+    ws['!cols'] = keys.map(k => {
+      let maxLen = k.length + 2;
+      for (let i = 0; i < Math.min(rows.length, 300); i++) {
+        const len = String(rows[i][k] ?? '').length + 2;
+        if (len > maxLen) maxLen = len;
+      }
+      return { wch: Math.min(40, Math.max(10, maxLen)) };
+    });
+    if (ws['!ref']) ws['!autofilter'] = { ref: ws['!ref'] };
+    return ws;
+  }
+
+  function computeYardKpis(yard, curJobs, dailyJobs, gateTurn) {
+    if (!yard || !Array.isArray(yard.slots)) {
+      return { ready: false, containers: 0, teu: 0, blocks: 0, avgFillPct: 0, congestedBlocks: 0, busyBlocks: 0, gateOpen: 0, rehandle60m: 0, topBlocks: [], allBlocks: [] };
+    }
+    const blkMap = new Map();
+    const cntrToBlk = new Map();
+    const ensure = (blk) => {
+      if (!blkMap.has(blk)) blkMap.set(blk, { blockId: blk, slots: 0, teu: 0, maxBay: 12, maxRow: 6, maxTier: 4, gateOpen: 0, jobs15m: 0, rehandle60m: 0 });
+      return blkMap.get(blk);
+    };
+    let totalSlots = 0, totalTeu = 0;
+    for (let i = 0; i < yard.slots.length; i++) {
+      const s = yard.slots[i];
+      if (!s || !s.blk) continue;
+      const blk = String(s.blk).toUpperCase();
+      const b = ensure(blk);
+      b.slots++; totalSlots++;
+      const is20 = String(s.iso || s.sz || '').startsWith('2');
+      b.teu += is20 ? 1 : 2; totalTeu += is20 ? 1 : 2;
+      if ((Number(s.bay) || 0) > b.maxBay) b.maxBay = Number(s.bay);
+      if ((Number(s.row) || 0) > b.maxRow) b.maxRow = Number(s.row);
+      if ((Number(s.tier) || 0) > b.maxTier) b.maxTier = Number(s.tier);
+      if (s.id) cntrToBlk.set(normKey(s.id), blk);
+    }
+    const seenGate = new Set();
+    let gateOpenAll = 0;
+    for (const gj of (curJobs?.gateJobs || [])) {
+      if (gj.timeOut) continue;
+      const cid = normKey(gj.cont);
+      if (!cid || seenGate.has(cid)) continue;
+      seenGate.add(cid); gateOpenAll++;
+      const blk = cntrToBlk.get(cid);
+      if (blk && blkMap.has(blk)) blkMap.get(blk).gateOpen++;
+    }
+    if (gateTurn && gateTurn.byDate) {
+      Object.values(gateTurn.byDate).forEach(dayMap => {
+        Object.values(dayMap || {}).forEach(rec => {
+          if (!rec || rec.status !== 'OPEN') return;
+          const cid = normKey(rec.cont);
+          if (!cid || seenGate.has(cid)) return;
+          seenGate.add(cid); gateOpenAll++;
+          const blk = cntrToBlk.get(cid) || String(rec.yardBlk || '').toUpperCase();
+          if (blk && blkMap.has(blk)) blkMap.get(blk).gateOpen++;
+        });
+      });
+    }
+    const nowMs = Date.now();
+    let rehandle60m = 0;
+    for (const j of (dailyJobs?.jobs || [])) {
+      const m = String(j.doneAt || '').match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})\s+(\d{1,2}):(\d{2})/);
+      if (!m) continue;
+      let y = parseInt(m[3], 10); if (y < 100) y += 2000;
+      const p = n => String(n).padStart(2, '0');
+      const ts = Date.parse(`${y}-${p(m[2])}-${p(m[1])}T${p(m[4])}:${p(m[5])}:00+07:00`) || 0;
+      const ageMin = (nowMs - ts) / 60000;
+      if (ageMin < -5 || ageMin > 60) continue;
+      const blk = cntrToBlk.get(normKey(j.cntr));
+      const b = blk ? blkMap.get(blk) : null;
+      if (b && ageMin <= 15) b.jobs15m++;
+      if (/đảo|rehandl|dời|shift/i.test(String(j.jobType || ''))) {
+        rehandle60m++;
+        if (b) b.rehandle60m++;
+      }
+    }
+    let congestedBlocks = 0, busyBlocks = 0, fillSum = 0;
+    const blockRows = [];
+    for (const b of blkMap.values()) {
+      const bays20 = Math.max(16, b.maxBay % 2 === 0 ? b.maxBay : b.maxBay + 1);
+      const capTeu = Math.max(120, Math.round(bays20 * Math.max(6, Math.min(8, b.maxRow)) * Math.max(4, Math.min(5, b.maxTier)) * 0.78));
+      const fillPct = Math.min(100, Math.round((b.teu / capTeu) * 100));
+      const score = Math.min(100, b.gateOpen * 14 + b.jobs15m * 4 + (fillPct >= 75 ? Math.round((fillPct - 70) * 0.85) : 0));
+      const level = score >= 70 ? 'CONGESTED' : (score >= 45 ? 'BUSY' : (score >= 20 ? 'MODERATE' : 'FREE'));
+      if (level === 'CONGESTED') congestedBlocks++; else if (level === 'BUSY') busyBlocks++;
+      fillSum += fillPct;
+      blockRows.push({ ...b, capTeu, fillPct, congestionScore: score, level });
+    }
+    blockRows.sort((a, b) => b.congestionScore - a.congestionScore || b.fillPct - a.fillPct);
+    const zoneCont = Array.isArray(yard.zones) ? yard.zones.reduce((s, z) => s + (Number(z.total) || 0), 0) : 0;
+    return {
+      ready: true, ts: yard.ts || new Date().toISOString(),
+      containers: totalSlots + zoneCont, slotContainers: totalSlots, teu: totalTeu,
+      blocks: blockRows.length, avgFillPct: blockRows.length ? Math.round(fillSum / blockRows.length) : 0,
+      congestedBlocks, busyBlocks, gateOpen: gateOpenAll, rehandle60m,
+      topBlocks: blockRows.slice(0, 15), allBlocks: blockRows
+    };
+  }
+
+  function computeBerthScheduleKpis(cangVuDoc) {
+    const rawList = Array.isArray(cangVuDoc) ? cangVuDoc : (Array.isArray(cangVuDoc?.calls) ? cangVuDoc.calls : (Array.isArray(cangVuDoc?.vessels) ? cangVuDoc.vessels : []));
+    const nowMs = Date.now();
+    let atBerth = 0, upcoming24h = 0, departed = 0;
+    const rows = rawList.map(c => {
+      const name = String(c.vessel || c.vessel_name || c.name || '').trim();
+      const berth = String(c.berth || c.quay || c.terminal || '').trim().toUpperCase();
+      const etbMs = Date.parse(c.etb || c.atb || c.eta || '') || 0;
+      const etdMs = Date.parse(c.etd || c.atd || '') || 0;
+      let status = String(c.status || '').toUpperCase();
+      if (!status) {
+        if (etbMs && etbMs <= nowMs && (!etdMs || etdMs >= nowMs)) status = 'AT_BERTH';
+        else if (etbMs && etbMs > nowMs && (etbMs - nowMs) <= 24 * 3600000) status = 'UPCOMING';
+        else if (etdMs && etdMs < nowMs) status = 'DEPARTED';
+        else status = 'SCHEDULED';
+      }
+      if (/BERTH|WORKING|CẬP/.test(status)) atBerth++;
+      else if (/UPCOMING|PLAN|INCOMING|SẮP/.test(status)) upcoming24h++;
+      else if (/DEPART|OUT|RỜI/.test(status)) departed++;
+      return { vessel_name: name, berth, etb: c.etb || c.atb || '', etd: c.etd || c.atd || '', status, raw: c };
+    });
+    return { ready: rawList.length > 0, totalCalls: rows.length, atBerth, upcoming24h, departed, rows };
+  }
+
+  async function fetchAllHubKpis(opts = {}) {
+    const includeYard = opts.includeYard !== false;
+    const includeBerth = opts.includeBerth !== false;
+    const includeArchive = opts.includeArchive !== false;
+    const vCfg = _cfg.vesselOps;
+    const vHeaders = { apikey: vCfg.supabaseKey, Authorization: `Bearer ${vCfg.supabaseKey}`, 'Cache-Control': 'no-cache' };
+
+    const pVessels = (async () => {
+      if (typeof window !== 'undefined' && window.VesselOpsGateway && typeof window.VesselOpsGateway.fetchBerthMapFormat === 'function') {
+        window.VesselOpsGateway.configure({
+          supabaseUrl: vCfg.supabaseUrl, supabaseKey: vCfg.supabaseKey,
+          bucket: vCfg.bucket, feedPath: vCfg.feedPath, benchmarksPath: vCfg.benchmarksPath
+        });
+        return await window.VesselOpsGateway.fetchBerthMapFormat();
+      }
+      const feed = await fetchJsonSafe(`${vCfg.supabaseUrl}/storage/v1/object/${vCfg.bucket}/${encodeURI(vCfg.feedPath)}?t=${Date.now()}`, vHeaders);
+      const bm = await fetchJsonSafe(`${vCfg.supabaseUrl}/storage/v1/object/${vCfg.bucket}/${encodeURI(vCfg.benchmarksPath)}?t=${Date.now()}`, vHeaders);
+      const mapByVessel = {};
+      (feed?.vessels || []).forEach(v => {
+        const key = String(v.vessel_name || v.session_id).trim().toUpperCase();
+        const f = v.equip_truck_analytics?.fleet || {};
+        mapByVessel[key] = {
+          session_id: v.session_id, berth: v.berth || '', voyage: v.voyage || v.vessel_seq || '',
+          doneCont: v.progress?.done_c || 0, totalCont: v.progress?.total || 0, remCont: v.progress?.remaining || 0, pct: v.progress?.pct || 0,
+          importDone: v.progress?.import?.done || 0, importTotal: v.progress?.import?.total || 0,
+          exportDone: v.progress?.export?.done || 0, exportTotal: v.progress?.export?.total || 0,
+          craneMph60m: v.cranes?.vessel_last_60m_mph || 0, finalVesselMph: v.cranes?.vessel_gross_mph || 0, finalVesselNetMph: v.cranes?.vessel_net_mph || 0,
+          activeCranes: v.cranes?.active_crane_count || 0,
+          craneMedMin: f.craneCycle?.med ?? null, craneP90Min: f.craneCycle?.p90 ?? null, craneWaitPct: f.craneWaitPct ?? null,
+          truckMedMin: f.truckCycle?.med ?? null, truckP90Min: f.truckCycle?.p90 ?? null, truckSla15Pct: f.truckSla15Pct ?? null,
+          truckSlowOver20: f.truckSlowOver20 ?? 0, dualCyclePct: f.dualCyclePct ?? 0,
+          hardMoves: f.hardMoves ?? 0,
+          nhuongQcStops: f.nhuongQcStops ?? f.nhuongQcCnt ?? 0,
+          nhuongQcMin: f.nhuongQcMin ?? 0,
+          truckCount: f.truckCount ?? 0, trucksPerCrane: f.trucksPerCrane ?? 0,
+          isFinalized: Boolean(v.vessel_productivity?.is_finalized || v.bot_status === 'COMPLETED_100'),
+          etb: v.etb || '', etd: v.etd || '', estEtcAt: v.cranes?.est_etc_at || '',
+          botStatus: v.bot_status || 'IDLE', updatedAt: v.updated_at || '',
+          equipTruckAnalytics: v.equip_truck_analytics || null
+        };
+      });
+      return { feed: feed || { vessels: [] }, mapByVessel, benchmarks: bm || null };
+    })();
+
+    const pArchive = includeArchive
+      ? fetchJsonSafe(`${vCfg.supabaseUrl}/storage/v1/object/${vCfg.bucket}/${encodeURI(vCfg.archiveIndexPath)}?t=${Date.now()}`, vHeaders)
+      : Promise.resolve([]);
+    const pBerth = includeBerth ? fetchJsonSafe(`${_cfg.berthSchedule.cangVuUrl}?t=${Date.now()}`) : Promise.resolve(null);
+    const pYard = includeYard
+      ? Promise.all([
+          fetchPrivateGzJson(_cfg.yardLive, _cfg.yardLive.yardPath),
+          fetchPrivateGzJson(_cfg.yardLive, _cfg.yardLive.currentJobsPath),
+          fetchPrivateGzJson(_cfg.yardLive, _cfg.yardLive.dailyJobsPath),
+          fetchPrivateGzJson(_cfg.yardLive, _cfg.yardLive.gateTurnaroundPath)
+        ]).then(([y, cj, dj, gt]) => computeYardKpis(y, cj, dj, gt))
+      : Promise.resolve({ ready: false });
+
+    const [vesselPack, archiveIdx, cangVuDoc, yardKpi] = await Promise.all([pVessels, pArchive, pBerth, pYard]);
+    const berthKpi = computeBerthScheduleKpis(cangVuDoc);
+    const vessels = Object.entries(vesselPack?.mapByVessel || {}).map(([vesselKey, v]) => {
+      const cranesArr = v.equipTruckAnalytics?.cranes || [];
+      const avgBenchPctVals = cranesArr.map(c => Number(c.benchPct)).filter(x => Number.isFinite(x) && x > 0);
+      const avgBenchPct = v.benchPct ?? (avgBenchPctVals.length ? round(avgBenchPctVals.reduce((a, b) => a + b, 0) / avgBenchPctVals.length, 1) : null);
+      return {
+        ...v,
+        nhuongQcStops: Number(v.nhuongQcStops ?? v.nhuongQcCnt ?? 0),
+        nhuongQcMin: Number(v.nhuongQcMin ?? 0),
+        vesselKey, vesselName: vesselKey, avgBenchPct
+      };
+    }).sort((a, b) => (a.isFinalized !== b.isFinalized ? (a.isFinalized ? 1 : -1) : String(a.berth || 'ZZZ').localeCompare(String(b.berth || 'ZZZ'))));
+
+    let totalCont = 0, doneCont = 0, remCont = 0, activeVessels = 0, completedVessels = 0;
+    let fleetLast60mMph = 0, activeCranes = 0, totalHardMoves = 0, totalNhuongQcStops = 0, totalNhuongQcMin = 0;
+    let totalTrucks = 0, grossSum = 0, grossCnt = 0, netSum = 0, netCnt = 0;
+    let waitWeightedSum = 0, waitWeightBase = 0, slaWeightedSum = 0, slaWeightBase = 0;
+    let truckMedSum = 0, truckMedCnt = 0, truckP90Max = 0, craneMedSum = 0, craneMedCnt = 0;
+
+    vessels.forEach(v => {
+      totalCont += Number(v.totalCont) || 0; doneCont += Number(v.doneCont) || 0; remCont += Number(v.remCont) || 0;
+      if (v.isFinalized) completedVessels++; else activeVessels++;
+      fleetLast60mMph += Number(v.craneMph60m) || 0; activeCranes += Number(v.activeCranes) || 0;
+      totalHardMoves += Number(v.hardMoves) || 0;
+      totalNhuongQcStops += Number(v.nhuongQcStops) || 0;
+      totalNhuongQcMin += Number(v.nhuongQcMin) || 0;
+      totalTrucks += Number(v.truckCount) || 0;
+      if (Number(v.finalVesselMph) > 0) { grossSum += Number(v.finalVesselMph); grossCnt++; }
+      if (Number(v.finalVesselNetMph) > 0) { netSum += Number(v.finalVesselNetMph); netCnt++; }
+      const wBase = Math.max(1, Number(v.doneCont) || 0);
+      if (Number.isFinite(Number(v.craneWaitPct)) && v.craneWaitPct !== null) { waitWeightedSum += Number(v.craneWaitPct) * wBase; waitWeightBase += wBase; }
+      if (Number.isFinite(Number(v.truckSla15Pct)) && v.truckSla15Pct !== null) { slaWeightedSum += Number(v.truckSla15Pct) * wBase; slaWeightBase += wBase; }
+      if (Number(v.craneMedMin) > 0) { craneMedSum += Number(v.craneMedMin); craneMedCnt++; }
+      if (Number(v.truckMedMin) > 0) { truckMedSum += Number(v.truckMedMin); truckMedCnt++; }
+      if (Number(v.truckP90Min) > truckP90Max) truckP90Max = Number(v.truckP90Min);
+    });
+
+    const snapshot = {
+      version: VERSION, generatedAt: new Date().toISOString(),
+      benchmarks: vesselPack?.benchmarks || (window.VesselOpsGateway?.getBenchmarks ? window.VesselOpsGateway.getBenchmarks() : null),
+      fleetKpis: {
+        vesselCount: vessels.length, activeVessels, completedVessels, totalCont, doneCont, remCont,
+        fleetPct: totalCont > 0 ? Math.round((doneCont / totalCont) * 100) : 0,
+        activeCranes, fleetLast60mMph,
+        avgVesselGrossMph: grossCnt ? round(grossSum / grossCnt, 1) : 0,
+        avgVesselNetMph: netCnt ? round(netSum / netCnt, 1) : 0,
+        fleetCraneWaitPct: waitWeightBase ? round(waitWeightedSum / waitWeightBase, 1) : 0,
+        fleetCraneMedMin: craneMedCnt ? round(craneMedSum / craneMedCnt, 2) : null,
+        totalHardMoves, totalNhuongQcStops, totalNhuongQcMin: round(totalNhuongQcMin, 1),
+        totalTrucks,
+        fleetTruckMedMin: truckMedCnt ? round(truckMedSum / truckMedCnt, 1) : null,
+        fleetTruckP90Max: truckP90Max > 0 ? round(truckP90Max, 1) : null,
+        fleetTruckSlaPct: slaWeightBase ? round(slaWeightedSum / slaWeightBase, 1) : null
+      },
+      vessels, archiveList: Array.isArray(archiveIdx) ? archiveIdx : [], berthKpi, yardKpi
+    };
+    _lastSnapshot = snapshot;
+    emit('updated', snapshot);
+    return snapshot;
+  }
+
+  async function getDetailedReportCached(sessionIdOrName, opts = {}) {
+    if (typeof window === 'undefined' || !window.VesselOpsGateway) {
+      throw new Error('Chưa nhúng vessel-ops-gateway-v2.6.js trên trang hiện tại.');
+    }
+    const key = String(sessionIdOrName || '').trim();
+    const cacheKey = opts.jobsPath ? `${key}|${opts.jobsPath}` : key;
+    const hit = !opts.force ? _detailedCache.get(cacheKey) : null;
+    if (hit && (Date.now() - hit.ts) < 45000) return hit.report;
+    const report = await window.VesselOpsGateway.fetchDetailedAnalytics(key, opts);
+    if (report) {
+      _detailedCache.set(cacheKey, { ts: Date.now(), report });
+      if (report.sessionId && !opts.jobsPath) _detailedCache.set(report.sessionId, { ts: Date.now(), report });
+    }
+    return report;
+  }
+
+  async function openVesselAnalytics(sessionIdOrName, opts = {}) {
+    if (isViewerRestricted()) return notifyViewerBlocked('xem popup phân tích chi tiết');
+    if (typeof window !== 'undefined' && window.VesselOpsGateway?.openAnalyticsModal) {
+      return await window.VesselOpsGateway.openAnalyticsModal(sessionIdOrName, opts);
+    }
+    return requestHubAction('OPEN_VESSEL_ANALYTICS', { vessel: sessionIdOrName, opts });
+  }
+
+  async function openDrilldown(sessionIdOrName, kind = 'KPI_CRANE_CYCLE', id = '', chip = 'ALL', opts = {}) {
+    if (isViewerRestricted()) return notifyViewerBlocked('xem chi tiết từng container');
+    if (typeof window !== 'undefined' && window.VesselOpsGateway?.openDrilldownPopup) {
+      const report = await getDetailedReportCached(sessionIdOrName, opts);
+      if (!report) return null;
+      window.VesselOpsGateway.openDrilldownPopup(report, kind, id, chip);
+      return report;
+    }
+    return requestHubAction('OPEN_DRILLDOWN', { vessel: sessionIdOrName, kind, id, chip, opts });
+  }
+
+  async function exportVesselExcel(sessionIdOrName, opts = {}) {
+    if (isViewerRestricted()) return notifyViewerBlocked('xuất tệp Excel');
+    if (typeof window !== 'undefined' && window.VesselOpsGateway?.exportAnalyticsExcel) {
+      const report = await getDetailedReportCached(sessionIdOrName, opts);
+      if (!report) return false;
+      await window.VesselOpsGateway.exportAnalyticsExcel(report);
+      return true;
+    }
+    return requestHubAction('EXPORT_VESSEL_EXCEL', { vessel: sessionIdOrName, opts });
+  }
+
+  function openVessel3D(sessionIdOrName, opts = {}) {
+    if (typeof document === 'undefined') return;
+    let shade = document.getElementById('chp-hub-3d-modal');
+    if (!shade) {
+      shade = document.createElement('div');
+      shade.id = 'chp-hub-3d-modal';
+      shade.style.cssText = 'position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,.68);display:none;align-items:center;justify-content:center;padding:12px;';
+      shade.onclick = (e) => { if (e.target === shade) close3d(); };
+      document.body.appendChild(shade);
+    }
+    let widgetInst = null;
+    const close3d = () => {
+      if (widgetInst && typeof widgetInst.destroy === 'function') { try { widgetInst.destroy(); } catch (_) {} widgetInst = null; }
+      shade.style.display = 'none';
+      shade.innerHTML = '';
+    };
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const hideExcel = isViewerRestricted();
+    shade.innerHTML = `<div style="width:min(1220px,97vw);max-height:94vh;background:${isDark ? '#0f2238' : '#fff'};color:${isDark ? '#e2e8f0' : '#0f172a'};border-radius:12px;overflow:hidden;border:1.5px solid #0284c7;display:flex;flex-direction:column;">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid #cbd5e1;">
+        <b style="font-size:13.5px;">🧊 Mô phỏng 3D Hầm Tàu — ${escHtml(sessionIdOrName)}</b>
+        <div style="display:flex;gap:6px;">
+          ${hideExcel ? '' : '<button type="button" id="chp3dOpenExcel" style="cursor:pointer;padding:4px 10px;border-radius:7px;border:1px solid #059669;background:#059669;color:#fff;font-weight:800;font-size:11.5px;">📥 Excel 7 sheet</button>'}
+          <button type="button" id="chp3dCloseBtn" style="cursor:pointer;padding:4px 10px;border-radius:7px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-weight:800;font-size:11.5px;">✕ Đóng</button>
+        </div>
+      </div>
+      <div id="chp3dHost" style="width:100%;height:min(78vh,680px);overflow:auto;"></div>
+    </div>`;
+    shade.style.display = 'flex';
+    shade.querySelector('#chp3dCloseBtn').onclick = close3d;
+    const exBtn = shade.querySelector('#chp3dOpenExcel');
+    if (exBtn) exBtn.onclick = () => exportVesselExcel(sessionIdOrName);
+
+    const host = shade.querySelector('#chp3dHost');
+    if (typeof window !== 'undefined' && window.VesselHold3DWidget?.mount) {
+      widgetInst = window.VesselHold3DWidget.mount(host, {
+        theme: isDark ? 'dark' : 'light',
+        height: 'calc(min(78vh, 680px) - 115px)',
+        initialVessel: sessionIdOrName, compact: true, ...opts
+      });
+    } else {
+      const qs = new URLSearchParams({ vessel: String(sessionIdOrName || ''), theme: isDark ? 'dark' : 'light', compact: '1', full: '1' });
+      host.innerHTML = `<iframe src="${escHtml(_cfg.appUrls.EMBED_3D)}?${qs.toString()}" style="width:100%;height:100%;border:0;"></iframe>`;
+    }
+  }
+
+  async function exportHubExcel(snapInput) {
+    if (isViewerRestricted()) return notifyViewerBlocked('xuất Excel tổng hợp');
+    const snap = snapInput || _lastSnapshot || await fetchAllHubKpis();
+    const XLSX = await ensureXlsxLib();
+    const wb = XLSX.utils.book_new();
+    const fk = snap.fleetKpis, yk = snap.yardKpi || {}, bk = snap.berthKpi || {};
+    const s1 = [
+      { 'Phân hệ': 'Đội tàu', 'Chỉ số KPI': 'Tàu đang làm / Đã xong', 'Giá trị': `${fk.activeVessels} đang làm / ${fk.completedVessels} xong (Tổng ${fk.vesselCount})` },
+      { 'Phân hệ': 'Đội tàu', 'Chỉ số KPI': 'Sản lượng thực hiện (C)', 'Giá trị': `${fk.doneCont} / ${fk.totalCont} cont (${fk.fleetPct}%) · Còn ${fk.remCont}` },
+      { 'Phân hệ': 'Đội tàu', 'Chỉ số KPI': 'NS 60p toàn cầu / TB Gross / TB Net', 'Giá trị': `${fk.fleetLast60mMph} mv/h (60p) · Gross ${fk.avgVesselGrossMph} · Net ${fk.avgVesselNetMph} mv/h` },
+      { 'Phân hệ': 'Cẩu bờ', 'Chỉ số KPI': 'Cẩu hoạt động & Chờ xe TB', 'Giá trị': `${fk.activeCranes} cẩu · Chờ xe ${fk.fleetCraneWaitPct}% · Med ${fmtVal(fk.fleetCraneMedMin, 'p')}` },
+      { 'Phân hệ': 'Cẩu bờ', 'Chỉ số KPI': 'Vị trí khó (Row≥11 mọi QC · Boong 4-5)', 'Giá trị': `${fk.totalHardMoves} cont · Nhường QC/chân 25m: ${fk.totalNhuongQcStops} lần (${fk.totalNhuongQcMin}p)` },
+      { 'Phân hệ': 'Xe đầu kéo', 'Chỉ số KPI': 'Quy mô & Vòng quay', 'Giá trị': `${fk.totalTrucks} xe · Med ${fmtVal(fk.fleetTruckMedMin, 'p')} · P90 max ${fmtVal(fk.fleetTruckP90Max, 'p')} · SLA ${fmtVal(fk.fleetTruckSlaPct, '%')}` },
+      { 'Phân hệ': 'Bãi Tân Vũ', 'Chỉ số KPI': 'Tồn bãi & Nghẽn Block', 'Giá trị': yk.ready ? `${yk.containers} cont (${yk.teu} TEU) · Đầy TB ${yk.avgFillPct}% · ${yk.congestedBlocks} nghẽn / ${yk.busyBlocks} bận · Xe cổng mở: ${yk.gateOpen}` : 'Chưa đồng bộ' },
+      { 'Phân hệ': 'Lịch Cảng vụ', 'Chỉ số KPI': 'Tàu ở cầu / Sắp cập 24h', 'Giá trị': bk.ready ? `${bk.atBerth} ở cầu · ${bk.upcoming24h} sắp cập · Tổng ${bk.totalCalls} lượt` : 'Chưa đồng bộ' }
+    ];
+    XLSX.utils.book_append_sheet(wb, autoFitSheet(XLSX.utils.json_to_sheet(s1), s1), '1_KPI_Tong_Hop_Hub');
+    const s2 = (snap.vessels || []).map(v => ({
+      'Tên tàu': v.vesselName, 'Chuyến': v.voyage || '—', 'Session ID': v.session_id, 'Cầu bến': v.berth, 'Trạng thái': v.isFinalized ? 'HOÀN TẤT' : v.botStatus,
+      'Đã làm (C)': v.doneCont, 'Tổng Job': v.totalCont, 'Còn lại': v.remCont, 'Tiến độ (%)': v.pct,
+      'NS 60p (mv/h)': v.craneMph60m, 'NS Gross (mv/h)': v.finalVesselMph, 'NS Net (mv/h)': v.finalVesselNetMph,
+      'Chờ xe (%)': v.craneWaitPct ?? '', 'Cont khó': v.hardMoves || 0, 'Nhường QC/25m (lần)': v.nhuongQcStops || 0, 'Nhường QC/25m (p)': v.nhuongQcMin || 0,
+      'Đạt ĐM (%)': v.avgBenchPct ?? '', 'Vòng xe Med (p)': v.truckMedMin ?? '', 'Vòng xe P90 (p)': v.truckP90Min ?? '', 'SLA xe (%)': v.truckSla15Pct ?? ''
+    }));
+    XLSX.utils.book_append_sheet(wb, autoFitSheet(XLSX.utils.json_to_sheet(s2.length ? s2 : [{ 'Thông báo': 'Trống' }]), s2), '2_Chi_Tiet_Cac_Tau');
+    XLSX.writeFile(wb, `CHP_Hub_KPI_Tong_Hop_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  }
+
+  function buildDeepLinkUrl(appCode, params = {}) {
+    const base = _cfg.appUrls[appCode] || '';
+    if (!base) return '';
+    const qs = new URLSearchParams();
+    Object.entries(params || {}).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') qs.set(k, String(v)); });
+    const qStr = qs.toString();
+    return qStr ? `${base}${base.includes('?') ? '&' : '?'}${qStr}` : base;
+  }
+
+  function requestHubAction(action, payload = {}) {
+    if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
+      try { window.parent.postMessage({ type: 'CHP_HUB_ACTION', action, payload }, '*'); return true; } catch (_) {}
+    }
+    return false;
+  }
+
+  function bindHubActionBridge(customHandlers = {}) {
+    if (typeof window === 'undefined' || window._chpHubBridgeBound) return;
+    window._chpHubBridgeBound = true;
+    window.addEventListener('message', (ev) => {
+      const msg = ev?.data;
+      if (!msg || msg.type !== 'CHP_HUB_ACTION') return;
+      const p = msg.payload || {};
+      if (typeof customHandlers[msg.action] === 'function') { customHandlers[msg.action](p, ev); return; }
+      if (msg.action === 'OPEN_VESSEL_ANALYTICS') openVesselAnalytics(p.vessel, p.opts);
+      else if (msg.action === 'OPEN_DRILLDOWN') openDrilldown(p.vessel, p.kind, p.id, p.chip, p.opts);
+      else if (msg.action === 'EXPORT_VESSEL_EXCEL') exportVesselExcel(p.vessel, p.opts);
+      else if (msg.action === 'OPEN_VESSEL_3D') openVessel3D(p.vessel, p.opts);
+      else if (msg.action === 'EXPORT_HUB_EXCEL') exportHubExcel();
+      else if (msg.action === 'OPEN_APP' && p.appCode) { const url = buildDeepLinkUrl(p.appCode, p.params); if (url) window.open(url, '_blank'); }
+    });
+  }
+
+  async function handleUrlDeepLink() {
+    if (typeof window === 'undefined') return false;
+    const qs = new URLSearchParams(window.location.search);
+    const vAnalytics = qs.get('openAnalytics');
+    const drillKind = qs.get('drillKind');
+    const v3d = qs.get('open3d');
+    if (vAnalytics && drillKind) { if (isViewerRestricted()) return false; await openDrilldown(vAnalytics, drillKind, qs.get('drillId') || '', qs.get('drillChip') || 'ALL'); return true; }
+    if (vAnalytics) { if (isViewerRestricted()) return false; await openVesselAnalytics(vAnalytics, { defaultTab: qs.get('tab') || 'cranes' }); return true; }
+    if (v3d) { openVessel3D(v3d); return true; }
+    return false;
+  }
+
+  // ==================== KHO THỐNG KÊ DÀI HẠN THEO TÀU · CHUYẾN · NGÀY · THÁNG (v2.63) ====================
+  function fmtVnDateHub(dStr) {
+    if (!dStr) return '—';
+    const m = String(dStr).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+    const ms = Date.parse(dStr);
+    if (!Number.isFinite(ms)) return String(dStr);
+    const vn = new Date(ms + 7 * 3600000);
+    const p = n => String(n).padStart(2, '0');
+    return `${p(vn.getUTCDate())}/${p(vn.getUTCMonth() + 1)}/${vn.getUTCFullYear()}`;
+  }
+
+  function normalizeHubArchiveRow(raw) {
+    if (!raw || (!raw.archive_id && !raw.session_id)) return null;
+    const sid = String(raw.session_id || '').trim();
+    const vName = String(raw.vessel_name || sid.replace(/_/g, ' ') || 'UNKNOWN').trim().toUpperCase();
+    let voy = String(raw.voyage || raw.metadata?.voyage || '').trim().toUpperCase();
+    if (!voy) {
+      const m = sid.toUpperCase().match(/_(V?\d{2,5}[A-Z]{0,2})$/);
+      if (m) voy = m[1];
+    }
+    let callDate = /^\d{4}-\d{2}-\d{2}$/.test(String(raw.call_date || '')) ? String(raw.call_date) : '';
+    if (!callDate) {
+      const ms = Date.parse(raw.first_move_at || raw.etb_at || raw.archived_at || raw.updated_at || '') || Date.now();
+      const vn = new Date(ms + 7 * 3600000);
+      const p = n => String(n).padStart(2, '0');
+      callDate = `${vn.getUTCFullYear()}-${p(vn.getUTCMonth() + 1)}-${p(vn.getUTCDate())}`;
+    }
+    const callMonth = String(raw.call_month || callDate.slice(0, 7));
+    const callYear = Number(raw.call_year || callDate.slice(0, 4));
+    const archiveId = String(raw.archive_id || raw.metadata?.archive_id || `${callDate}__${normKey(vName).slice(0, 24)}__${normKey(voy || sid).slice(0, 16)}`);
+    return {
+      ...raw,
+      archive_id: archiveId,
+      session_id: sid || archiveId,
+      vessel_name: vName,
+      voyage: voy,
+      call_date: callDate,
+      call_month: callMonth,
+      call_year: callYear,
+      storage_path: raw.storage_path || `_archive/${callYear}/${callMonth.slice(5, 7)}/${archiveId}.json`,
+      jobs_path: raw.jobs_path || `_archive/${callYear}/${callMonth.slice(5, 7)}/${archiveId}_jobs.json`
+    };
+  }
+
+  async function fetchArchiveHistory(filter = {}) {
+    const vCfg = _cfg.vesselOps;
+    const headers = { apikey: vCfg.supabaseKey, Authorization: `Bearer ${vCfg.supabaseKey}`, 'Cache-Control': 'no-cache' };
+    const merged = new Map();
+    const absorb = (arr) => {
+      if (!Array.isArray(arr)) return;
+      arr.forEach(item => {
+        const n = normalizeHubArchiveRow(item);
+        if (!n) return;
+        const prev = merged.get(n.archive_id);
+        const curTs = Date.parse(n.updated_at || n.archived_at || '') || 0;
+        const prevTs = prev ? (Date.parse(prev.updated_at || prev.archived_at || '') || 0) : -1;
+        if (!prev || curTs >= prevTs) merged.set(n.archive_id, n);
+      });
+    };
+
+    const reqs = [
+      fetchJsonSafe(`${vCfg.supabaseUrl}/storage/v1/object/${vCfg.bucket}/${encodeURI(vCfg.archiveIndexPath)}?t=${Date.now()}`, headers)
+    ];
+    if (filter.month && /^\d{4}-\d{2}$/.test(filter.month)) {
+      const [yy, mm] = filter.month.split('-');
+      reqs.push(fetchJsonSafe(`${vCfg.supabaseUrl}/storage/v1/object/${vCfg.bucket}/_archive/${yy}/${mm}/_index.json?t=${Date.now()}`, headers));
+    }
+    const results = await Promise.all(reqs);
+    results.forEach(absorb);
+
+    const q = String(filter.search || '').trim().toUpperCase();
+    const rows = Array.from(merged.values()).filter(r => {
+      if (filter.year && filter.year !== 'ALL' && String(r.call_year) !== String(filter.year)) return false;
+      if (filter.month && filter.month !== 'ALL' && r.call_month !== filter.month) return false;
+      if (filter.vessel && filter.vessel !== 'ALL' && r.vessel_name !== String(filter.vessel).toUpperCase()) return false;
+      if (filter.voyage && !r.voyage.includes(String(filter.voyage).trim().toUpperCase())) return false;
+      if (filter.status === 'FINAL' && !r.is_finalized) return false;
+      if (filter.status === 'ACTIVE' && r.is_finalized) return false;
+      if (filter.fromDate && r.call_date < filter.fromDate) return false;
+      if (filter.toDate && r.call_date > filter.toDate) return false;
+      if (q && !`${r.vessel_name} ${r.voyage} ${r.call_date} ${fmtVnDateHub(r.call_date)} ${r.berth} ${r.archive_id}`.toUpperCase().includes(q)) return false;
+      return true;
+    }).sort((a, b) =>
+      String(b.call_date).localeCompare(String(a.call_date)) ||
+      (Date.parse(b.first_move_at || b.archived_at || '') || 0) - (Date.parse(a.first_move_at || a.archived_at || '') || 0)
+    );
+
+    const byMonth = {};
+    const byVessel = {};
+    let totMoves = 0, totGrossHr = 0, totNetHr = 0, totWaitMin = 0;
+    rows.forEach(r => {
+      const mv = Number(r.total_moves) || 0;
+      const gh = Number(r.gross_hours) || 0;
+      const nh = Number(r.net_hours) || 0;
+      const wm = Number(r.wait_total_mins) || 0;
+      totMoves += mv; totGrossHr += gh; totNetHr += nh; totWaitMin += wm;
+      if (!byMonth[r.call_month]) byMonth[r.call_month] = { month: r.call_month, calls: 0, moves: 0, grossHr: 0, netHr: 0 };
+      byMonth[r.call_month].calls++; byMonth[r.call_month].moves += mv; byMonth[r.call_month].grossHr += gh; byMonth[r.call_month].netHr += nh;
+      if (!byVessel[r.vessel_name]) byVessel[r.vessel_name] = { vessel: r.vessel_name, calls: 0, voyages: [], moves: 0, grossHr: 0, netHr: 0, lastDate: '' };
+      byVessel[r.vessel_name].calls++; if (r.voyage) byVessel[r.vessel_name].voyages.push(r.voyage);
+      byVessel[r.vessel_name].moves += mv; byVessel[r.vessel_name].grossHr += gh; byVessel[r.vessel_name].netHr += nh;
+      if (r.call_date > byVessel[r.vessel_name].lastDate) byVessel[r.vessel_name].lastDate = r.call_date;
+    });
+
+    return {
+      rows,
+      allYears: Array.from(new Set(Array.from(merged.values()).map(x => String(x.call_year)))).sort((a, b) => b.localeCompare(a)),
+      allMonths: Array.from(new Set(Array.from(merged.values()).map(x => x.call_month))).sort((a, b) => b.localeCompare(a)),
+      allVessels: Array.from(new Set(Array.from(merged.values()).map(x => x.vessel_name))).sort(),
+      summary: {
+        calls: rows.length,
+        finalizedCalls: rows.filter(x => x.is_finalized).length,
+        totalMoves: totMoves,
+        weightedGrossMph: totGrossHr > 0 ? round(totMoves / totGrossHr, 1) : 0,
+        weightedNetMph: totNetHr > 0 ? round(totMoves / totNetHr, 1) : 0,
+        totalWaitMin: Math.round(totWaitMin)
+      },
+      byMonth: Object.values(byMonth).sort((a, b) => b.month.localeCompare(a.month)).map(m => ({
+        ...m,
+        grossMph: m.grossHr > 0 ? round(m.moves / m.grossHr, 1) : 0,
+        netMph: m.netHr > 0 ? round(m.moves / m.netHr, 1) : 0
+      })),
+      byVessel: Object.values(byVessel).sort((a, b) => b.moves - a.moves).map(v => ({
+        ...v,
+        grossMph: v.grossHr > 0 ? round(v.moves / v.grossHr, 1) : 0,
+        netMph: v.netHr > 0 ? round(v.moves / v.netHr, 1) : 0
+      }))
+    };
+  }
+
+  async function exportArchivePeriodExcel(filter = {}) {
+    if (isViewerRestricted()) return notifyViewerBlocked('xuất Excel lịch sử kỳ lọc');
+    const data = await fetchArchiveHistory(filter);
+    if (!data.rows.length) return alert('Không có chuyến tàu nào trong kỳ lọc để xuất Excel.');
+    const XLSX = await ensureXlsxLib();
+    const wb = XLSX.utils.book_new();
+    const s1 = [{
+      'Kỳ báo cáo': filter.month && filter.month !== 'ALL' ? filter.month : (filter.year && filter.year !== 'ALL' ? `Năm ${filter.year}` : 'Tất cả'),
+      'Số chuyến tàu': data.summary.calls, 'Đã chốt': data.summary.finalizedCalls,
+      'Tổng Moves (C)': data.summary.totalMoves, 'NS Gross TB (mv/h)': data.summary.weightedGrossMph,
+      'NS Net TB (mv/h)': data.summary.weightedNetMph, 'Tổng chờ xe (p)': data.summary.totalWaitMin
+    }];
+    XLSX.utils.book_append_sheet(wb, autoFitSheet(XLSX.utils.json_to_sheet(s1), s1), '1_Tong_Hop_Ky');
+    const s2 = data.rows.map((r, i) => ({
+      'STT': i + 1, 'Ngày tàu': fmtVnDateHub(r.call_date), 'Tháng': r.call_month,
+      'Tên tàu': r.vessel_name, 'Số chuyến': r.voyage || '—', 'Cầu bến': r.berth || 'TV',
+      'Trạng thái': r.is_finalized ? 'Đã chốt' : 'Đang làm',
+      'Nhập': `${r.import_done || 0}/${r.import_total || 0}`, 'Xuất': `${r.export_done || 0}/${r.export_total || 0}`,
+      'Tổng Moves': r.total_moves || 0, 'Hoàn thành (%)': r.completion_pct || 0,
+      'NS Gross (mv/h)': r.vessel_gross_mph || 0, 'NS Net (mv/h)': r.vessel_net_mph || 0,
+      'Chờ xe (%)': r.wait_truck_pct ?? '', 'Chờ xe (p)': r.wait_total_mins || 0, 'Archive ID': r.archive_id
+    }));
+    XLSX.utils.book_append_sheet(wb, autoFitSheet(XLSX.utils.json_to_sheet(s2), s2), '2_Chi_Tiet_Chuyen_Tau');
+    const s3 = data.byMonth.map(m => ({ 'Tháng': m.month, 'Số chuyến': m.calls, 'Tổng Moves': m.moves, 'NS Gross TB (mv/h)': m.grossMph, 'NS Net TB (mv/h)': m.netMph }));
+    XLSX.utils.book_append_sheet(wb, autoFitSheet(XLSX.utils.json_to_sheet(s3), s3), '3_Tong_Hop_Thang');
+    const s4 = data.byVessel.map(v => ({ 'Tên tàu': v.vessel, 'Số chuyến': v.calls, 'Danh sách chuyến': v.voyages.join(', ') || '—', 'Chuyến gần nhất': fmtVnDateHub(v.lastDate), 'Tổng Moves': v.moves, 'NS Gross TB (mv/h)': v.grossMph, 'NS Net TB (mv/h)': v.netMph }));
+    XLSX.utils.book_append_sheet(wb, autoFitSheet(XLSX.utils.json_to_sheet(s4), s4), '4_Tong_Hop_Theo_Tau');
+    const tag = (filter.month && filter.month !== 'ALL') ? filter.month : (filter.year && filter.year !== 'ALL' ? filter.year : 'ALL');
+    XLSX.writeFile(wb, `CHP_Kho_Lich_Su_Tau_${tag}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  }
+
+  function ensureHubStyles() {
+    if (typeof document === 'undefined' || document.getElementById('chp-hub-kpi-style')) return;
+    const st = document.createElement('style');
+    st.id = 'chp-hub-kpi-style';
+    st.textContent = `
+      .chp-hub{font:12.5px/1.45 Inter,"Segoe UI",system-ui,sans-serif;color:var(--ink,#0f172a);}
+      .chp-hub-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:8px;}
+      .chp-tbl-wrap{overflow:auto;max-height:360px;border:1px solid var(--line,#cbd5e1);border-radius:9px;background:var(--bg-elev,#fff);}
+      .chp-tbl{width:100%;border-collapse:collapse;font-size:11.5px;}
+      .chp-tbl th,.chp-tbl td{padding:6px 8px;border-bottom:1px solid var(--line,#e2e8f0);white-space:nowrap;text-align:left;}
+      .chp-tbl th{background:var(--bg-soft,#f1f5f9);font-weight:850;position:sticky;top:0;z-index:2;}
+      .chp-num{text-align:right !important;font-variant-numeric:tabular-nums;font-family:var(--mono,monospace);}
+      .chp-btn{cursor:pointer;border:1px solid var(--line,#cbd5e1);background:var(--bg,#fff);color:var(--ink,#0f172a);border-radius:7px;padding:3px 8px;font-size:11px;font-weight:750;min-height:27px;}
+      .chp-btn.pri{background:#0284c7;border-color:#0284c7;color:#fff;}
+      .chp-btn.ok{background:#059669;border-color:#059669;color:#fff;}
+    `;
+    document.head.appendChild(st);
+  }
+
+  function mountArchiveExplorer(containerOrId) {
+    ensureHubStyles();
+    const el = typeof containerOrId === 'string' ? (document.querySelector(containerOrId) || document.getElementById(containerOrId)) : containerOrId;
+    if (!el) throw new Error('CHPHubKPI.mountArchiveExplorer: Không tìm thấy container.');
+
+    const fState = { year: 'ALL', month: 'ALL', vessel: 'ALL', status: 'ALL', viewMode: 'CALLS', fromDate: '', toDate: '', search: '' };
+    async function draw() {
+      const data = await fetchArchiveHistory(fState);
+      const isViewer = isViewerRestricted();
+      let tblHtml = '';
+      if (fState.viewMode === 'MONTH') {
+        tblHtml = `<table class="chp-tbl"><thead><tr><th>Tháng</th><th class="chp-num">Số chuyến</th><th class="chp-num">Tổng Moves (C)</th><th class="chp-num">NS Gross TB (mv/h)</th><th class="chp-num">NS Net TB (mv/h)</th></tr></thead><tbody>${
+          data.byMonth.map(m => `<tr><td><b>Tháng ${m.month.slice(5, 7)}/${m.month.slice(0, 4)}</b></td><td class="chp-num">${m.calls}</td><td class="chp-num"><b>${m.moves.toLocaleString('en-US')}</b></td><td class="chp-num">${m.grossMph}</td><td class="chp-num" style="color:var(--cyan);font-weight:900;">${m.netMph}</td></tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:14px;">Chưa có dữ liệu tháng.</td></tr>'
+        }</tbody></table>`;
+      } else if (fState.viewMode === 'VESSEL') {
+        tblHtml = `<table class="chp-tbl"><thead><tr><th>Tên tàu</th><th class="chp-num">Số chuyến</th><th>Danh sách chuyến</th><th>Chuyến gần nhất</th><th class="chp-num">Tổng Moves (C)</th><th class="chp-num">NS Gross / Net TB</th></tr></thead><tbody>${
+          data.byVessel.map(v => `<tr><td><b>${escHtml(v.vessel)}</b></td><td class="chp-num">${v.calls}</td><td style="font-size:10.5px;color:var(--muted);">${escHtml(v.voyages.slice(0, 6).join(', ') || '—')}</td><td>${fmtVnDateHub(v.lastDate)}</td><td class="chp-num"><b>${v.moves.toLocaleString('en-US')}</b></td><td class="chp-num">${v.grossMph} / <b style="color:var(--cyan);">${v.netMph}</b></td></tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:14px;">Chưa có dữ liệu tàu.</td></tr>'
+        }</tbody></table>`;
+      } else {
+        tblHtml = `<table class="chp-tbl"><thead><tr><th>Ngày tàu</th><th>Tàu / Chuyến</th><th>Cầu</th><th>Trạng thái</th><th class="chp-num">Moves (C)</th><th class="chp-num">NS Gross / Net</th><th class="chp-num">Chờ xe</th>${isViewer ? '' : '<th style="text-align:center;">Chi tiết</th>'}</tr></thead><tbody>${
+          data.rows.map((r, idx) => `<tr>
+            <td><b>${fmtVnDateHub(r.call_date)}</b></td>
+            <td><b>${escHtml(r.vessel_name)}</b> ${r.voyage ? `<span class="badge purple">${escHtml(r.voyage)}</span>` : ''}</td>
+            <td><span class="badge">${escHtml(r.berth || 'TV')}</span></td>
+            <td>${r.is_finalized ? '<span class="badge ok">Đã chốt</span>' : '<span class="badge warn">Đang làm</span>'}</td>
+            <td class="chp-num"><b>${(r.total_moves || 0).toLocaleString('en-US')}</b> (${r.completion_pct || 0}%)</td>
+            <td class="chp-num">${r.vessel_gross_mph || 0} / <b style="color:var(--cyan);">${r.vessel_net_mph || 0}</b></td>
+            <td class="chp-num">${r.wait_truck_pct ? `${r.wait_truck_pct}%` : `${r.wait_total_mins || 0}p`}</td>
+            ${isViewer ? '' : `<td style="text-align:center;white-space:nowrap;">
+              <button type="button" class="chp-btn pri hub-detail-btn" data-arc-open="${idx}">📊 Popup</button>
+              <button type="button" class="chp-btn ok hub-excel-btn" data-arc-vxls="${idx}">📥 Excel</button>
+            </td>`}
+          </tr>`).join('') || `<tr><td colspan="${isViewer ? 7 : 8}" style="text-align:center;color:var(--muted);padding:14px;">Chưa có chuyến tàu khớp bộ lọc.</td></tr>`
+        }</tbody></table>`;
+      }
+
+      el.innerHTML = `<div class="chp-hub">
+        <div class="chp-hub-bar">
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <span class="badge ok">${data.summary.calls} chuyến</span>
+            <span class="badge">${data.summary.totalMoves.toLocaleString('en-US')} moves (C)</span>
+            <span class="badge purple">Gross TB ${data.summary.weightedGrossMph} · Net TB ${data.summary.weightedNetMph} mv/h</span>
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button type="button" class="chp-btn ${fState.viewMode === 'CALLS' ? 'pri' : ''}" data-vm="CALLS">📅 Theo chuyến</button>
+            <button type="button" class="chp-btn ${fState.viewMode === 'MONTH' ? 'pri' : ''}" data-vm="MONTH">🗂️ Gom Tháng</button>
+            <button type="button" class="chp-btn ${fState.viewMode === 'VESSEL' ? 'pri' : ''}" data-vm="VESSEL">🚢 Gom Tàu</button>
+            ${isViewer ? '' : '<button type="button" class="chp-btn ok hub-excel-btn" data-arc-xls="1">📥 Excel Kỳ lọc (4 sheet)</button>'}
+          </div>
+        </div>
+        <div class="chp-hub-bar" style="justify-content:flex-start;">
+          <select class="chp-btn" data-f="year"><option value="ALL">Tất cả năm</option>${data.allYears.map(y => `<option value="${y}" ${fState.year === y ? 'selected' : ''}>Năm ${y}</option>`).join('')}</select>
+          <select class="chp-btn" data-f="month"><option value="ALL">Tất cả tháng</option>${data.allMonths.map(m => `<option value="${m}" ${fState.month === m ? 'selected' : ''}>Tháng ${m.slice(5, 7)}/${m.slice(0, 4)}</option>`).join('')}</select>
+          <select class="chp-btn" data-f="vessel"><option value="ALL">Tất cả tàu</option>${data.allVessels.map(v => `<option value="${escHtml(v)}" ${fState.vessel === v ? 'selected' : ''}>${escHtml(v)}</option>`).join('')}</select>
+          <select class="chp-btn" data-f="status"><option value="ALL" ${fState.status === 'ALL' ? 'selected' : ''}>Mọi trạng thái</option><option value="FINAL" ${fState.status === 'FINAL' ? 'selected' : ''}>Đã chốt</option><option value="ACTIVE" ${fState.status === 'ACTIVE' ? 'selected' : ''}>Đang làm</option></select>
+          <input class="chp-btn" type="date" data-f="fromDate" value="${escHtml(fState.fromDate)}" title="Từ ngày">
+          <input class="chp-btn" type="date" data-f="toDate" value="${escHtml(fState.toDate)}" title="Đến ngày">
+          <input class="chp-btn" type="search" data-f="search" value="${escHtml(fState.search)}" placeholder="🔎 Tàu, chuyến, ngày..." style="margin-left:auto;min-width:155px;">
+        </div>
+        <div class="chp-tbl-wrap">${tblHtml}</div>
+      </div>`;
+
+      el.querySelector('[data-arc-xls]')?.addEventListener('click', () => exportArchivePeriodExcel(fState));
+      el.querySelectorAll('[data-vm]').forEach(b => b.addEventListener('click', () => { fState.viewMode = b.getAttribute('data-vm'); draw(); }));
+      el.querySelectorAll('[data-f]').forEach(inp => {
+        const ev = inp.tagName === 'INPUT' && inp.type === 'search' ? 'input' : 'change';
+        inp.addEventListener(ev, () => { fState[inp.getAttribute('data-f')] = inp.value; draw(); });
+      });
+      el.querySelectorAll('[data-arc-open]').forEach(b => b.addEventListener('click', () => {
+        const r = data.rows[Number(b.getAttribute('data-arc-open'))];
+        if (!r) return;
+        openVesselAnalytics(r.session_id, { defaultTab: 'cranes', jobsPath: r.jobs_path, voyage: r.voyage, callDate: r.call_date, vesselName: r.vessel_name, berth: r.berth });
+      }));
+      el.querySelectorAll('[data-arc-vxls]').forEach(b => b.addEventListener('click', () => {
+        const r = data.rows[Number(b.getAttribute('data-arc-vxls'))];
+        if (!r) return;
+        exportVesselExcel(r.session_id, { jobsPath: r.jobs_path, voyage: r.voyage, callDate: r.call_date, vesselName: r.vessel_name, berth: r.berth });
+      }));
+    }
+    draw();
+    return { refresh: draw };
+  }
+
+  return {
+    version: VERSION,
+    isViewerRestricted,
+    fetchArchiveHistory,
+    exportArchivePeriodExcel,
+    mountArchiveExplorer,
+    getConfig: () => deepClone(_cfg),
+    configure(partial = {}) {
+      ['vesselOps', 'berthSchedule', 'yardLive', 'appUrls'].forEach(k => {
+        if (partial[k] && typeof partial[k] === 'object') Object.assign(_cfg[k], partial[k]);
+      });
+      if (partial.pollMs) _cfg.pollMs = partial.pollMs;
+      return this;
+    },
+    fetchAllHubKpis,
+    getLastSnapshot: () => _lastSnapshot,
+    getDetailedReport: getDetailedReportCached,
+    openVesselAnalytics,
+    openDrilldown,
+    openVessel3D,
+    exportVesselExcel,
+    exportHubExcel,
+    buildDeepLinkUrl,
+    requestHubAction,
+    bindHubActionBridge,
+    handleUrlDeepLink,
+    on(ev, fn) {
+      if (!_listeners.has(ev)) _listeners.set(ev, new Set());
+      _listeners.get(ev).add(fn);
+      return () => _listeners.get(ev)?.delete(fn);
+    }
+  };
+}));
+
+</script>
+
 <script>
 (function () {
   'use strict';
@@ -3828,6 +4770,7 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
     wrap.appendChild(el);
     setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 3600);
   }
+  window._chpHubToast = toast;
 
   function fmtTime(iso) {
     if (!iso) return '—';
@@ -3848,7 +4791,7 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
           <li><b>Cấp 2 · OPS_ADMIN (Yard: MANAGER):</b> Lưu định mức, xóa tàu, đổi cầu, quản lý ePort, chạy/dừng/Restart Bot Tàu &amp; Bot Bãi.</li>
           <li><b>Cấp 3 · SHIFT_DISPATCHER (Yard: OPERATOR):</b> Đổi cầu nhanh, cập nhật lịch, xếp hàng đợi Bot Tàu, <code>RUN_ONCE/PAUSE/RESUME/ARCHIVE_NOW</code> Bot Bãi.</li>
           <li><b>Cấp 4 · FIELD_OPERATOR (Yard: VIEWER):</b> Xem tiến độ, nhận lệnh gọi xe, nhắn Messenger; khóa toàn bộ nút sửa/xóa/Bot.</li>
-          <li><b>Cấp 5 · VIEWER (Yard: VIEWER):</b> Chỉ xem trực quan 2D/3D, theo dõi trạng thái Bot, xuất Excel.</li>
+          <li><b>Cấp 5 · VIEWER (Yard: VIEWER):</b> Chỉ xem KPI tổng quan &amp; trực quan 2D/3D; <b>không được xem Popup chi tiết và không được tải Excel</b>.</li>
         </ul>`
     },
     sso: {
@@ -3964,6 +4907,11 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
         if (raw) {
           const s = JSON.parse(raw);
           if (s && s.username && (!s.exp_ms || s.exp_ms > Date.now())) {
+            if (s.role_code === 'VIEWER' || s.auth_mode === 'PIN_VIEWER') {
+              s.permissions = (Array.isArray(s.permissions) ? s.permissions : ['VIEW_OPS']).filter(x => x !== 'EXPORT_EXCEL');
+              s.capabilities = { can_view: true, can_view_detail: false, can_export_excel: false, can_use_bot: false, can_edit_data: false };
+              localStorage.setItem(CFG.SESSION_KEY, JSON.stringify(s));
+            }
             this.session = s;
           } else {
             localStorage.removeItem(CFG.SESSION_KEY);
@@ -4006,8 +4954,8 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
             if (!resPin.error && resPin.data && resPin.data.ok && resPin.data.session) {
               resPin.data.session.role_code = 'VIEWER';
               resPin.data.session.auth_mode = 'PIN_VIEWER';
-              resPin.data.session.permissions = ['VIEW_OPS', 'EXPORT_EXCEL'];
-              resPin.data.session.capabilities = { can_view: true, can_use_bot: false, can_edit_data: false };
+              resPin.data.session.permissions = ['VIEW_OPS'];
+              resPin.data.session.capabilities = { can_view: true, can_view_detail: false, can_export_excel: false, can_use_bot: false, can_edit_data: false };
               res = resPin;
             }
           }
@@ -4018,6 +4966,10 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
           throw new Error((data && data.message) || 'Đăng nhập thất bại.');
         }
         this.session = data.session;
+        if (this.isViewer(this.session)) {
+          this.session.permissions = (Array.isArray(this.session.permissions) ? this.session.permissions : ['VIEW_OPS']).filter(x => x !== 'EXPORT_EXCEL');
+          this.session.capabilities = { can_view: true, can_view_detail: false, can_export_excel: false, can_use_bot: false, can_edit_data: false };
+        }
         localStorage.setItem(CFG.SESSION_KEY, JSON.stringify(this.session));
         $('loginPass').value = '';
 
@@ -4049,21 +5001,40 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
       return perms.includes('*') || perms.includes(perm);
     },
 
+    isViewer(sess = this.session) {
+      const s = sess || {};
+      if (!s.username && !s.role_code) return true;
+      return s.role_code === 'VIEWER' || s.auth_mode === 'PIN_VIEWER';
+    },
+
+    canViewDetail(sess = this.session) {
+      return Boolean(sess) && !this.isViewer(sess);
+    },
+
+    canExportExcel(sess = this.session) {
+      return Boolean(sess) && !this.isViewer(sess);
+    },
+
     getCapabilities(sess = this.session) {
       const s = sess || {};
+      const viewerLocked = this.isViewer(s);
       if (s.capabilities && typeof s.capabilities === 'object') {
         return {
           can_view: Boolean(s.capabilities.can_view),
-          can_use_bot: Boolean(s.capabilities.can_use_bot),
-          can_edit_data: Boolean(s.capabilities.can_edit_data)
+          can_view_detail: !viewerLocked && (s.capabilities.can_view_detail !== false),
+          can_export_excel: !viewerLocked && (s.capabilities.can_export_excel !== false),
+          can_use_bot: !viewerLocked && Boolean(s.capabilities.can_use_bot),
+          can_edit_data: !viewerLocked && Boolean(s.capabilities.can_edit_data)
         };
       }
       const perms = Array.isArray(s.permissions) ? s.permissions : [];
       const isAll = perms.includes('*') || s.role_code === 'SUPER_ADMIN';
       return {
         can_view: isAll || (perms.length ? perms.includes('VIEW_OPS') : true),
-        can_use_bot: isAll || perms.includes('RUN_BOT'),
-        can_edit_data: isAll || perms.includes('EDIT_DATA') || perms.includes('EDIT_VESSEL') || perms.includes('EDIT_BENCHMARKS')
+        can_view_detail: !viewerLocked,
+        can_export_excel: !viewerLocked,
+        can_use_bot: !viewerLocked && (isAll || perms.includes('RUN_BOT')),
+        can_edit_data: !viewerLocked && (isAll || perms.includes('EDIT_DATA') || perms.includes('EDIT_VESSEL') || perms.includes('EDIT_BENCHMARKS'))
       };
     },
 
@@ -4110,10 +5081,12 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
     applySessionUI() {
       const gate = $('loginGate');
       if (!this.session) {
+        document.body.classList.remove('role-viewer');
         gate.classList.remove('hidden');
         return;
       }
       gate.classList.add('hidden');
+      document.body.classList.toggle('role-viewer', this.isViewer());
       const s = this.session;
       const ic = ROLE_ICON[s.role_code] || '👤';
       $('sideRoleIcon').textContent = ic;
@@ -4185,6 +5158,7 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
       $('adminUsersTbody').innerHTML = '';
       $('adminLogsTbody').innerHTML = '';
       document.body.classList.remove('app-fullscreen-mode');
+      if (window.HubKpiDashboard) HubKpiDashboard._archiveInst = null;
       if (window.HubUI) HubUI.switchTab('overview', { fromPopState: true, replaceHistory: true });
       this.applySessionUI();
       toast('Đã đăng xuất đồng loạt toàn hệ thống.', 'ok');
@@ -4962,7 +5936,7 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
       const roleVal = $('umRole').value;
       const customPerms = [];
       if (roleVal === 'SUPER_ADMIN') customPerms.push('*');
-      if ($('umCapView')?.checked) customPerms.push('VIEW_OPS', 'EXPORT_EXCEL');
+      if ($('umCapView')?.checked) { customPerms.push('VIEW_OPS'); if (roleVal !== 'VIEWER') customPerms.push('EXPORT_EXCEL'); }
       if ($('umCapBot')?.checked)  customPerms.push('RUN_BOT');
       if ($('umCapEdit')?.checked) {
         customPerms.push('EDIT_DATA', 'EDIT_VESSEL', 'CALL_CARGO');
@@ -5647,8 +6621,17 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
         const waitPct = fl.craneWaitPct != null ? Number(fl.craneWaitPct) : null;
         const slaPct = fl.truckSla15Pct != null ? Number(fl.truckSla15Pct) : null;
         const hardCnt = Number(fl.hardMoves ?? eta.hardSummary?.total ?? 0);
-        const nhuongCnt = Number(fl.nhuongQcCnt ?? eta.stopSummary?.nhuongQcCnt ?? 0);
+        const nhuongCnt = Number(fl.nhuongQcStops ?? fl.nhuongQcCnt ?? eta.stopSummary?.nhuongQcStops ?? eta.stopSummary?.nhuongQcCnt ?? 0);
+        const nhuongMin = Number(fl.nhuongQcMin ?? eta.stopSummary?.nhuongQcMin ?? 0);
         const stopCnt = Number(fl.stopEventsCount ?? eta.stopSummary?.total ?? 0);
+        const crList = Array.isArray(eta.cranes) ? eta.cranes : [];
+        const bVals = crList.map(c => Number(c.benchPct)).filter(x => Number.isFinite(x) && x > 0);
+        const effBenchPct = fl.benchPct ?? (bVals.length ? Number((bVals.reduce((a, b) => a + b, 0) / bVals.length).toFixed(1)) : null);
+        let voy = String(v.voyage || v.vessel_seq || '').trim().toUpperCase();
+        if (!voy || voy === 'AUTO_LATEST') {
+          const vm = String(v.session_id || '').toUpperCase().match(/_(V?\d{2,5}[A-Z]{0,2})$/);
+          voy = vm ? vm[1] : '';
+        }
 
         sumDone += done; sumTotal += tot; sumCranes += activeCr;
         sumNetMph += netMph; sum60mMph += m60;
@@ -5659,10 +6642,11 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
         return {
           session_id: v.session_id || v.vessel_name,
           vessel_name: v.vessel_name || v.vessel || v.session_id,
+          voyage: voy,
           berth: v.berth || 'TV',
           done, tot, pct, activeCr, netMph, m60,
           fairAdjMph: fl.fairAdjMph ?? null,
-          benchPct: fl.benchPct ?? null,
+          benchPct: effBenchPct,
           craneMed: fl.craneCycle?.med ?? null,
           craneP90: fl.craneCycle?.p90 ?? null,
           waitPct,
@@ -5671,6 +6655,7 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
           hardDeck: Number(fl.hardDeckMoves ?? eta.hardSummary?.highDeck ?? 0),
           stopCnt,
           nhuongCnt,
+          nhuongMin,
           truckMed: fl.truckCycle?.med ?? v.truck_wait?.tractor_cycle?.median_cycle_min ?? null,
           truckP90: fl.truckCycle?.p90 ?? v.truck_wait?.tractor_cycle?.p90_cycle_min ?? null,
           slaPct
@@ -5783,9 +6768,9 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
       this.rotIdx = ((this.rotIdx % list.length) + list.length) % list.length;
       const v = list[this.rotIdx];
 
-      tagEl.textContent = `${this.rotIdx + 1}/${list.length} · ${v.vessel_name} (${v.berth})`;
+      tagEl.textContent = `${this.rotIdx + 1}/${list.length} · ${v.vessel_name}${v.voyage ? ' ' + v.voyage : ''} (${v.berth})`;
       valEl.textContent = `Chờ ${v.waitPct != null ? v.waitPct + '%' : '—'} · SLA ${v.slaPct != null ? v.slaPct + '%' : '—'}`;
-      subEl.textContent = `Cẩu ${v.craneMed ?? '—'}/${v.craneP90 ?? '—'}p · Khó:${v.hardCnt} (R:${v.hardRow}/B:${v.hardDeck}) · Nhường:${v.nhuongCnt}`;
+      subEl.textContent = `Cẩu ${v.craneMed ?? '—'}/${v.craneP90 ?? '—'}p · Khó:${v.hardCnt} (R:${v.hardRow}/B:${v.hardDeck}) · Nhường:${v.nhuongCnt}${v.nhuongMin ? '(' + v.nhuongMin + 'p)' : ''}`;
       waitEl.textContent = `NS QĐ: ${v.fairAdjMph ?? '—'} mv/h · Đạt ĐM: ${v.benchPct != null ? v.benchPct + '%' : '—'}`;
       waitEl.style.color = (v.waitPct || 0) >= 20 ? 'var(--red)' : 'var(--cyan)';
 
@@ -5810,6 +6795,7 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
     },
 
     openActiveRotatedVessel() {
+      if (!HubAuth.canViewDetail()) { toast('🔒 Tài khoản VIEWER chỉ xem tổng quan, không mở popup chi tiết.', 'err'); return; }
       const list = this.lastSummary?.vesselsDetailed || [];
       if (!list.length) { HubUI.openAppSection('app-export'); return; }
       const v = list[this.rotIdx % list.length] || list[0];
@@ -5908,7 +6894,7 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
           <b title="${vSafe}">${vSafe || 'Trống cầu'}</b>
           <span class="meta">${esc(b.meta)}</span>
           ${b.vessel ? `<div class="hub-berth-acts" onclick="event.stopPropagation()">
-            ${b.session_id ? `<button type="button" class="primary" onclick="HubKpiDashboard.openAnalytics('${sidSafe}')">📊 KPI</button>` : ''}
+            ${b.session_id ? `<button type="button" class="primary hub-detail-btn" onclick="HubKpiDashboard.openAnalytics('${sidSafe}')">📊 KPI</button>` : ''}
             <button type="button" onclick="HubKpiDashboard.open3DModal('${sidSafe}','${vSafe}')">🧊 3D</button>
           </div>` : ''}
         </div>`;
@@ -5927,18 +6913,18 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
           const vName = esc(v.vessel_name);
           const wCol = (v.waitPct || 0) >= 25 ? 'var(--red)' : ((v.waitPct || 0) >= 15 ? 'var(--amber)' : 'var(--green)');
           return `<tr>
-            <td><b>${vName}</b> <span class="badge">${esc(v.berth)}</span><div style="font-size:10px;color:var(--muted);">${v.activeCr} cẩu đang làm</div></td>
+            <td><b>${vName}</b> ${v.voyage ? `<span class="badge purple">${esc(v.voyage)}</span>` : ''} <span class="badge">${esc(v.berth)}</span><div style="font-size:10px;color:var(--muted);">${v.activeCr} cẩu đang làm</div></td>
             <td style="text-align:right;"><span class="hub-cell-link" onclick="HubKpiDashboard.openDrilldown('${sid}','KPI_FLEET_JOBS','','ALL')">${v.pct}% (${v.done}/${v.tot})</span></td>
             <td style="text-align:right;"><span class="hub-cell-link" onclick="HubKpiDashboard.openDrilldown('${sid}','KPI_CRANE_CYCLE','','ACTIVE')">${v.netMph} / <b>${v.m60}</b></span></td>
             <td style="text-align:right;font-family:var(--mono);">${v.fairAdjMph ?? '—'} · <b>${v.benchPct != null ? v.benchPct + '%' : '—'}</b></td>
             <td style="text-align:right;"><span class="hub-cell-link" onclick="HubKpiDashboard.openDrilldown('${sid}','KPI_CRANE_CYCLE','','GE_P90')">${v.craneMed ?? '—'}p / ${v.craneP90 ?? '—'}p</span></td>
             <td style="text-align:right;"><span class="hub-cell-link" style="color:${wCol};" onclick="HubKpiDashboard.openDrilldown('${sid}','KPI_CRANE_WAIT','','WAIT')">${v.waitPct != null ? v.waitPct + '%' : '—'}</span></td>
             <td style="text-align:right;"><span class="hub-cell-link" style="color:var(--purple);" onclick="HubKpiDashboard.openDrilldown('${sid}','KPI_HARD_POSITIONS','','ALL')">${v.hardCnt} <small>(R:${v.hardRow}/B:${v.hardDeck})</small></span></td>
-            <td style="text-align:right;"><span class="hub-cell-link" style="color:var(--amber);" onclick="HubKpiDashboard.openDrilldown('${sid}','KPI_STOP_EVENTS','','NHUONG_QC')">${v.stopCnt} · <b>${v.nhuongCnt}</b></span></td>
+            <td style="text-align:right;"><span class="hub-cell-link" style="color:var(--amber);" onclick="HubKpiDashboard.openDrilldown('${sid}','KPI_STOP_EVENTS','','NHUONG_QC')">${v.stopCnt} · <b>${v.nhuongCnt}</b>${v.nhuongMin ? ` <small>(${v.nhuongMin}p)</small>` : ''}</span></td>
             <td style="text-align:right;"><span class="hub-cell-link" onclick="HubKpiDashboard.openDrilldown('${sid}','KPI_TRUCK_CYCLE','','VALID')">${v.truckMed ?? '—'}/${v.truckP90 ?? '—'}p · ${v.slaPct != null ? v.slaPct + '%' : '—'}</span></td>
             <td style="text-align:center;white-space:nowrap;">
-              <button type="button" class="sm primary" title="Mở Popup phân tích 4 tab" onclick="HubKpiDashboard.openAnalytics('${sid}')">📊</button>
-              <button type="button" class="sm success" title="Tải Excel 7 sheet" onclick="HubKpiDashboard.exportVesselExcel('${sid}')">📥</button>
+              <button type="button" class="sm primary hub-detail-btn" title="Mở Popup phân tích 4 tab" onclick="HubKpiDashboard.openAnalytics('${sid}')">📊</button>
+              <button type="button" class="sm success hub-excel-btn" title="Tải Excel 7 sheet" onclick="HubKpiDashboard.exportVesselExcel('${sid}')">📥</button>
               <button type="button" class="sm" title="Mở 3D Hầm tàu v4.1" onclick="HubKpiDashboard.open3DModal('${sid}','${vName}')">🧊</button>
             </td>
           </tr>`;
@@ -5977,6 +6963,7 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
     },
 
     openDetailModal(section) {
+      if (!HubAuth.canViewDetail()) { toast('🔒 Tài khoản VIEWER chỉ xem tổng quan, không xem popup chi tiết.', 'err'); return; }
       const s = this.lastSummary;
       if (!s) { toast('Đang tải dữ liệu KPI...', 'info'); return; }
       const titleEl = $('hubDetailTitle');
@@ -6095,38 +7082,44 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
     },
 
     openFirstVesselAnalytics(defaultTab = 'cranes') {
+      if (!HubAuth.canViewDetail()) { toast('🔒 Tài khoản VIEWER không có quyền xem chi tiết.', 'err'); return; }
       const first = this.lastSummary?.vesselsDetailed?.[0];
       if (first) this.openAnalytics(first.session_id, { defaultTab });
       else HubUI.openAppSection('app-export');
     },
 
     openFirstVesselDrilldown(kind, chip = 'ALL') {
+      if (!HubAuth.canViewDetail()) { toast('🔒 Tài khoản VIEWER không có quyền xem chi tiết.', 'err'); return; }
       const first = this.lastSummary?.vesselsDetailed?.[0];
       if (first) this.openDrilldown(first.session_id, kind, '', chip);
       else HubUI.openAppSection('app-export');
     },
 
     async openAnalytics(sessionOrVessel, opts = {}) {
+      if (!HubAuth.canViewDetail()) { toast('🔒 Tài khoản VIEWER không có quyền xem popup chi tiết.', 'err'); return; }
       if (window.VesselOpsGateway?.openAnalyticsModal) return window.VesselOpsGateway.openAnalyticsModal(sessionOrVessel, opts);
       toast('Đang khởi tạo bộ phân tích Gateway v2.6...', 'info');
     },
 
-    async openDrilldown(sessionOrVessel, kind, id = '', chip = 'ALL') {
-      if (window.VesselOpsGateway?.openDrilldown) return window.VesselOpsGateway.openDrilldown(sessionOrVessel, kind, id, chip);
-      if (window.VesselOpsGateway?.openAnalyticsModal) return window.VesselOpsGateway.openAnalyticsModal(sessionOrVessel);
+    async openDrilldown(sessionOrVessel, kind, id = '', chip = 'ALL', opts = {}) {
+      if (!HubAuth.canViewDetail()) { toast('🔒 Tài khoản VIEWER không có quyền soi chi tiết từng container.', 'err'); return; }
+      if (window.VesselOpsGateway?.openDrilldown) return window.VesselOpsGateway.openDrilldown(sessionOrVessel, kind, id, chip, opts);
+      if (window.VesselOpsGateway?.openAnalyticsModal) return window.VesselOpsGateway.openAnalyticsModal(sessionOrVessel, opts);
       toast('Đang khởi tạo bộ phân tích Gateway v2.6...', 'info');
     },
 
-    async exportVesselExcel(sessionOrVessel) {
+    async exportVesselExcel(sessionOrVessel, opts = {}) {
+      if (!HubAuth.canExportExcel()) { toast('🔒 Tài khoản VIEWER không có quyền tải tệp Excel.', 'err'); return; }
       if (window.VesselOpsGateway?.fetchDetailedAnalytics && window.VesselOpsGateway?.exportAnalyticsExcel) {
         toast('⏳ Đang tổng hợp báo cáo Excel 7 sheet...', 'info');
-        const rep = await window.VesselOpsGateway.fetchDetailedAnalytics(sessionOrVessel);
+        const rep = await window.VesselOpsGateway.fetchDetailedAnalytics(sessionOrVessel, opts);
         if (rep) return window.VesselOpsGateway.exportAnalyticsExcel(rep);
       }
       toast('Không xuất được Excel 7 sheet cho tàu này.', 'err');
     },
 
     exportHubExcel() {
+      if (!HubAuth.canExportExcel()) { toast('🔒 Tài khoản VIEWER không có quyền tải tệp Excel.', 'err'); return; }
       if (!this.lastSummary || typeof XLSX === 'undefined') {
         toast('Đang nạp thư viện Excel hoặc chưa có dữ liệu KPI.', 'err');
         return;
@@ -6215,12 +7208,30 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
         const summary = this.computeSummary(yardData, pvData);
         this.lastSummary = summary;
         this.render(summary);
-        if (manual) toast('Đã cập nhật toàn bộ KPI Dashboard (App 1 · App 2 v2.6 · App 3 Live)!', 'ok');
+        this.ensureArchiveMounted(manual);
+        if (manual) toast('Đã cập nhật toàn bộ KPI Dashboard & Kho lịch sử (App 1 · App 2 v2.63 · App 3 Live)!', 'ok');
       } catch (e) {
         if (manual) toast('Lỗi tải KPI Hub: ' + e.message, 'err');
       } finally {
         this._busy = false;
       }
+    },
+
+    _archiveInst: null,
+    ensureArchiveMounted(forceRefresh = false) {
+      if (!window.CHPHubKPI || typeof window.CHPHubKPI.mountArchiveExplorer !== 'function') return;
+      const host = $('hubArchiveExplorerMount');
+      if (!host) return;
+      if (!this._archiveInst) {
+        this._archiveInst = window.CHPHubKPI.mountArchiveExplorer(host);
+      } else if (forceRefresh && typeof this._archiveInst.refresh === 'function') {
+        this._archiveInst.refresh();
+      }
+    },
+
+    refreshArchive() {
+      this.ensureArchiveMounted(true);
+      toast('Đã làm mới Kho Lịch sử Tàu · Chuyến · Ngày · Tháng.', 'ok');
     },
 
     startPolling() {
