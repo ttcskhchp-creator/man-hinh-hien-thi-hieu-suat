@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CHP Command Hub v19 · Tối ưu</title>
+<title>CHP Command Hub v19 KT&DVKH</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
@@ -640,7 +640,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
 
     <form id="loginForm" onsubmit="HubAuth.handleLogin(event)" style="display:flex;flex-direction:column;gap:10px;">
       <div class="field">
-        <label for="loginUser">Tài khoản (để trống nếu chỉ nhập Mã PIN để Xem)</label>
+        <label for="loginUser">Tài khoản (để trống nếu chỉ nhập Mã PIN 6868 để Xem)</label>
         <input id="loginUser" type="text" placeholder="VD: admin (để trống nếu chỉ Xem bằng PIN)" autocomplete="username" />
       </div>
       <div class="field">
@@ -683,13 +683,13 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
 
       <div class="hub-sec-lbl">3 Ứng dụng Khai thác (SSO)</div>
       <button type="button" class="hub-nav-btn" data-tab="app-berth" data-app="BERTH_DAILY" onclick="HubUI.switchTab('app-berth')">
-        <span>🚢</span><span>Lịch tàu &amp; Cầu bến</span><span class="hub-nav-pill">v2.8</span>
+        <span>🚢</span><span>Lịch tàu &amp; Cầu bến</span><span class="hub-nav-pill">v4.7.12</span>
       </button>
       <button type="button" class="hub-nav-btn" data-tab="app-export" data-app="VESSEL_EXPORT" onclick="HubUI.switchTab('app-export')">
         <span>📦</span><span>Điều độ Hàng Xuất</span><span class="hub-nav-pill">v2.63</span>
       </button>
       <button type="button" class="hub-nav-btn" data-tab="app-yard" data-app="YARD_3D" onclick="HubUI.switchTab('app-yard')">
-        <span>🧱</span><span>Giám sát Bãi 2D/3D</span><span class="hub-nav-pill">v1.5</span>
+        <span>🧱</span><span>Giám sát Bãi 2D/3D</span><span class="hub-nav-pill">v15.19</span>
       </button>
 
       <div class="hub-sec-lbl">Điều khiển &amp; Quản trị</div>
@@ -1674,13 +1674,48 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
   };
   OPS_BENCHMARKS.recalcDerived();
 
+  const _folderListCache = new Map(); // "bucket|prefix" -> { ts, names: Set }
+
+  async function listStorageFiles(cfg, prefix, headers, force) {
+    const cleanPrefix = String(prefix || '').replace(/^\/+|\/+$/g, '');
+    const key = `${cfg.supabaseUrl}|${cfg.bucket}|${cleanPrefix}`;
+    const hit = _folderListCache.get(key);
+    if (!force && hit && (Date.now() - hit.ts) < 30000) return hit.names;
+    try {
+      const res = await fetch(`${cfg.supabaseUrl}/storage/v1/object/list/${cfg.bucket}`, {
+        method: 'POST',
+        cache: 'no-store',
+        headers: Object.assign({}, headers, { 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ prefix: cleanPrefix, limit: 200, offset: 0 })
+      });
+      if (!res.ok) return null;
+      const arr = await res.json();
+      if (!Array.isArray(arr)) return null;
+      const names = new Set(arr.map(x => x && x.name).filter(Boolean));
+      _folderListCache.set(key, { ts: Date.now(), names });
+      return names;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function fetchStorageJsonIfExists(cfg, objectPath, headers, timeoutMs, forceList) {
+    const clean = String(objectPath || '').replace(/^\/+/, '');
+    const idx = clean.lastIndexOf('/');
+    const prefix = idx > 0 ? clean.slice(0, idx) : '';
+    const fileName = idx >= 0 ? clean.slice(idx + 1) : clean;
+    const names = await listStorageFiles(cfg, prefix, headers, forceList);
+    if (names && !names.has(fileName)) return null;
+    return await fetchJson(storageUrl(cfg, clean), headers, timeoutMs);
+  }
+
   async function syncBenchmarksFromCloud(cfg, headers, force) {
     const now = Date.now();
     if (!force && (now - OPS_BENCHMARKS._lastSyncAt) < 60000) return OPS_BENCHMARKS.toConfigObject();
     if (_inFlightBenchmarks) return _inFlightBenchmarks;
     OPS_BENCHMARKS._lastSyncAt = now;
     const bmPath = (cfg && cfg.benchmarksPath) || DEFAULT_CFG.benchmarksPath;
-    _inFlightBenchmarks = fetchJson(storageUrl(cfg, bmPath), headers, cfg.fetchTimeoutMs || 8000)
+    _inFlightBenchmarks = fetchStorageJsonIfExists(cfg, bmPath, headers, cfg.fetchTimeoutMs || 8000, force)
       .then(data => {
         if (data && typeof data === 'object') OPS_BENCHMARKS.applyConfig(data);
         return OPS_BENCHMARKS.toConfigObject();
@@ -2809,21 +2844,23 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
     if (!sid) return null;
     const sig = String(vUpdatedAt || '');
     const cached = _jobsCache.get(sid);
-    if (!force && cached && cached.payload) {
-      // Nếu cùng updated_at hoặc cache còn rất mới (<45s) -> tái sử dụng ngay, không tải lại MBs jobs.json!
+    if (!force && cached) {
+      // Tái sử dụng cả hit lẫn trạng thái thiếu file (tránh bắn 400 lặp mỗi 60s)
       if ((sig && cached.sig === sig) || (Date.now() - cached.savedAt) < 45000) {
         return cached.payload;
       }
     }
-    const payload = await fetchJson(storageUrl(cfg, `${sid}/jobs.json`), headers, cfg.fetchTimeoutMs || 12000);
-    if (payload && Array.isArray(payload.rows)) {
-      if (_jobsCache.size > 24) {
-        const oldestKey = _jobsCache.keys().next().value;
-        if (oldestKey) _jobsCache.delete(oldestKey);
-      }
-      _jobsCache.set(sid, { sig: sig || String(payload.updated_at || ''), savedAt: Date.now(), payload });
+    const payload = await fetchStorageJsonIfExists(cfg, `${sid}/jobs.json`, headers, cfg.fetchTimeoutMs || 12000, force);
+    if (_jobsCache.size > 24) {
+      const oldestKey = _jobsCache.keys().next().value;
+      if (oldestKey) _jobsCache.delete(oldestKey);
     }
-    return payload;
+    _jobsCache.set(sid, {
+      sig: sig || String(payload?.updated_at || ''),
+      savedAt: Date.now(),
+      payload: (payload && Array.isArray(payload.rows)) ? payload : null
+    });
+    return (payload && Array.isArray(payload.rows)) ? payload : null;
   }
 
   async function runWithConcurrency(items, limit, worker) {
@@ -3042,8 +3079,8 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
     await Promise.all(sessions.slice(0, 12).map(async (s) => {
       const cmd = cmdMap.get(s.session_id) || null;
       const [jobs, tent] = await Promise.all([
-        fetchJson(storageUrl(cfg, `${s.session_id}/jobs.json`), headers),
-        fetchJson(storageUrl(cfg, `${s.session_id}/tentative.json`), headers)
+        fetchStorageJsonIfExists(cfg, `${s.session_id}/jobs.json`, headers),
+        fetchStorageJsonIfExists(cfg, `${s.session_id}/tentative.json`, headers)
       ]);
       if (jobs && Array.isArray(jobs.rows) && jobs.rows.length > 0) {
         vessels.push(computeAnalyticsFromJobs(s, cmd, jobs, tent));
@@ -3636,7 +3673,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       let jobs = null;
       // Ưu tiên tải snapshot jobs riêng của chuyến lưu trữ cũ (_archive/YYYY/MM/{archive_id}_jobs.json)
       if (opts && opts.jobsPath) {
-        const arcJobs = await fetchJson(storageUrl(cfg, opts.jobsPath), headers, cfg.fetchTimeoutMs || 15000);
+        const arcJobs = await fetchStorageJsonIfExists(cfg, opts.jobsPath, headers, cfg.fetchTimeoutMs || 15000);
         if (arcJobs && Array.isArray(arcJobs.rows) && arcJobs.rows.length) jobs = arcJobs;
         else if (Array.isArray(arcJobs) && arcJobs.length) jobs = { rows: arcJobs };
       }
@@ -3657,7 +3694,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       }
       if (!jobs || !Array.isArray(jobs.rows)) return null;
       if (!vMeta) {
-        vMeta = await fetchJson(storageUrl(cfg, `${sessionId}/ops_summary.json`), headers);
+        vMeta = await fetchStorageJsonIfExists(cfg, `${sessionId}/ops_summary.json`, headers);
       }
       const isFinalized = Boolean((opts && opts.jobsPath) || (vMeta && (vMeta.bot_status === 'COMPLETED_100' || vMeta.is_finalized)));
       const vVoyage = (opts && opts.voyage) || vMeta?.voyage || vMeta?.vessel_seq || '';
@@ -3742,7 +3779,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         // Tải song song benchmarks + feed thay vì chờ tuần tự 2 round-trip mạng
         const [, feed] = await Promise.all([
           syncBenchmarksFromCloud(cfg, headers, force),
-          fetchJson(storageUrl(cfg, cfg.feedPath), headers, cfg.fetchTimeoutMs || 12000)
+          fetchStorageJsonIfExists(cfg, cfg.feedPath, headers, cfg.fetchTimeoutMs || 12000, force)
         ]);
         let result;
         if (feed && Array.isArray(feed.vessels)) {
@@ -3766,7 +3803,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       const cfg = Object.assign({}, this.config, opts || {});
       const headers = getHeaders(cfg);
       await syncBenchmarksFromCloud(cfg, headers);
-      const direct = await fetchJson(storageUrl(cfg, `${sessionId}/ops_summary.json`), headers);
+      const direct = await fetchStorageJsonIfExists(cfg, `${sessionId}/ops_summary.json`, headers);
       if (direct && direct.session_id) {
         return await hydrateVesselIfIncomplete(direct, cfg, headers);
       }
@@ -4510,12 +4547,28 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       });
     };
 
+    const checkExists = async (prefix, fileName) => {
+      try {
+        const res = await fetch(`${vCfg.supabaseUrl}/storage/v1/object/list/${vCfg.bucket}`, {
+          method: 'POST', cache: 'no-store',
+          headers: Object.assign({}, headers, { 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ prefix, limit: 100, offset: 0 })
+        });
+        if (!res.ok) return false;
+        const arr = await res.json();
+        return Array.isArray(arr) && arr.some(x => x && x.name === fileName);
+      } catch (_) { return false; }
+    };
     const reqs = [
-      fetchJsonSafe(`${vCfg.supabaseUrl}/storage/v1/object/${vCfg.bucket}/${encodeURI(vCfg.archiveIndexPath)}?t=${Date.now()}`, headers)
+      checkExists('_archive', '_index.json').then(ok => ok
+        ? fetchJsonSafe(`${vCfg.supabaseUrl}/storage/v1/object/${vCfg.bucket}/${encodeURI(vCfg.archiveIndexPath)}?t=${Date.now()}`, headers)
+        : null)
     ];
     if (filter.month && /^\d{4}-\d{2}$/.test(filter.month)) {
       const [yy, mm] = filter.month.split('-');
-      reqs.push(fetchJsonSafe(`${vCfg.supabaseUrl}/storage/v1/object/${vCfg.bucket}/_archive/${yy}/${mm}/_index.json?t=${Date.now()}`, headers));
+      reqs.push(checkExists(`_archive/${yy}/${mm}`, '_index.json').then(ok => ok
+        ? fetchJsonSafe(`${vCfg.supabaseUrl}/storage/v1/object/${vCfg.bucket}/_archive/${yy}/${mm}/_index.json?t=${Date.now()}`, headers)
+        : null));
     }
     const results = await Promise.all(reqs);
     results.forEach(absorb);
@@ -6040,7 +6093,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
   // =========================================================================
   const TAB_TITLES = {
     overview:     '🧭 Trung tâm Điều hành',
-    'app-berth':  '🚢 Lịch tàu & Cầu bến (v4.7.11)',
+    'app-berth':  '🚢 Lịch tàu & Cầu bến (v4.7.12)',
     'app-export': '📦 Điều độ Hàng Container Xuất (v2.63)',
     'app-yard':   '🧱 Giám sát Bãi 2D/3D (v15.19)',
     bots:         '🤖 Ra lệnh Hệ thống 3 Bot Windows',
@@ -6446,32 +6499,18 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       };
     },
 
-    // 1. Nguồn App 3: tos_daily_job_stats + tos_snapshots (+ tos_daily_kpi_snapshots nếu mở quyền, tự động tính live từ snapshot gzip nếu 401/trống)
+    // 1. Nguồn App 3: đọc thẳng tos_daily_job_stats + tos_snapshots và tính Live từ gzip snapshot (bỏ truy vấn tos_daily_kpi_snapshots bị khóa RLS -> 0 lỗi 401 trên Console)
     async fetchYardKpi() {
-      const queries = [
-        this._kpiTableBlocked
-          ? Promise.resolve({ data: null, error: { code: 'SKIP' } })
-          : sbYard.from('tos_daily_kpi_snapshots').select('*').order('stat_date', { ascending: false }).order('slot_code', { ascending: false }).limit(1).maybeSingle(),
+      const [jobRes, snapRes] = await Promise.allSettled([
         sbYard.from('tos_daily_job_stats').select('stat_date,total_jobs,rehandle_total,rehandle_exact,rehandle_plus_shift,rehandle_rate,by_type,updated_at').order('stat_date', { ascending: false }).limit(1).maybeSingle(),
         sbYard.from('tos_snapshots').select('snapshot_type,storage_path,row_count,is_active,created_at').eq('is_active', true).order('created_at', { ascending: false }).limit(8)
-      ];
-      const [kpiRes, jobRes, snapRes] = await Promise.allSettled(queries);
+      ]);
 
       let kpi = null;
-      if (kpiRes.status === 'fulfilled') {
-        if (kpiRes.value.error) {
-          const stCode = kpiRes.value.status || kpiRes.value.error.status;
-          if (stCode === 401 || stCode === 403 || stCode === 404 || /permission|denied|does not exist/i.test(kpiRes.value.error.message || '')) {
-            this._kpiTableBlocked = true;
-          }
-        } else if (kpiRes.value.data && Number(kpiRes.value.data.yard_occ_pct) > 0) {
-          kpi = kpiRes.value.data;
-        }
-      }
       const job = jobRes.status === 'fulfilled' && !jobRes.value.error ? jobRes.value.data : null;
       const snaps = snapRes.status === 'fulfilled' && !snapRes.value.error ? (snapRes.value.data || []) : [];
 
-      // Nếu chưa có bản ghi từ tos_daily_kpi_snapshots (hoặc bị 401) -> tải trực tiếp snapshot gzip từ bucket tos-snapshots (cache 90s)
+      // Tính live trực tiếp từ snapshot gzip trong bucket tos-snapshots (cache 90s)
       if (!kpi) {
         const yMeta = snaps.find(s => s.snapshot_type === 'yard' && s.storage_path);
         const gMeta = snaps.find(s => s.snapshot_type === 'current_jobs' && s.storage_path);
