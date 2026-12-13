@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CHP Command Hub v19 </title>
+<title>CHP Command Hub v19 · TT KT&DVKHC</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
@@ -640,7 +640,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
 
     <form id="loginForm" onsubmit="HubAuth.handleLogin(event)" style="display:flex;flex-direction:column;gap:10px;">
       <div class="field">
-        <label for="loginUser">Tài khoản (để trống nếu chỉ nhập Mã PIN 6868)</label>
+        <label for="loginUser">Tài khoản (để trống nếu chỉ nhập Mã PIN để Xem)</label>
         <input id="loginUser" type="text" placeholder="VD: admin (để trống nếu chỉ Xem bằng PIN)" autocomplete="username" />
       </div>
       <div class="field">
@@ -648,7 +648,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         <input id="loginPass" type="password" placeholder="Nhập Mật khẩu Hub hoặc Mã PIN (6868)..." autocomplete="current-password" required />
       </div>
       <div style="font-size:11px;color:var(--muted);background:color-mix(in srgb,var(--cyan) 8%,var(--bg));border:1px solid var(--line);border-radius:8px;padding:6px 9px;line-height:1.45;">
-        • <b>Chỉ nhập Mã PIN:</b> Mở quyền <b>VIEWER (chỉ xem)</b>.<br/>
+        • <b>Chỉ nhập Mã PIN:</b> Mở quyền <b>VIEWER (6868)</b>.<br/>
         • <b>Sửa dữ liệu / Dùng Bot:</b> Đăng nhập <b>Tài khoản + Mật khẩu</b> phân quyền.
       </div>
       <div id="loginErrMsg" style="font-size:11.5px;color:var(--red);min-height:16px;font-weight:700;"></div>
@@ -689,7 +689,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         <span>📦</span><span>Điều độ Hàng Xuất</span><span class="hub-nav-pill">v2.6</span>
       </button>
       <button type="button" class="hub-nav-btn" data-tab="app-yard" data-app="YARD_3D" onclick="HubUI.switchTab('app-yard')">
-        <span>🧱</span><span>Giám sát Bãi 2D/3D</span><span class="hub-nav-pill">v1.8</span>
+        <span>🧱</span><span>Giám sát Bãi 2D/3D</span><span class="hub-nav-pill">v1.6</span>
       </button>
 
       <div class="hub-sec-lbl">Điều khiển &amp; Quản trị</div>
@@ -6094,7 +6094,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
   // =========================================================================
   const TAB_TITLES = {
     overview:     '🧭 Trung tâm Điều hành',
-    'app-berth':  '🚢 Lịch tàu & Cầu bến (v4.7.12)',
+    'app-berth':  '🚢 Lịch tàu & Cầu bến (v4.7.13)',
     'app-export': '📦 Điều độ Hàng Container Xuất (v2.63)',
     'app-yard':   '🧱 Giám sát Bãi 2D/3D (v15.19)',
     bots:         '🤖 Ra lệnh Hệ thống 3 Bot Windows',
@@ -6681,7 +6681,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         const term = String(v.terminal || v.port || '').trim().toUpperCase();
         const b = String(v.berth || '').trim().toUpperCase();
         const core = String(v.vessel || v.vessel_name || v.ship_name || v.name || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-        if (!t1 || t1 > nowMs + 30 * 60000 || !term || !b || !core) return;
+        if (!t1 || t1 > nowMs || !term || !b || !core) return;
         const sk = `${term}|${b}`;
         const prev = newestSlotEtb.get(sk);
         if (!prev || t1 > prev.t1) newestSlotEtb.set(sk, { t1, core });
@@ -6711,7 +6711,10 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         const isDeparted = isDepartedByEtd || isStaleNoEtd || st === 'DEPARTED' || Boolean(v.is_departed);
         const departedElapsedMs = isDepartedByEtd ? (nowMs - etdMs) : (isStaleNoEtd ? DEPARTED_GRACE_MS + 1 : Number(v.departed_elapsed_ms || 0));
         const hideDeparted = Boolean(v.hide_from_spotlight) || (isDeparted && (isStaleNoEtd || departedElapsedMs >= DEPARTED_GRACE_MS));
-        const isWorking = !isDeparted && (st === 'WORKING' || st === 'CARGO_DONE' || (etbMs > 0 && etbMs <= nowMs + 30 * 60000));
+        const livePctVal = Number(v.display_pct ?? v.ops_progress?.pct ?? 0) || 0;
+        // Không bao giờ gắn WORKING cho tàu chưa đến giờ ETB (trừ khi đã có tiến độ cẩu thực tế > 0%)
+        const isBeforeEtb = Boolean(etbMs > 0 && nowMs < etbMs && livePctVal <= 0);
+        const isWorking = !isDeparted && !isBeforeEtb && (st === 'WORKING' || st === 'CARGO_DONE' || (etbMs > 0 && etbMs <= nowMs));
 
         if (isWorking) {
           portWorking++;
@@ -6732,6 +6735,36 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           pct: isDeparted ? 100 : (v.display_pct ?? v.ops_progress?.pct ?? null)
         });
       });
+      // Gắn ghi chú chuyển cầu (Shifting) nếu cùng tàu rời cảng này để cập cảng khác trong vòng ±3h
+      const pmCoreOf = (s) => String(s || '').toUpperCase().replace(/\(\s*SB\s*\)/g, '').replace(/[^A-Z0-9]/g, '');
+      const pmByCore = new Map();
+      portMovementsAll.forEach(pm => {
+        const ck = pmCoreOf(pm.vessel_name);
+        if (!ck) return;
+        if (!pmByCore.has(ck)) pmByCore.set(ck, []);
+        pmByCore.get(ck).push(pm);
+      });
+      portMovementsAll.forEach(pm => {
+        const peers = pmByCore.get(pmCoreOf(pm.vessel_name)) || [];
+        if (peers.length < 2) return;
+        const t1 = this.parseTimeMs(pm.etb);
+        const t2 = this.parseTimeMs(pm.etd);
+        const curT = String(pm.terminal || '').toUpperCase();
+        for (const p of peers) {
+          if (p === pm || String(p.terminal || '').toUpperCase() === curT) continue;
+          const pt1 = this.parseTimeMs(p.etb);
+          const pt2 = this.parseTimeMs(p.etd);
+          if (pm.status === 'UPCOMING' && t1 > 0 && pt2 > 0 && Math.abs(t1 - pt2) <= 3 * 3600000) {
+            pm.shiftNote = `từ ${p.terminal}`;
+            break;
+          }
+          if (pm.status === 'WORKING' && t2 > 0 && pt1 > 0 && Math.abs(pt1 - t2) <= 3 * 3600000) {
+            pm.shiftNote = `→ ${p.terminal}`;
+            break;
+          }
+        }
+      });
+
       portMovementsAll.sort((a, b) => {
         const ord = { WORKING: 0, UPCOMING: 1, DEPARTED: 2 };
         const tA = /TÂN VŨ|TAN VU/i.test(a.terminal) ? 0 : 1;
@@ -6905,18 +6938,26 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         return true;
       };
 
+      const effectiveStatus = (x) => {
+        const t1 = this.parseTimeMs(x.etb || x.ata);
+        const pct = Number(x.display_pct ?? x.ops_progress?.pct ?? 0) || 0;
+        if (t1 > 0 && nowMs < t1 && pct <= 0) return 'UPCOMING';
+        return String(x.status || 'WORKING').toUpperCase();
+      };
       const tvMap = berthPayload?.tan_vu_by_berth;
       if (tvMap && typeof tvMap === 'object') {
         Object.entries(tvMap).forEach(([bCode, list]) => {
           const slot = map.get(String(bCode).toUpperCase());
           if (!slot || !Array.isArray(list) || !list.length) return;
-          const liveList = list.filter(isLiveBerthShip);
-          const cur = liveList.find(x => x.status === 'WORKING' || x.status === 'CARGO_DONE') || liveList.find(x => x.status === 'UPCOMING') || liveList[0];
+          const liveList = list.filter(isLiveBerthShip).map(x => ({ ...x, _effSt: effectiveStatus(x) }));
+          const cur = liveList.find(x => x._effSt === 'WORKING' || x._effSt === 'CARGO_DONE') || liveList.find(x => x._effSt === 'UPCOMING') || liveList[0];
           if (cur) {
             slot.vessel = cur.vessel || cur.vessel_name;
-            slot.status = cur.status || 'WORKING';
+            slot.status = cur._effSt;
             slot.pct = cur.display_pct ?? cur.ops_progress?.pct ?? null;
-            slot.meta = cur.etd ? `ETD ${this.fmtDateTimeShort(cur.etd)}` : (cur.etb ? `ETB ${this.fmtDateTimeShort(cur.etb)}` : slot.status);
+            slot.meta = cur._effSt === 'UPCOMING'
+              ? (cur.etb ? `ETB ${this.fmtDateTimeShort(cur.etb)}` : 'Sắp cập')
+              : (cur.etd ? `ETD ${this.fmtDateTimeShort(cur.etd)}` : (cur.etb ? `ETB ${this.fmtDateTimeShort(cur.etb)}` : slot.status));
           }
         });
       } else {
@@ -6926,10 +6967,13 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           if (!m) return;
           const slot = map.get(`B${m[1]}`);
           if (slot && !slot.vessel) {
+            const effSt = effectiveStatus(item);
             slot.vessel = item.vessel || item.vessel_name;
-            slot.status = item.status || 'WORKING';
+            slot.status = effSt;
             slot.pct = item.display_pct ?? item.ops_progress?.pct ?? null;
-            slot.meta = item.etd ? `ETD ${this.fmtDateTimeShort(item.etd)}` : slot.status;
+            slot.meta = effSt === 'UPCOMING'
+              ? (item.etb ? `ETB ${this.fmtDateTimeShort(item.etb)}` : 'Sắp cập')
+              : (item.etd ? `ETD ${this.fmtDateTimeShort(item.etd)}` : effSt);
           }
         });
       }
@@ -7280,7 +7324,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         return `<span class="hub-move-pill" onclick="${onClick}" title="Bấm xem chi tiết tàu ${vSafe}">
           <span class="badge ${cls}">${tag}</span>
           <b>${vSafe}</b>
-          <span style="color:var(--muted);font-size:10px;">${esc(m.terminal)}${m.berth ? '·' + esc(m.berth) : ''}</span>
+          <span style="color:var(--muted);font-size:10px;">${esc(m.terminal)}${m.berth ? '·' + esc(m.berth) : ''}${m.shiftNote ? ' · 🔄 ' + esc(m.shiftNote) : ''}</span>
         </span>`;
       }).join('');
     },
@@ -7298,8 +7342,8 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       tb.innerHTML = filtered.slice(0, 80).map((m, i) => `<tr>
         <td>${i + 1}</td>
         <td><b>${esc(m.vessel_name)}</b></td>
-        <td>${esc(m.terminal)} ${m.berth ? `<span class="badge">${esc(m.berth)}</span>` : ''}</td>
-        <td><span class="badge ${m.status === 'WORKING' ? 'ok' : (m.status === 'UPCOMING' ? 'warn' : '')}">${m.status}</span></td>
+        <td>${esc(m.terminal)} ${m.berth ? `<span class="badge">${esc(m.berth)}</span>` : ''}${m.shiftNote ? `<div style="font-size:10px;color:var(--cyan);">🔄 ${esc(m.shiftNote)}</div>` : ''}</td>
+        <td><span class="badge ${m.status === 'WORKING' ? 'ok' : (m.status === 'UPCOMING' ? 'warn' : '')}">${m.status === 'WORKING' ? 'Đang cầu' : (m.status === 'UPCOMING' ? 'Sắp cập' : 'Đã rời')}</span></td>
         <td style="font-family:var(--mono);">${m.loa ? m.loa + 'm' : '—'}</td>
         <td style="font-family:var(--mono);">${esc(this.fmtDateTimeShort(m.etb))}</td>
         <td style="font-family:var(--mono);">${esc(this.fmtDateTimeShort(m.etd))}</td>
