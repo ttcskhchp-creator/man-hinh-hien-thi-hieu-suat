@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CHP Command Hub v19 · TT KT&DVKHC</title>
+<title>CHP Command Hub v19 · Trung tâm Điều hành KPI · Tối ưu &amp; RBAC</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
@@ -641,10 +641,10 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
     <form id="loginForm" onsubmit="HubAuth.handleLogin(event)" style="display:flex;flex-direction:column;gap:10px;">
       <div class="field">
         <label for="loginUser">Tài khoản (để trống nếu chỉ nhập Mã PIN để Xem)</label>
-        <input id="loginUser" type="text" placeholder="VD: admin (để trống nếu chỉ Xem bằng PIN)" autocomplete="username" />
+        <input id="loginUser" type="text" placeholder="VD: admin (để trống nếu dùng PIN 6868)" autocomplete="username" />
       </div>
       <div class="field">
-        <label for="loginPass">Mật khẩu hoặc Mã PIN (6868)</label>
+        <label for="loginPass">Mật khẩu (theo phân quyền) hoặc Mã PIN (6868)</label>
         <input id="loginPass" type="password" placeholder="Nhập Mật khẩu Hub hoặc Mã PIN (6868)..." autocomplete="current-password" required />
       </div>
       <div style="font-size:11px;color:var(--muted);background:color-mix(in srgb,var(--cyan) 8%,var(--bg));border:1px solid var(--line);border-radius:8px;padding:6px 9px;line-height:1.45;">
@@ -683,13 +683,13 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
 
       <div class="hub-sec-lbl">3 Ứng dụng Khai thác (SSO)</div>
       <button type="button" class="hub-nav-btn" data-tab="app-berth" data-app="BERTH_DAILY" onclick="HubUI.switchTab('app-berth')">
-        <span>🚢</span><span>Lịch tàu &amp; Cầu bến</span><span class="hub-nav-pill">v4.8</span>
+        <span>🚢</span><span>Lịch tàu &amp; Cầu bến</span><span class="hub-nav-pill">v4.7.13</span>
       </button>
       <button type="button" class="hub-nav-btn" data-tab="app-export" data-app="VESSEL_EXPORT" onclick="HubUI.switchTab('app-export')">
-        <span>📦</span><span>Điều độ Hàng Xuất</span><span class="hub-nav-pill">v2.6</span>
+        <span>📦</span><span>Điều độ Hàng Xuất</span><span class="hub-nav-pill">v2.63</span>
       </button>
       <button type="button" class="hub-nav-btn" data-tab="app-yard" data-app="YARD_3D" onclick="HubUI.switchTab('app-yard')">
-        <span>🧱</span><span>Giám sát Bãi 2D/3D</span><span class="hub-nav-pill">v1.6</span>
+        <span>🧱</span><span>Giám sát Bãi 2D/3D</span><span class="hub-nav-pill">v15.19</span>
       </button>
 
       <div class="hub-sec-lbl">Điều khiển &amp; Quản trị</div>
@@ -1025,17 +1025,41 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
             </div>
           </div>
 
-          <!-- BOT 3: BOT CSKH & EPORT & CẢNG VỤ -->
+          <!-- BOT 3: BOT CSKH & EPORT & CẢNG VỤ (v19.4 · LIVE TELEMETRY & ĐIỀU KHIỂN TỪ XA) -->
           <div class="card" id="cardBot3">
             <div class="card-head">
-              <h3>⚓ Bot 3 · ePort / Cảng vụ / CSKH</h3>
+              <h3>⚓ Bot 3 · ePort / Cảng vụ / CSKH (P4)</h3>
               <span class="badge" id="b3StateBadge">Đang tải...</span>
             </div>
             <div class="card-body">
-              <div id="b3MetaBox" style="font-size:11.5px;color:var(--muted);line-height:1.55;">Đang kiểm tra ePort, Cảng vụ &amp; CSKH...</div>
-              <div style="border-top:1px dashed var(--line);padding-top:8px;">
-                <div style="font-size:11.5px;font-weight:850;margin-bottom:6px;">🔑 Cập nhật TK/MK ePort động (Tự mở khóa sau 3 lần sai)</div>
-                <div class="form-grid">
+              <div id="b3GuardAlert" style="display:none;padding:7px 9px;border-radius:8px;background:rgba(239,68,68,0.14);border:1px solid var(--red);font-size:11.5px;font-weight:700;color:var(--red);"></div>
+              <div id="b3ActivityBar" style="padding:7px 9px;border-radius:8px;background:rgba(56,189,248,0.09);border:1px solid var(--line);font-size:11.5px;line-height:1.45;">
+                Đang đọc nhịp hoạt động từ <code>bot3_live_status.json</code>...
+              </div>
+              <div id="b3MetaBox" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;font-size:11px;line-height:1.4;"></div>
+
+              <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                <button type="button" class="sm success" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('RUN_EPORT')">⚡ Quét ePort</button>
+                <button type="button" class="sm primary" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('RUN_CANGVU')">🚢 Quét Cảng vụ</button>
+                <button type="button" class="sm" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('SYNC_HISTORY')">📦 Đồng bộ Kho Tháng</button>
+                <button type="button" class="sm" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('RUN_TIDE')">🌊 Quét Triều</button>
+                <button type="button" class="sm warning" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('PAUSE')">⏸ Tạm dừng</button>
+                <button type="button" class="sm success" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('RESUME')">▶ Chạy 24/7</button>
+                <button type="button" class="sm warning" data-bot="BOT_CSKH" data-perm="RUN_BOT" data-admin-cmd="1" onclick="BotHub.sendBot3Cmd('UNLOCK_EPORT_GUARD')">🔓 Mở khóa ePort 3 lần</button>
+              </div>
+
+              <div style="border-top:1px dashed var(--line);padding-top:7px;display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap;">
+                <div class="field" style="flex:1;min-width:130px;">
+                  <label>Quét CSKH (Zalo/VCC/CRM) ngày</label>
+                  <input id="b3CskhDate" type="date" />
+                </div>
+                <button type="button" class="sm primary" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('RUN_CSKH_DATE')">📊 Quét ngày chọn</button>
+                <button type="button" class="sm" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('RUN_CSKH_YESTERDAY')">🕗 CSKH hôm qua</button>
+              </div>
+
+              <details style="border-top:1px dashed var(--line);padding-top:7px;">
+                <summary style="cursor:pointer;font-size:11.5px;font-weight:850;color:var(--cyan);">🔑 Cập nhật TK/MK ePort động (Bấm để mở rộng)</summary>
+                <div class="form-grid" style="margin-top:7px;">
                   <div class="field"><label>Tài khoản ePort mới</label><input id="b3EportUser" placeholder="VD: 05066" autocomplete="off" /></div>
                   <div class="field"><label>Mật khẩu ePort mới</label><input id="b3EportPass" type="password" placeholder="Nhập mật khẩu mới..." autocomplete="new-password" /></div>
                 </div>
@@ -1046,8 +1070,9 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
                 <div style="margin-top:7px;">
                   <button type="button" class="sm primary" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.updateEportCreds()">💾 Lưu TK/MK ePort lên Cloud</button>
                 </div>
-              </div>
-              <div class="log-box" id="b3LogBox">Đang đọc trạng thái port-documents &amp; cskh_reports...</div>
+              </details>
+
+              <div class="log-box" id="b3LogBox">Đang tải bot3_live_status.json · port-documents &amp; cskh_reports...</div>
             </div>
           </div>
         </div>
@@ -4876,7 +4901,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           <li><b>Cấp 2 · OPS_ADMIN (Yard: MANAGER):</b> Lưu định mức, xóa tàu, đổi cầu, quản lý ePort, chạy/dừng/Restart Bot Tàu &amp; Bot Bãi.</li>
           <li><b>Cấp 3 · SHIFT_DISPATCHER (Yard: OPERATOR):</b> Đổi cầu nhanh, cập nhật lịch, xếp hàng đợi Bot Tàu, <code>RUN_ONCE/PAUSE/RESUME/ARCHIVE_NOW</code> Bot Bãi.</li>
           <li><b>Cấp 4 · FIELD_OPERATOR (Yard: VIEWER):</b> Xem tiến độ, nhận lệnh gọi xe, nhắn Messenger; khóa toàn bộ nút sửa/xóa/Bot.</li>
-          <li><b>Cấp 5 · VIEWER (Yard: VIEWER):</b> Chỉ xem KPI tổng quan &amp; trực quan 2D/3D; <b>không được xem Popup chi tiết và không được tải Excel</b>.</li>
+          <li><b>Cấp 5 · VIEWER (Yard: VIEWER):</b> 6868 KPI tổng quan &amp; trực quan 2D/3D; <b>không được xem Popup chi tiết và không được tải Excel</b>.</li>
         </ul>`
     },
     sso: {
@@ -5585,10 +5610,10 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       // 1) Kiểm tra danh sách file qua storage.list() (luôn 200 OK) trước khi fetch -> TẮT HẲN lỗi đỏ 400 trên Console!
       const [vesselCtrlSet, portDocsSet] = await Promise.all([
         this.listBucketSet(sbVessel, 'tos-vessel-plans', '_bot_control', 'vesselCtrl', manual ? 0 : 25000),
-        this.listBucketSet(sbPort, 'port-documents', '', 'portDocs', manual ? 0 : 60000)
+        this.listBucketSet(sbPort, 'port-documents', '', 'portDocs', manual ? 0 : 20000)
       ]);
 
-      const [qRes, liveLog, loginGuard, yardStatus, eportMeta, eportGuard, cangvuCalls, cskhLatest] = await Promise.allSettled([
+      const [qRes, liveLog, loginGuard, yardStatus, eportMeta, eportGuard, cangvuCalls, cskhLatest, b3Live, b3Cmd] = await Promise.allSettled([
         sbVessel.from('bot_commands').select('session_id,status,vessel_code,last_message,updated_at').in('status', ['START', 'RUNNING']),
         this.safeFetchBucketJson(vesselCtrlSet, 'live_log.json', `${CFG.VESSEL_URL}/storage/v1/object/tos-vessel-plans/_bot_control/live_log.json?t=${ts}`, vHeaders),
         this.safeFetchBucketJson(vesselCtrlSet, 'login_guard.json', `${CFG.VESSEL_URL}/storage/v1/object/tos-vessel-plans/_bot_control/login_guard.json?t=${ts}`, vHeaders),
@@ -5596,7 +5621,9 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         sbPort.rpc('get_eport_credentials_meta').then(r => r.data || null),
         this.safeFetchBucketJson(portDocsSet, 'eport_auth_guard.json', `${CFG.PORT_URL}/storage/v1/object/public/port-documents/eport_auth_guard.json?t=${ts}`),
         this.safeFetchBucketJson(portDocsSet, 'cangvu_calls.json', `${CFG.PORT_URL}/storage/v1/object/public/port-documents/cangvu_calls.json?t=${ts}`),
-        sbCskh.from('cskh_reports').select('report_date').order('report_date', { ascending: false }).limit(1).maybeSingle()
+        sbCskh.from('cskh_reports').select('report_date').order('report_date', { ascending: false }).limit(1).maybeSingle(),
+        this.safeFetchBucketJson(portDocsSet, 'bot3_live_status.json', `${CFG.PORT_URL}/storage/v1/object/public/port-documents/bot3_live_status.json?t=${ts}`),
+        this.safeFetchBucketJson(portDocsSet, 'bot3_command.json', `${CFG.PORT_URL}/storage/v1/object/public/port-documents/bot3_command.json?t=${ts}`)
       ]);
 
       // --- Render Bot 1 ---
@@ -5659,19 +5686,130 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         $('b2LogBox').textContent = 'Bảng tos_bot_control đang khóa RLS cho anon key.\nBấm nút "🔑 Token RPC Bãi" để đọc trạng thái qua tos_bot_get_status.';
       }
 
-      // --- Render Bot 3 ---
+      // --- Render Bot 3 (v19.4 · Live Telemetry + 4 tác vụ + Lệnh từ xa) ---
       const ep = eportMeta.status === 'fulfilled' ? eportMeta.value : null;
       const eg = eportGuard.status === 'fulfilled' ? eportGuard.value : null;
       const cv = cangvuCalls.status === 'fulfilled' && Array.isArray(cangvuCalls.value) ? cangvuCalls.value : [];
       const cs = cskhLatest.status === 'fulfilled' ? (cskhLatest.value?.data?.report_date || '—') : '—';
-      const epBad = Boolean((ep && ep.auth_status === 'AUTH_FAILED') || (eg && eg.halted));
-      $('b3StateBadge').textContent = epBad ? 'EPORT_HALTED' : 'OK · HEADLESS';
-      $('b3StateBadge').className = epBad ? 'badge err' : 'badge ok';
-      if ($('ovBot3Val')) $('ovBot3Val').textContent = epBad ? 'Cần đổi MK ePort' : `${cv.length} lượt tàu`;
-      if ($('ovBot3Sub')) $('ovBot3Sub').textContent = `CSKH mới nhất: ${cs}`;
-      if ($('ovBot3Detail')) $('ovBot3Detail').innerHTML = `ePort: <b>${esc(ep?.username_masked || '—')} (${esc(ep?.auth_status || 'OK')})</b><br>Cảng vụ: <b>${cv.length} chuyến</b> · CSKH: <b>${esc(cs)}</b>`;
-      $('b3MetaBox').innerHTML = `• ePort TK: <b>${esc(ep?.username_masked || '—')}</b> · Trạng thái: <b>${esc(ep?.auth_status || 'OK')}</b>${eg?.halted ? ` · 🛑 Dừng sau ${eg.failCount}/3 lần sai` : ''}<br>• Cảng vụ: <b>${cv.length} lượt tàu</b> trong <code>cangvu_calls.json</code><br>• Báo cáo CSKH mới nhất: <b>${esc(cs)}</b>`;
-      $('b3LogBox').textContent = `ePort updated: ${fmtTime(ep?.updated_at)}\nePort last_error: ${ep?.last_error || 'Không có lỗi'}\nGuard halted: ${Boolean(eg?.halted)} (fails: ${eg?.failCount || 0}/3)\nCảng vụ snapshot: ${cv.length} lượt · CSKH latest: ${cs}`;
+      const st3 = b3Live.status === 'fulfilled' ? b3Live.value : null;
+      const cmd3 = b3Cmd.status === 'fulfilled' ? b3Cmd.value : null;
+
+      // Tính trạng thái ONLINE/OFFLINE theo heartbeat của bot3_live_status.json (ngưỡng 45 giây)
+      const b3HbMs = st3?.last_heartbeat ? Date.parse(st3.last_heartbeat) : 0;
+      const b3AgeSec = b3HbMs ? Math.max(0, Math.round((Date.now() - b3HbMs) / 1000)) : 99999;
+      const b3Online = Boolean(st3 && b3AgeSec <= 45);
+      const b3Tasks = st3?.tasks || {};
+
+      // Chỉ coi là EPORT_HALTED khi bản live mới nhất báo halted, hoặc auth_status === 'AUTH_FAILED', hoặc không có st3 mà eg.halted còn true
+      const guardHalted = st3
+        ? Boolean(b3Tasks.eport?.halted)
+        : Boolean(eg && eg.halted && (!ep || ep.auth_status === 'AUTH_FAILED' || !ep.updated_at || Date.parse(eg.updatedAt || 0) >= Date.parse(ep.updated_at || 0)));
+      const guardFails = st3 ? Number(b3Tasks.eport?.fail_count || 0) : Number(eg?.failCount || 0);
+      const epBad = Boolean((ep && ep.auth_status === 'AUTH_FAILED') || guardHalted);
+
+      const b3AlertEl = $('b3GuardAlert');
+      if (b3AlertEl) {
+        if (epBad) {
+          b3AlertEl.style.display = 'block';
+          b3AlertEl.textContent = `🛑 ePort đang tạm dừng (${guardFails}/3 lần sai${ep?.last_error ? ` · ${ep.last_error}` : ''}). Các phần Cảng vụ/CSKH/Triều vẫn chạy — bấm "🔓 Mở khóa ePort 3 lần" hoặc cập nhật MK mới.`;
+        } else {
+          b3AlertEl.style.display = 'none';
+        }
+      }
+
+      const rawState3 = st3 ? (st3.paused ? 'PAUSED' : (st3.state || 'IDLE')) : (epBad ? 'EPORT_HALTED' : 'NO_HEARTBEAT');
+      let b3BadgeTxt = 'CHƯA BẬT v3.5';
+      let b3BadgeCls = 'badge warn';
+      if (st3) {
+        if (!b3Online) {
+          b3BadgeTxt = `OFFLINE (${b3AgeSec > 3600 ? Math.round(b3AgeSec / 60) + 'p' : b3AgeSec + 's'})`;
+          b3BadgeCls = 'badge warn';
+        } else if (st3.paused) {
+          b3BadgeTxt = 'ONLINE · PAUSED';
+          b3BadgeCls = 'badge warn';
+        } else if (epBad && rawState3 === 'IDLE') {
+          b3BadgeTxt = 'ONLINE · EPORT_HALTED';
+          b3BadgeCls = 'badge err';
+        } else {
+          b3BadgeTxt = `ONLINE · ${rawState3}`;
+          b3BadgeCls = 'badge ok';
+        }
+      } else if (epBad) {
+        b3BadgeTxt = 'EPORT_HALTED';
+        b3BadgeCls = 'badge err';
+      } else if (cv.length > 0) {
+        b3BadgeTxt = 'OK · CŨ (CHƯA LIVE)';
+        b3BadgeCls = 'badge';
+      }
+      $('b3StateBadge').textContent = b3BadgeTxt;
+      $('b3StateBadge').className = b3BadgeCls;
+
+      const fmtNextIn = (iso) => {
+        if (!iso) return '—';
+        const diffSec = Math.round((Date.parse(iso) - Date.now()) / 1000);
+        if (!Number.isFinite(diffSec)) return '—';
+        if (diffSec <= 0) return 'Sắp chạy';
+        if (diffSec < 60) return `Còn ${diffSec}s`;
+        const m = Math.round(diffSec / 60);
+        if (m < 120) return `Còn ${m}p`;
+        return `Còn ${Math.round(m / 60)}h`;
+      };
+
+      const actBar = $('b3ActivityBar');
+      if (actBar) {
+        if (st3) {
+          const activeCmd = (cmd3 && cmd3.request_id && (!st3.command?.request_id || Date.parse(cmd3.updated_at || cmd3.requested_at || 0) >= Date.parse(st3.command.updated_at || 0)))
+            ? cmd3 : (st3.command || null);
+          const cmdStr = activeCmd && activeCmd.action && activeCmd.action !== 'IDLE'
+            ? ` · Lệnh: <b>${esc(activeCmd.action)} [${esc(activeCmd.status || '—')}]</b>` : '';
+          actBar.innerHTML =
+            `<div><b>Đang làm:</b> <span style="color:${b3Online ? 'var(--cyan)' : 'var(--amber)'};font-weight:800;">${esc(st3.current_task || 'Chờ chu kỳ')}</span></div>` +
+            `<div style="font-size:10.5px;color:var(--muted);margin-top:2px;">Máy: <b>${esc(st3.host || '—')}</b> (v${esc(st3.version || '3.5')} · PID ${esc(st3.pid || '—')}) · Nhịp tim: <b>${b3AgeSec < 9000 ? b3AgeSec + 's trước' : '—'}</b>${cmdStr}</div>`;
+        } else {
+          actBar.innerHTML =
+            `<div><b>Trạng thái Live:</b> <span style="color:var(--amber);font-weight:800;">Chưa nhận được bot3_live_status.json</span></div>` +
+            `<div style="font-size:10.5px;color:var(--muted);margin-top:2px;">Cập nhật tệp <code>index.js</code> của Bot 3 lên bản <b>v3.5</b> và chạy <code>node index.js --daemon</code> để xem nhịp hoạt động trực tiếp &amp; điều khiển từ xa.</div>`;
+        }
+      }
+
+      const cellStyle = 'padding:6px 8px;border-radius:8px;background:rgba(15,23,42,0.32);border:1px solid var(--line);';
+      const epInfo = b3Tasks.eport || {};
+      const cvInfo = b3Tasks.cangvu || {};
+      const csInfo = b3Tasks.cskh || {};
+      const tdInfo = b3Tasks.tide || {};
+
+      $('b3MetaBox').innerHTML =
+        `<div style="${cellStyle}">
+          <div style="font-weight:850;color:${epBad ? 'var(--red)' : 'var(--green)'};">⚓ ePort Tân Vũ (5p)</div>
+          <div>TK: <b>${esc(ep?.username_masked || '—')}</b> · <b>${epBad ? `Dừng ${guardFails}/3` : (epInfo.status || ep?.auth_status || 'OK')}</b></div>
+          <div style="color:var(--muted);font-size:10px;">${epInfo.count ? `${epInfo.count} tàu/SL · ` : ''}${epInfo.last_run_at ? fmtTime(epInfo.last_run_at) : fmtTime(ep?.updated_at)} · ${fmtNextIn(epInfo.next_run_at)}</div>
+        </div>` +
+        `<div style="${cellStyle}">
+          <div style="font-weight:850;color:var(--cyan);">🚢 Cảng vụ + Kho Tháng (30p)</div>
+          <div><b>${cvInfo.calls_count || cv.length} chuyến</b>${cvInfo.history_months ? ` · Tháng <b>${esc(cvInfo.history_months)}</b>` : ''}</div>
+          <div style="color:var(--muted);font-size:10px;">${cvInfo.last_run_at ? fmtTime(cvInfo.last_run_at) : 'Snapshot live'} · ${fmtNextIn(cvInfo.next_run_at)}</div>
+        </div>` +
+        `<div style="${cellStyle}">
+          <div style="font-weight:850;color:#fbbf24;">📊 CSKH Zalo/VCC/CRM (08:00)</div>
+          <div>Mới nhất: <b>${esc(cs)}</b>${Array.isArray(csInfo.failed_dates) && csInfo.failed_dates.length ? ` · <span style="color:var(--red);">Bù ${csInfo.failed_dates.length}n</span>` : ''}</div>
+          <div style="color:var(--muted);font-size:10px;">${esc(csInfo.last_msg || (csInfo.last_check_date ? `Đã kiểm ${csInfo.last_check_date}` : 'Chờ 08:00 sáng'))}</div>
+        </div>` +
+        `<div style="${cellStyle}">
+          <div style="font-weight:850;color:#60a5fa;">🌊 Thủy triều Hòn Dáu (5n)</div>
+          <div><b>${tdInfo.days_count ? `${tdInfo.days_count} ngày` : (tdInfo.status || 'Tự động')}</b></div>
+          <div style="color:var(--muted);font-size:10px;">${tdInfo.last_run_at ? fmtTime(tdInfo.last_run_at) : '—'} · ${fmtNextIn(tdInfo.next_run_at)}</div>
+        </div>`;
+
+      if ($('ovBot3Val')) $('ovBot3Val').textContent = st3 ? (b3Online ? rawState3 : 'OFFLINE') : (epBad ? 'Cần đổi MK ePort' : `${cv.length} lượt tàu`);
+      if ($('ovBot3Sub')) $('ovBot3Sub').textContent = st3 ? (st3.current_task || `CSKH: ${cs}`).slice(0, 42) : `CSKH mới nhất: ${cs}`;
+      if ($('ovBot3Detail')) $('ovBot3Detail').innerHTML = `ePort: <b>${esc(ep?.username_masked || '—')} (${epBad ? 'HALTED' : 'OK'})</b> · Cảng vụ: <b>${cvInfo.calls_count || cv.length} chuyến</b><br>${esc(st3?.current_task || `CSKH mới nhất: ${cs}`)}`;
+
+      if (st3 && Array.isArray(st3.recent_logs) && st3.recent_logs.length) {
+        const headerLine = cmd3 && cmd3.action ? `=== LỆNH GẦN NHẤT: ${cmd3.action} [${cmd3.status || '—'}] · ${cmd3.message || ''} ===` : '=== NHẬT KÝ HOẠT ĐỘNG BOT 3 (MỚI NHẤT Ở TRÊN) ===';
+        $('b3LogBox').textContent = [headerLine, ...st3.recent_logs.slice(-20).reverse()].join('\n');
+      } else {
+        $('b3LogBox').textContent = `ePort updated: ${fmtTime(ep?.updated_at)}\nePort last_error: ${ep?.last_error || 'Không có lỗi'}\nGuard halted: ${guardHalted} (fails: ${guardFails}/3)\nCảng vụ snapshot: ${cv.length} lượt · CSKH latest: ${cs}\n(Chưa có bot3_live_status.json — nâng cấp Bot 3 lên v3.5 để xem log trực tiếp)`;
+      }
 
       $('botLastPollBadge').textContent = `Cập nhật: ${new Date().toLocaleTimeString('vi-VN', { hour12: false })}`;
       if (manual) toast('Đã làm mới Telemetry cả 3 Bot.', 'ok');
@@ -5870,11 +6008,77 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         if (res.error || (res.data && res.data.ok === false)) {
           throw new Error((res.data && res.data.message) || (res.error && res.error.message) || 'Cập nhật ePort thất bại.');
         }
+        // Tự xóa cờ eport_auth_guard.json cũ trên Storage & phát lệnh mở khóa cho Bot 3 ngay lập tức
+        try {
+          await sbPort.storage.from('port-documents').upload(
+            'eport_auth_guard.json',
+            new Blob([JSON.stringify({ halted: false, failCount: 0, maxFails: 3, haltedAt: null, reason: '', updatedAt: new Date().toISOString() })], { type: 'application/json' }),
+            { upsert: true, cacheControl: '0' }
+          );
+          await sbPort.storage.from('port-documents').upload(
+            'bot3_command.json',
+            new Blob([JSON.stringify({
+              request_id: `hub_b3_unlock_${Date.now()}`,
+              action: 'UNLOCK_EPORT_GUARD',
+              requested_by: `HUB:${auth.actor}`,
+              requested_at: new Date().toISOString(),
+              status: 'PENDING',
+              message: `Tự mở khóa sau khi đổi TK ePort -> ${u}`
+            })], { type: 'application/json' }),
+            { upsert: true, cacheControl: '0' }
+          );
+        } catch (_) {}
+        this._bucketCache.portDocs.ts = 0;
         $('b3EportPass').value = '';
-        toast('Đã cập nhật TK/MK ePort mới lên Cloud!', 'ok');
+        toast('Đã cập nhật TK/MK ePort mới & tự mở khóa Guard trên Cloud!', 'ok');
         this.refreshAll(true);
       } catch (e) {
         toast('Lỗi cập nhật ePort: ' + e.message, 'err');
+      }
+    },
+
+    async sendBot3Cmd(action) {
+      try {
+        const cskhDate = ($('b3CskhDate')?.value || '').trim();
+        if (action === 'RUN_CSKH_DATE' && !cskhDate) {
+          toast('Vui lòng chọn ngày cần quét CSKH trước!', 'err');
+          return;
+        }
+        const detailTxt = action === 'RUN_CSKH_DATE' ? `Quét CSKH ngày ${cskhDate}` : `Điều khiển Bot 3 [${action}]`;
+        const auth = await HubAuth.verifyPinForBot('BOT_CSKH', action, detailTxt);
+        if (!auth) return;
+
+        const nowIso = new Date().toISOString();
+        const payload = {
+          request_id: `hub_b3_${String(action).toLowerCase()}_${Date.now()}`,
+          action,
+          date: action === 'RUN_CSKH_DATE' ? cskhDate : null,
+          requested_by: `HUB:${auth.actor}`,
+          requested_at: nowIso,
+          status: 'PENDING',
+          message: `[HUB:${auth.actor}] Đã gửi lệnh [${action}]${action === 'RUN_CSKH_DATE' ? ` (${cskhDate})` : ''}...`,
+          updated_at: nowIso
+        };
+        const { error } = await sbPort.storage.from('port-documents').upload(
+          'bot3_command.json',
+          new Blob([JSON.stringify(payload)], { type: 'application/json' }),
+          { upsert: true, cacheControl: '0' }
+        );
+        if (error) throw error;
+
+        if (action === 'UNLOCK_EPORT_GUARD') {
+          await sbPort.storage.from('port-documents').upload(
+            'eport_auth_guard.json',
+            new Blob([JSON.stringify({ halted: false, failCount: 0, maxFails: 3, haltedAt: null, reason: '', updatedAt: nowIso })], { type: 'application/json' }),
+            { upsert: true, cacheControl: '0' }
+          ).catch(() => {});
+        }
+
+        this._bucketCache.portDocs.ts = 0;
+        toast(`Đã gửi lệnh [${action}] tới Bot 3 (thực thi trong ~10s)!`, 'ok');
+        this.refreshAll(true);
+      } catch (e) {
+        toast('Lỗi gửi lệnh Bot 3: ' + e.message, 'err');
       }
     },
 
