@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CHP Command Hub v19 · Trung tâm Điều hành KPI · Tối ưu &amp; RBAC</title>
+<title>CHP Command Hub v19.7 · Trung tâm Điều hành KPI · Kho Lịch sử &amp; RBAC</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
@@ -896,7 +896,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         <!-- TẦNG 4: KHO LỊCH SỬ HIỆU SUẤT TÀU · CHUYẾN · NGÀY · THÁNG (APP 2 v2.63 · CHỐNG GHI ĐÈ CHUYẾN) -->
         <div class="card">
           <div class="card-head">
-            <h3>📚 Kho Lịch sử Hiệu suất Tàu · Chuyến · Ngày · Tháng (App 2 v2.63)</h3>
+            <h3>📚 Kho Lịch sử Hiệu suất Tàu · Chuyến · Ngày · Tháng (App 2 v2.63 · Xóa &amp; Dọn trùng)</h3>
             <button type="button" class="sm" onclick="HubKpiDashboard.refreshArchive()">🔄 Tải lại Kho</button>
           </div>
           <div class="card-body">
@@ -1166,7 +1166,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       <button type="button" class="sm ghost" onclick="PinPrompt.cancel()">✕</button>
     </div>
     <div class="modal-body">
-      <div id="pinModalDesc" style="font-size:12px;color:var(--muted);">Nhập mã PIN cá nhân để thực hiện thao tác và ghi nhật ký Audit Log.</div>
+      <div id="pinModalDesc" style="font-size:12px;color:var(--muted);white-space:pre-line;max-height:240px;overflow:auto;line-height:1.48;">Nhập mã PIN cá nhân để thực hiện thao tác và ghi nhật ký Audit Log.</div>
       <input id="pinModalInput" type="password" inputmode="numeric" maxlength="12" placeholder="••••" style="text-align:center;font-size:20px;letter-spacing:6px;font-family:var(--mono);" onkeydown="if(event.key==='Enter') PinPrompt.confirm()" />
       <div style="display:flex;justify-content:flex-end;gap:6px;">
         <button type="button" onclick="PinPrompt.cancel()">Hủy</button>
@@ -3975,7 +3975,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '1.1.1';
+  const VERSION = '1.2.0';
 
   const DEFAULT_SOURCES = {
     vesselOps: {
@@ -4717,8 +4717,313 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       .chp-btn{cursor:pointer;border:1px solid var(--line,#cbd5e1);background:var(--bg,#fff);color:var(--ink,#0f172a);border-radius:7px;padding:3px 8px;font-size:11px;font-weight:750;min-height:27px;}
       .chp-btn.pri{background:#0284c7;border-color:#0284c7;color:#fff;}
       .chp-btn.ok{background:#059669;border-color:#059669;color:#fff;}
+      .chp-btn.warn{background:#d97706;border-color:#d97706;color:#fff;}
+      .chp-btn.err{background:#dc2626;border-color:#dc2626;color:#fff;}
+      .chp-btn:disabled{opacity:0.55;cursor:not-allowed;}
     `;
     document.head.appendChild(st);
+  }
+
+  // ==================== QUYỀN XÓA & DỌN TRÙNG KHO LỊCH SỬ (v19.7 · XÁC THỰC PIN) ====================
+  function getActiveHubSessionSafe() {
+    try {
+      if (typeof window !== 'undefined' && window.HubAuth && window.HubAuth.session) return window.HubAuth.session;
+      if (typeof localStorage !== 'undefined') {
+        const raw = localStorage.getItem('chp_central_auth_session_v1');
+        if (raw) return JSON.parse(raw);
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function canManageArchive() {
+    if (isViewerRestricted()) return false;
+    const s = getActiveHubSessionSafe();
+    if (!s) return false;
+    const role = String(s.role_code || '').toUpperCase();
+    if (['SUPER_ADMIN', 'OPS_ADMIN', 'SHIFT_DISPATCHER'].includes(role)) return true;
+    const perms = Array.isArray(s.permissions) ? s.permissions : [];
+    return perms.includes('*') || perms.includes('EDIT_DATA') || perms.includes('DELETE_ARCHIVE');
+  }
+
+  function normArchiveCoreVessel(name) {
+    return String(name || '')
+      .toUpperCase()
+      .replace(/_+/g, ' ')
+      .replace(/\((?:SB|VN|SG|TH|CN|HK|JP|KR)\)\s*$/i, '')
+      .replace(/[^A-Z0-9]/g, '');
+  }
+
+  function isArchiveDateSane(rec) {
+    if (!rec || !/^\d{4}-\d{2}-\d{2}$/.test(String(rec.call_date || ''))) return false;
+    const callMs = Date.parse(`${rec.call_date}T12:00:00+07:00`);
+    if (!Number.isFinite(callMs)) return false;
+    const nowMs = Date.now();
+    // Chặn ngày ở tương lai quá 2 ngày
+    if (callMs > nowMs + 2 * 86400000) return false;
+    const refTs = Date.parse(rec.updated_at || rec.archived_at || '');
+    // Nếu ngày tàu lệch hơn 45 ngày so với thời điểm lưu/cập nhật -> nhiều khả năng bị đảo MM/DD hoặc dữ liệu sai ngày
+    if (Number.isFinite(refTs) && Math.abs(refTs - callMs) > 45 * 86400000) return false;
+    return true;
+  }
+
+  function isSameArchiveCallForDedupe(a, b) {
+    if (!a || !b) return false;
+    if (a.archive_id && b.archive_id && a.archive_id === b.archive_id) return true;
+    const vA = normArchiveCoreVessel(a.vessel_name);
+    const vB = normArchiveCoreVessel(b.vessel_name);
+    const sameVessel = (vA && vA === vB) || (a.session_id && b.session_id && a.session_id === b.session_id);
+    if (!sameVessel) return false;
+
+    const fmA = a.first_move_at ? Date.parse(a.first_move_at) : 0;
+    const fmB = b.first_move_at ? Date.parse(b.first_move_at) : 0;
+    if (fmA > 0 && fmB > 0 && Math.abs(fmA - fmB) <= 6 * 3600000) return true;
+
+    const cdA = a.call_date ? (Date.parse(`${a.call_date}T00:00:00+07:00`) || 0) : 0;
+    const cdB = b.call_date ? (Date.parse(`${b.call_date}T00:00:00+07:00`) || 0) : 0;
+    const daysDiff = (cdA > 0 && cdB > 0) ? (Math.abs(cdA - cdB) / 86400000) : 99;
+
+    const voyA = String(a.voyage || '').trim().toUpperCase();
+    const voyB = String(b.voyage || '').trim().toUpperCase();
+    const yrA = Number(a.call_year || String(a.call_date || '').slice(0, 4) || 0);
+    const yrB = Number(b.call_year || String(b.call_date || '').slice(0, 4) || 0);
+
+    // Cùng tàu + cùng số chuyến thực tế trong cùng năm (bắt luôn cả trường hợp bị lệch ngày như 04/01 vs 14/12!)
+    if (voyA && voyB && voyA === voyB && yrA > 0 && yrA === yrB) return true;
+
+    if (daysDiff <= 5 && Number(a.total_moves) > 0 && Number(a.total_moves) === Number(b.total_moves)
+      && Number(a.import_total || 0) === Number(b.import_total || 0)
+      && Number(a.export_total || 0) === Number(b.export_total || 0)) {
+      return true;
+    }
+
+    if (a.session_id && b.session_id && a.session_id === b.session_id && daysDiff <= 3.5 && (!fmA || !fmB || !voyA || !voyB)) {
+      return true;
+    }
+    return false;
+  }
+
+  function pickArchiveWinner(a, b) {
+    const saneA = isArchiveDateSane(a) ? 1 : 0;
+    const saneB = isArchiveDateSane(b) ? 1 : 0;
+    if (saneA !== saneB) return saneA > saneB ? { win: a, lose: b, reason: 'Ngày tàu hợp lệ' } : { win: b, lose: a, reason: 'Ngày tàu hợp lệ' };
+
+    const cdA = a.call_date ? (Date.parse(`${a.call_date}T00:00:00+07:00`) || 0) : 0;
+    const cdB = b.call_date ? (Date.parse(`${b.call_date}T00:00:00+07:00`) || 0) : 0;
+    const daysDiff = (cdA > 0 && cdB > 0) ? (Math.abs(cdA - cdB) / 86400000) : 0;
+
+    // Nếu 2 bản trùng cùng tàu + cùng chuyến nhưng khác ngày > 10 ngày -> giữ bản ngày gần hiện tại hơn (chống giữ bản cũ/lệch ngày)
+    if (daysDiff > 10 && cdA !== cdB) {
+      return cdA > cdB
+        ? { win: a, lose: b, reason: 'Cùng chuyến khác ngày (giữ bản mới hơn)' }
+        : { win: b, lose: a, reason: 'Cùng chuyến khác ngày (giữ bản mới hơn)' };
+    }
+
+    const score = (x) => [
+      x.is_finalized ? 1 : 0,
+      Number(x.total_moves) || 0,
+      Number(x.completion_pct) || 0,
+      x.first_move_at ? 1 : 0,
+      x.voyage ? 1 : 0,
+      Date.parse(x.updated_at || x.archived_at || '') || 0
+    ];
+    const sa = score(a), sb = score(b);
+    for (let i = 0; i < sa.length; i++) {
+      if (sa[i] !== sb[i]) {
+        return sa[i] > sb[i]
+          ? { win: a, lose: b, reason: 'Bản đầy đủ/mới hơn' }
+          : { win: b, lose: a, reason: 'Bản đầy đủ/mới hơn' };
+      }
+    }
+    return { win: a, lose: b, reason: 'Trùng bản ghi' };
+  }
+
+  function planArchiveDedupe(rawList) {
+    const normalized = (Array.isArray(rawList) ? rawList : []).map(normalizeHubArchiveRow).filter(Boolean);
+    const kept = [];
+    const removals = []; // { drop, keep, reason }
+
+    for (const item of normalized) {
+      const hitIdx = kept.findIndex(ex => isSameArchiveCallForDedupe(ex, item));
+      if (hitIdx < 0) {
+        kept.push(item);
+      } else {
+        const res = pickArchiveWinner(kept[hitIdx], item);
+        const mergedWin = {
+          ...res.win,
+          voyage: res.win.voyage || res.lose.voyage || '',
+          berth: res.win.berth || res.lose.berth || ''
+        };
+        kept[hitIdx] = mergedWin;
+        removals.push({ drop: res.lose, keep: mergedWin, reason: res.reason });
+      }
+    }
+
+    kept.sort((a, b) =>
+      String(b.call_date || '').localeCompare(String(a.call_date || '')) ||
+      (Date.parse(b.first_move_at || b.archived_at || b.updated_at || '') || 0) - (Date.parse(a.first_move_at || a.archived_at || a.updated_at || '') || 0)
+    );
+    return { kept, removals };
+  }
+
+  async function verifyArchiveActionPin(actionCode, title, desc) {
+    const sess = getActiveHubSessionSafe();
+    const sbV = typeof window !== 'undefined' ? window._chpSbVessel : null;
+    if (!sess || !sess.username) throw new Error('Chưa đăng nhập Hub.');
+    if (!sbV) throw new Error('Chưa sẵn sàng kết nối Supabase Kho tàu.');
+    if (!window.PinPrompt || typeof window.PinPrompt.ask !== 'function') throw new Error('Thiếu hộp thoại xác thực PIN.');
+
+    const pin = await window.PinPrompt.ask(title, desc);
+    if (!pin) return null;
+
+    let res = await sbV.rpc('auth_verify_action_pin', {
+      p_username: sess.username,
+      p_pin: pin,
+      p_action_code: actionCode,
+      p_app_code: 'ADMIN_HUB',
+      p_required_perm: null
+    });
+    if (res.error && /Could not find the function|does not exist/i.test(res.error.message || '')) {
+      res = await sbV.rpc('auth_verify_action_pin', {
+        p_username: sess.username,
+        p_pin: pin,
+        p_action_code: `ADMIN_HUB:${actionCode}`
+      });
+    }
+    if (res.error || !res.data || !res.data.ok) {
+      throw new Error((res.data && res.data.message) || (res.error && res.error.message) || 'Xác thực mã PIN thất bại.');
+    }
+    return { pin, actor: `${sess.username}(${sess.role_code || ''})` };
+  }
+
+  async function persistArchiveRemovals(removedRecords, keptMasterList) {
+    const vCfg = _cfg.vesselOps;
+    const sbV = window._chpSbVessel;
+    if (!sbV) throw new Error('Chưa khởi tạo kết nối Supabase Storage.');
+    const headers = { apikey: vCfg.supabaseKey, Authorization: `Bearer ${vCfg.supabaseKey}`, 'Cache-Control': 'no-cache' };
+
+    const dropIds = new Set(removedRecords.map(r => r.archive_id).filter(Boolean));
+    const dropSigs = new Set(removedRecords.map(r => `${r.call_date}|${r.vessel_name}|${r.voyage || ''}`));
+    const isDropped = (raw) => {
+      const n = normalizeHubArchiveRow(raw);
+      if (!n) return false;
+      return dropIds.has(n.archive_id) || dropSigs.has(`${n.call_date}|${n.vessel_name}|${n.voyage || ''}`);
+    };
+
+    // 1. Ghi đè chỉ mục tổng _archive/_index.json
+    const masterBlob = new Blob([JSON.stringify(keptMasterList)], { type: 'application/json' });
+    const upMaster = await sbV.storage.from(vCfg.bucket).upload(vCfg.archiveIndexPath, masterBlob, {
+      upsert: true, contentType: 'application/json', cacheControl: '0'
+    });
+    if (upMaster.error) throw new Error('Lỗi ghi _archive/_index.json: ' + upMaster.error.message);
+
+    // 2. Cập nhật các chỉ mục tháng bị ảnh hưởng (_archive/YYYY/MM/_index.json)
+    const monthsTouched = Array.from(new Set(removedRecords.map(r => r.call_month).filter(m => /^\d{4}-\d{2}$/.test(String(m || '')))));
+    for (const mo of monthsTouched) {
+      const [yy, mm] = mo.split('-');
+      const moPath = `_archive/${yy}/${mm}/_index.json`;
+      try {
+        const moArr = await fetchJsonSafe(`${vCfg.supabaseUrl}/storage/v1/object/${vCfg.bucket}/${moPath}?t=${Date.now()}`, headers);
+        if (Array.isArray(moArr)) {
+          const nextMo = moArr.filter(x => !isDropped(x));
+          await sbV.storage.from(vCfg.bucket).upload(
+            moPath,
+            new Blob([JSON.stringify(nextMo)], { type: 'application/json' }),
+            { upsert: true, contentType: 'application/json', cacheControl: '0' }
+          );
+        }
+      } catch (_) {}
+    }
+
+    // 3. Xóa các tệp chi tiết trên Storage (chỉ xóa tệp không còn bản ghi nào trong keptMasterList dùng chung!)
+    const keptPaths = new Set();
+    const keptSessions = new Set();
+    keptMasterList.forEach(k => {
+      if (k.storage_path) keptPaths.add(k.storage_path);
+      if (k.jobs_path) keptPaths.add(k.jobs_path);
+      if (k.session_id) keptSessions.add(k.session_id);
+    });
+    const pathsToRemove = [];
+    removedRecords.forEach(r => {
+      if (r.storage_path && !keptPaths.has(r.storage_path)) pathsToRemove.push(r.storage_path);
+      if (r.jobs_path && !keptPaths.has(r.jobs_path)) pathsToRemove.push(r.jobs_path);
+      if (r.session_id && !keptSessions.has(r.session_id)) {
+        pathsToRemove.push(`_archive/${r.session_id}_performance.json`);
+      }
+    });
+    const uniqueRemove = Array.from(new Set(pathsToRemove));
+    if (uniqueRemove.length > 0) {
+      await sbV.storage.from(vCfg.bucket).remove(uniqueRemove).catch(() => {});
+    }
+
+    // 4. Xóa dòng tương ứng trong bảng PostgreSQL vessel_performance_archives (nếu có)
+    for (const r of removedRecords) {
+      if (r.archive_id) {
+        try { await sbV.from('vessel_performance_archives').delete().eq('archive_id', r.archive_id); } catch (_) {}
+      }
+    }
+  }
+
+  async function deleteArchiveRecord(rec) {
+    if (!canManageArchive()) {
+      window._chpHubToast?.('🔒 Tài khoản không có quyền xóa bản ghi Kho Lịch sử.', 'err');
+      return false;
+    }
+    const sess = getActiveHubSessionSafe();
+    const label = `${rec.vessel_name}${rec.voyage ? ' · ' + rec.voyage : ''} (${fmtVnDateHub(rec.call_date)} · ${rec.total_moves || 0} moves · ${rec.is_finalized ? 'Đã chốt' : 'Đang làm'})`;
+    const auth = await verifyArchiveActionPin(
+      `ARCHIVE_DELETE:${rec.archive_id}`,
+      '🗑️ Xác nhận XÓA bản ghi Kho Lịch sử',
+      `Nhập mã PIN cá nhân của [${sess?.username || ''}] để XÓA VĨNH VIỄN bản ghi:\n• ${label}\n• Mã lưu trữ: ${rec.archive_id}\n(Sẽ gỡ đồng bộ khỏi _index.json, chỉ mục tháng, Storage và CSDL)`
+    );
+    if (!auth) return false;
+
+    const vCfg = _cfg.vesselOps;
+    const headers = { apikey: vCfg.supabaseKey, Authorization: `Bearer ${vCfg.supabaseKey}`, 'Cache-Control': 'no-cache' };
+    const masterRaw = await fetchJsonSafe(`${vCfg.supabaseUrl}/storage/v1/object/${vCfg.bucket}/${encodeURI(vCfg.archiveIndexPath)}?t=${Date.now()}`, headers);
+    const masterList = (Array.isArray(masterRaw) ? masterRaw : []).map(normalizeHubArchiveRow).filter(Boolean);
+
+    const nextMaster = masterList.filter(x => !(
+      x.archive_id === rec.archive_id ||
+      (x.call_date === rec.call_date && x.vessel_name === rec.vessel_name && (x.voyage || '') === (rec.voyage || ''))
+    ));
+
+    await persistArchiveRemovals([rec], nextMaster);
+    window._chpHubToast?.(`🗑️ Đã xóa khỏi Kho: ${label}`, 'ok');
+    return true;
+  }
+
+  async function dedupeArchiveHistory() {
+    if (!canManageArchive()) {
+      window._chpHubToast?.('🔒 Tài khoản không có quyền Dọn trùng Kho Lịch sử.', 'err');
+      return { ok: false, removed: 0 };
+    }
+    const vCfg = _cfg.vesselOps;
+    const headers = { apikey: vCfg.supabaseKey, Authorization: `Bearer ${vCfg.supabaseKey}`, 'Cache-Control': 'no-cache' };
+    const masterRaw = await fetchJsonSafe(`${vCfg.supabaseUrl}/storage/v1/object/${vCfg.bucket}/${encodeURI(vCfg.archiveIndexPath)}?t=${Date.now()}`, headers);
+    const { kept, removals } = planArchiveDedupe(masterRaw);
+
+    if (!removals.length) {
+      window._chpHubToast?.('✅ Kho Lịch sử đang sạch — không phát hiện bản ghi trùng lặp!', 'ok');
+      return { ok: true, removed: 0 };
+    }
+
+    const sess = getActiveHubSessionSafe();
+    const previewLines = removals.slice(0, 8).map((it, i) =>
+      `${i + 1}. XÓA: ${fmtVnDateHub(it.drop.call_date)} · ${it.drop.vessel_name} ${it.drop.voyage || ''} (${it.drop.total_moves || 0} mv)\n    ↳ GIỮ: ${fmtVnDateHub(it.keep.call_date)} · ${it.keep.vessel_name} ${it.keep.voyage || ''} (${it.keep.total_moves || 0} mv) [${it.reason}]`
+    ).join('\n');
+    const moreTxt = removals.length > 8 ? `\n...và ${removals.length - 8} bản trùng khác.` : '';
+
+    const auth = await verifyArchiveActionPin(
+      `ARCHIVE_DEDUPE:${removals.length}`,
+      `🧹 Xác nhận Dọn trùng Kho (${removals.length} bản)`,
+      `Nhập mã PIN cá nhân của [${sess?.username || ''}] để gỡ ${removals.length} bản ghi trùng / lệch ngày:\n\n${previewLines}${moreTxt}`
+    );
+    if (!auth) return { ok: false, removed: 0, cancelled: true };
+
+    await persistArchiveRemovals(removals.map(x => x.drop), kept);
+    window._chpHubToast?.(`🧹 Đã dọn sạch ${removals.length} bản ghi trùng lặp (còn ${kept.length} chuyến chuẩn)!`, 'ok');
+    return { ok: true, removed: removals.length, kept: kept.length };
   }
 
   function mountArchiveExplorer(containerOrId) {
@@ -4730,6 +5035,10 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
     async function draw() {
       const data = await fetchArchiveHistory(fState);
       const isViewer = isViewerRestricted();
+      const canEditArc = canManageArchive();
+      const dupPlan = canEditArc ? planArchiveDedupe(data.rows) : { removals: [] };
+      const dupCount = dupPlan.removals.length;
+
       let tblHtml = '';
       if (fState.viewMode === 'MONTH') {
         tblHtml = `<table class="chp-tbl"><thead><tr><th>Tháng</th><th class="chp-num">Số chuyến</th><th class="chp-num">Tổng Moves (C)</th><th class="chp-num">NS Gross TB (mv/h)</th><th class="chp-num">NS Net TB (mv/h)</th></tr></thead><tbody>${
@@ -4740,9 +5049,12 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           data.byVessel.map(v => `<tr><td><b>${escHtml(v.vessel)}</b></td><td class="chp-num">${v.calls}</td><td style="font-size:10.5px;color:var(--muted);">${escHtml(v.voyages.slice(0, 6).join(', ') || '—')}</td><td>${fmtVnDateHub(v.lastDate)}</td><td class="chp-num"><b>${v.moves.toLocaleString('en-US')}</b></td><td class="chp-num">${v.grossMph} / <b style="color:var(--cyan);">${v.netMph}</b></td></tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:14px;">Chưa có dữ liệu tàu.</td></tr>'
         }</tbody></table>`;
       } else {
-        tblHtml = `<table class="chp-tbl"><thead><tr><th>Ngày tàu</th><th>Tàu / Chuyến</th><th>Cầu</th><th>Trạng thái</th><th class="chp-num">Moves (C)</th><th class="chp-num">NS Gross / Net</th><th class="chp-num">Chờ xe</th>${isViewer ? '' : '<th style="text-align:center;">Chi tiết</th>'}</tr></thead><tbody>${
-          data.rows.map((r, idx) => `<tr>
-            <td><b>${fmtVnDateHub(r.call_date)}</b></td>
+        const dropSet = new Set(dupPlan.removals.map(x => x.drop.archive_id));
+        tblHtml = `<table class="chp-tbl"><thead><tr><th>Ngày tàu</th><th>Tàu / Chuyến</th><th>Cầu</th><th>Trạng thái</th><th class="chp-num">Moves (C)</th><th class="chp-num">NS Gross / Net</th><th class="chp-num">Chờ xe</th>${isViewer ? '' : '<th style="text-align:center;">Thao tác</th>'}</tr></thead><tbody>${
+          data.rows.map((r, idx) => {
+            const isDupSuspect = dropSet.has(r.archive_id);
+            return `<tr${isDupSuspect ? ' style="background:rgba(217,119,6,0.09);"' : ''}>
+            <td><b>${fmtVnDateHub(r.call_date)}</b>${isDupSuspect ? ' <span class="badge warn" title="Nghi trùng chuyến hoặc lệch ngày">Trùng?</span>' : ''}</td>
             <td><b>${escHtml(r.vessel_name)}</b> ${r.voyage ? `<span class="badge purple">${escHtml(r.voyage)}</span>` : ''}</td>
             <td><span class="badge">${escHtml(r.berth || 'TV')}</span></td>
             <td>${r.is_finalized ? '<span class="badge ok">Đã chốt</span>' : '<span class="badge warn">Đang làm</span>'}</td>
@@ -4752,8 +5064,10 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
             ${isViewer ? '' : `<td style="text-align:center;white-space:nowrap;">
               <button type="button" class="chp-btn pri hub-detail-btn" data-arc-open="${idx}">📊 Popup</button>
               <button type="button" class="chp-btn ok hub-excel-btn" data-arc-vxls="${idx}">📥 Excel</button>
+              ${canEditArc ? `<button type="button" class="chp-btn err" data-arc-del="${idx}" title="Xóa vĩnh viễn bản ghi sai (yêu cầu mã PIN)">🗑️ Xóa</button>` : ''}
             </td>`}
-          </tr>`).join('') || `<tr><td colspan="${isViewer ? 7 : 8}" style="text-align:center;color:var(--muted);padding:14px;">Chưa có chuyến tàu khớp bộ lọc.</td></tr>`
+          </tr>`;
+          }).join('') || `<tr><td colspan="${isViewer ? 7 : 8}" style="text-align:center;color:var(--muted);padding:14px;">Chưa có chuyến tàu khớp bộ lọc.</td></tr>`
         }</tbody></table>`;
       }
 
@@ -4768,6 +5082,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
             <button type="button" class="chp-btn ${fState.viewMode === 'CALLS' ? 'pri' : ''}" data-vm="CALLS">📅 Theo chuyến</button>
             <button type="button" class="chp-btn ${fState.viewMode === 'MONTH' ? 'pri' : ''}" data-vm="MONTH">🗂️ Gom Tháng</button>
             <button type="button" class="chp-btn ${fState.viewMode === 'VESSEL' ? 'pri' : ''}" data-vm="VESSEL">🚢 Gom Tàu</button>
+            ${canEditArc ? `<button type="button" class="chp-btn ${dupCount > 0 ? 'warn' : ''}" data-arc-dedupe="1" title="Quét & gỡ bản ghi trùng chuyến hoặc lệch ngày (yêu cầu PIN)">🧹 Dọn trùng${dupCount > 0 ? ` (${dupCount})` : ''}</button>` : ''}
             ${isViewer ? '' : '<button type="button" class="chp-btn ok hub-excel-btn" data-arc-xls="1">📥 Excel Kỳ lọc (4 sheet)</button>'}
           </div>
         </div>
@@ -4784,6 +5099,20 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       </div>`;
 
       el.querySelector('[data-arc-xls]')?.addEventListener('click', () => exportArchivePeriodExcel(fState));
+      el.querySelector('[data-arc-dedupe]')?.addEventListener('click', async (ev) => {
+        const btn = ev.currentTarget;
+        const origTxt = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = '⏳ Đang quét...';
+        try {
+          const r = await dedupeArchiveHistory();
+          if (r && r.removed > 0) await draw();
+        } catch (err) {
+          window._chpHubToast?.('❌ Lỗi dọn trùng: ' + (err.message || err), 'err');
+        } finally {
+          if (document.body.contains(btn)) { btn.disabled = false; btn.textContent = origTxt; }
+        }
+      });
       el.querySelectorAll('[data-vm]').forEach(b => b.addEventListener('click', () => { fState.viewMode = b.getAttribute('data-vm'); draw(); }));
       el.querySelectorAll('[data-f]').forEach(inp => {
         const ev = inp.tagName === 'INPUT' && inp.type === 'search' ? 'input' : 'change';
@@ -4799,6 +5128,22 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         if (!r) return;
         exportVesselExcel(r.session_id, { jobsPath: r.jobs_path, voyage: r.voyage, callDate: r.call_date, vesselName: r.vessel_name, berth: r.berth });
       }));
+      el.querySelectorAll('[data-arc-del]').forEach(b => b.addEventListener('click', async (ev) => {
+        const r = data.rows[Number(b.getAttribute('data-arc-del'))];
+        if (!r) return;
+        const btn = ev.currentTarget;
+        const origTxt = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = '⏳...';
+        try {
+          const ok = await deleteArchiveRecord(r);
+          if (ok) await draw();
+        } catch (err) {
+          window._chpHubToast?.('❌ Lỗi xóa bản ghi: ' + (err.message || err), 'err');
+        } finally {
+          if (document.body.contains(btn)) { btn.disabled = false; btn.textContent = origTxt; }
+        }
+      }));
     }
     draw();
     return { refresh: draw };
@@ -4809,6 +5154,9 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
     isViewerRestricted,
     fetchArchiveHistory,
     exportArchivePeriodExcel,
+    canManageArchive,
+    deleteArchiveRecord,
+    dedupeArchiveHistory,
     mountArchiveExplorer,
     getConfig: () => deepClone(_cfg),
     configure(partial = {}) {
@@ -4867,6 +5215,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
   };
 
   const sbVessel = window.supabase.createClient(CFG.VESSEL_URL, CFG.VESSEL_KEY);
+  window._chpSbVessel = sbVessel;
   const sbYard   = window.supabase.createClient(CFG.YARD_URL, CFG.YARD_KEY);
   const sbPort   = window.supabase.createClient(CFG.PORT_URL, CFG.PORT_KEY);
   const sbCskh   = window.supabase.createClient(CFG.CSKH_URL, CFG.CSKH_KEY);
