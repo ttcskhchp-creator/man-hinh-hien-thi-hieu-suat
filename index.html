@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CHP Command Hub v19 · TT KT&DVKH</title>
+<title>CHP Command Hub v19 · Trung tâm KT&DVKHC</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
@@ -641,7 +641,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
     <form id="loginForm" onsubmit="HubAuth.handleLogin(event)" style="display:flex;flex-direction:column;gap:10px;">
       <div class="field">
         <label for="loginUser">Tài khoản (để trống nếu chỉ nhập Mã PIN để Xem)</label>
-        <input id="loginUser" type="text" placeholder="VD: admin (để trống nếu dùng PIN 6868)" autocomplete="username" />
+        <input id="loginUser" type="text" placeholder="VD: admin (để trống nếu 6868 bằng PIN)" autocomplete="username" />
       </div>
       <div class="field">
         <label for="loginPass">Mật khẩu (theo phân quyền) hoặc Mã PIN (6868)</label>
@@ -683,7 +683,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
 
       <div class="hub-sec-lbl">3 Ứng dụng Khai thác (SSO)</div>
       <button type="button" class="hub-nav-btn" data-tab="app-berth" data-app="BERTH_DAILY" onclick="HubUI.switchTab('app-berth')">
-        <span>🚢</span><span>Lịch tàu &amp; Cầu bến</span><span class="hub-nav-pill">v4.7.13</span>
+        <span>🚢</span><span>Lịch tàu &amp; Cầu bến</span><span class="hub-nav-pill">v4.7.18</span>
       </button>
       <button type="button" class="hub-nav-btn" data-tab="app-export" data-app="VESSEL_EXPORT" onclick="HubUI.switchTab('app-export')">
         <span>📦</span><span>Điều độ Hàng Xuất</span><span class="hub-nav-pill">v2.63</span>
@@ -6980,16 +6980,29 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       const tide = pvData.cachedTide || this.extractTodayTide(pvData.tideDb, pvData.tideJson);
       if (tide) this._tideCache = { date: this.todayIsoVn(), data: tide };
 
-      // --- App 2 Gateway v2.6 KPIs (v19.2: lọc chặt tàu đang làm, tuyệt đối KHÔNG đổ ngược tàu cũ COMPLETED_100 / đã rời lên Hub) ---
+      // --- App 2 Gateway v2.6 KPIs (v19.5: tách riêng trạng thái TÂN VŨ vs Cảng khác như HHIT/HICT, chặn triệt để tàu đã rời/100% hiện ma trên B1–B5) ---
       const normVesselCore = (s) => String(s || '').toUpperCase().replace(/\(\s*SB\s*\)/g, '').replace(/^(?:M\/V|MV|M\.V\.|MT|MS)\s+/i, '').replace(/[^A-Z0-9]/g, '');
       const portStatusByCore = new Map();
       portMovementsAll.forEach(pm => {
         const core = normVesselCore(pm.vessel_name);
         if (!core) return;
-        const rec = portStatusByCore.get(core) || { hasWorking: false, hasUpcoming: false, hasDeparted: false, liveBerth: '' };
-        if (pm.status === 'WORKING') { rec.hasWorking = true; if (/TÂN VŨ|TAN VU/i.test(pm.terminal) && pm.berth) rec.liveBerth = pm.berth; }
-        else if (pm.status === 'UPCOMING') { rec.hasUpcoming = true; if (/TÂN VŨ|TAN VU/i.test(pm.terminal) && pm.berth && !rec.liveBerth) rec.liveBerth = pm.berth; }
-        else if (pm.status === 'DEPARTED') rec.hasDeparted = true;
+        const isTv = /TÂN VŨ|TAN VU/i.test(String(pm.terminal || ''));
+        const rec = portStatusByCore.get(core) || {
+          tvWorking: false, tvUpcoming: false, tvDeparted: false, tvBerth: '', tvEtdMs: 0,
+          otherWorking: false, otherUpcoming: false, otherTerm: ''
+        };
+        if (isTv) {
+          if (pm.status === 'WORKING') { rec.tvWorking = true; if (pm.berth) rec.tvBerth = pm.berth; }
+          else if (pm.status === 'UPCOMING') { rec.tvUpcoming = true; if (pm.berth && !rec.tvBerth) rec.tvBerth = pm.berth; }
+          else if (pm.status === 'DEPARTED') {
+            rec.tvDeparted = true;
+            const dMs = this.parseTimeMs(pm.etd);
+            if (dMs > rec.tvEtdMs) rec.tvEtdMs = dMs;
+          }
+        } else {
+          if (pm.status === 'WORKING') { rec.otherWorking = true; rec.otherTerm = pm.terminal || rec.otherTerm; }
+          else if (pm.status === 'UPCOMING') { rec.otherUpcoming = true; if (!rec.otherTerm) rec.otherTerm = pm.terminal || ''; }
+        }
         portStatusByCore.set(core, rec);
       });
 
@@ -7004,19 +7017,28 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         const done = Number(p.done_c) || 0;
         const tot = Number(p.total) || 0;
         const rem = Math.max(0, Number(p.remaining ?? (tot - done)) || 0);
-        const pct = tot > 0 ? Math.round((done / tot) * 100) : (Number(p.pct) || 0);
+        const rawPct = tot > 0 ? Math.round((done / tot) * 100) : (Number(p.pct) || 0);
+        const pct = (tot > 0 && rem > 0 && rawPct >= 100) ? 99 : Math.min(100, Math.max(0, rawPct));
         const botSt = String(v.bot_status || v.status || '').toUpperCase();
-        const isDone100 = botSt === 'COMPLETED_100' || Boolean(v.is_finalized) || Boolean(v.vessel_productivity?.is_finalized) || (tot > 0 && rem <= 0 && pct >= 100);
+        const isDone100 = botSt === 'COMPLETED_100' || Boolean(v.is_finalized) || Boolean(v.vessel_productivity?.is_finalized) || (tot > 0 && rem <= 0) || (done > 0 && rawPct >= 100 && rem <= 0);
         const vEtdMs = this.parseTimeMs(v.etd);
         const isDepartedByFeedEtd = Boolean(vEtdMs > 0 && nowMs >= vEtdMs);
-        const lastMoveMs = this.parseTimeMs(v.vessel_productivity?.last_move_at || cr.last_move_at || v.updated_at);
-        const ageSinceMoveMs = lastMoveMs > 0 ? Math.max(0, nowMs - lastMoveMs) : Infinity;
+        // Dùng mốc nhịp cẩu thật (last_move_at) làm chuẩn xác định tàu còn làm hay đã rời — không để v.updated_at che giấu tàu cũ!
+        const realCraneMoveMs = this.parseTimeMs(v.vessel_productivity?.last_move_at || cr.last_move_at);
+        const feedUpdMs = this.parseTimeMs(v.updated_at);
+        const lastMoveMs = realCraneMoveMs || (done === 0 ? feedUpdMs : 0);
+        const ageSinceMoveMs = realCraneMoveMs > 0 ? Math.max(0, nowMs - realCraneMoveMs) : Infinity;
         const portRec = portStatusByCore.get(vCore);
-        const isLiveInPort = Boolean(portRec && portRec.hasWorking);
-        const isDepartedInPort = Boolean(portRec && !portRec.hasWorking && !portRec.hasUpcoming && portRec.hasDeparted);
-        // Chỉ coi là tàu đang làm hàng thực tế khi: chưa 100%/chốt, chưa qua ETD, chưa bị App 1 đánh dấu đã rời, và có nhịp cẩu gần đây (<= 8h nếu App 1 không báo đang cầu)
-        const isStaleSession = (!isLiveInPort && ageSinceMoveMs > 8 * 3600000) || (botSt === 'STOPPED' && !isLiveInPort && ageSinceMoveMs > 3 * 3600000);
-        const isActiveNow = !isDone100 && !isDepartedByFeedEtd && !isDepartedInPort && !isStaleSession;
+        const isTvWorking = Boolean(portRec && portRec.tvWorking);
+        const isTvUpcoming = Boolean(portRec && portRec.tvUpcoming && !portRec.tvWorking);
+        const isTvDeparted = Boolean(portRec && !portRec.tvWorking && !portRec.tvUpcoming && portRec.tvDeparted);
+        // Nếu tàu đang ở cảng khác (VD: MACSTAR NGHI SON ở HHIT) và KHÔNG có lịch đang cầu tại Tân Vũ -> chắc chắn đã rời Tân Vũ!
+        const isAtOtherPort = Boolean(portRec && !portRec.tvWorking && !portRec.tvUpcoming && (portRec.otherWorking || portRec.otherUpcoming));
+        // Nếu không có trên lịch Tân Vũ của App 1: chỉ chấp nhận đang làm nếu có nhịp cẩu thật mới trong <= 2 giờ (và chưa 100%)
+        const isStaleSession = (!isTvWorking && !isTvUpcoming && ageSinceMoveMs > 2 * 3600000)
+          || (botSt === 'STOPPED' && !isTvWorking && ageSinceMoveMs > 90 * 60000)
+          || (!isTvWorking && done === 0 && !isTvUpcoming);
+        const isActiveNow = !isDone100 && !isDepartedByFeedEtd && !isTvDeparted && !isAtOtherPort && !isStaleSession;
 
         const activeCr = isActiveNow ? (Number(cr.active_crane_count) || (Array.isArray(cr.by_crane) ? cr.by_crane.length : 0)) : 0;
         const netMph = Number(cr.vessel_net_mph) || 0;
@@ -7040,7 +7062,8 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           session_id: v.session_id || vName,
           vessel_name: vName,
           voyage: voy,
-          berth: (portRec && portRec.liveBerth) || v.berth || 'TV',
+          berth: (portRec && portRec.tvBerth) || v.berth || 'TV',
+          isTvWorking, isTvUpcoming, isTvDeparted, isAtOtherPort, realCraneMoveMs,
           done, tot, rem, pct, activeCr, netMph, m60,
           fairAdjMph: fl.fairAdjMph ?? null,
           benchPct: effBenchPct,
@@ -7181,27 +7204,36 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           }
         });
       }
-      const normName = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const normName = (s) => String(s || '').toUpperCase().replace(/\(\s*SB\s*\)/g, '').replace(/[^A-Z0-9]/g, '');
       vesselsDetailed.forEach(v => {
-        // Chỉ gắn dữ liệu App 2 cho tàu thực sự đang làm (chưa xong 100% / chưa rời)
-        if (!v || !v.isActiveNow || v.isDone100) return;
+        // Chỉ gắn dữ liệu App 2 cho tàu thực sự đang làm tại Tân Vũ (chưa xong 100%, chưa rời Tân Vũ, không phải đang ở cảng khác như HHIT)
+        if (!v || !v.isActiveNow || v.isDone100 || v.isTvDeparted || v.isAtOtherPort) return;
         const vNorm = normName(v.vessel_name);
         // Ưu tiên khớp đúng tàu đã có sẵn trên cầu B1–B5 của App 1 (kể cả khi cầu bị đổi tay trên App 1)
         let slot = slots.find(s => s.vessel && normName(s.vessel) === vNorm) || null;
         if (!slot) {
           const m = String(v.berth || '').toUpperCase().match(/([1-5])/);
           const cand = m ? map.get(`B${m[1]}`) : null;
-          // Chỉ điền vào cầu đang trống nếu có nhịp cẩu thật trong vòng 3 giờ gần nhất (tránh tàu cũ hiện ma trên cầu trống)
-          if (cand && !cand.vessel && (v.ageSinceMoveMs ?? Infinity) <= 3 * 3600000) {
+          // Chỉ điền vào cầu đang trống khi có moves thật (>0, <100%) và nhịp cẩu cuối trong vòng 90 phút gần nhất
+          const hasFreshCraneMove = v.done > 0 && v.pct < 100 && Number(v.realCraneMoveMs) > 0 && (nowMs - v.realCraneMoveMs) <= 90 * 60000;
+          if (cand && !cand.vessel && hasFreshCraneMove) {
             slot = cand;
           }
         }
         if (!slot) return;
         slot.vessel = slot.vessel || v.vessel_name;
         slot.session_id = v.session_id;
-        slot.status = 'WORKING';
-        slot.pct = v.pct;
-        slot.meta = `${v.pct}% · 60p:${v.m60} · Net:${v.netMph}`;
+        if (slot.status === 'UPCOMING' && v.done <= 0) {
+          // Tàu sắp cập chưa làm container nào -> giữ nguyên trạng thái Sắp cập & giờ ETB (không ép thành Đang cầu 0%)
+          slot.pct = 0;
+          if (v.tot > 0 && !String(slot.meta || '').includes('cont')) {
+            slot.meta = `${slot.meta} · KH ${v.tot} cont`;
+          }
+        } else {
+          slot.status = 'WORKING';
+          slot.pct = v.pct;
+          slot.meta = `${v.pct}% · 60p:${v.m60} · Net:${v.netMph}`;
+        }
       });
       return slots;
     },
