@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CHP Command Hub v19 · Trung tâm KT&DVKHC</title>
+<title>CHP Command Hub v19 · Trung tâm Điều hành KPI · Tối ưu &amp; RBAC</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
 <!-- VesselOpsGateway v2.6 được nhúng trực tiếp (self-contained) phía dưới -->
-<script src="./vessel-hold-3d-widget-v4.1.js" defer onerror="this.onerror=null;this.src='https://vesselcalldaily.vercel.app/vessel-hold-3d-widget.js';"></script>
+<script src="./vessel-hold-3d-widget-v4.js?v=4.1.0" defer onerror="if(!this.dataset.fb1){this.dataset.fb1='1';this.src='./vessel-hold-3d-widget-v4.1.js?v=4.1.0';}else if(!this.dataset.fb2){this.dataset.fb2='1';this.src='https://vesselcalldaily.vercel.app/vessel-hold-3d-widget.js?v=4.1.0';}else{this.onerror=null;}"></script>
 <style>
 :root {
   --bg: #f1f6fc;
@@ -639,20 +639,21 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
     </div>
 
     <form id="loginForm" onsubmit="HubAuth.handleLogin(event)" style="display:flex;flex-direction:column;gap:10px;">
-      <div class="field">
-        <label for="loginUser">Tài khoản (để trống nếu chỉ nhập Mã PIN để Xem)</label>
-        <input id="loginUser" type="text" placeholder="VD: admin (để trống nếu 6868 bằng PIN)" autocomplete="username" />
+      <div style="font-size:11.5px;color:var(--ink);background:color-mix(in srgb,var(--green) 11%,var(--bg));border:1px solid color-mix(in srgb,var(--green) 42%,var(--line));border-radius:10px;padding:8px 10px;line-height:1.5;">
+        <div>👁️ <b>Tham quan công khai (Chế độ Xem):</b> Để trống ô Tài khoản và nhập mã PIN <b style="font-family:var(--mono);font-size:12.5px;padding:1px 6px;border-radius:6px;background:color-mix(in srgb,var(--cyan) 18%,var(--bg-elev));color:var(--cyan);">6868</b> (hoặc bấm nút vào nhanh bên dưới).</div>
+        <div style="color:var(--muted);margin-top:3px;">🔐 <b>Điều hành / Dùng Bot / Sửa dữ liệu:</b> Đăng nhập bằng <b>Tài khoản + Mật khẩu</b> phân quyền.</div>
       </div>
       <div class="field">
-        <label for="loginPass">Mật khẩu (theo phân quyền) hoặc Mã PIN (6868)</label>
-        <input id="loginPass" type="password" placeholder="Nhập Mật khẩu Hub hoặc Mã PIN (6868)..." autocomplete="current-password" required />
+        <label for="loginUser">Tài khoản (để trống nếu vào tham quan bằng mã PIN 6868)</label>
+        <input id="loginUser" type="text" placeholder="VD: admin (để trống để vào xem công khai)" autocomplete="username" />
       </div>
-      <div style="font-size:11px;color:var(--muted);background:color-mix(in srgb,var(--cyan) 8%,var(--bg));border:1px solid var(--line);border-radius:8px;padding:6px 9px;line-height:1.45;">
-        • <b>Chỉ nhập Mã PIN:</b> Mở quyền <b>VIEWER (6868)</b>.<br/>
-        • <b>Sửa dữ liệu / Dùng Bot:</b> Đăng nhập <b>Tài khoản + Mật khẩu</b> phân quyền.
+      <div class="field">
+        <label for="loginPass">Mật khẩu phân quyền hoặc Mã PIN tham quan (6868)</label>
+        <input id="loginPass" type="password" placeholder="Nhập Mật khẩu hoặc gõ 6868 để vào tham quan..." autocomplete="current-password" required />
       </div>
       <div id="loginErrMsg" style="font-size:11.5px;color:var(--red);min-height:16px;font-weight:700;"></div>
-      <button type="submit" id="loginSubmitBtn" class="primary" style="min-height:40px;font-size:13px;">🔐 Đăng nhập / 👁️ Mở xem bằng PIN</button>
+      <button type="submit" id="loginSubmitBtn" class="primary" style="min-height:40px;font-size:13px;">🔐 Đăng nhập / 👁️ Vào tham quan (PIN 6868)</button>
+      <button type="button" id="loginPublicBtn" class="ghost" onclick="HubAuth.loginPublicTour()" style="min-height:36px;font-size:12px;border-style:dashed;border-color:var(--cyan);color:var(--cyan);">👁️ Vào tham quan công khai ngay (Mã PIN 6868)</button>
     </form>
 
   </div>
@@ -683,13 +684,13 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
 
       <div class="hub-sec-lbl">3 Ứng dụng Khai thác (SSO)</div>
       <button type="button" class="hub-nav-btn" data-tab="app-berth" data-app="BERTH_DAILY" onclick="HubUI.switchTab('app-berth')">
-        <span>🚢</span><span>Lịch tàu &amp; Cầu bến</span><span class="hub-nav-pill">v4.7.18</span>
+        <span>🚢</span><span>Lịch tàu &amp; Cầu bến</span>
       </button>
       <button type="button" class="hub-nav-btn" data-tab="app-export" data-app="VESSEL_EXPORT" onclick="HubUI.switchTab('app-export')">
-        <span>📦</span><span>Điều độ Hàng Xuất</span><span class="hub-nav-pill">v2.63</span>
+        <span>📦</span><span>Điều độ Hàng Xuất</span>
       </button>
       <button type="button" class="hub-nav-btn" data-tab="app-yard" data-app="YARD_3D" onclick="HubUI.switchTab('app-yard')">
-        <span>🧱</span><span>Giám sát Bãi 2D/3D</span><span class="hub-nav-pill">v15.19</span>
+        <span>🧱</span><span>Giám sát Bãi 2D/3D</span>
       </button>
 
       <div class="hub-sec-lbl">Điều khiển &amp; Quản trị</div>
@@ -4431,11 +4432,22 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       widgetInst = window.VesselHold3DWidget.mount(host, {
         theme: isDark ? 'dark' : 'light',
         height: 'calc(min(78vh, 680px) - 115px)',
-        initialVessel: sessionIdOrName, compact: true, ...opts
+        initialVessel: sessionIdOrName,
+        defaultIncludeNoJob: false,
+        syncLiveSchedule: true,
+        autoSwitchMinutes: 15,
+        compact: true,
+        ...opts
       });
     } else {
-      const qs = new URLSearchParams({ vessel: String(sessionIdOrName || ''), theme: isDark ? 'dark' : 'light', compact: '1', full: '1' });
-      host.innerHTML = `<iframe src="${escHtml(_cfg.appUrls.EMBED_3D)}?${qs.toString()}" style="width:100%;height:100%;border:0;"></iframe>`;
+      const qs = new URLSearchParams({
+        vessel: String(sessionIdOrName || ''),
+        theme: isDark ? 'dark' : 'light',
+        includeNoJob: '0',
+        compact: '1',
+        full: '1'
+      });
+      host.innerHTML = `<iframe src="${escHtml(_cfg.appUrls.EMBED_3D)}?${qs.toString()}" style="width:100%;height:100%;border:0;border-radius:10px;" loading="lazy"></iframe>`;
     }
   }
 
@@ -4901,7 +4913,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           <li><b>Cấp 2 · OPS_ADMIN (Yard: MANAGER):</b> Lưu định mức, xóa tàu, đổi cầu, quản lý ePort, chạy/dừng/Restart Bot Tàu &amp; Bot Bãi.</li>
           <li><b>Cấp 3 · SHIFT_DISPATCHER (Yard: OPERATOR):</b> Đổi cầu nhanh, cập nhật lịch, xếp hàng đợi Bot Tàu, <code>RUN_ONCE/PAUSE/RESUME/ARCHIVE_NOW</code> Bot Bãi.</li>
           <li><b>Cấp 4 · FIELD_OPERATOR (Yard: VIEWER):</b> Xem tiến độ, nhận lệnh gọi xe, nhắn Messenger; khóa toàn bộ nút sửa/xóa/Bot.</li>
-          <li><b>Cấp 5 · VIEWER (Yard: VIEWER):</b> 6868 KPI tổng quan &amp; trực quan 2D/3D; <b>không được xem Popup chi tiết và không được tải Excel</b>.</li>
+          <li><b>Cấp 5 · VIEWER (Yard: VIEWER):</b> Chỉ xem KPI tổng quan &amp; trực quan 2D/3D; <b>không được xem Popup chi tiết và không được tải Excel</b>.</li>
         </ul>`
     },
     sso: {
@@ -5039,7 +5051,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       const errEl = $('loginErrMsg');
       const btn = $('loginSubmitBtn');
       errEl.textContent = '';
-      if (!trimmed) { errEl.textContent = '❌ Vui lòng nhập Mã PIN (để Xem) hoặc Mật khẩu.'; return; }
+      if (!trimmed) { errEl.textContent = '❌ Vui lòng nhập Mã PIN 6868 (để tham quan) hoặc Mật khẩu.'; return; }
       btn.disabled = true;
       btn.textContent = '⏳ Đang xác thực...';
       try {
@@ -5092,8 +5104,16 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         errEl.textContent = '❌ ' + (e.message || 'Lỗi kết nối Supabase Auth');
       } finally {
         btn.disabled = false;
-        btn.textContent = '🔐 Đăng nhập / 👁️ Mở xem bằng PIN';
+        btn.textContent = '🔐 Đăng nhập / 👁️ Vào tham quan (PIN 6868)';
       }
+    },
+
+    loginPublicTour() {
+      if ($('loginUser')) $('loginUser').value = '';
+      if ($('loginPass')) $('loginPass').value = '6868';
+      const form = $('loginForm');
+      if (form && typeof form.requestSubmit === 'function') form.requestSubmit();
+      else this.handleLogin({ preventDefault: () => {} });
     },
 
     toggleAcctMenu(ev) {
@@ -6298,9 +6318,9 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
   // =========================================================================
   const TAB_TITLES = {
     overview:     '🧭 Trung tâm Điều hành',
-    'app-berth':  '🚢 Lịch tàu & Cầu bến (v4.7.13)',
-    'app-export': '📦 Điều độ Hàng Container Xuất (v2.63)',
-    'app-yard':   '🧱 Giám sát Bãi 2D/3D (v15.19)',
+    'app-berth':  '🚢 Lịch tàu & Cầu bến',
+    'app-export': '📦 Điều độ Hàng Container Xuất',
+    'app-yard':   '🧱 Giám sát Bãi 2D/3D',
     bots:         '🤖 Ra lệnh Hệ thống 3 Bot Windows',
     admin:        '🔐 Tài khoản · Phân quyền 5 Cấp · Audit Log'
   };
@@ -7805,18 +7825,31 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
     open3DModal(sessionOrVessel, titleName) {
       $('hub3dModalTitle').textContent = `🧊 Mô phỏng 3D Hầm tàu · ${titleName || sessionOrVessel}`;
       $('hub3dModal').classList.add('open');
+      const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
       if (!window.VesselHold3DWidget) {
-        $('hub3dMount').innerHTML = '<div style="padding:24px;text-align:center;color:var(--muted);">Chưa nạp vessel-hold-3d-widget-v4.1.js</div>';
+        const qs = new URLSearchParams({
+          theme,
+          height: '520',
+          includeNoJob: '0',
+          vessel: String(sessionOrVessel || titleName || '')
+        });
+        $('hub3dMount').innerHTML = `<iframe src="./vessel-hold-3d-embed.html?${qs.toString()}" style="width:100%;height:680px;border:0;border-radius:12px;" loading="lazy"></iframe>`;
         return;
       }
-      const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
       if (!this._widget3d) {
         this._widget3d = window.VesselHold3DWidget.mount('#hub3dMount', {
           initialVessel: sessionOrVessel,
-          autoSwitchMinutes: 0,
+          defaultIncludeNoJob: false,
+          syncLiveSchedule: true,
+          autoSwitchMinutes: 15,
           defaultAutoRotate: true,
-          height: 500,
-          theme
+          height: 520,
+          theme,
+          onVesselChange: (v) => {
+            if (v && $('hub3dModalTitle')) {
+              $('hub3dModalTitle').textContent = `🧊 Mô phỏng 3D Hầm tàu · ${v.display_label || v.vessel_name || sessionOrVessel}`;
+            }
+          }
         });
       } else {
         this._widget3d.setTheme(theme);

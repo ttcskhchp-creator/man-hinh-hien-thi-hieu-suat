@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mô phỏng 3D Hầm Tàu — CHP Embed v4.1</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+    body.bg-light { background: #f8fafc; }
+    body.bg-dark { background: #0a1626; }
+    #vh3dMount {
+      width: 100%;
+      min-height: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div id="vh3dMount"></div>
+
+  <!-- Đặt cùng thư mục với vessel-hold-3d-widget-v4.js hoặc sửa đường dẫn src sang URL hosting của bạn -->
+  <script src="./vessel-hold-3d-widget-v4.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const qs = new URLSearchParams(window.location.search);
+      const boolParam = (k, defVal) => {
+        if (!qs.has(k)) return defVal;
+        const v = String(qs.get(k) || '').trim().toLowerCase();
+        return v === '1' || v === 'true' || v === 'yes' || v === 'on';
+      };
+
+      const theme = (qs.get('theme') || 'light').toLowerCase() === 'dark' ? 'dark' : 'light';
+      const transparentBg = boolParam('transparent', false);
+      if (!transparentBg) document.body.classList.add(theme === 'dark' ? 'bg-dark' : 'bg-light');
+
+      const holdsParam = qs.get('holds');
+      const initialHolds = holdsParam
+        ? holdsParam.split(',').map(x => parseInt(x.trim(), 10)).filter(n => !isNaN(n))
+        : null;
+
+      const heightParam = qs.get('height');
+      const heightVal = heightParam || (boolParam('full', false) ? 'calc(100vh - 54px)' : 480);
+
+      const opts = {
+        theme,
+        transparentBg,
+        compact: boolParam('compact', false),
+        hideHeader: boolParam('hideHeader', false),
+        defaultHideCards: boolParam('hideCards', false),
+        defaultHideFloatingLabels: boolParam('hideLabels', false),
+        showCompareStrip: !boolParam('hideCompare', false),
+        defaultAutoRotate: boolParam('autorotate', false),
+        defaultIncludeNoJob: boolParam('includeNoJob', false),
+        syncLiveSchedule: !boolParam('noLiveSchedule', false),
+        autoLoadCloud: !boolParam('manualData', false),
+        initialVessel: qs.get('vessel') || null,
+        initialHolds,
+        defaultCargoMode: (qs.get('cargo') || 'MIXED').toUpperCase(),
+        defaultColorMode: (qs.get('color') || 'POD').toUpperCase(),
+        defaultLayout: (qs.get('layout') || 'ALONG_SHIP').toUpperCase(),
+        autoSwitchMinutes: qs.has('autoSwitch') ? Number(qs.get('autoSwitch')) : 15,
+        dataRefreshSec: qs.has('refresh') ? Number(qs.get('refresh')) : 60,
+        height: heightVal,
+        enablePostMessage: true
+      };
+
+      if (qs.get('supabaseUrl')) opts.supabaseUrl = qs.get('supabaseUrl');
+      if (qs.get('supabaseKey')) opts.supabaseKey = qs.get('supabaseKey');
+      if (qs.get('bucket')) opts.bucket = qs.get('bucket');
+
+      window.VH3D_INSTANCE = window.VesselHold3DWidget.mount('#vh3dMount', opts);
+    })();
+  </script>
+</body>
+</html>
