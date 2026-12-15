@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CHP Command Hub v19.9 · TTKT&DVKHC </title>
+<title>CHP Command Hub v19.11 · TTKT&DVKH </title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
@@ -779,6 +779,50 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
 #hkCraneWaitBadge {
   flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; margin-right: 4px;
 }
+
+/* ==================== v19.11: BUBBLE THÔNG BÁO & HÒM THƯ TRỢ GIÚP 3 BOT TRÊN HEADER ==================== */
+.hub-alert-wrap { position: relative; display: inline-flex; align-items: center; }
+.hub-bell-btn {
+  position: relative; min-height: 28px; height: 28px; padding: 0 9px; border-radius: 99px;
+  border: 1px solid var(--line); background: var(--bg-soft); color: var(--ink); font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+}
+.hub-bell-btn:hover { border-color: var(--cyan); }
+.hub-bell-btn.has-crit {
+  border-color: rgba(239,68,68,0.88); background: rgba(239,68,68,0.16); color: #ef4444;
+  animation: botBellPulse 1.55s infinite;
+}
+.hub-bell-btn.has-warn {
+  border-color: rgba(245,158,11,0.82); background: rgba(245,158,11,0.15); color: #f59e0b;
+}
+.hub-bell-badge {
+  position: absolute; top: -5px; right: -5px; min-width: 17px; height: 17px; padding: 0 4px;
+  border-radius: 99px; background: #dc2626; color: #fff; font: 900 10px/17px var(--mono);
+  text-align: center; box-shadow: 0 0 0 2px var(--bg-elev);
+}
+.hub-bell-btn.has-warn .hub-bell-badge { background: #d97706; }
+@keyframes botBellPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.45); }
+  50%      { box-shadow: 0 0 0 6px rgba(239,68,68,0); }
+}
+.inbox-filter-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.inbox-list { display: flex; flex-direction: column; gap: 8px; max-height: 58vh; overflow-y: auto; padding-right: 2px; }
+.inbox-item {
+  border: 1px solid var(--line); border-left: 4px solid var(--cyan); border-radius: 10px;
+  padding: 9px 11px; background: var(--bg); display: flex; flex-direction: column; gap: 5px;
+}
+.inbox-item.sev-crit { border-left-color: #ef4444; background: linear-gradient(100deg, rgba(239,68,68,0.09), var(--bg) 55%); }
+.inbox-item.sev-warn { border-left-color: #f59e0b; background: linear-gradient(100deg, rgba(245,158,11,0.09), var(--bg) 55%); }
+.inbox-item.is-resolved { opacity: 0.72; border-left-color: #10b981; background: var(--bg); }
+.inbox-item-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.inbox-item-title { font-weight: 850; font-size: 12.5px; color: var(--ink); }
+.inbox-item-msg { font-size: 11.8px; color: var(--ink); line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+.inbox-item-sug {
+  font-size: 11.2px; color: var(--cyan); background: color-mix(in srgb, var(--cyan) 9%, var(--bg-elev));
+  border: 1px dashed color-mix(in srgb, var(--cyan) 38%, transparent); border-radius: 7px; padding: 5px 8px; line-height: 1.42;
+}
+.inbox-item-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; font-size: 10.5px; color: var(--muted); }
+
 </style>
 </head>
 <body>
@@ -879,6 +923,12 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         <span class="hub-page-title" id="topPageTitle">🧭 Trung tâm Điều hành</span>
       </div>
       <div class="hub-top-right">
+        <div class="hub-alert-wrap" id="hubAlertWrap">
+          <button type="button" class="hub-bell-btn" id="btnBotInbox" onclick="BotAlertInbox.open()" title="Hòm thư cảnh báo &amp; trợ giúp 3 Bot">
+            <span aria-hidden="true">🔔</span>
+            <span class="hub-bell-badge" id="botInboxBadge" style="display:none;">0</span>
+          </button>
+        </div>
         <div class="hub-acct-wrap" id="hubAcctWrap">
           <button type="button" class="hub-acct-btn" id="topRoleBadge" onclick="HubAuth.toggleAcctMenu(event)" title="Bấm để mở menu tài khoản / Thoát">👤 Chưa đăng nhập ▾</button>
           <div class="hub-acct-menu" id="hubAcctMenu">
@@ -1622,6 +1672,41 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
     </div>
     <div class="modal-body" style="padding:8px;">
       <div id="hub3dMount" style="width:100%;min-height:460px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: HÒM THƯ CẢNH BÁO & TRỢ GIÚP 3 BOT (v19.11) ==================== -->
+<div id="botInboxModal" class="modal-bg" onclick="if(event.target===this) HubUI.closeModal('botInboxModal')">
+  <div class="modal-box" style="width:min(740px,96vw);">
+    <div class="modal-head">
+      <h3 style="display:flex;align-items:center;gap:6px;">
+        <span>📬 Hòm thư Cảnh báo &amp; Trợ giúp 3 Bot</span>
+        <span class="badge" id="botInboxCountPill">0 đang mở</span>
+      </h3>
+      <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+        <button type="button" class="sm primary" onclick="BotHub.refreshAll(true)">🔄 Quét mới</button>
+        <button type="button" class="sm ghost" onclick="HubUI.closeModal('botInboxModal')">✕ Đóng</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="inbox-filter-bar">
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button type="button" class="sm primary" data-ibf="OPEN" onclick="BotAlertInbox.setFilter('OPEN', this)">🚨 Cần trợ giúp</button>
+          <button type="button" class="sm" data-ibf="ALL" onclick="BotAlertInbox.setFilter('ALL', this)">📋 Tất cả</button>
+          <button type="button" class="sm" data-ibf="RESOLVED" onclick="BotAlertInbox.setFilter('RESOLVED', this)">✅ Đã xử lý</button>
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button type="button" class="sm" onclick="BotAlertInbox.goToBotsTab()">🤖 Mở Tab 3 Bot</button>
+          <button type="button" class="sm success" id="btnInboxResolveAll" onclick="BotAlertInbox.resolveAllOpen()">✓ Đánh dấu đã xử lý hết</button>
+        </div>
+      </div>
+      <div id="botInboxList" class="inbox-list">
+        <div style="text-align:center;padding:24px;color:var(--muted);">Đang kiểm tra trạng thái 3 Bot...</div>
+      </div>
+      <div style="font-size:10.8px;color:var(--muted);border-top:1px dashed var(--line);padding-top:6px;">
+        Tự động tổng hợp từ <code>_bot_control/bot_alerts.json</code> (Bot Suite v5.2) và Telemetry trực tiếp của 3 Bot (Login Guard, ePort Guard, Offline, Thiếu cửa sổ, Lệch tọa độ, Trùng tàu).
+      </div>
     </div>
   </div>
 </div>
@@ -3607,6 +3692,21 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       [data-theme="dark"] .vog-modal{background:#0f2238;color:#e2e8f0;border:1px solid #243b55;}
       .vog-modal-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:8px;border-bottom:1.5px solid #cbd5e1;}
       [data-theme="dark"] .vog-modal-head{border-color:#243b55;}
+      .vog-kpi-head{display:flex;align-items:flex-start;justify-content:space-between;gap:5px;}
+      .vog-kpi-head small{flex:1 1 auto;min-width:0;}
+      .vog-q{width:19px;height:19px;min-height:19px;padding:0;border-radius:50%;border:1.5px solid #0284c7;background:rgba(2,132,199,.1);color:#0284c7;font-size:11px;font-weight:900;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;transition:all .15s;}
+      [data-theme="dark"] .vog-q{border-color:#38bdf8;color:#38bdf8;background:rgba(56,189,248,.14);}
+      .vog-q:hover{background:#0284c7;color:#fff;}
+      [data-theme="dark"] .vog-q:hover{background:#38bdf8;color:#061426;}
+      .vog-help-body{font-size:12.5px;line-height:1.58;display:flex;flex-direction:column;gap:8px;}
+      .vog-help-body ul{margin:4px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:5px;}
+      .vog-help-box{background:#f8fafc;border:1px solid #cbd5e1;border-left:3.5px solid #0284c7;border-radius:9px;padding:8px 10px;}
+      [data-theme="dark"] .vog-help-box{background:#0b1929;border-color:#243b55;border-left-color:#38bdf8;}
+      .vog-help-tbl{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:4px;}
+      .vog-help-tbl th,.vog-help-tbl td{padding:5px 7px;border:1px solid #cbd5e1;text-align:left;}
+      [data-theme="dark"] .vog-help-tbl th,[data-theme="dark"] .vog-help-tbl td{border-color:#243b55;}
+      .vog-help-tbl th{background:#f1f5f9;font-weight:800;}
+      [data-theme="dark"] .vog-help-tbl th{background:#102033;}
     `;
     document.head.appendChild(style);
   }
@@ -3836,6 +3936,155 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
     shade.classList.add('open');
   }
 
+  function openGatewayHelpPopup(topicKey) {
+    ensureGatewayUiStyles();
+    let shade = document.getElementById('vog-help-shade');
+    if (!shade) {
+      shade = document.createElement('div');
+      shade.id = 'vog-help-shade';
+      shade.className = 'vog-shade';
+      shade.style.zIndex = '10090';
+      shade.onclick = (e) => { if (e.target === shade) shade.classList.remove('open'); };
+      document.body.appendChild(shade);
+    }
+
+    const impSla = OPS_BENCHMARKS.TRUCK_IMP_CYCLE_MIN;
+    const expSla = OPS_BENCHMARKS.TRUCK_EXP_CYCLE_MIN;
+    const slowLim = OPS_BENCHMARKS.TRUCK_SLOW_MIN;
+    const maxWait = OPS_BENCHMARKS.MAX_TRUCK_WAIT_GAP_MIN;
+    const hardRow = OPS_BENCHMARKS.HARD_ROW_FROM;
+    const hardDeck = OPS_BENCHMARKS.HARD_DECK_TIER_MIN;
+
+    const TOPICS = {
+      KPI_CRANE_CYCLE: {
+        title: '🏗️ Giải thích: Nhịp Cẩu bờ (Med / P90 · P95 · Avg · CV%)',
+        html: `
+          <div class="vog-help-box">
+            <b>Định nghĩa:</b> Khoảng thời gian giữa 2 container hoàn thành liên tiếp của một cẩu (đã loại trừ dừng máng &gt;${maxWait}p, chuyển hầm/nắp hầm và nhường QC 25m).
+          </div>
+          <ul>
+            <li><b>Med (P50 — Trung vị 50%):</b> Một nửa số nhịp cẩu chạy nhanh từ mốc này trở xuống — phản ánh <b>tốc độ gắp thực tế phổ biến</b> của lái cẩu, không bị kéo lệch bởi vài nhịp chờ xe đột biến.</li>
+            <li><b>P90 / P95 (Phân vị 90% / 95%):</b> 90% (hoặc 95%) số nhịp nhanh hơn mốc này; chỉ 5–10% nhịp chậm nhất rơi vào phần đuôi.</li>
+            <li><b>Avg (Trung bình cộng):</b> Tổng thời gian hoạt động chia tổng số nhịp (thường lớn hơn Med khi có nhịp chờ xe).</li>
+            <li><b>StdDev &amp; CV% (Hệ số biến động):</b> <code>CV% = (StdDev / Avg) × 100%</code>, trong đó <code>StdDev = √[∑(xᵢ − Avg)² / n]</code>. Cẩu bờ có <code>Avg</code> nhỏ (~2p) và làm xen kẽ hàng thường (~1,8p) với vị trí khó (5–10p) nên <b>CV% 45%–75% là bình thường</b>; trên <b>75%–85%</b> là nhịp bị giật cục do chờ xe hoặc kẹt thao tác.</li>
+          </ul>`
+      },
+      KPI_CRANE_WAIT: {
+        title: '⏱️ Giải thích: Cẩu bờ chờ xe',
+        html: `
+          <ul>
+            <li><b>Tỷ lệ chờ xe % (tổng phút):</b> Phần trăm thời gian cẩu phải nằm chờ xe dưới chân cầu trên tổng thời gian cẩu làm hàng thực tế (<b>&lt;15%</b>: xe cấp kịp nhịp cẩu; <b>15%–25%</b>: cần theo dõi; <b>≥25%</b>: thiếu xe / kẹt bãi).</li>
+            <li><b>Nhịp vượt chuẩn:</b> Số lần nhịp cẩu vượt quá <code>định mức chuẩn + ${OPS_BENCHMARKS.WAIT_TOLERANCE_MIN}p dung sai</code> (nhưng ≤${maxWait}p).</li>
+            <li><b>Wait Med / P90:</b> Thời gian chờ dư trung vị (50%) và phân vị 90% trong các lần bị chờ xe.</li>
+            <li><b>Thao tác nhanh:</b> Bấm trực tiếp vào thẻ này để soi danh sách từng container và xe kéo tại các nhịp bị chờ.</li>
+          </ul>`
+      },
+      KPI_TRUCK_CYCLE: {
+        title: '🚛 Giải thích: Vòng Đầu kéo (Med / P90 · P95 · Avg · Mẫu)',
+        html: `
+          <div class="vog-help-box">
+            <b>Định nghĩa:</b> Thời gian khép kín 1 vòng quay của xe đầu kéo (từ khi rời cầu tàu, chạy vào bãi nâng/hạ tại RTG/RS đến khi quay lại chân cẩu hoàn tất cont kế tiếp), lọc trên các vòng hợp lệ <b>${OPS_BENCHMARKS.TRUCK_MIN_CYCLE_MIN}–${OPS_BENCHMARKS.TRUCK_MAX_CYCLE_MIN} phút</b>.
+          </div>
+          <ul>
+            <li><b>Med (P50):</b> Tốc độ vòng quay phổ biến nhất của đội xe (50% chuyến nhanh hơn mốc này).</li>
+            <li><b>P90 / P95:</b> 90% / 95% số vòng xe hoàn thành trước mốc này — dùng để phát hiện các xe bị kẹt bãi ở đuôi chậm.</li>
+            <li><b>Avg &amp; Mẫu:</b> Trung bình cộng và tổng số vòng hợp lệ đưa vào thống kê.</li>
+          </ul>`
+      },
+      KPI_TRUCK_SLA: {
+        title: '🎯 Giải thích: SLA Xe đầu kéo & Độ ổn định (CV%)',
+        html: `
+          <ul>
+            <li><b>SLA % (N≤${impSla}p / X≤${expSla}p):</b> Tỷ lệ vòng quay xe hoàn thành trong định mức thời gian quy định (hàng Nhập <b>≤${impSla}p</b>, hàng Xuất <b>≤${expSla}p</b>).</li>
+            <li><b>CV% (Hệ số biến động):</b> <code>CV% = (StdDev / Avg) × 100%</code>. Dưới <b>25%</b> là xe chạy rất đều; trên <b>40%–50%</b> là có nhiều vòng bị kẹt bãi/RTG đột biến.</li>
+            <li><b>&gt;${slowLim}p:</b> Số vòng xe bị kéo dài trên ${slowLim} phút — bấm vào thẻ để mở danh sách đúng các vòng chậm này.</li>
+            <li><b>Dual (Dual-Cycle):</b> Số lượt xe chạy kết hợp 2 chiều liên tiếp (chở cont Nhập vào bãi rồi chở ngay cont Xuất ra tàu trong 1 vòng ≤${OPS_BENCHMARKS.TRUCK_DUAL_MAX_MIN}p).</li>
+          </ul>`
+      },
+      KPI_FLEET_JOBS: {
+        title: '🚚 Giải thích: Quy mô Đội xe',
+        html: `
+          <ul>
+            <li><b>Số xe (xe/cẩu):</b> Tổng số xe đầu kéo tham gia phục vụ tàu và mật độ xe bình quân trên mỗi cẩu bờ (thường <b>5–6,5 xe/cẩu</b> giúp cẩu ít phải chờ xe).</li>
+            <li><b>Chuyến &amp; TB/xe:</b> Tổng lượt container hoàn thành (C) và bình quân số chuyến mỗi xe đã chạy trong ca/chuyến tàu.</li>
+          </ul>`
+      },
+      KPI_HARD_POSITIONS: {
+        title: '🎯 Giải thích: Vị trí khó (Row & Boong cao) · NS Quy đổi · %ĐM',
+        html: `
+          <ul>
+            <li><b>R≥${hardRow} (Row ngoài sông):</b> Container xếp từ hàng thứ ${hardRow} tính từ mép cầu tàu ra phía sông (tầm với cần xa).</li>
+            <li><b>B≥${hardDeck} (Boong cao tầng ${hardDeck}–5):</b> Container trên boong từ tầng ${hardDeck} trở lên khi cẩu QC cao phải đi rà hộ cẩu thấp hoặc Turkal (TK).</li>
+            <li><b>NS Quy đổi (mv/h) &amp; Đạt ĐM %:</b> Khi tính bù định mức công bằng cho cont khó (Nhập ${OPS_BENCHMARKS.HARD_IMP_MIN}p / Xuất ${OPS_BENCHMARKS.HARD_EXP_MIN}p), hệ thống quy đổi ra năng suất chuẩn và tỷ lệ % hoàn thành định mức.</li>
+          </ul>`
+      },
+      KPI_STOP_EVENTS: {
+        title: '⏸️ Giải thích: Dừng kỹ thuật & Nhường QC 25m',
+        html: `
+          <ul>
+            <li><b>Nhường QC 25m / Nhường QC rà:</b> Hệ thống tự phát hiện khi 2 cẩu làm sát nhau dưới <b>25m</b> (<code>&lt; 1 bay 40'</code>) buộc 1 cẩu phải dừng chờ tránh va chạm cần.</li>
+            <li><b>Chuyển hầm / Đóng mở nắp hầm / Dừng máng:</b> Các quãng ngắt nhịp kỹ thuật của tàu/cẩu.</li>
+            <li><b>Tách trọn khỏi chờ xe (0p chờ xe):</b> Toàn bộ thời gian này được trừ khỏi giờ thực làm (Net) và tính <b>0 phút chờ xe</b> để không phạt nhầm đội xe đầu kéo.</li>
+          </ul>`
+      },
+      TABLE_TRUCKS: {
+        title: '🚛 Giải thích các cột bảng Xe đầu kéo',
+        html: `
+          <table class="vog-help-tbl">
+            <thead><tr><th>Cột</th><th>Ý nghĩa &amp; Cách đọc nhanh</th></tr></thead>
+            <tbody>
+              <tr><td><b>Chuyến / Chuyến/h</b></td><td>Tổng lượt cont (Nhập/Xuất) và năng suất chuyến bình quân mỗi giờ xe chạy.</td></tr>
+              <tr><td><b>Mẫu</b></td><td>Số vòng hợp lệ (<b>${OPS_BENCHMARKS.TRUCK_MIN_CYCLE_MIN}–${OPS_BENCHMARKS.TRUCK_MAX_CYCLE_MIN}p</b>). Nên ưu tiên đánh giá xe có từ <b>15 mẫu</b> trở lên.</td></tr>
+              <tr><td><b>Med (P50)</b></td><td><b>Trung vị 50%</b> (màu xanh) — tốc độ vòng quay thực tế chuẩn nhất của xe.</td></tr>
+              <tr><td><b>P90 / P95 / Max</b></td><td>90% / 95% vòng nhanh hơn mốc này; <b>Max</b> là vòng chậm nhất (bấm vào P90 để soi các vòng đuôi chậm).</td></tr>
+              <tr><td><b>CV%</b></td><td><code>StdDev / Avg × 100%</code> — độ biến động giữa các vòng (<b>&lt;25%</b>: rất đều; <b>&gt;40%</b>: dính vòng kẹt đột biến).</td></tr>
+              <tr><td><b>P90/Med</b></td><td>Tỷ số độ lệch đuôi: càng gần <code>1.2–1.5×</code> xe chạy càng ổn định; <code>&gt;1.8×</code> là bị kẹt cục bộ.</td></tr>
+              <tr><td><b>SLA / &gt;${slowLim}p / Dual</b></td><td>% vòng đạt chuẩn (N≤${impSla}p/X≤${expSla}p), số vòng vượt ${slowLim}p và số lượt chạy 2 chiều Nhập↔Xuất.</td></tr>
+            </tbody>
+          </table>`
+      },
+      TABLE_CRANES: {
+        title: '🏗️ Giải thích các cột bảng Cẩu bờ (QC/TK) & Hệ số CV%',
+        html: `
+          <table class="vog-help-tbl">
+            <thead><tr><th>Cột</th><th>Ý nghĩa &amp; Cách đọc nhanh</th></tr></thead>
+            <tbody>
+              <tr><td><b>Gross / Net / 60p</b></td><td><b>Gross:</b> NS tính cả giờ dừng; <b>Net:</b> NS thực làm (đã trừ dừng/nhường); <b>60p:</b> sản lượng 60 phút gần nhất.</td></tr>
+              <tr><td><b>Med (P50) / P90 / P95</b></td><td>Trung vị 50% và phân vị 90%–95% thời gian 1 nhịp gắp (phút/cont).</td></tr>
+              <tr><td><b>CV% cẩu bờ</b></td><td><code>StdDev / Avg × 100%</code>. <b>&lt;45%</b>: gắp rất đều tay; <b>45%–75%</b>: bình thường khi làm hỗn hợp hàng thường + vị trí khó; <b>&gt;75%</b>: nhịp bị giật cục do chờ xe/kẹt thao tác.</td></tr>
+              <tr><td><b>Chờ xe % · Wait Med/P90</b></td><td>Tỷ lệ thời gian cẩu chờ xe và thời gian chờ dư trung vị / P90 mỗi lần chờ.</td></tr>
+              <tr><td><b>Dừng &gt;${maxWait}p</b></td><td>Số lần và tổng phút dừng máng / chuyển hầm / nhường QC 25m (đã tách khỏi chờ xe).</td></tr>
+            </tbody>
+          </table>`
+      },
+      OVERVIEW: {
+        title: '📖 Hướng dẫn đọc nhanh Báo cáo Phân tích Cẩu bờ & Xe đầu kéo',
+        html: `
+          <div class="vog-help-box">
+            <b>1. Công thức Độ lệch chuẩn (StdDev) &amp; Hệ số biến động (CV%):</b><br/>
+            • <code>StdDev (σ) = √[ ∑(xᵢ − Avg)² / n ]</code> — đo độ phân tán quanh trung bình cộng <code>Avg</code>.<br/>
+            • <code>CV% = (StdDev / Avg) × 100%</code> — chuẩn hóa độ biến động theo %. Cẩu bờ có <code>Avg</code> nhỏ (~2p) và xen kẽ vị trí khó (5–10p) nên <b>CV% 45%–75% là bình thường</b>, cao hơn xe đầu kéo (~20%–40%).
+          </div>
+          <ul>
+            <li><b>Đánh giá nhanh nhịp cẩu:</b> Đọc cặp <b>Med (P50)</b> (tốc độ gắp thực tế) + <b>Chờ xe %</b> (mức độ thiếu xe) + <b>NS Quy đổi / %ĐM</b> (đã tính bù độ khó và nhường QC 25m).</li>
+            <li><b>Đánh giá nhanh đội xe:</b> Đọc <b>Med (P50)</b> + <b>P90</b> + <b>SLA %</b>; xe nào có <b>P90</b> hoặc <b>CV%</b> cao bất thường là đang vướng kẹt ở bãi.</li>
+            <li><b>Tra cứu từng container:</b> Bấm trực tiếp vào bất kỳ thẻ KPI hoặc ô số có gạch chân trong bảng để mở danh sách container chi tiết và xuất Excel.</li>
+          </ul>`
+      }
+    };
+
+    const info = TOPICS[topicKey] || TOPICS.OVERVIEW;
+    shade.innerHTML = `<div class="vog-modal vog-wrap" style="width:min(640px,96vw);max-height:86vh;">
+      <div class="vog-modal-head">
+        <h3 style="margin:0;font-size:14px;">${info.title}</h3>
+        <button type="button" class="vog-btn" id="vogHelpCloseBtn">✕ Đóng</button>
+      </div>
+      <div class="vog-help-body">${info.html}</div>
+    </div>`;
+    shade.querySelector('#vogHelpCloseBtn').onclick = () => shade.classList.remove('open');
+    shade.classList.add('open');
+  }
+
   function renderAnalyticsWidgetInto(containerEl, report, opts) {
     ensureGatewayUiStyles();
     const el = typeof containerEl === 'string' ? document.getElementById(containerEl) : containerEl;
@@ -3908,34 +4157,47 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           : `<table class="vog-tbl"><thead><tr><th>Cẩu</th><th>Giờ trước → Hoàn tất</th><th class="vog-num">Gap (p)</th><th class="vog-num">Chờ dư</th><th>Xe</th><th>Container</th><th>Loại</th></tr></thead><tbody>${list.slice(0, 200).map(x => `<tr><td><b>${escHtml(x.craneId)}</b></td><td>${fmtClockVn(x.prevTs)} → <b>${fmtClockVn(x.curTs)}</b></td><td class="vog-num" style="font-weight:900;color:${x.isSlow ? '#dc2626' : 'inherit'};">${x.gapMin}p</td><td class="vog-num">${x.waitExcessMin > 0 ? `+${x.waitExcessMin}p` : '0'}</td><td><b>${escHtml(x.truckId)}</b></td><td><b>${escHtml(x.cntr)}</b> (${x.ioTag})</td><td><span class="vog-pill ${x.isSlow ? 'warn' : 'ok'}">${escHtml(x.kind)}</span></td></tr>`).join('')}</tbody></table>`;
       }
 
+      const tblHelpTopic = stateUi.tab === 'cranes' ? 'TABLE_CRANES' : 'TABLE_TRUCKS';
       el.innerHTML = `<div class="vog-wrap">
         <div class="vog-bar" style="justify-content:space-between;">
-          <div style="font-weight:900;font-size:13px;">📈 ${escHtml(report.vesselName)} (${escHtml(report.berth)}) — ${f.craneCount} cẩu · ${f.truckCount} xe · ${report.totalCompleted} cont (C)</div>
-          <button type="button" class="vog-btn success" data-export-all="1">📥 Xuất Excel 7 sheet (.xlsx)</button>
+          <div style="font-weight:900;font-size:13px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span>📈 ${escHtml(report.vesselName)} (${escHtml(report.berth)}) — ${f.craneCount} cẩu · ${f.truckCount} xe · ${report.totalCompleted} cont (C)</span>
+            <button type="button" class="vog-q" data-help="OVERVIEW" title="Hướng dẫn đọc tất cả chỉ số, StdDev & CV%">?</button>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="vog-btn" data-help="OVERVIEW" title="Xem giải thích chi tiết các chỉ số & công thức">❓ Giải thích chỉ số</button>
+            <button type="button" class="vog-btn success" data-export-all="1">📥 Xuất Excel 7 sheet (.xlsx)</button>
+          </div>
         </div>
         <div class="vog-kpi-grid">
-          <div class="vog-kpi" data-act="KPI_CRANE_CYCLE"><small>🏗️ Nhịp Cẩu bờ (Med/P90)</small><strong>${fmtVal(f.craneCycle.med, 'p')} / ${fmtVal(f.craneCycle.p90, 'p')}</strong><div class="vog-sub">P95: ${fmtVal(f.craneCycle.p95, 'p')} · Avg: ${fmtVal(f.craneCycle.avg, 'p')} · CV ${fmtVal(f.craneCycle.cvPct, '%')}</div><div class="vog-hint"><span>🔍 Xem chi tiết</span><span>→</span></div></div>
-          <div class="vog-kpi ${waitCls}" data-act="KPI_CRANE_WAIT"><small>⏱️ Cẩu bờ chờ xe</small><strong>${f.craneWaitPct}% (${f.craneWaitMin}p)</strong><div class="vog-sub">${f.craneWaitEvents} nhịp vượt chuẩn · Wait ${fmtVal(f.craneWaitMed, 'p')}/${fmtVal(f.craneWaitP90, 'p')}</div><div class="vog-hint"><span>🔍 Xem ${f.craneWaitEvents} nhịp</span><span>→</span></div></div>
-          <div class="vog-kpi ${truckCls}" data-act="KPI_TRUCK_CYCLE"><small>🚛 Vòng Đầu kéo (Med/P90)</small><strong>${fmtVal(f.truckCycle.med, 'p')} / ${fmtVal(f.truckCycle.p90, 'p')}</strong><div class="vog-sub">P95: ${fmtVal(f.truckCycle.p95, 'p')} · Avg: ${fmtVal(f.truckCycle.avg, 'p')} · Mẫu ${f.truckCycle.n}</div><div class="vog-hint"><span>🔍 Xem ${f.truckCycle.n} vòng</span><span>→</span></div></div>
-          <div class="vog-kpi ${slaCls}" data-act="KPI_TRUCK_SLA"><small>🎯 ${OPS_BENCHMARKS.getSlaShortLabel()} &amp; Ổn định</small><strong>${fmtVal(f.truckSla15Pct, '%')} (CV ${fmtVal(f.truckCycle.cvPct, '%')})</strong><div class="vog-sub">&gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p: ${f.truckSlowOver20} · Dual: ${f.dualCycleCount} (${f.dualCyclePct}%)</div><div class="vog-hint"><span>🔍 Soi vòng chậm</span><span>→</span></div></div>
-          <div class="vog-kpi k-purple" data-act="KPI_FLEET_JOBS"><small>🚚 Quy mô Đội xe</small><strong>${f.truckCount} xe (${f.trucksPerCrane} xe/cẩu)</strong><div class="vog-sub">${f.truckTotalTrips} chuyến · TB ${f.avgTripsPerTruck}/xe</div><div class="vog-hint"><span>🔍 Xem ${report.totalCompleted} cont</span><span>→</span></div></div>
-          <div class="vog-kpi k-purple" data-act="KPI_HARD_POSITIONS"><small>🎯 Vị trí khó (R≥${OPS_BENCHMARKS.HARD_ROW_FROM}/B≥${OPS_BENCHMARKS.HARD_DECK_TIER_MIN})</small><strong>${f.hardMoves || 0} cont (R:${f.hardRowMoves || 0}/B:${f.hardDeckMoves || 0})</strong><div class="vog-sub">NS Quy đổi: ${fmtVal(f.fairAdjMph, ' mv/h')} · Đạt ĐM: ${fmtVal(f.benchPct, '%')}</div><div class="vog-hint"><span>🔍 Soi cont khó</span><span>→</span></div></div>
-          <div class="vog-kpi k-amber" data-act="KPI_STOP_EVENTS" data-chip="NHUONG_QC"><small>⏸️ Dừng &amp; Nhường QC 25m</small><strong>${f.stopEventsCount || 0} lần (Nhường: ${f.nhuongQcCnt || 0})</strong><div class="vog-sub">Tách trọn khỏi chờ xe (0p chờ xe)</div><div class="vog-hint"><span>🔍 Giải trình dừng</span><span>→</span></div></div>
+          <div class="vog-kpi" data-act="KPI_CRANE_CYCLE"><div class="vog-kpi-head"><small>🏗️ Nhịp Cẩu bờ (Med/P90)</small><button type="button" class="vog-q" data-help="KPI_CRANE_CYCLE" title="Giải thích Nhịp Cẩu bờ & CV%">?</button></div><strong>${fmtVal(f.craneCycle.med, 'p')} / ${fmtVal(f.craneCycle.p90, 'p')}</strong><div class="vog-sub">P95: ${fmtVal(f.craneCycle.p95, 'p')} · Avg: ${fmtVal(f.craneCycle.avg, 'p')} · CV ${fmtVal(f.craneCycle.cvPct, '%')}</div><div class="vog-hint"><span>🔍 Xem chi tiết</span><span>→</span></div></div>
+          <div class="vog-kpi ${waitCls}" data-act="KPI_CRANE_WAIT"><div class="vog-kpi-head"><small>⏱️ Cẩu bờ chờ xe</small><button type="button" class="vog-q" data-help="KPI_CRANE_WAIT" title="Giải thích Cẩu bờ chờ xe">?</button></div><strong>${f.craneWaitPct}% (${f.craneWaitMin}p)</strong><div class="vog-sub">${f.craneWaitEvents} nhịp vượt chuẩn · Wait ${fmtVal(f.craneWaitMed, 'p')}/${fmtVal(f.craneWaitP90, 'p')}</div><div class="vog-hint"><span>🔍 Xem ${f.craneWaitEvents} nhịp</span><span>→</span></div></div>
+          <div class="vog-kpi ${truckCls}" data-act="KPI_TRUCK_CYCLE"><div class="vog-kpi-head"><small>🚛 Vòng Đầu kéo (Med/P90)</small><button type="button" class="vog-q" data-help="KPI_TRUCK_CYCLE" title="Giải thích Vòng Đầu kéo">?</button></div><strong>${fmtVal(f.truckCycle.med, 'p')} / ${fmtVal(f.truckCycle.p90, 'p')}</strong><div class="vog-sub">P95: ${fmtVal(f.truckCycle.p95, 'p')} · Avg: ${fmtVal(f.truckCycle.avg, 'p')} · Mẫu ${f.truckCycle.n}</div><div class="vog-hint"><span>🔍 Xem ${f.truckCycle.n} vòng</span><span>→</span></div></div>
+          <div class="vog-kpi ${slaCls}" data-act="KPI_TRUCK_SLA"><div class="vog-kpi-head"><small>🎯 ${OPS_BENCHMARKS.getSlaShortLabel()} &amp; Ổn định</small><button type="button" class="vog-q" data-help="KPI_TRUCK_SLA" title="Giải thích SLA & CV%">?</button></div><strong>${fmtVal(f.truckSla15Pct, '%')} (CV ${fmtVal(f.truckCycle.cvPct, '%')})</strong><div class="vog-sub">&gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p: ${f.truckSlowOver20} · Dual: ${f.dualCycleCount} (${f.dualCyclePct}%)</div><div class="vog-hint"><span>🔍 Soi vòng chậm</span><span>→</span></div></div>
+          <div class="vog-kpi k-purple" data-act="KPI_FLEET_JOBS"><div class="vog-kpi-head"><small>🚚 Quy mô Đội xe</small><button type="button" class="vog-q" data-help="KPI_FLEET_JOBS" title="Giải thích Quy mô Đội xe">?</button></div><strong>${f.truckCount} xe (${f.trucksPerCrane} xe/cẩu)</strong><div class="vog-sub">${f.truckTotalTrips} chuyến · TB ${f.avgTripsPerTruck}/xe</div><div class="vog-hint"><span>🔍 Xem ${report.totalCompleted} cont</span><span>→</span></div></div>
+          <div class="vog-kpi k-purple" data-act="KPI_HARD_POSITIONS"><div class="vog-kpi-head"><small>🎯 Vị trí khó (R≥${OPS_BENCHMARKS.HARD_ROW_FROM}/B≥${OPS_BENCHMARKS.HARD_DECK_TIER_MIN})</small><button type="button" class="vog-q" data-help="KPI_HARD_POSITIONS" title="Giải thích Vị trí khó & NS Quy đổi">?</button></div><strong>${f.hardMoves || 0} cont (R:${f.hardRowMoves || 0}/B:${f.hardDeckMoves || 0})</strong><div class="vog-sub">NS Quy đổi: ${fmtVal(f.fairAdjMph, ' mv/h')} · Đạt ĐM: ${fmtVal(f.benchPct, '%')}</div><div class="vog-hint"><span>🔍 Soi cont khó</span><span>→</span></div></div>
+          <div class="vog-kpi k-amber" data-act="KPI_STOP_EVENTS" data-chip="NHUONG_QC"><div class="vog-kpi-head"><small>⏸️ Dừng &amp; Nhường QC 25m</small><button type="button" class="vog-q" data-help="KPI_STOP_EVENTS" title="Giải thích Dừng & Nhường QC 25m">?</button></div><strong>${f.stopEventsCount || 0} lần (Nhường: ${f.nhuongQcCnt || 0})</strong><div class="vog-sub">Tách trọn khỏi chờ xe (0p chờ xe)</div><div class="vog-hint"><span>🔍 Giải trình dừng</span><span>→</span></div></div>
         </div>
         <div class="vog-bar">
           <button type="button" class="vog-btn ${stateUi.tab === 'trucks' ? 'active' : ''}" data-tab="trucks">🚛 Xe đầu kéo (${f.truckCount})</button>
           <button type="button" class="vog-btn ${stateUi.tab === 'cranes' ? 'active' : ''}" data-tab="cranes">🏗️ Cẩu bờ (${f.craneCount})</button>
           <button type="button" class="vog-btn ${stateUi.tab === 'logs' ? 'active' : ''}" data-tab="logs">📄 Chi tiết Vòng xe &amp; Nhịp cẩu</button>
           ${stateUi.tab === 'logs' ? `<button type="button" class="vog-btn ${stateUi.logSub === 'TRUCK' ? 'primary' : ''}" data-lsub="TRUCK">Vòng xe</button><button type="button" class="vog-btn ${stateUi.logSub === 'CRANE' ? 'primary' : ''}" data-lsub="CRANE">Nhịp cẩu</button>` : ''}
+          <button type="button" class="vog-q" data-help="${tblHelpTopic}" title="Giải thích các cột trong bảng hiện tại">?</button>
           <input class="vog-inp" type="search" data-search="1" value="${escHtml(stateUi.search)}" placeholder="🔎 Tìm xe, cẩu, cont..." style="margin-left:auto;width:180px;">
         </div>
         <div class="vog-tbl-wrap">${bodyHtml}</div>
       </div>`;
 
+      el.querySelectorAll('[data-help]').forEach(btn => btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        openGatewayHelpPopup(btn.dataset.help || 'OVERVIEW');
+      }));
       el.querySelector('[data-export-all]')?.addEventListener('click', () => exportAnalyticsExcel(report));
       el.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { stateUi.tab = b.dataset.tab; stateUi.search = ''; draw(); }));
       el.querySelectorAll('[data-lsub]').forEach(b => b.addEventListener('click', () => { stateUi.logSub = b.dataset.lsub; draw(); }));
-      el.querySelectorAll('[data-act]').forEach(node => node.addEventListener('click', () => {
+      el.querySelectorAll('[data-act]').forEach(node => node.addEventListener('click', (ev) => {
+        if (ev.target && ev.target.closest('[data-help]')) return;
         openGatewayDrilldownPopup(report, node.dataset.act, node.dataset.id || '', node.dataset.chip || 'ALL');
       }));
       const sInp = el.querySelector('[data-search]');
@@ -4088,11 +4350,15 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       }
       shade.innerHTML = `<div class="vog-modal vog-wrap">
         <div class="vog-modal-head">
-          <h3 style="margin:0;font-size:15px;">📈 Phân tích Cẩu bờ &amp; Xe vận chuyển — ${escHtml(sessionIdOrVesselName)}</h3>
+          <h3 style="margin:0;font-size:15px;display:flex;align-items:center;gap:7px;">
+            <span>📈 Phân tích Cẩu bờ &amp; Xe vận chuyển — ${escHtml(sessionIdOrVesselName)}</span>
+            <button type="button" class="vog-q" id="vogMainHelpBtn" title="Hướng dẫn đọc các chỉ số">?</button>
+          </h3>
           <button type="button" class="vog-btn" id="vogMainClose">✕ Đóng</button>
         </div>
         <div id="vogMainBody"><div style="padding:18px;text-align:center;color:#64748b;">⏳ Đang tải số liệu chi tiết từ Cloud...</div></div>
       </div>`;
+      shade.querySelector('#vogMainHelpBtn').onclick = () => openGatewayHelpPopup('OVERVIEW');
       shade.querySelector('#vogMainClose').onclick = () => shade.classList.remove('open');
       shade.classList.add('open');
       return await this.mountAnalyticsPanel(shade.querySelector('#vogMainBody'), sessionIdOrVesselName, opts);
@@ -5972,8 +6238,9 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       html: `<ul>
         <li><b>NS Net / 60p:</b> Năng suất thực làm (trừ giờ nghỉ tàu ≥30p) và sản lượng 60 phút gần nhất.</li>
         <li><b>NS Quy đổi · %ĐM:</b> Năng suất đã quy đổi công bằng cho cont vị trí khó và tỷ lệ đạt định mức hệ thống.</li>
-        <li><b>Cẩu Med / P90:</b> Thời gian trung vị (50%) và phân vị 90% của một nhịp cẩu bờ (phút/cont).</li>
-        <li><b>Chờ xe % · Cont khó · Dừng/Nhường 25m:</b> Bấm trực tiếp vào từng ô số gạch chân để mở danh sách chi tiết từng container.</li>
+        <li><b>Med (P50) &amp; P90:</b> <b>Med</b> là trung vị 50% (tốc độ thực tế phổ biến không bị méo bởi vòng kẹt); <b>P90</b> là mốc mà 90% số nhịp/vòng hoàn thành nhanh hơn.</li>
+        <li><b>Độ lệch chuẩn (StdDev) &amp; CV%:</b> <code>StdDev = √[∑(xᵢ − Avg)² / n]</code> và <code>CV% = (StdDev / Avg) × 100%</code>. Cẩu bờ có <code>Avg</code> nhỏ (~2p) và xen kẽ vị trí khó nên <b>CV% 45%–75% là bình thường</b> (xe đầu kéo thường 20%–40%).</li>
+        <li><b>Chờ xe % · Cont khó · Dừng/Nhường 25m:</b> Bấm trực tiếp vào từng ô số gạch chân để soi từng container, hoặc bấm nút <b>📊</b> ở cột cuối để mở bảng chi tiết có nút <b>?</b> trên từng thẻ KPI.</li>
       </ul>`
     },
     sec_archive: {
@@ -6641,6 +6908,275 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
   });
 
   // =========================================================================
+  // 5B. HÒM THƯ CẢNH BÁO & BUBBLE THÔNG BÁO 3 BOT TRÊN HEADER (v19.11)
+  // =========================================================================
+  window.BotAlertInbox = {
+    filter: 'OPEN',
+    cloudDoc: null,
+    items: [],
+    lastNotifiedCritKey: '',
+
+    canResolve() {
+      if (HubAuth.isViewer()) return false;
+      const role = String(HubAuth.session?.role_code || '').toUpperCase();
+      return ['SUPER_ADMIN', 'OPS_ADMIN', 'SHIFT_DISPATCHER'].includes(role) || HubAuth.hasPerm('RUN_BOT');
+    },
+
+    ingest(cloudDoc, live) {
+      this.cloudDoc = (cloudDoc && Array.isArray(cloudDoc.alerts)) ? cloudDoc : { schema_version: '1.0', updated_at: '', alerts: [] };
+      const byId = new Map();
+      (this.cloudDoc.alerts || []).forEach(a => {
+        if (a && a.id) byId.set(a.id, { ...a, source: 'CLOUD' });
+      });
+
+      const nowIso = new Date().toISOString();
+      const addSynth = (id, botId, botName, code, severity, title, message, suggestion, ts) => {
+        const ex = byId.get(id);
+        if (ex && ex.status === 'OPEN') return;
+        byId.set(id, {
+          id, bot_id: botId, bot_name: botName, code, severity, title, message, suggestion,
+          first_seen_at: ts || nowIso, last_seen_at: ts || nowIso, count: 1,
+          status: 'OPEN', source: 'SYNTH'
+        });
+      };
+
+      const L = live || {};
+      if (L.b1Locked) {
+        addSynth(
+          'BOT_VESSEL:LOGIN_GUARD_LOCKED', 'BOT_VESSEL', 'Bot 1 · Tàu Xuất', 'LOGIN_GUARD_LOCKED', 'CRITICAL',
+          `Bot 1 đã KHÓA đăng nhập OM (${L.vguard?.failCount || 3}/3 lần sai)`,
+          L.vguard?.lastError || 'Login Guard đang tạm khóa để bảo vệ tài khoản PL-TOS.',
+          'Kiểm tra lại mật khẩu OM rồi vào Tab [3 Bot] -> Bot 1 bấm [🔓 Mở khóa 3 lần sai].',
+          L.vguard?.lockedAt || L.vguard?.updatedAt
+        );
+      }
+      if (L.epBad) {
+        addSynth(
+          'BOT_CSKH:EPORT_AUTH_LOCKED', 'BOT_CSKH', 'Bot 3 · ePort/CSKH', 'EPORT_AUTH_LOCKED', 'CRITICAL',
+          `Bot 3 ePort lỗi xác thực (${L.guardFails || 3}/3 lần sai)`,
+          L.ep?.last_error || 'ePort đang tạm dừng quét do sai tài khoản/mật khẩu.',
+          'Vào Tab [3 Bot] -> Bot 3 mở [🔑 Cập nhật TK/MK ePort động] để lưu mật khẩu mới và bấm [🔓 Mở khóa ePort 3 lần].',
+          L.ep?.updated_at
+        );
+      }
+      if (L.yst) {
+        const yNow = L.yst.server_now ? Date.parse(L.yst.server_now) : Date.now();
+        const yHb = L.yst.last_heartbeat ? Date.parse(L.yst.last_heartbeat) : (L.yst.updated_at ? Date.parse(L.yst.updated_at) : 0);
+        const yAge = yHb ? Math.max(0, Math.round((yNow - yHb) / 1000)) : 99999;
+        if (yHb && yAge > 180) {
+          addSynth(
+            'BOT_YARD:OFFLINE_HEARTBEAT', 'BOT_YARD', 'Bot 2 · Bãi Tân Vũ', 'OFFLINE_HEARTBEAT', 'WARN',
+            `Bot 2 (Bãi) mất nhịp tim ${Math.round(yAge / 60)} phút`,
+            `Nhịp tim cuối của Bot Bãi ghi nhận lúc ${fmtTime(L.yst.last_heartbeat || L.yst.updated_at)}.`,
+            'Kiểm tra cửa sổ CHP-BOT-MANAGER.bat trên máy Windows xem tiến trình Bot Bãi còn chạy không.',
+            L.yst.last_heartbeat || L.yst.updated_at
+          );
+        }
+        if (String(L.yst.command_status || '').toUpperCase() === 'ERROR' && L.yst.command_message) {
+          addSynth(
+            'BOT_YARD:CMD_ERROR', 'BOT_YARD', 'Bot 2 · Bãi Tân Vũ', 'CMD_ERROR', 'WARN',
+            `Bot 2 thực thi lệnh [${L.yst.command || 'CMD'}] thất bại`,
+            L.yst.command_message,
+            'Mở Tab [3 Bot] xem log Bot 2 và kiểm tra PL-TOS trên máy Bot.',
+            L.yst.updated_at
+          );
+        }
+      }
+      if (L.st3 && !L.b3Online && L.b3AgeSec > 180 && L.b3AgeSec < 90000) {
+        addSynth(
+          'BOT_CSKH:OFFLINE_HEARTBEAT', 'BOT_CSKH', 'Bot 3 · ePort/CSKH', 'OFFLINE_HEARTBEAT', 'WARN',
+          `Bot 3 (ePort/CSKH) mất nhịp tim ${Math.round(L.b3AgeSec / 60)} phút`,
+          `Nhịp tim cuối lúc ${fmtTime(L.st3.last_heartbeat)}.`,
+          'Kiểm tra worker Bot 3 trong CHP-BOT-MANAGER.bat trên máy Windows.',
+          L.st3.last_heartbeat
+        );
+      }
+
+      const arr = Array.from(byId.values()).sort((a, b) => {
+        const ao = a.status === 'OPEN' ? 0 : 1;
+        const bo = b.status === 'OPEN' ? 0 : 1;
+        if (ao !== bo) return ao - bo;
+        const as = a.severity === 'CRITICAL' ? 0 : 1;
+        const bs = b.severity === 'CRITICAL' ? 0 : 1;
+        if (as !== bs) return as - bs;
+        return (Date.parse(b.last_seen_at || '') || 0) - (Date.parse(a.last_seen_at || '') || 0);
+      });
+
+      this.items = arr;
+      this.updateBellBubble();
+      if ($('botInboxModal')?.classList.contains('open')) this.renderList();
+    },
+
+    updateBellBubble() {
+      const btn = $('btnBotInbox');
+      const badge = $('botInboxBadge');
+      const pill = $('botInboxCountPill');
+      if (!btn || !badge) return;
+      const openList = this.items.filter(x => x.status === 'OPEN');
+      const critCnt = openList.filter(x => x.severity === 'CRITICAL').length;
+      const warnCnt = openList.length - critCnt;
+
+      btn.classList.remove('has-crit', 'has-warn');
+      if (openList.length > 0) {
+        btn.classList.add(critCnt > 0 ? 'has-crit' : 'has-warn');
+        badge.textContent = openList.length > 99 ? '99+' : String(openList.length);
+        badge.style.display = 'inline-block';
+        btn.title = `Hòm thư 3 Bot: ${openList.length} cảnh báo cần trợ giúp (${critCnt} khẩn, ${warnCnt} lưu ý)`;
+      } else {
+        badge.style.display = 'none';
+        btn.title = 'Hòm thư 3 Bot: Tất cả 3 Bot đang hoạt động bình thường';
+      }
+      if (pill) {
+        pill.textContent = openList.length ? `${openList.length} đang mở` : '0 · Ổn định';
+        pill.className = critCnt > 0 ? 'badge err' : (openList.length > 0 ? 'badge warn' : 'badge ok');
+      }
+
+      // Hiện 1 thông báo Toast nhẹ khi xuất hiện cảnh báo CRITICAL mới
+      const critKey = openList.filter(x => x.severity === 'CRITICAL').map(x => `${x.id}@${x.first_seen_at || ''}`).sort().join('|');
+      if (critKey && critKey !== this.lastNotifiedCritKey) {
+        if (this.lastNotifiedCritKey !== '') {
+          const top = openList.find(x => x.severity === 'CRITICAL');
+          if (top) toast(`🚨 [${top.bot_name}] ${top.title} — Bấm 🔔 trên thanh trên để xem!`, 'err');
+        }
+        this.lastNotifiedCritKey = critKey;
+      } else if (!critKey) {
+        this.lastNotifiedCritKey = '';
+      }
+    },
+
+    open() {
+      this.renderList();
+      $('botInboxModal').classList.add('open');
+      if ($('btnInboxResolveAll')) {
+        const hasCloudOpen = this.items.some(x => x.status === 'OPEN' && x.source === 'CLOUD');
+        $('btnInboxResolveAll').style.display = (this.canResolve() && hasCloudOpen) ? 'inline-flex' : 'none';
+      }
+    },
+
+    setFilter(f, btnEl) {
+      this.filter = f || 'OPEN';
+      document.querySelectorAll('#botInboxModal [data-ibf]').forEach(b => b.classList.remove('primary'));
+      if (btnEl) btnEl.classList.add('primary');
+      this.renderList();
+    },
+
+    goToBotsTab(botId = '') {
+      HubUI.closeModal('botInboxModal');
+      HubUI.switchTab('bots');
+      const cardId = botId === 'BOT_VESSEL' ? 'cardBot1' : (botId === 'BOT_YARD' ? 'cardBot2' : (botId === 'BOT_CSKH' ? 'cardBot3' : ''));
+      if (cardId) {
+        setTimeout(() => {
+          const c = $(cardId);
+          if (c) {
+            c.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            c.style.boxShadow = '0 0 0 3px var(--cyan)';
+            setTimeout(() => { c.style.boxShadow = ''; }, 1800);
+          }
+        }, 120);
+      }
+    },
+
+    async markResolved(alertId) {
+      if (!this.canResolve()) { toast('🔒 Tài khoản không có quyền xác nhận xử lý cảnh báo Bot.', 'err'); return; }
+      const item = this.items.find(x => x.id === alertId);
+      if (!item) return;
+      const nowIso = new Date().toISOString();
+      const actor = `${HubAuth.session?.username || 'admin'}(${HubAuth.session?.role_code || ''})`;
+
+      if (item.source === 'CLOUD' && this.cloudDoc) {
+        const nextAlerts = (this.cloudDoc.alerts || []).map(a =>
+          a.id === alertId ? { ...a, status: 'RESOLVED', resolved_at: nowIso, resolved_by: actor } : a
+        );
+        const nextDoc = { ...this.cloudDoc, updated_at: nowIso, alerts: nextAlerts };
+        const { error } = await sbVessel.storage.from('tos-vessel-plans').upload(
+          '_bot_control/bot_alerts.json',
+          new Blob([JSON.stringify(nextDoc)], { type: 'application/json' }),
+          { upsert: true, contentType: 'application/json', cacheControl: '0' }
+        );
+        if (error) { toast('❌ Lỗi cập nhật Hòm thư trên Cloud: ' + error.message, 'err'); return; }
+        this.cloudDoc = nextDoc;
+      }
+      item.status = 'RESOLVED';
+      item.resolved_at = nowIso;
+      item.resolved_by = actor;
+      this.updateBellBubble();
+      this.renderList();
+      toast(`✅ Đã đánh dấu đã xử lý: ${item.title}`, 'ok');
+    },
+
+    async resolveAllOpen() {
+      if (!this.canResolve() || !this.cloudDoc) return;
+      const nowIso = new Date().toISOString();
+      const actor = `${HubAuth.session?.username || 'admin'}(${HubAuth.session?.role_code || ''})`;
+      const nextAlerts = (this.cloudDoc.alerts || []).map(a =>
+        a.status === 'OPEN' ? { ...a, status: 'RESOLVED', resolved_at: nowIso, resolved_by: actor } : a
+      );
+      const nextDoc = { ...this.cloudDoc, updated_at: nowIso, alerts: nextAlerts };
+      const { error } = await sbVessel.storage.from('tos-vessel-plans').upload(
+        '_bot_control/bot_alerts.json',
+        new Blob([JSON.stringify(nextDoc)], { type: 'application/json' }),
+        { upsert: true, contentType: 'application/json', cacheControl: '0' }
+      );
+      if (error) { toast('❌ Lỗi đồng bộ Cloud: ' + error.message, 'err'); return; }
+      this.cloudDoc = nextDoc;
+      this.items.forEach(x => { if (x.source === 'CLOUD' && x.status === 'OPEN') { x.status = 'RESOLVED'; x.resolved_at = nowIso; x.resolved_by = actor; } });
+      this.updateBellBubble();
+      this.renderList();
+      toast('✅ Đã đánh dấu xử lý toàn bộ cảnh báo trong Hòm thư.', 'ok');
+    },
+
+    renderList() {
+      const box = $('botInboxList');
+      if (!box) return;
+      const list = this.items.filter(x => {
+        if (this.filter === 'OPEN') return x.status === 'OPEN';
+        if (this.filter === 'RESOLVED') return x.status === 'RESOLVED';
+        return true;
+      });
+      if ($('btnInboxResolveAll')) {
+        const hasCloudOpen = this.items.some(x => x.status === 'OPEN' && x.source === 'CLOUD');
+        $('btnInboxResolveAll').style.display = (this.canResolve() && hasCloudOpen) ? 'inline-flex' : 'none';
+      }
+      if (!list.length) {
+        box.innerHTML = this.filter === 'OPEN'
+          ? '<div style="text-align:center;padding:28px 14px;color:var(--green);font-weight:800;">🟢 Không có sự cố nào cần trợ giúp — cả 3 Bot đang chạy ổn định!</div>'
+          : '<div style="text-align:center;padding:24px 14px;color:var(--muted);">Không có thông báo nào trong mục này.</div>';
+        return;
+      }
+      const allowRes = this.canResolve();
+      box.innerHTML = list.map(a => {
+        const isRes = a.status === 'RESOLVED';
+        const cls = isRes ? 'is-resolved' : (a.severity === 'CRITICAL' ? 'sev-crit' : 'sev-warn');
+        const sevBadge = isRes
+          ? '<span class="badge ok">✓ Đã xử lý</span>'
+          : (a.severity === 'CRITICAL' ? '<span class="badge err">🚨 Khẩn cấp</span>' : '<span class="badge warn">⚠️ Lưu ý</span>');
+        const cntTxt = (Number(a.count) || 1) > 1 ? `<span class="badge purple">×${a.count} lần</span>` : '';
+        return `<div class="inbox-item ${cls}">
+          <div class="inbox-item-head">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              ${sevBadge}
+              <span class="badge">${esc(a.bot_name || a.bot_id)}</span>
+              <span class="badge" style="font-size:9.8px;">${esc(a.code || '')}</span>
+              ${cntTxt}
+            </div>
+            <span style="font-size:10.5px;color:var(--muted);font-family:var(--mono);">${fmtTime(a.last_seen_at || a.first_seen_at)}</span>
+          </div>
+          <div class="inbox-item-title">${esc(a.title || a.code)}</div>
+          <div class="inbox-item-msg">${esc(a.message || '')}</div>
+          ${a.suggestion ? `<div class="inbox-item-sug">💡 <b>Hướng xử lý:</b> ${esc(a.suggestion)}</div>` : ''}
+          <div class="inbox-item-foot">
+            <span>${isRes ? `Đã xử lý lúc ${fmtTime(a.resolved_at)} (${esc(a.resolved_by || 'AUTO')})` : `Phát hiện lần đầu: ${fmtTime(a.first_seen_at)}${a.host ? ' · Máy: ' + esc(a.host) : ''}`}</span>
+            <div style="display:flex;gap:5px;">
+              <button type="button" class="sm primary" onclick="BotAlertInbox.goToBotsTab('${escJsAttr(a.bot_id)}')">🤖 Xử lý ở Tab 3 Bot</button>
+              ${(!isRes && allowRes && a.source === 'CLOUD') ? `<button type="button" class="sm success" onclick="BotAlertInbox.markResolved('${escJsAttr(a.id)}')">✓ Đã xử lý</button>` : ''}
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+  };
+
+  // =========================================================================
   // 6. 3-BOT COMMAND & TELEMETRY HUB
   // =========================================================================
   window.BotHub = {
@@ -6684,7 +7220,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         this.listBucketSet(sbPort, 'port-documents', '', 'portDocs', manual ? 0 : 20000)
       ]);
 
-      const [qRes, liveLog, loginGuard, yardStatus, eportMeta, eportGuard, cangvuCalls, cskhLatest, b3Live, b3Cmd] = await Promise.allSettled([
+      const [qRes, liveLog, loginGuard, yardStatus, eportMeta, eportGuard, cangvuCalls, cskhLatest, b3Live, b3Cmd, botAlertsDoc] = await Promise.allSettled([
         sbVessel.from('bot_commands').select('session_id,status,vessel_code,last_message,updated_at').in('status', ['START', 'RUNNING']),
         this.safeFetchBucketJson(vesselCtrlSet, 'live_log.json', `${CFG.VESSEL_URL}/storage/v1/object/tos-vessel-plans/_bot_control/live_log.json?t=${ts}`, vHeaders),
         this.safeFetchBucketJson(vesselCtrlSet, 'login_guard.json', `${CFG.VESSEL_URL}/storage/v1/object/tos-vessel-plans/_bot_control/login_guard.json?t=${ts}`, vHeaders),
@@ -6694,7 +7230,8 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         this.safeFetchBucketJson(portDocsSet, 'cangvu_calls.json', `${CFG.PORT_URL}/storage/v1/object/public/port-documents/cangvu_calls.json?t=${ts}`),
         sbCskh.from('cskh_reports').select('report_date').order('report_date', { ascending: false }).limit(1).maybeSingle(),
         this.safeFetchBucketJson(portDocsSet, 'bot3_live_status.json', `${CFG.PORT_URL}/storage/v1/object/public/port-documents/bot3_live_status.json?t=${ts}`),
-        this.safeFetchBucketJson(portDocsSet, 'bot3_command.json', `${CFG.PORT_URL}/storage/v1/object/public/port-documents/bot3_command.json?t=${ts}`)
+        this.safeFetchBucketJson(portDocsSet, 'bot3_command.json', `${CFG.PORT_URL}/storage/v1/object/public/port-documents/bot3_command.json?t=${ts}`),
+        this.safeFetchBucketJson(vesselCtrlSet, 'bot_alerts.json', `${CFG.VESSEL_URL}/storage/v1/object/tos-vessel-plans/_bot_control/bot_alerts.json?t=${ts}`, vHeaders)
       ]);
 
       // --- Render Bot 1 ---
@@ -6882,8 +7419,15 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         $('b3LogBox').textContent = `ePort updated: ${fmtTime(ep?.updated_at)}\nePort last_error: ${ep?.last_error || 'Không có lỗi'}\nGuard halted: ${guardHalted} (fails: ${guardFails}/3)\nCảng vụ snapshot: ${cv.length} lượt · CSKH latest: ${cs}\n(Chưa có bot3_live_status.json — nâng cấp Bot 3 lên v3.5 để xem log trực tiếp)`;
       }
 
+      const alertsPayload = botAlertsDoc.status === 'fulfilled' ? botAlertsDoc.value : null;
+      if (window.BotAlertInbox) {
+        BotAlertInbox.ingest(alertsPayload, {
+          b1Locked, vguard, vlog, queue,
+          yst, b3Online, st3, epBad, ep, guardFails, b3AgeSec
+        });
+      }
       $('botLastPollBadge').textContent = `Cập nhật: ${new Date().toLocaleTimeString('vi-VN', { hour12: false })}`;
-      if (manual) toast('Đã làm mới Telemetry cả 3 Bot.', 'ok');
+      if (manual) toast('Đã làm mới Telemetry & Hòm thư cảnh báo 3 Bot.', 'ok');
     },
 
     async fetchYardTelemetry() {
@@ -7412,7 +7956,9 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
 
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-          ['helpModal', 'kpiThresholdModal', 'changePinModal', 'userModal', 'yardTokenModal', 'hubDetailModal'].forEach(id => this.closeModal(id));
+          const vogHelp = document.getElementById('vog-help-shade');
+          if (vogHelp && vogHelp.classList.contains('open')) { vogHelp.classList.remove('open'); return; }
+          ['botInboxModal', 'helpModal', 'kpiThresholdModal', 'changePinModal', 'userModal', 'yardTokenModal', 'hubDetailModal'].forEach(id => this.closeModal(id));
           if (window.HubKpiDashboard) HubKpiDashboard.close3DModal();
           PinPrompt.cancel();
         }
