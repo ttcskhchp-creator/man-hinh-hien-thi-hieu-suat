@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CHP Command Hub v19.13 </title>
+<title>CHP Command Hub v19.15.12 </title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
@@ -3991,7 +3991,19 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       [data-theme="dark"] .vog-kpi{background:#102033;border-color:#243b55;}
       .vog-kpi:hover{transform:translateY(-1px);border-color:#0284c7;box-shadow:0 4px 12px rgba(2,132,199,.16);}
       .vog-kpi.k-green{border-left-color:#059669;}.vog-kpi.k-amber{border-left-color:#d97706;}.vog-kpi.k-red{border-left-color:#dc2626;}.vog-kpi.k-purple{border-left-color:#7c3aed;}
-      .vog-kpi small{display:block;font-size:9.5px;font-weight:800;color:#64748b;text-transform:uppercase;}
+      .vog-kpi small{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:9.5px;font-weight:800;color:#64748b;text-transform:uppercase;}
+      .vog-q{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;min-width:16px;min-height:16px;padding:0;margin-left:3px;border-radius:50%;border:1.4px solid #0284c7;background:rgba(2,132,199,.10);color:#0284c7;font-size:10px;font-weight:900;line-height:1;cursor:pointer;vertical-align:middle;flex-shrink:0;pointer-events:auto !important;}
+      .vog-q:hover{background:#0284c7;color:#fff;}
+      [data-theme="dark"] .vog-q{border-color:#38bdf8;color:#38bdf8;background:rgba(56,189,248,.14);}
+      [data-theme="dark"] .vog-q:hover{background:#38bdf8;color:#08121d;}
+      .vog-help-modal{width:min(760px,96vw) !important;max-height:88vh !important;}
+      .vog-help-tbl{width:100%;border-collapse:collapse;font-size:11.5px;line-height:1.45;}
+      .vog-help-tbl th,.vog-help-tbl td{padding:7px 8px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align:top;white-space:normal;}
+      [data-theme="dark"] .vog-help-tbl th,[data-theme="dark"] .vog-help-tbl td{border-color:#1e3550;}
+      .vog-help-tbl th{background:#f1f5f9;font-weight:850;position:sticky;top:0;}
+      [data-theme="dark"] .vog-help-tbl th{background:#0b1929;}
+      .vog-help-note{font-size:11.5px;padding:7px 10px;border-radius:8px;background:rgba(2,132,199,.08);border-left:3.5px solid #0284c7;line-height:1.45;}
+      [data-theme="dark"] .vog-help-note{background:rgba(56,189,248,.10);border-left-color:#38bdf8;}
       .vog-kpi strong{display:block;font-size:14px;font-weight:900;margin:2px 0;}
       .vog-kpi .vog-sub{font-size:10px;color:#64748b;line-height:1.35;}
       .vog-kpi .vog-hint{font-size:9.5px;color:#0284c7;font-weight:800;margin-top:3px;display:flex;justify-content:space-between;}
@@ -4026,6 +4038,188 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       body.role-viewer .vog-click, body.role-viewer .vog-kpi { cursor:default !important; text-decoration:none !important; pointer-events:none !important; }
     `;
     document.head.appendChild(style);
+  }
+
+  function getGatewayHelpTopic(topicKey) {
+    const bm = OPS_BENCHMARKS;
+    const mkTbl = (rows) => `<div class="vog-tbl-wrap" style="max-height:56vh;"><table class="vog-help-tbl"><thead><tr><th style="width:24%;">Cột / Chỉ số</th><th style="width:38%;">Cách tính</th><th style="width:38%;">Công dụng</th></tr></thead><tbody>${rows.map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table></div>`;
+    const topics = {
+      OVERVIEW: {
+        title: '❓ Hướng dẫn đọc nhanh màn hình Phân tích Cẩu bờ & Xe kéo',
+        note: `Định mức hiện hành: <b>QC ${bm.QC_IMP_MPH}/${bm.QC_EXP_MPH} mv/h</b> · <b>TK ${bm.TK_IMP_MPH}/${bm.TK_EXP_MPH} mv/h</b> · <b>Vị trí khó N ${bm.HARD_IMP_MIN}p / X ${bm.HARD_EXP_MIN}p</b> · <b>Xe kéo N ${bm.TRUCK_IMP_MPH} (${bm.TRUCK_IMP_CYCLE_MIN}p) / X ${bm.TRUCK_EXP_MPH} (${bm.TRUCK_EXP_CYCLE_MIN}p) ch/h</b>.`,
+        html: mkTbl([
+          ['6 Thẻ KPI trên cùng', 'Tổng hợp toàn đội cẩu, vị trí khó, nhịp dừng và đội đầu kéo từ 100% job đã hoàn tất (C).', 'Nhìn nhanh tàu đang chạy đạt hay chậm định mức, kẹt ở cẩu hay ở xe; bấm vào thẻ để soi chi tiết từng cont.'],
+          ['Tab Cẩu bờ (QC/TK)', 'Tách Gross, Net, Định mức theo cơ cấu N/X & cont khó, NS Chuẩn, Quy đổi và % Chờ xe.', 'So sánh công bằng giữa QC cao, QC thấp và TK; xác định máng nào chờ xe hoặc bị dừng.'],
+          ['Tab Xe đầu kéo', 'Lọc vòng hợp lệ ' + bm.TRUCK_MIN_CYCLE_MIN + '–' + bm.TRUCK_MAX_CYCLE_MIN + 'p; đo Med (P50), P90, P95, CV%, SLA & Dual-Cycle.', 'Phát hiện xe chạy chậm/kẹt bãi, đánh giá độ ổn định vòng quay đội xe.'],
+          ['Tab Chi tiết & Popup', 'Liệt kê từng vòng xe, từng nhịp cẩu, cont vị trí khó & các nhịp dừng kèm cột Định mức & So ĐM.', 'Truy vết chính xác cont nào, giờ nào làm chậm và xuất Excel 7 sheet giải trình.']
+        ])
+      },
+      KPI_CRANE_CYCLE: {
+        title: '🏗️ Giải thích thẻ: Nhịp Cẩu bờ (Med / P90) & Định mức',
+        note: 'Đo tốc độ gắp container thực tế của toàn đội cẩu (chỉ tính các nhịp hoạt động, đã tách nhịp dừng/chuyển hầm).',
+        html: mkTbl([
+          ['Med (P50)', 'Trung vị thời gian giữa 2 cont liên tiếp (50% nhịp nhanh hơn mốc này).', 'Phản ánh nhịp chạy thực tế phổ biến, không bị kéo lệch bởi vài nhịp kẹt đột biến.'],
+          ['P90', 'Mốc thời gian mà 90% số nhịp hoàn thành nhanh hơn (10% nhịp chậm nhất vượt mốc này).', 'Đo mức độ kẹt/rớt nhịp ở đuôi chậm; P90 càng sát Med thì cẩu chạy càng đều.'],
+          ['ĐM (mv/h · p)', 'Tính bình quân gia quyền theo đúng số cont Nhập, Xuất và Vị trí khó toàn tàu.', 'Mốc chuẩn công bằng riêng cho từng tàu thay vì áp cứng một con số chung.'],
+          ['Đạt (%)', '(Tổng phút định mức / Tổng phút thực làm) × 100%.', '≥100% là vượt định mức; <95% cần kiểm tra chờ xe hoặc nghẽn hầm.']
+        ])
+      },
+      KPI_CRANE_WAIT: {
+        title: '⏱️ Giải thích thẻ: Cẩu bờ Chờ xe',
+        note: `Chỉ tính phần thời gian chờ dư sau khi vượt ngưỡng <b>Định mức nhịp + dung sai ${bm.WAIT_TOLERANCE_MIN}p</b> (và ≤ ${bm.MAX_TRUCK_WAIT_GAP_MIN}p). Đã loại trừ chuyển hầm, đóng/mở nắp hầm và nhường QC/25m.`,
+        html: mkTbl([
+          ['Chờ xe % (phút)', '(Tổng phút chờ dư / Tổng phút thực làm của cẩu) × 100%.', 'Xanh <15% (tốt), Vàng 15–28% (theo dõi), Đỏ ≥28% (thiếu xe hoặc nghẽn bãi nặng).'],
+          ['Số nhịp vượt chuẩn', 'Số lần khoảng cách giữa 2 cont vượt quá (ĐM nhịp + ' + bm.WAIT_TOLERANCE_MIN + 'p).', 'Cho biết tình trạng đứt nhịp cấp xe xảy ra lác đác hay liên tục.'],
+          ['Wait Med / P90', 'Trung vị và P90 của riêng phần phút chờ dư trong các nhịp bị chờ xe.', 'Phân biệt chờ lặt vặt (1–2p) với đứt xe kéo dài (5–15p/lần).']
+        ])
+      },
+      KPI_HARD_POSITIONS: {
+        title: '🎯 Giải thích thẻ: Vị trí khó (Row ≥' + bm.HARD_ROW_FROM + ' · Boong T' + bm.HARD_DECK_TIER_MIN + '–5)',
+        note: `Định mức riêng: <b>Nhập ${bm.HARD_IMP_MIN}p/cont</b> (${bm.HARD_IMP_MPH} mv/h) · <b>Xuất ${bm.HARD_EXP_MIN}p/cont</b> (${bm.HARD_EXP_MPH} mv/h).`,
+        html: mkTbl([
+          ['Row ≥' + bm.HARD_ROW_FROM + ' ngoài sông', 'Áp dụng cho MỌI cẩu QC khi gắp các hàng sát mép ngoài phía sông (với xa, chậm tầm cần).', 'Bù định mức công bằng cho QC gắp hàng ngoài cùng, không phạt nhầm thành chờ xe.'],
+          ['Boong tầng ' + bm.HARD_DECK_TIER_MIN + '–5', 'Áp dụng cho QC cao khi tàu có TK hoặc QC thấp (' + bm.LOW_QC_IDS + ') phải đi rà hộ tầng cao.', 'Ghi nhận đúng khối lượng QC cao làm hộ tầng trên boong.'],
+          ['ĐM (phút)', 'Tổng số phút định mức được cộng bù cho toàn bộ cont vị trí khó (N×' + bm.HARD_IMP_MIN + 'p + X×' + bm.HARD_EXP_MIN + 'p).', 'Cơ sở tính NS Chuẩn, NS Quy đổi và % Đạt ĐM chính xác.']
+        ])
+      },
+      KPI_STOP_EVENTS: {
+        title: '⏸️ Giải thích thẻ: Nhịp dừng & Nhường QC/25m',
+        note: 'Toàn bộ các khoảng dừng khách quan được tách riêng khỏi thời gian chờ xe và thời gian thực làm (Net).',
+        html: mkTbl([
+          ['Nhường QC/25m', 'TK/QC thấp buộc nghỉ khi QC vào rà hầm, hoặc 2 QC kề nhau <25m (<1 bay 40\' trống).', 'Giải trình minh bạch thời gian dừng an toàn chân cẩu, tính 0p lỗi chờ xe.'],
+          ['Chuyển hầm / Nắp hầm', 'Khoảng cách ≥' + bm.HOLD_SHIFT_GAP_MIN + 'p khi cẩu đổi bay (|ΔBay|≥4) hoặc đổi Boong↔Hầm.', 'Tách thời gian thao tác kỹ thuật khỏi năng suất thực làm của cẩu.'],
+          ['Dừng máng nghỉ', 'Khoảng cách >' + bm.MAX_TRUCK_WAIT_GAP_MIN + 'p trên 1 cẩu (hết hàng, sự cố, nghỉ ca).', 'Không để sự cố dừng lâu kéo tụt năng suất Net hoặc phồng lỗi chờ xe.'],
+          ['Tàu nghỉ', 'Toàn tàu không phát sinh cont C liên tục ≥' + bm.VESSEL_REST_GAP_MIN + 'p.', 'Tách trọn khỏi giờ thực làm toàn tàu (Net).']
+        ])
+      },
+      KPI_TRUCK_CYCLE: {
+        title: '🚛 Giải thích thẻ: Vòng Đầu kéo (Med / P90) & Định mức',
+        note: `Chỉ tính các vòng quay hợp lệ từ <b>${bm.TRUCK_MIN_CYCLE_MIN} đến ${bm.TRUCK_MAX_CYCLE_MIN} phút</b> giữa 2 lần giao/nhận liên tiếp của cùng 1 xe (loại nhiễu <${bm.TRUCK_MIN_CYCLE_MIN}p và nghỉ ca >${bm.TRUCK_MAX_CYCLE_MIN}p).`,
+        html: mkTbl([
+          ['Med (P50)', 'Trung vị thời gian 1 vòng quay bãi ↔ cầu tàu của toàn đội xe.', 'Tốc độ chạy thực tế đại diện của đội đầu kéo.'],
+          ['P90', '90% số vòng chạy nhanh hơn mốc này; >16p là cảnh báo, >22p là chậm/nghẽn.', 'Phát hiện nút thắt bãi (RTG/RS bận, đảo chuyển hoặc đường chạy xa).'],
+          ['ĐM (p · ch/h)', 'Chu kỳ chuẩn gia quyền theo tỷ lệ chuyến Nhập (' + bm.TRUCK_IMP_CYCLE_MIN + 'p) & Xuất (' + bm.TRUCK_EXP_CYCLE_MIN + 'p).', 'Mốc so sánh công bằng cho từng xe và cả đội xe.'],
+          ['Đạt (%)', '(Định mức vòng / Med thực tế) × 100%.', '≥100% là chạy nhanh hơn chuẩn; <90% cần soi nguyên nhân chậm.']
+        ])
+      },
+      KPI_TRUCK_SLA: {
+        title: '🎯 Giải thích thẻ: ' + bm.getSlaShortLabel() + ' & Đội xe',
+        note: `Mỗi vòng xe được chấm SLA theo đúng hướng chuyến: <b>Nhập ≤${bm.TRUCK_IMP_CYCLE_MIN}p</b> · <b>Xuất ≤${bm.TRUCK_EXP_CYCLE_MIN}p</b>.`,
+        html: mkTbl([
+          ['Tỷ lệ đạt SLA (%)', '(Số vòng đạt ≤ định mức hướng / Tổng vòng hợp lệ) × 100%.', 'Xanh ≥75% (đạt), Vàng 55–75% (theo dõi), Đỏ <55% (cần điều tiết xe/RTG).'],
+          ['Vòng >' + bm.TRUCK_SLOW_MIN + 'p', 'Số vòng kéo dài bất thường trên ' + bm.TRUCK_SLOW_MIN + ' phút (≤' + bm.TRUCK_MAX_CYCLE_MIN + 'p).', 'Bấm vào để lọc ngay các vòng chậm nhất truy ra block bãi hoặc xe kẹt.'],
+          ['Dual-Cycle (%)', 'Chuyến ghép 2 chiều Nhập ↔ Xuất liên tiếp trong ≤' + bm.TRUCK_DUAL_MAX_MIN + 'p (không chạy rỗng).', 'Tỷ lệ càng cao càng tiết kiệm đầu kéo và tăng năng suất vòng quay.']
+        ])
+      },
+      TAB_CRANES: {
+        title: '🏗️ Giải thích các cột bảng Cẩu bờ (QC/TK)',
+        note: 'Bảo toàn thời gian: <b>T_gross = (Cuối − Đầu) + Nhịp đầu</b> · <b>T_thực = T_gross − Tổng dừng</b> (luôn đảm bảo <b>Net ≥ Gross</b>).',
+        html: mkTbl([
+          ['Tổng C (N/X)', 'Tổng cont hoàn thành (C), tách rõ Nhập (N) và Xuất (X).', 'Đo khối lượng thực hiện & cơ cấu hàng của từng cẩu.'],
+          ['Khó', 'Số cont vị trí khó (Row ≥' + bm.HARD_ROW_FROM + ' mọi QC; Boong T' + bm.HARD_DECK_TIER_MIN + '–5 cho QC cao khi có TK/QC thấp).', 'Bấm vào số để xem danh sách cont khó của riêng cẩu đó.'],
+          ['Gross / Net', 'Gross = Tổng C / Giờ tổng; Net = Tổng C / Giờ thực làm (đã trừ dừng).', 'Gross phản ánh tiến độ tổng; Net phản ánh tốc độ gắp thật khi cẩu đang chạy.'],
+          ['Định mức', 'NS chuẩn (mv/h) & nhịp chuẩn (p/mv) tính theo đúng cơ cấu N/X + cont khó của cẩu.', 'Mốc chuẩn công bằng riêng cho từng cẩu (QC cao/thấp/TK khác nhau).'],
+          ['So ĐM', 'Net thực làm − Định mức (±mv/h). Xanh ≥0, Vàng −2..0, Đỏ <−2.', 'Nhìn ngay cẩu nào vượt chuẩn hay đang hụt bao nhiêu mv/h.'],
+          ['NS Chuẩn', 'Năng suất Net tính riêng cho các cont tiêu chuẩn (đã tách cont khó & giờ làm khó).', 'Đo tốc độ gắp thật của cẩu trên hàng thường.'],
+          ['Quy đổi', 'Quy đổi cont khó về cont thường theo hệ số ĐM khó / ĐM chuẩn rồi chia Giờ thực.', 'So sánh công bằng giữa cẩu làm nhiều hàng khó với cẩu làm hàng dễ.'],
+          ['Đạt ĐM (%)', '(Tổng phút định mức / Phút thực làm) × 100%.', 'Chấm điểm hiệu suất tổng hợp của từng cẩu so với chuẩn.'],
+          ['Med / P90', 'Trung vị và phân vị 90% thời gian giữa 2 cont liên tiếp (phút).', 'Đo độ nhanh và độ đều nhịp; bấm vào để soi các nhịp chậm ≥P90.'],
+          ['Chờ xe % (p)', 'Tỷ lệ % và tổng phút chờ dư vượt (ĐM nhịp + ' + bm.WAIT_TOLERANCE_MIN + 'p).', 'Xác định máng thiếu đầu kéo hoặc kẹt bãi.'],
+          ['Nhường QC/25m', 'Số lần & tổng phút cẩu nghỉ do nhường QC đi rà hoặc kẹt chân cẩu <25m.', 'Giải trình thời gian nghỉ an toàn (không tính lỗi chờ xe).'],
+          ['Tổng dừng', 'Tổng số lần & phút dừng khách quan (Nhường QC, chuyển hầm, nắp hầm, dừng >' + bm.MAX_TRUCK_WAIT_GAP_MIN + 'p).', 'Đối chiếu sự chênh lệch giữa Gross và Net; bấm để xem giải trình từng lần.'],
+          ['Số xe / Đánh giá', 'Số đầu kéo đã phục vụ cẩu & xếp hạng tổng hợp (Tốt / Theo dõi / Chậm-Chờ xe).', 'Cân đối lại số lượng xe phân bổ cho từng máng.']
+        ])
+      },
+      TAB_TRUCKS: {
+        title: '🚛 Giải thích các cột bảng Xe đầu kéo',
+        note: `Mẫu vòng hợp lệ: <b>${bm.TRUCK_MIN_CYCLE_MIN}–${bm.TRUCK_MAX_CYCLE_MIN}p</b>. Định mức vòng: <b>Nhập ${bm.TRUCK_IMP_CYCLE_MIN}p (${bm.TRUCK_IMP_MPH} ch/h)</b> · <b>Xuất ${bm.TRUCK_EXP_CYCLE_MIN}p (${bm.TRUCK_EXP_MPH} ch/h)</b>.`,
+        html: mkTbl([
+          ['Chuyến (N/X) · Chuyến/h', 'Tổng lượt giao/nhận (C) và năng suất = Tổng chuyến / Giờ hoạt động của xe.', 'Đo khối lượng đóng góp và tốc độ khai thác thực tế từng xe.'],
+          ['Định mức', 'Chu kỳ chuẩn (p) & năng suất chuẩn (ch/h) gia quyền theo số chuyến N/X của xe.', 'Chuẩn so sánh công bằng cho xe chạy nhiều Nhập hay nhiều Xuất.'],
+          ['Med (P50)', 'Trung vị thời gian 1 vòng quay của xe (phút).', 'Tốc độ chạy phổ biến của xe, tránh bị nhiễu bởi 1–2 chuyến kẹt đột xuất.'],
+          ['So ĐM (Med)', '(Med − Định mức vòng) tính bằng ±phút và % Đạt ĐM = (ĐM/Med)×100%.', 'Xanh (âm) = nhanh hơn chuẩn; Đỏ (dương) = chậm hơn chuẩn.'],
+          ['P90 / P95', '90% và 95% số vòng nhanh hơn mốc này.', 'Đo mức độ kẹt/chờ nặng của xe ở nhóm chuyến chậm nhất.'],
+          ['Avg / Max · Mẫu', 'Trung bình, vòng chậm nhất và số vòng hợp lệ (' + bm.TRUCK_MIN_CYCLE_MIN + '–' + bm.TRUCK_MAX_CYCLE_MIN + 'p) dùng để tính.', 'Kiểm tra độ tin cậy mẫu (ít mẫu <3 chưa đủ kết luận).'],
+          ['CV% · P90/Med', 'CV% = (StdDev / Avg)×100%; P90/Med đo độ kéo đuôi chậm so với trung vị.', 'Càng thấp xe chạy càng đều; P90/Med >1.6 báo hiệu hay bị kẹt bãi bất thường.'],
+          [bm.getSlaShortLabel(), '% số vòng hợp lệ hoàn thành ≤ định mức (Nhập ' + bm.TRUCK_IMP_CYCLE_MIN + 'p / Xuất ' + bm.TRUCK_EXP_CYCLE_MIN + 'p).', 'Chỉ số KPI chính đánh giá xe có đáp ứng nhịp cấp cẩu hay không.'],
+          ['>' + bm.TRUCK_SLOW_MIN + 'p · Dual', 'Số vòng chậm quá ' + bm.TRUCK_SLOW_MIN + 'p và số chuyến ghép 2 chiều Nhập↔Xuất (≤' + bm.TRUCK_DUAL_MAX_MIN + 'p).', 'Bấm vào số >' + bm.TRUCK_SLOW_MIN + 'p để soi đích danh cont/cẩu gây chậm; Dual cao giúp giảm xe chạy rỗng.']
+        ])
+      },
+      TAB_LOGS_TRUCK: {
+        title: '📄 Giải thích các cột: Chi tiết Vòng xe đầu kéo',
+        note: 'Mỗi dòng là 1 cặp 2 container liên tiếp do cùng 1 xe đầu kéo thực hiện.',
+        html: mkTbl([
+          ['Giờ trước → Hoàn tất', 'Mốc hoàn thành (C) của chuyến trước và chuyến hiện tại.', 'Truy vết chính xác khung giờ xe bị chậm.'],
+          ['Vòng (p)', 'Khoảng thời gian (phút) giữa 2 lần hoàn tất liên tiếp của xe.', 'Đo thời gian quay vòng thực tế của từng chuyến.'],
+          ['Định mức', 'Chuẩn SLA theo hướng chuyến hiện tại (Nhập ' + bm.TRUCK_IMP_CYCLE_MIN + 'p / Xuất ' + bm.TRUCK_EXP_CYCLE_MIN + 'p).', 'Mốc đối chiếu đạt hay vượt SLA cho riêng chuyến này.'],
+          ['So ĐM', 'Vòng thực tế − Định mức (±phút). Xanh ≤0p (đạt), Đỏ >0p (chậm hơn chuẩn).', 'Nhìn ngay chuyến này nhanh hay trễ bao nhiêu phút.'],
+          ['Cẩu · Container · Vị trí', 'Cẩu trước → Cẩu sau, số cont và vị trí trên tàu của chuyến hiện tại.', 'Kiểm tra xe có bị đổi máng hoặc chờ ở hầm/bãi cụ thể nào không.'],
+          ['Loại', 'HỢP_LỆ, CHẬM_>' + bm.TRUCK_SLOW_MIN + 'P, NHIỄU_<' + bm.TRUCK_MIN_CYCLE_MIN + 'P, hoặc NGHỈ_CA_>' + bm.TRUCK_MAX_CYCLE_MIN + 'P.', 'Phân biệt vòng chậm thật với nhiễu dữ liệu hoặc nghỉ giữa ca.']
+        ])
+      },
+      TAB_LOGS_CRANE: {
+        title: '📄 Giải thích các cột: Chi tiết Nhịp cẩu bờ',
+        note: 'Mỗi dòng là khoảng thời gian (Gap) giữa 2 container hoàn tất liên tiếp trên cùng 1 cẩu.',
+        html: mkTbl([
+          ['Gap (p)', 'Thời gian (phút) từ cont trước tới cont hiện tại trên cùng cẩu.', 'Đo nhịp gắp thực tế của từng cont.'],
+          ['Định mức', 'Chuẩn nhịp của cẩu theo hướng N/X (tự đổi sang ' + bm.HARD_IMP_MIN + 'p/' + bm.HARD_EXP_MIN + 'p nếu gặp vị trí khó).', 'Đảm bảo đánh giá đúng khi cẩu gặp cont khó.'],
+          ['Chờ dư', 'Gap − Định mức nhịp (chỉ tính khi Gap > ĐM + ' + bm.WAIT_TOLERANCE_MIN + 'p và không phải nhịp dừng).', 'Thời gian cẩu thực sự phải chờ xe ở nhịp này.'],
+          ['Loại', 'NHỊP_CHUẨN, CHỜ_XE (nhẹ/5-10p/nặng), VỊ_TRÍ_KHÓ, CHUYỂN_HẦM, NHƯỜNG_QC_RÀ, NHƯỜNG_CHÂN_25M, DỪNG_MÁNG_NGHỈ.', 'Biết rõ nguyên nhân chậm là do chờ xe, vị trí khó hay dừng kỹ thuật.']
+        ])
+      },
+      DRILL_HARD: {
+        title: '🎯 Giải thích các cột: Danh sách Cont Vị trí khó',
+        note: `Áp dụng định mức <b>Nhập ${bm.HARD_IMP_MIN}p</b> / <b>Xuất ${bm.HARD_EXP_MIN}p</b>.`,
+        html: mkTbl([
+          ['Row sông', 'Thứ tự Row tính từ mép cầu tàu ra phía sông (Row ≥' + bm.HARD_ROW_FROM + ' tính là ngoài sông).', 'Xác minh cont nằm ở dãy ngoài cùng tầm với xa.'],
+          ['Loại khó · Bối cảnh', 'Phân loại Row ngoài sông / Boong cao tầng ' + bm.HARD_DECK_TIER_MIN + '–5 và ghi rõ có rà hộ hầm TK/QC thấp hay không.', 'Minh bạch điều kiện áp dụng định mức khó khi báo cáo.'],
+          ['Thực tế / ĐM', 'Thời gian nhịp thực tế (p) so với định mức vị trí khó (p).', 'Kiểm tra cẩu làm vị trí khó nhanh hay chậm hơn chuẩn bù.']
+        ])
+      },
+      DRILL_STOPS: {
+        title: '⏸️ Giải thích các cột: Nhịp dừng giải trình & Nhường QC/25m',
+        note: 'Danh sách các quãng dừng đã tách khỏi lỗi chờ xe để đảm bảo tính công bằng cho đội xe & cẩu.',
+        html: mkTbl([
+          ['Loại dừng', 'NHƯỜNG_QC_RÀ, NHƯỜNG_CHÂN_25M, CHUYỂN_HẦM, ĐÓNG_MỞ_NẮP_HẦM, DỪNG_MÁNG_NGHỈ, TÀU_NGHỈ.', 'Phân nhóm nguyên nhân gián đoạn sản xuất.'],
+          ['Từ giờ → Đến giờ · Thời lượng', 'Mốc bắt đầu, kết thúc và tổng số phút dừng.', 'Đối chiếu trực tiếp với nhật ký ca trực và thời gian nghỉ thực tế.'],
+          ['Giải trình', 'Mô tả tự động bay trước → bay sau hoặc mã QC gây cản chân 25m.', 'Dùng ngay để báo cáo, giải trình lãnh đạo mà không cần rà tay.']
+        ])
+      },
+      DRILL_JOBS: {
+        title: '📦 Giải thích các cột: Danh sách Container đã hoàn thành (C)',
+        note: 'Toàn bộ các container trạng thái C thuộc nhóm/thiết bị đang chọn.',
+        html: mkTbl([
+          ['Cỡ · Hướng · Vị trí', 'Kích cỡ cont, hướng Nhập (IMP) / Xuất (EXP) và tọa độ Bay-Row-Tier trên tàu.', 'Đối chiếu trực tiếp với sơ đồ tàu & sản lượng thực tế.'],
+          ['Nhịp cẩu (p)', 'Khoảng thời gian (p) kể từ cont liền trước của cùng cẩu.', 'Xem nhanh cont nào làm cẩu bị ngắt nhịp.'],
+          ['Vòng xe (p)', 'Khoảng thời gian (p) kể từ chuyến liền trước của cùng xe đầu kéo.', 'Xem nhanh cont nào làm xe bị kéo dài vòng quay.']
+        ])
+      }
+    };
+    return topics[topicKey] || topics.OVERVIEW;
+  }
+
+  function openGatewayHelpPopup(topicKey) {
+    ensureGatewayUiStyles();
+    let shade = document.getElementById('vog-help-shade');
+    if (!shade) {
+      shade = document.createElement('div');
+      shade.id = 'vog-help-shade';
+      shade.className = 'vog-shade';
+      shade.style.zIndex = '10060';
+      shade.onclick = (e) => { if (e.target === shade) shade.classList.remove('open'); };
+      document.body.appendChild(shade);
+    }
+    const t = getGatewayHelpTopic(topicKey);
+    shade.innerHTML = `<div class="vog-modal vog-wrap vog-help-modal">
+      <div class="vog-modal-head">
+        <h3 style="margin:0;font-size:14.5px;">${t.title}</h3>
+        <button type="button" class="vog-btn" id="vogHelpCloseBtn">✕ Đóng</button>
+      </div>
+      ${t.note ? `<div class="vog-help-note">${t.note}</div>` : ''}
+      ${t.html}
+    </div>`;
+    shade.querySelector('#vogHelpCloseBtn').onclick = () => shade.classList.remove('open');
+    shade.classList.add('open');
   }
 
   function openGatewayDrilldownPopup(report, kind, id, initialChip) {
@@ -4208,7 +4402,8 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       shade.innerHTML = `<div class="vog-modal vog-wrap">
         <div class="vog-modal-head">
           <div><h3 style="margin:0;font-size:14.5px;">${escHtml(title)}</h3><div style="font-size:11px;color:#64748b;margin-top:2px;">${escHtml(sub)}</div></div>
-          <div style="display:flex;gap:6px;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="vog-btn" id="vogPopHelpBtn" title="Giải thích các cột, cách tính &amp; công dụng">❓ Giải thích cột</button>
             <button type="button" class="vog-btn success" id="vogPopExportBtn">📥 Xuất Excel nhóm này</button>
             <button type="button" class="vog-btn" id="vogPopCloseBtn">✕ Đóng</button>
           </div>
@@ -4221,6 +4416,10 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       </div>`;
 
       shade.querySelector('#vogPopCloseBtn').onclick = () => shade.classList.remove('open');
+      shade.querySelector('#vogPopHelpBtn').onclick = () => {
+        const hk = mode === 'TRUCK_CYCLES' ? 'TAB_LOGS_TRUCK' : (mode === 'CRANE_INTERVALS' ? 'TAB_LOGS_CRANE' : (mode === 'HARD_POSITIONS' ? 'DRILL_HARD' : (mode === 'STOP_EVENTS' ? 'DRILL_STOPS' : 'DRILL_JOBS')));
+        openGatewayHelpPopup(hk);
+      };
       shade.querySelectorAll('#vogPopChips button').forEach(btn => {
         btn.onclick = () => { chip = btn.dataset.chip; drawPopup(); };
       });
@@ -4267,7 +4466,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           if (stateUi.craneFilter !== 'ALL' && !t.cranesServed.includes(stateUi.craneFilter)) return false;
           return true;
         }).sort((a, b) => (b.cycleStats.p90 || 0) - (a.cycleStats.p90 || 0));
-        bodyHtml = `<table class="vog-tbl"><thead><tr><th>Mã Xe</th><th>Cẩu</th><th class="vog-num">Chuyến</th><th class="vog-num">Chuyến/h</th><th class="vog-num">Định mức</th><th class="vog-num">Med (P50)</th><th class="vog-num">So ĐM (Med)</th><th class="vog-num">P90</th><th class="vog-num">P95</th><th class="vog-num">Avg / Max</th><th class="vog-num">Mẫu</th><th class="vog-num">CV%</th><th class="vog-num">P90/Med</th><th class="vog-num">${OPS_BENCHMARKS.getSlaShortLabel()}</th><th class="vog-num">&gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p</th><th class="vog-num">Dual</th><th>Đánh giá</th></tr></thead><tbody>${
+        bodyHtml = `<table class="vog-tbl"><thead><tr><th>Mã Xe</th><th>Cẩu</th><th class="vog-num">Chuyến</th><th class="vog-num">Chuyến/h</th><th class="vog-num">Định mức<button type="button" class="vog-q" data-help="TAB_TRUCKS" title="Giải thích các cột Xe đầu kéo">?</button></th><th class="vog-num">Med (P50)</th><th class="vog-num">So ĐM (Med)<button type="button" class="vog-q" data-help="TAB_TRUCKS" title="Giải thích So ĐM &amp; % Đạt">?</button></th><th class="vog-num">P90</th><th class="vog-num">P95</th><th class="vog-num">Avg / Max</th><th class="vog-num">Mẫu</th><th class="vog-num">CV%<button type="button" class="vog-q" data-help="TAB_TRUCKS" title="Giải thích CV% &amp; P90/Med">?</button></th><th class="vog-num">P90/Med</th><th class="vog-num">${OPS_BENCHMARKS.getSlaShortLabel()}<button type="button" class="vog-q" data-help="KPI_TRUCK_SLA" title="Giải thích SLA &amp; Dual-Cycle">?</button></th><th class="vog-num">&gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p</th><th class="vog-num">Dual</th><th>Đánh giá</th></tr></thead><tbody>${
           list.map(t => {
             const dCol = t.deltaCycleMin === null ? '#64748b' : (t.deltaCycleMin <= 0 ? '#059669' : (t.deltaCycleMin <= 2.5 ? '#d97706' : '#dc2626'));
             const dTxt = t.deltaCycleMin === null ? '—' : `${t.deltaCycleMin > 0 ? '+' : ''}${t.deltaCycleMin}p (${fmtVal(t.benchPct, '%')})`;
@@ -4294,7 +4493,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         }</tbody></table>`;
       } else if (stateUi.tab === 'cranes') {
         const list = (report.cranes || []).filter(c => !q || c.craneId.includes(q)).sort((a, b) => b.waitPct - a.waitPct);
-        bodyHtml = `<table class="vog-tbl"><thead><tr><th>Thiết bị</th><th class="vog-num">Tổng C</th><th class="vog-num">Khó</th><th class="vog-num">Gross</th><th class="vog-num">Net</th><th class="vog-num">Định mức</th><th class="vog-num">So ĐM</th><th class="vog-num">NS Chuẩn</th><th class="vog-num">Quy đổi</th><th class="vog-num">Đạt ĐM</th><th class="vog-num">Med / P90</th><th class="vog-num">Chờ xe %</th><th class="vog-num">Nhường QC/25m</th><th class="vog-num">Tổng dừng</th><th class="vog-num">Số xe</th><th>Đánh giá</th></tr></thead><tbody>${
+        bodyHtml = `<table class="vog-tbl"><thead><tr><th>Thiết bị</th><th class="vog-num">Tổng C</th><th class="vog-num">Khó<button type="button" class="vog-q" data-help="KPI_HARD_POSITIONS" title="Giải thích Vị trí khó">?</button></th><th class="vog-num">Gross</th><th class="vog-num">Net</th><th class="vog-num">Định mức<button type="button" class="vog-q" data-help="TAB_CRANES" title="Giải thích các cột Cẩu bờ">?</button></th><th class="vog-num">So ĐM</th><th class="vog-num">NS Chuẩn</th><th class="vog-num">Quy đổi</th><th class="vog-num">Đạt ĐM</th><th class="vog-num">Med / P90<button type="button" class="vog-q" data-help="KPI_CRANE_CYCLE" title="Giải thích Med / P90">?</button></th><th class="vog-num">Chờ xe %<button type="button" class="vog-q" data-help="KPI_CRANE_WAIT" title="Giải thích Chờ xe %">?</button></th><th class="vog-num">Nhường QC/25m<button type="button" class="vog-q" data-help="KPI_STOP_EVENTS" title="Giải thích Nhường QC/25m &amp; Dừng">?</button></th><th class="vog-num">Tổng dừng</th><th class="vog-num">Số xe</th><th>Đánh giá</th></tr></thead><tbody>${
           list.map(c => {
             const dmCol = c.deltaMph === null ? '#64748b' : (c.deltaMph >= 0 ? '#059669' : (c.deltaMph >= -2 ? '#d97706' : '#dc2626'));
             const dmTxt = c.deltaMph === null ? '—' : `${c.deltaMph > 0 ? '+' : ''}${c.deltaMph}`;
@@ -4324,22 +4523,25 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           return [x.truckId, x.craneId, x.curCrane, x.cntr, x.pos].some(v => String(v || '').toUpperCase().includes(q));
         });
         bodyHtml = stateUi.logSub === 'TRUCK'
-          ? `<table class="vog-tbl"><thead><tr><th>Xe</th><th>Giờ trước → Hoàn tất</th><th class="vog-num">Vòng (p)</th><th class="vog-num">Định mức</th><th class="vog-num">So ĐM</th><th>Cẩu</th><th>Container</th><th>Vị trí</th><th>Loại</th></tr></thead><tbody>${list.slice(0, 200).map(x => { const dBm = (x.slaLimitMin != null && x.diffMin != null) ? roundNum(x.diffMin - x.slaLimitMin, 1) : null; const dCol = dBm === null ? '#64748b' : (dBm <= 0 ? '#059669' : '#dc2626'); return `<tr><td><b>${escHtml(x.truckId)}</b></td><td>${fmtClockVn(x.prevTs)} → <b>${fmtClockVn(x.curTs)}</b></td><td class="vog-num" style="font-weight:900;color:${x.isSlow ? '#dc2626' : 'inherit'};">${x.diffMin}p</td><td class="vog-num" style="color:#0284c7;font-weight:700;">${fmtVal(x.slaLimitMin, 'p')}</td><td class="vog-num" style="font-weight:800;color:${dCol};">${dBm === null ? '—' : `${dBm > 0 ? '+' : ''}${dBm}p`}</td><td>${escHtml(x.prevCrane)}→<b>${escHtml(x.curCrane)}</b></td><td><b>${escHtml(x.cntr)}</b></td><td>${escHtml(x.pos)}</td><td><span class="vog-pill ${x.isSlow ? 'slow' : 'ok'}">${escHtml(x.kind)}</span></td></tr>`; }).join('')}</tbody></table>`
-          : `<table class="vog-tbl"><thead><tr><th>Cẩu</th><th>Giờ trước → Hoàn tất</th><th class="vog-num">Gap (p)</th><th class="vog-num">Định mức</th><th class="vog-num">Chờ dư</th><th>Xe</th><th>Container</th><th>Loại</th></tr></thead><tbody>${list.slice(0, 200).map(x => `<tr><td><b>${escHtml(x.craneId)}</b></td><td>${fmtClockVn(x.prevTs)} → <b>${fmtClockVn(x.curTs)}</b></td><td class="vog-num" style="font-weight:900;color:${x.isSlow ? '#dc2626' : 'inherit'};">${x.gapMin}p</td><td class="vog-num" style="color:#0284c7;font-weight:700;">${fmtVal(x.stdCycleMin, 'p')}</td><td class="vog-num">${x.waitExcessMin > 0 ? `+${x.waitExcessMin}p` : '0'}</td><td><b>${escHtml(x.truckId)}</b></td><td><b>${escHtml(x.cntr)}</b> (${x.ioTag})</td><td><span class="vog-pill ${x.isSlow ? 'warn' : 'ok'}">${escHtml(x.kind)}</span></td></tr>`).join('')}</tbody></table>`;
+          ? `<table class="vog-tbl"><thead><tr><th>Xe</th><th>Giờ trước → Hoàn tất</th><th class="vog-num">Vòng (p)</th><th class="vog-num">Định mức<button type="button" class="vog-q" data-help="TAB_LOGS_TRUCK" title="Giải thích cột Vòng xe">?</button></th><th class="vog-num">So ĐM</th><th>Cẩu</th><th>Container</th><th>Vị trí</th><th>Loại</th></tr></thead><tbody>${list.slice(0, 200).map(x => { const dBm = (x.slaLimitMin != null && x.diffMin != null) ? roundNum(x.diffMin - x.slaLimitMin, 1) : null; const dCol = dBm === null ? '#64748b' : (dBm <= 0 ? '#059669' : '#dc2626'); return `<tr><td><b>${escHtml(x.truckId)}</b></td><td>${fmtClockVn(x.prevTs)} → <b>${fmtClockVn(x.curTs)}</b></td><td class="vog-num" style="font-weight:900;color:${x.isSlow ? '#dc2626' : 'inherit'};">${x.diffMin}p</td><td class="vog-num" style="color:#0284c7;font-weight:700;">${fmtVal(x.slaLimitMin, 'p')}</td><td class="vog-num" style="font-weight:800;color:${dCol};">${dBm === null ? '—' : `${dBm > 0 ? '+' : ''}${dBm}p`}</td><td>${escHtml(x.prevCrane)}→<b>${escHtml(x.curCrane)}</b></td><td><b>${escHtml(x.cntr)}</b></td><td>${escHtml(x.pos)}</td><td><span class="vog-pill ${x.isSlow ? 'slow' : 'ok'}">${escHtml(x.kind)}</span></td></tr>`; }).join('')}</tbody></table>`
+          : `<table class="vog-tbl"><thead><tr><th>Cẩu</th><th>Giờ trước → Hoàn tất</th><th class="vog-num">Gap (p)</th><th class="vog-num">Định mức<button type="button" class="vog-q" data-help="TAB_LOGS_CRANE" title="Giải thích cột Nhịp cẩu">?</button></th><th class="vog-num">Chờ dư</th><th>Xe</th><th>Container</th><th>Loại</th></tr></thead><tbody>${list.slice(0, 200).map(x => `<tr><td><b>${escHtml(x.craneId)}</b></td><td>${fmtClockVn(x.prevTs)} → <b>${fmtClockVn(x.curTs)}</b></td><td class="vog-num" style="font-weight:900;color:${x.isSlow ? '#dc2626' : 'inherit'};">${x.gapMin}p</td><td class="vog-num" style="color:#0284c7;font-weight:700;">${fmtVal(x.stdCycleMin, 'p')}</td><td class="vog-num">${x.waitExcessMin > 0 ? `+${x.waitExcessMin}p` : '0'}</td><td><b>${escHtml(x.truckId)}</b></td><td><b>${escHtml(x.cntr)}</b> (${x.ioTag})</td><td><span class="vog-pill ${x.isSlow ? 'warn' : 'ok'}">${escHtml(x.kind)}</span></td></tr>`).join('')}</tbody></table>`;
       }
 
       el.innerHTML = `<div class="vog-wrap">
         <div class="vog-bar" style="justify-content:space-between;">
-          <div style="font-weight:900;font-size:13px;">📈 ${escHtml(report.vesselName)} (${escHtml(report.berth)}) — ${f.craneCount} cẩu · ${f.truckCount} xe · ${report.totalCompleted} cont (C)</div>
-          ${isViewerRestrictedGw() ? '' : '<button type="button" class="vog-btn success" data-export-all="1">📥 Xuất Excel 7 sheet (.xlsx)</button>'}
+          <div style="font-weight:900;font-size:13px;display:inline-flex;align-items:center;gap:4px;">📈 ${escHtml(report.vesselName)} (${escHtml(report.berth)}) — ${f.craneCount} cẩu · ${f.truckCount} xe · ${report.totalCompleted} cont (C)<button type="button" class="vog-q" data-help="OVERVIEW" title="Hướng dẫn đọc màn hình &amp; định mức hiện hành">?</button></div>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="vog-btn" data-help="${stateUi.tab === 'cranes' ? 'TAB_CRANES' : (stateUi.tab === 'trucks' ? 'TAB_TRUCKS' : (stateUi.logSub === 'TRUCK' ? 'TAB_LOGS_TRUCK' : 'TAB_LOGS_CRANE'))}" title="Giải thích các cột, cách tính &amp; công dụng bảng đang xem">❓ Giải thích cột</button>
+            ${isViewerRestrictedGw() ? '' : '<button type="button" class="vog-btn success" data-export-all="1">📥 Xuất Excel 7 sheet (.xlsx)</button>'}
+          </div>
         </div>
         <div class="vog-kpi-grid">
-          <div class="vog-kpi" data-act="KPI_CRANE_CYCLE"><small>🏗️ Nhịp Cẩu bờ (Med/P90)</small><strong>${fmtVal(f.craneCycle.med, 'p')} / ${fmtVal(f.craneCycle.p90, 'p')}</strong><div class="vog-sub">ĐM: <b>${fmtVal(f.craneTargetMph, ' mv/h')}</b> (${fmtVal(f.craneTargetCycleMin, 'p')}) · Đạt <b>${fmtVal(f.craneBenchPct, '%')}</b></div><div class="vog-hint"><span>🔍 Xem chi tiết</span><span>→</span></div></div>
-          <div class="vog-kpi ${waitCls}" data-act="KPI_CRANE_WAIT"><small>⏱️ Cẩu bờ chờ xe</small><strong>${f.craneWaitPct}% (${f.craneWaitMin}p)</strong><div class="vog-sub">${f.craneWaitEvents} nhịp vượt chuẩn · Wait ${fmtVal(f.craneWaitMed, 'p')}/${fmtVal(f.craneWaitP90, 'p')}</div><div class="vog-hint"><span>🔍 Xem ${f.craneWaitEvents} nhịp</span><span>→</span></div></div>
-          <div class="vog-kpi k-amber" data-act="KPI_HARD_POSITIONS"><small>🎯 Vị trí khó (R≥${OPS_BENCHMARKS.HARD_ROW_FROM} · T${OPS_BENCHMARKS.HARD_DECK_TIER_MIN}–5)</small><strong>${f.hardMoves || 0} cont (N:${f.hardImpMoves || 0}/X:${f.hardExpMoves || 0})</strong><div class="vog-sub">ĐM ${f.hardAllowanceMin || 0}p · Mọi QC Row≥${OPS_BENCHMARKS.HARD_ROW_FROM}</div><div class="vog-hint"><span>🔍 Chi tiết vị trí khó</span><span>→</span></div></div>
-          <div class="vog-kpi k-purple" data-act="KPI_STOP_EVENTS"><small>⏸️ Nhịp dừng &amp; Nhường QC/25m</small><strong>${(report.stopSummary?.totalEvents) || 0} nhịp (${f.craneDowntimeMin || 0}p)</strong><div class="vog-sub">Nhường QC/25m: <b>${f.nhuongQcStops || 0}</b> (${f.nhuongQcMin || 0}p) · Tàu nghỉ: ${report.stopSummary?.vesselRestEvents || 0}</div><div class="vog-hint"><span>🔍 Giải trình dừng</span><span>→</span></div></div>
-          <div class="vog-kpi ${truckCls}" data-act="KPI_TRUCK_CYCLE"><small>🚛 Vòng Đầu kéo (Med/P90)</small><strong>${fmtVal(f.truckCycle.med, 'p')} / ${fmtVal(f.truckCycle.p90, 'p')}</strong><div class="vog-sub">ĐM: <b>${fmtVal(f.truckTargetCycleMin, 'p')}</b> (${fmtVal(f.truckTargetTripsPerHr)} ch/h) · Đạt <b>${fmtVal(f.truckBenchPct, '%')}</b></div><div class="vog-hint"><span>🔍 Xem ${f.truckCycle.n} vòng</span><span>→</span></div></div>
-          <div class="vog-kpi ${slaCls}" data-act="KPI_TRUCK_SLA"><small>🎯 ${OPS_BENCHMARKS.getSlaShortLabel()} &amp; Đội xe</small><strong>${fmtVal(f.truckSla15Pct, '%')} · ${f.truckCount} xe</strong><div class="vog-sub">&gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p: ${f.truckSlowOver20} · Dual: ${f.dualCycleCount} (${f.dualCyclePct}%)</div><div class="vog-hint"><span>🔍 Soi vòng chậm</span><span>→</span></div></div>
+          <div class="vog-kpi" data-act="KPI_CRANE_CYCLE"><small><span>🏗️ Nhịp Cẩu bờ (Med/P90)</span><button type="button" class="vog-q" data-help="KPI_CRANE_CYCLE" title="Giải thích Nhịp Cẩu bờ &amp; Định mức">?</button></small><strong>${fmtVal(f.craneCycle.med, 'p')} / ${fmtVal(f.craneCycle.p90, 'p')}</strong><div class="vog-sub">ĐM: <b>${fmtVal(f.craneTargetMph, ' mv/h')}</b> (${fmtVal(f.craneTargetCycleMin, 'p')}) · Đạt <b>${fmtVal(f.craneBenchPct, '%')}</b></div><div class="vog-hint"><span>🔍 Xem chi tiết</span><span>→</span></div></div>
+          <div class="vog-kpi ${waitCls}" data-act="KPI_CRANE_WAIT"><small><span>⏱️ Cẩu bờ chờ xe</span><button type="button" class="vog-q" data-help="KPI_CRANE_WAIT" title="Giải thích Cẩu bờ chờ xe">?</button></small><strong>${f.craneWaitPct}% (${f.craneWaitMin}p)</strong><div class="vog-sub">${f.craneWaitEvents} nhịp vượt chuẩn · Wait ${fmtVal(f.craneWaitMed, 'p')}/${fmtVal(f.craneWaitP90, 'p')}</div><div class="vog-hint"><span>🔍 Xem ${f.craneWaitEvents} nhịp</span><span>→</span></div></div>
+          <div class="vog-kpi k-amber" data-act="KPI_HARD_POSITIONS"><small><span>🎯 Vị trí khó (R≥${OPS_BENCHMARKS.HARD_ROW_FROM} · T${OPS_BENCHMARKS.HARD_DECK_TIER_MIN}–5)</span><button type="button" class="vog-q" data-help="KPI_HARD_POSITIONS" title="Giải thích Vị trí khó">?</button></small><strong>${f.hardMoves || 0} cont (N:${f.hardImpMoves || 0}/X:${f.hardExpMoves || 0})</strong><div class="vog-sub">ĐM ${f.hardAllowanceMin || 0}p · Mọi QC Row≥${OPS_BENCHMARKS.HARD_ROW_FROM}</div><div class="vog-hint"><span>🔍 Chi tiết vị trí khó</span><span>→</span></div></div>
+          <div class="vog-kpi k-purple" data-act="KPI_STOP_EVENTS"><small><span>⏸️ Nhịp dừng &amp; Nhường QC/25m</span><button type="button" class="vog-q" data-help="KPI_STOP_EVENTS" title="Giải thích Nhịp dừng &amp; Nhường QC/25m">?</button></small><strong>${(report.stopSummary?.totalEvents) || 0} nhịp (${f.craneDowntimeMin || 0}p)</strong><div class="vog-sub">Nhường QC/25m: <b>${f.nhuongQcStops || 0}</b> (${f.nhuongQcMin || 0}p) · Tàu nghỉ: ${report.stopSummary?.vesselRestEvents || 0}</div><div class="vog-hint"><span>🔍 Giải trình dừng</span><span>→</span></div></div>
+          <div class="vog-kpi ${truckCls}" data-act="KPI_TRUCK_CYCLE"><small><span>🚛 Vòng Đầu kéo (Med/P90)</span><button type="button" class="vog-q" data-help="KPI_TRUCK_CYCLE" title="Giải thích Vòng Đầu kéo &amp; Định mức">?</button></small><strong>${fmtVal(f.truckCycle.med, 'p')} / ${fmtVal(f.truckCycle.p90, 'p')}</strong><div class="vog-sub">ĐM: <b>${fmtVal(f.truckTargetCycleMin, 'p')}</b> (${fmtVal(f.truckTargetTripsPerHr)} ch/h) · Đạt <b>${fmtVal(f.truckBenchPct, '%')}</b></div><div class="vog-hint"><span>🔍 Xem ${f.truckCycle.n} vòng</span><span>→</span></div></div>
+          <div class="vog-kpi ${slaCls}" data-act="KPI_TRUCK_SLA"><small><span>🎯 ${OPS_BENCHMARKS.getSlaShortLabel()} &amp; Đội xe</span><button type="button" class="vog-q" data-help="KPI_TRUCK_SLA" title="Giải thích SLA &amp; Dual-Cycle">?</button></small><strong>${fmtVal(f.truckSla15Pct, '%')} · ${f.truckCount} xe</strong><div class="vog-sub">&gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p: ${f.truckSlowOver20} · Dual: ${f.dualCycleCount} (${f.dualCyclePct}%)</div><div class="vog-hint"><span>🔍 Soi vòng chậm</span><span>→</span></div></div>
         </div>
         <div class="vog-bar">
           <button type="button" class="vog-btn ${stateUi.tab === 'trucks' ? 'active' : ''}" data-tab="trucks">🚛 Xe đầu kéo (${f.truckCount})</button>
@@ -4354,6 +4556,11 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       el.querySelector('[data-export-all]')?.addEventListener('click', () => exportAnalyticsExcel(report));
       el.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { stateUi.tab = b.dataset.tab; stateUi.search = ''; draw(); }));
       el.querySelectorAll('[data-lsub]').forEach(b => b.addEventListener('click', () => { stateUi.logSub = b.dataset.lsub; draw(); }));
+      el.querySelectorAll('[data-help]').forEach(btn => btn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openGatewayHelpPopup(btn.dataset.help || 'OVERVIEW');
+      }));
       el.querySelectorAll('[data-act]').forEach(node => node.addEventListener('click', () => {
         openGatewayDrilldownPopup(report, node.dataset.act, node.dataset.id || '', node.dataset.chip || 'ALL');
       }));
@@ -4399,6 +4606,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
     isViewerRestricted: isViewerRestrictedGw,
     openDrilldownPopup: openGatewayDrilldownPopup,
     openDrilldown: openGatewayDrilldownPopup,
+    openHelpPopup: openGatewayHelpPopup,
 
     /**
      * Tải trọn bộ dữ liệu chi tiết đến từng Container, từng Vòng xe & Nhịp cẩu cho 1 tàu
@@ -4500,11 +4708,15 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       shade.innerHTML = `<div class="vog-modal vog-wrap">
         <div class="vog-modal-head">
           <h3 id="vogMainTitle" style="margin:0;font-size:15px;">📈 Phân tích Cẩu bờ &amp; Xe vận chuyển — ${escHtml(initTitle)}</h3>
-          <button type="button" class="vog-btn" id="vogMainClose">✕ Đóng</button>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button type="button" class="vog-btn" id="vogMainHelp" title="Hướng dẫn đọc các chỉ số &amp; cột">❓ Giải thích</button>
+            <button type="button" class="vog-btn" id="vogMainClose">✕ Đóng</button>
+          </div>
         </div>
         <div id="vogMainBody"><div style="padding:18px;text-align:center;color:#64748b;">⏳ Đang tải số liệu chi tiết từ Cloud...</div></div>
       </div>`;
       shade.querySelector('#vogMainClose').onclick = () => shade.classList.remove('open');
+      shade.querySelector('#vogMainHelp').onclick = () => openGatewayHelpPopup('OVERVIEW');
       shade.classList.add('open');
       const report = await this.mountAnalyticsPanel(shade.querySelector('#vogMainBody'), sessionIdOrVesselName, opts);
       if (report) {
@@ -6552,13 +6764,15 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       </ul>`
     },
     sec_fleet_tbl: {
-      title: '🚢 Giải thích: Bảng Phân tích Đội tàu Chuyên sâu (Gateway v2.6)',
+      title: '🚢 Giải thích: Bảng Phân tích Đội tàu Chuyên sâu (Gateway v2.6.3)',
       html: `<ul>
-        <li><b>NS Net / 60p:</b> Năng suất thực làm (trừ giờ nghỉ tàu ≥30p) và sản lượng 60 phút gần nhất.</li>
-        <li><b>NS Quy đổi · %ĐM:</b> Năng suất đã quy đổi công bằng cho cont vị trí khó và tỷ lệ đạt định mức hệ thống.</li>
-        <li><b>Med (P50) &amp; P90:</b> <b>Med</b> là trung vị 50% (tốc độ thực tế phổ biến không bị méo bởi vòng kẹt); <b>P90</b> là mốc mà 90% số nhịp/vòng hoàn thành nhanh hơn.</li>
-        <li><b>Độ lệch chuẩn (StdDev) &amp; CV%:</b> <code>StdDev = √[∑(xᵢ − Avg)² / n]</code> và <code>CV% = (StdDev / Avg) × 100%</code>. Cẩu bờ có <code>Avg</code> nhỏ (~2p) và xen kẽ vị trí khó nên <b>CV% 45%–75% là bình thường</b> (xe đầu kéo thường 20%–40%).</li>
-        <li><b>Chờ xe % · Cont khó · Dừng/Nhường 25m:</b> Bấm trực tiếp vào từng ô số gạch chân để soi từng container, hoặc bấm nút <b>📊</b> ở cột cuối để mở bảng chi tiết có nút <b>?</b> trên từng thẻ KPI.</li>
+        <li><b>Tiến độ (C/Tổng):</b> Số cont đã hoàn tất (C) trên tổng Job Nhập + Xuất; bấm để xem toàn bộ danh sách cont.</li>
+        <li><b>NS Net / 60p:</b> Năng suất thực làm toàn tàu (đã trừ nghỉ tàu ≥30p) và sản lượng 60 phút gần nhất.</li>
+        <li><b>Định mức (mv/h · p):</b> Năng suất &amp; nhịp chuẩn bình quân gia quyền theo cơ cấu Nhập/Xuất và số cont vị trí khó của tàu.</li>
+        <li><b>So ĐM · %ĐM:</b> Chênh lệch <code>Net − Định mức</code> (±mv/h: Xanh ≥0, Vàng −2..0, Đỏ &lt;−2) và tỷ lệ hoàn thành định mức (%).</li>
+        <li><b>Cẩu Med / P90 &amp; Chờ xe %:</b> Trung vị / phân vị 90% nhịp cẩu và tỷ lệ thời gian cẩu chờ xe (đã trừ chuyển hầm &amp; nhường QC/25m).</li>
+        <li><b>Cont khó · Dừng · Nhường 25m:</b> Số cont Row ≥11 / Boong T4–5 và số nhịp dừng giải trình; bấm ô số để soi chi tiết.</li>
+        <li><b>Xe Med/P90 · SLA (ĐM):</b> Trung vị/P90 vòng đầu kéo, % đạt SLA và so sánh Med thực tế với định mức vòng xe (±p).</li>
       </ul>`
     },
     sec_archive: {
