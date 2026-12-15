@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CHP Command Hub v15.12</title>
+<title>CHP Command Hub v19.13 </title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
@@ -1173,7 +1173,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         <!-- TẦNG 3: BẢNG PHÂN TÍCH ĐỘI TÀU CHUYÊN SÂU (GATEWAY v2.6 — BẤM TỪNG Ô MỞ POPUP / EXCEL 7 SHEET / 3D) -->
         <div class="card">
           <div class="card-head">
-            <h3>🚢 Phân tích Đội tàu Chuyên sâu (Gateway v2.6.4 · Kèm cột Tiêu chuẩn) <button type="button" class="q-btn" onclick="HelpModal.open('sec_fleet_tbl')" title="Giải thích các cột trong bảng Phân tích Đội tàu">?</button></h3>
+            <h3>🚢 Phân tích Đội tàu Chuyên sâu (Gateway v2.6.3 · Định mức &amp; So ĐM) <button type="button" class="q-btn" onclick="HelpModal.open('sec_fleet_tbl')" title="Giải thích các cột trong bảng Phân tích Đội tàu">?</button></h3>
             <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
               <span class="badge ok" id="hubFleetCountBadge">0 tàu đang làm</span>
               <button type="button" class="sm" id="btnToggleRecentDone" style="display:none;" onclick="HubKpiDashboard.toggleRecentDoneVessels()">🕒 Vừa xong 24h (0)</button>
@@ -1189,18 +1189,18 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
                     <th>Tàu · Cầu</th>
                     <th style="text-align:right;">Tiến độ (C/Tổng)</th>
                     <th style="text-align:right;">NS Net / 60p</th>
-                    <th style="text-align:right;">NS Quy đổi · %ĐM</th>
+                    <th style="text-align:right;">Định mức (mv/h · p)</th>
+                    <th style="text-align:right;">So ĐM · %ĐM</th>
                     <th style="text-align:right;">Cẩu Med / P90</th>
                     <th style="text-align:right;">Chờ xe %</th>
                     <th style="text-align:right;">Cont khó (R≥11/B4-5)</th>
                     <th style="text-align:right;">Dừng · Nhường 25m</th>
                     <th style="text-align:right;">Xe Med/P90 · SLA</th>
-                    <th style="text-align:right;color:var(--cyan);">Tiêu chuẩn</th>
                     <th style="text-align:center;">Chi tiết</th>
                   </tr>
                 </thead>
                 <tbody id="hubVesselAnalyticsTbody">
-                  <tr><td colspan="11" style="text-align:center;color:var(--muted);padding:16px;">⏳ Đang đồng bộ Gateway v2.6.4...</td></tr>
+                  <tr><td colspan="11" style="text-align:center;color:var(--muted);padding:16px;">⏳ Đang đồng bộ Gateway v2.6.3...</td></tr>
                 </tbody>
               </table>
             </div>
@@ -1717,9 +1717,17 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
 <script id="chp-vessel-ops-gateway-v26-inline">
 /**
  * ============================================================================
- * vessel-ops-gateway-v2.6.4.js — CỔNG ĐỒNG BỘ ĐA APP (ĐIỀU ĐỘ · LỊCH TÀU · HUB KPI · 3D WIDGET · BOT OM)
+ * vessel-ops-gateway-v2.6.3.js — CỔNG ĐỒNG BỘ ĐA APP (ĐIỀU ĐỘ · LỊCH TÀU · HUB KPI · 3D WIDGET · BOT OM)
  * Nhúng trực tiếp vào Trang Lịch Tàu (vesselcalldaily), CHP Command Hub, Widget 3D v4.1 & Báo cáo tháng
  * ============================================================================
+ * Nâng cấp v2.6.3 (Bổ sung đầy đủ CỘT ĐỊNH MỨC & CHÊNH LỆCH SO SÁNH trên toàn bộ bảng, popup, Excel & API):
+ *  - Bảng Cẩu bờ (QC/TK): Thêm cột Định mức (mv/h · phút/mv tính theo đúng cơ cấu Nhập/Xuất & vị trí khó)
+ *    + cột Chênh Net vs ĐM (±mv/h) & Đạt ĐM (%).
+ *  - Bảng Xe đầu kéo: Thêm cột Định mức (phút/vòng · ch/h theo cơ cấu Nhập/Xuất) + cột So ĐM Med (±p · %).
+ *  - Bảng Chi tiết Vòng xe, Nhịp cẩu, Vị trí khó & Popup Drilldown: Thêm cột Định mức (p) & Chênh ĐM (±p).
+ *  - Xuất Excel 7 sheet: Có đủ cột Định mức & Chênh lệch so sánh từ Sheet 1 (Tổng hợp KPI) tới Sheet 6.
+ *  - API fetchBerthMapFormat() / syncAllApps(): Trả sẵn craneTargetMph, craneTargetCycleMin, craneDeltaMph,
+ *    craneBenchPct, truckTargetCycleMin, truckTargetTripsPerHr, truckDeltaCycleMin, truckBenchPct & benchmarkCompare.
  * Nâng cấp v2.6.2 (Đồng bộ 100% với App Điều độ v2.63.5 & Widget 3D v4.1.0):
  *  - Chuẩn hóa đồng nhất Chuyến (voyage) + Ngày tàu (call_date / short_date DD/MM) + Cầu bến + Tiêu đề
  *    `TÊN TÀU (CHUYẾN · DD/MM) - B4 · Bot 40%` qua hàm dùng chung formatVesselLabel() cho mọi app.
@@ -1748,7 +1756,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const GATEWAY_VERSION = '2.6.4';
+  const GATEWAY_VERSION = '2.6.3';
 
   function isViewerRestrictedGw() {
     try {
@@ -2076,8 +2084,6 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
   };
 
   const QC_LEG_SPAN_M = 25.0;
-  const TK_LEG_SPAN_M = 16.0;
-  const QC_HALF_LEG_M = 12.5;
   const BAY_40_PITCH_M = 13.7;
 
   const OPS_BENCHMARKS = {
@@ -2290,30 +2296,14 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       return ctx.berthingSide === 'STARBOARD' ? (ctx.portToStbd.length - idx) : (idx + 1);
     },
 
-    // Khớp 100% App 2 v2.68: QC↔QC cần ≥25m (1 bay 40' trống); QC↔TK & TK↔TK (chân TK 16m linh động) chỉ vướng khi chung hầm / <12.5m
-    evaluateBayClearance(bayA, bayB, craneIdA = '', craneIdB = '') {
+    evaluateBayClearance(bayA, bayB) {
       const a = parseInt(bayA, 10), b = parseInt(bayB, 10);
-      if (isNaN(a) || isNaN(b) || a <= 0 || b <= 0) {
-        return { valid: false, pairType: 'QC_QC', requiredDistM: QC_LEG_SPAN_M, deltaBay: 0, pitch40: 0, empty40: 0, distM: 999, sameHold: false, canWorkSimultaneously: true };
-      }
+      if (isNaN(a) || isNaN(b) || a <= 0 || b <= 0) return { valid: false, distM: 999, canWorkSimultaneously: true };
       const deltaBay = Math.abs(b - a);
       const pitch40 = deltaBay / 4;
       const empty40 = Math.max(0, Number((pitch40 - 1).toFixed(2)));
       const distM = Number((pitch40 * BAY_40_PITCH_M).toFixed(1));
-      const sameHold = pitch40 < 0.75; // Chuẩn ISO |ΔBay| <= 2 (cùng hầm / bay 40')
-      const aIsTk = craneIdA ? this.isTkCraneId(craneIdA) : false;
-      const bIsTk = craneIdB ? this.isTkCraneId(craneIdB) : false;
-      const pairType = (!aIsTk && !bIsTk) ? 'QC_QC' : ((aIsTk && bIsTk) ? 'TK_TK' : 'QC_TK');
-      let requiredDistM = QC_LEG_SPAN_M;
-      let canWorkSimultaneously = false;
-      if (pairType === 'QC_QC') {
-        requiredDistM = QC_LEG_SPAN_M;
-        canWorkSimultaneously = (distM >= QC_LEG_SPAN_M) && (empty40 >= 0.95);
-      } else {
-        requiredDistM = QC_HALF_LEG_M;
-        canWorkSimultaneously = (!sameHold) && (distM >= QC_HALF_LEG_M);
-      }
-      return { valid: true, pairType, requiredDistM, deltaBay, pitch40: Number(pitch40.toFixed(2)), empty40, distM, sameHold, canWorkSimultaneously };
+      return { valid: true, deltaBay, empty40, distM, canWorkSimultaneously: distM >= QC_LEG_SPAN_M && empty40 >= 0.95 };
     },
 
     getHardRule(ioDir = '') {
@@ -2437,82 +2427,12 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
   };
   OPS_BENCHMARKS.recalcDerived();
 
-  const _folderListCache = new Map();
-  const _jobsCache = new Map();
-  const _hydratedCache = new Map();
-
-  async function listStorageFiles(cfg, prefix, headers, force = false) {
-    const cleanPrefix = String(prefix || '').replace(/^\/+|\/+$/g, '');
-    const key = `${cfg.supabaseUrl}|${cfg.bucket}|${cleanPrefix}`;
-    const hit = _folderListCache.get(key);
-    if (!force && hit && (Date.now() - hit.ts) < 30000) return hit.names;
-    try {
-      const res = await fetch(`${cfg.supabaseUrl}/storage/v1/object/list/${cfg.bucket}`, {
-        method: 'POST', cache: 'no-store',
-        headers: Object.assign({}, headers, { 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ prefix: cleanPrefix, limit: 200, offset: 0 })
-      });
-      if (!res.ok) return null;
-      const arr = await res.json();
-      if (!Array.isArray(arr)) return null;
-      const names = new Set(arr.map(x => x && x.name).filter(Boolean));
-      _folderListCache.set(key, { ts: Date.now(), names });
-      return names;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  async function fetchStorageJsonIfExists(cfg, objectPath, headers, timeoutMs = 15000, forceList = false) {
-    const clean = String(objectPath || '').replace(/^\/+/, '');
-    const idx = clean.lastIndexOf('/');
-    const prefix = idx > 0 ? clean.slice(0, idx) : '';
-    const fileName = idx >= 0 ? clean.slice(idx + 1) : clean;
-    const names = await listStorageFiles(cfg, prefix, headers, forceList);
-    if (names && !names.has(fileName)) return null;
-    return await fetchJson(storageUrl(cfg, clean), headers, timeoutMs);
-  }
-
-  async function fetchJobsCached(sessionId, vUpdatedAt, cfg, headers, force = false) {
-    const sid = String(sessionId || '').trim();
-    if (!sid) return null;
-    const sig = String(vUpdatedAt || '');
-    const cached = _jobsCache.get(sid);
-    if (!force && cached && ((sig && cached.sig === sig) || (Date.now() - cached.savedAt) < 45000)) {
-      return cached.payload;
-    }
-    const payload = await fetchStorageJsonIfExists(cfg, `${sid}/jobs.json`, headers, 15000, force);
-    if (_jobsCache.size > 24) {
-      const oldestKey = _jobsCache.keys().next().value;
-      if (oldestKey) _jobsCache.delete(oldestKey);
-    }
-    _jobsCache.set(sid, {
-      sig: sig || String(payload?.updated_at || ''),
-      savedAt: Date.now(),
-      payload: (payload && Array.isArray(payload.rows)) ? payload : null
-    });
-    return (payload && Array.isArray(payload.rows)) ? payload : null;
-  }
-
-  async function runWithConcurrency(items, limit, worker) {
-    const arr = Array.isArray(items) ? items : [];
-    const maxC = Math.max(1, Number(limit) || 3);
-    let idx = 0;
-    const runners = Array.from({ length: Math.min(maxC, arr.length) }, async () => {
-      while (idx < arr.length) {
-        const cur = idx++;
-        await worker(arr[cur], cur);
-      }
-    });
-    await Promise.all(runners);
-  }
-
   async function syncBenchmarksFromCloud(cfg, headers, force) {
     const now = Date.now();
     if (!force && (now - OPS_BENCHMARKS._lastSyncAt) < 60000) return OPS_BENCHMARKS.toConfigObject();
     OPS_BENCHMARKS._lastSyncAt = now;
     const bmPath = (cfg && cfg.benchmarksPath) || DEFAULT_CFG.benchmarksPath;
-    const data = await fetchStorageJsonIfExists(cfg, bmPath, headers, 10000, Boolean(force));
+    const data = await fetchJson(storageUrl(cfg, bmPath), headers);
     if (data && typeof data === 'object') OPS_BENCHMARKS.applyConfig(data);
     return OPS_BENCHMARKS.toConfigObject();
   }
@@ -2572,7 +2492,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
     if (!force && _gwCache.deletedMeta && (now - _gwCache.deletedAt) < 30000) {
       return _gwCache.deletedMeta;
     }
-    const delDoc = await fetchStorageJsonIfExists(cfg, cfg.deletedPath || '_deleted_vessels.json', headers, 8000, Boolean(force));
+    const delDoc = await fetchJson(storageUrl(cfg, cfg.deletedPath || '_deleted_vessels.json'), headers, 8000);
     _gwCache.deletedMeta = parseDeletedVesselsDocGw(delDoc);
     _gwCache.deletedAt = Date.now();
     return _gwCache.deletedMeta;
@@ -2809,6 +2729,15 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       else if (idleNowMin !== null && idleNowMin > OPS_BENCHMARKS.MAX_TRUCK_WAIT_GAP_MIN) status = 'PAUSED';
       else if (idleNowMin !== null && idleNowMin > 10) status = 'WAITING_TRUCK';
 
+      const cImpRule = OPS_BENCHMARKS.getCraneRule(cid, 'IMP');
+      const cExpRule = OPS_BENCHMARKS.getCraneRule(cid, 'EXP');
+      const expBmMin = (c.import_done * cImpRule.stdCycle) + (c.export_done * cExpRule.stdCycle);
+      const targetCycleMin = c.moves_done > 0 ? Number((expBmMin / c.moves_done).toFixed(2)) : cRule.stdCycle;
+      const targetMph = expBmMin > 0 ? Number(((c.moves_done / expBmMin) * 60).toFixed(1)) : cRule.targetMph;
+      const netMphVal = activeHr > 0 ? Number((c.moves_done / activeHr).toFixed(1)) : 0;
+      const deltaMphVal = Number((netMphVal - targetMph).toFixed(1));
+      const benchPctVal = activeHr > 0 ? Number(Math.min(200, (expBmMin / (activeHr * 60)) * 100).toFixed(1)) : null;
+
       byCrane.push({
         crane_id: cid,
         moves_done: c.moves_done,
@@ -2819,7 +2748,11 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         last_done_at: lastMs ? new Date(lastMs).toISOString() : '',
         active_hours: Number(activeHr.toFixed(2)),
         gross_mph: elapsedHr > 0 ? Number((c.moves_done / elapsedHr).toFixed(1)) : 0,
-        net_mph: activeHr > 0 ? Number((c.moves_done / activeHr).toFixed(1)) : 0,
+        net_mph: netMphVal,
+        target_mph: targetMph,
+        target_cycle_min: targetCycleMin,
+        delta_mph: deltaMphVal,
+        bench_pct: benchPctVal,
         last_60m_mph: last60mCnt,
         avg_cycle_min: gapsUnder30.length ? Number((gapsUnder30.reduce((a, b) => a + b, 0) / gapsUnder30.length).toFixed(2)) : null,
         avg_wait_truck_min: waitExcessList.length ? Number((waitExcessList.reduce((a, b) => a + b, 0) / waitExcessList.length).toFixed(2)) : null,
@@ -3124,7 +3057,6 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
     hardPositions.forEach(hp => { if (hp._jobRef) hardPosByRef.set(hp._jobRef, hp); });
     const refNowMs = (lastVesselMs > 0 && (nowMs - lastVesselMs) <= 15 * 60000) ? nowMs : (lastVesselMs || nowMs);
 
-    // Khớp 100% App 2 v2.68: dựng qcTimeline kèm isHard/isSharedSweepBay + đánh giá nhường QC 25m vs TK 16m linh động + tách nhường một phần!
     const qcTimeline = [];
     for (const [cidTmp, ceTmp] of craneEventsMap.entries()) {
       if (OPS_BENCHMARKS.isTkCraneId(cidTmp)) continue;
@@ -3133,20 +3065,13 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         const ev = ceTmp.events[i];
         const p6 = OPS_BENCHMARKS.parsePos6(ev.pos, deckTierMin);
         if (ev.ts > 0 && p6 && p6.bayNum) {
-          qcTimeline.push({
-            ts: ev.ts, craneId: cidTmp, isHighQc: isHighTmp, bayNum: p6.bayNum, bay: p6.bay,
-            isHard: Boolean(ev.hardInfo?.isHard),
-            isSharedSweepBay: Boolean(ev.hardInfo?.isSharedSweepBay),
-            allowMin: Number(ev.hardInfo?.allowMin || (ev.ioTag === 'EXP' ? OPS_BENCHMARKS.QC_EXP_CYCLE_MIN : OPS_BENCHMARKS.QC_IMP_CYCLE_MIN))
-          });
+          qcTimeline.push({ ts: ev.ts, craneId: cidTmp, isHighQc: isHighTmp, bayNum: p6.bayNum, bay: p6.bay });
         }
       }
     }
     qcTimeline.sort((a, b) => a.ts - b.ts);
     const findInterferingQc = (selfCid, startTs, endTs, selfBayA, selfBayB) => {
       if (!qcTimeline.length || (!selfBayA && !selfBayB)) return null;
-      const gapMin = (endTs - startTs) / 60000;
-      if (gapMin < OPS_BENCHMARKS.STALL_GAP_MIN) return null;
       const selfIsTk = OPS_BENCHMARKS.isTkCraneId(selfCid);
       const selfIsLow = OPS_BENCHMARKS.isLowQcCraneId(selfCid);
       const loT = startTs - 120000, hiT = endTs + 120000;
@@ -3160,72 +3085,29 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         const q = qcTimeline[i];
         if (q.ts > hiT) break;
         if (q.craneId === selfCid) continue;
-        const evA = selfBayA ? OPS_BENCHMARKS.evaluateBayClearance(selfBayA, q.bayNum, selfCid, q.craneId) : null;
-        const evB = selfBayB ? OPS_BENCHMARKS.evaluateBayClearance(selfBayB, q.bayNum, selfCid, q.craneId) : null;
+        if (selfIsLow && !q.isHighQc) continue;
+        const evA = selfBayA ? OPS_BENCHMARKS.evaluateBayClearance(selfBayA, q.bayNum) : null;
+        const evB = selfBayB ? OPS_BENCHMARKS.evaluateBayClearance(selfBayB, q.bayNum) : null;
         const clashA = evA && evA.valid && !evA.canWorkSimultaneously;
         const clashB = evB && evB.valid && !evB.canWorkSimultaneously;
         if (clashA || clashB) {
           const minDist = Math.min(clashA ? evA.distM : 999, clashB ? evB.distM : 999);
-          const sameHold = Boolean((clashA && evA.sameHold) || (clashB && evB.sameHold));
-          const rec = hits.get(q.craneId) || {
-            craneId: q.craneId, isHighQc: q.isHighQc, count: 0, hardCount: 0, sharedSweepCount: 0,
-            hardAllowSum: 0, sameHold: false, minDist: 999, minHitTs: q.ts, maxHitTs: q.ts, bays: new Set()
-          };
+          const sameHold = (selfBayA && Math.abs(selfBayA - q.bayNum) <= 2) || (selfBayB && Math.abs(selfBayB - q.bayNum) <= 2);
+          const rec = hits.get(q.craneId) || { craneId: q.craneId, count: 0, sameHold: false, minDist: 999, bays: new Set() };
           rec.count++;
-          if (q.isHard) { rec.hardCount++; rec.hardAllowSum += (q.allowMin || 5); }
-          if (q.isSharedSweepBay) rec.sharedSweepCount++;
           if (sameHold) rec.sameHold = true;
           if (minDist < rec.minDist) rec.minDist = minDist;
-          if (q.ts < rec.minHitTs) rec.minHitTs = q.ts;
-          if (q.ts > rec.maxHitTs) rec.maxHitTs = q.ts;
           rec.bays.add(q.bay);
           hits.set(q.craneId, rec);
         }
       }
       if (!hits.size) return null;
-      const validHits = Array.from(hits.values()).filter(rec => {
-        if (selfIsTk) return rec.sameHold && (rec.hardCount >= 1 || rec.sharedSweepCount >= 1 || rec.count >= 2);
-        if (selfIsLow) return (rec.isHighQc && (rec.hardCount >= 1 || rec.sharedSweepCount >= 1 || rec.sameHold)) || rec.count >= 2;
-        return rec.count >= 2 || (rec.sameHold && rec.hardCount >= 1);
-      });
-      if (!validHits.length) return null;
-      validHits.sort((a, b) => (b.hardCount - a.hardCount) || (b.sameHold - a.sameHold) || (b.count - a.count));
-      const top = validHits[0];
-
-      let occStartMs, occEndMs;
-      if (top.count === 1) {
-        const halfSpanMs = ((top.hardCount > 0 ? top.hardAllowSum : 2.5) + 2.5) * 30000;
-        occStartMs = Math.max(startTs, top.minHitTs - halfSpanMs);
-        occEndMs = Math.min(endTs, top.maxHitTs + halfSpanMs);
-      } else {
-        const padMs = 2.0 * 60000;
-        occStartMs = Math.max(startTs, top.minHitTs - padMs);
-        occEndMs = Math.min(endTs, top.maxHitTs + padMs);
-      }
-      let yieldMin = Number((Math.max(0, occEndMs - occStartMs) / 60000).toFixed(1));
-      if (yieldMin < 3.0) return null;
-      const restMin = Number(Math.max(0, gapMin - yieldMin).toFixed(1));
-      const isFullYield = (restMin <= 4.0) || ((yieldMin / gapMin) >= 0.70);
-      if (isFullYield) {
-        yieldMin = Number(gapMin.toFixed(1));
-        occStartMs = startTs;
-        occEndMs = endTs;
-      }
-
+      const top = Array.from(hits.values()).sort((a, b) => (b.sameHold - a.sameHold) || (b.count - a.count))[0];
       const bayList = Array.from(top.bays).sort().slice(0, 3).join(',');
-      const hardTag = top.hardCount > 0 ? `${top.hardCount} cont khó/${top.count} cont` : `${top.count} cont`;
       if (selfIsTk || selfIsLow) {
-        return {
-          kind: 'NHƯỜNG_QC_RÀ', qcId: top.craneId, yieldMin, restMin, isFullYield,
-          ovStartTs: occStartMs, ovEndTs: occEndMs,
-          note: `${top.craneId} đi rà Bay ${bayList} (${hardTag}${top.sameHold ? ', cùng hầm' : `, cách ${top.minDist}m < 25m`})`
-        };
+        return { kind: 'NHƯỜNG_QC_RÀ', note: `${top.craneId} đi rà Bay ${bayList} (${top.count} cont${top.sameHold ? ', cùng hầm' : `, cách ${top.minDist}m < 25m`})` };
       }
-      return {
-        kind: 'NHƯỜNG_CHÂN_25M', qcId: top.craneId, yieldMin, restMin, isFullYield,
-        ovStartTs: occStartMs, ovEndTs: occEndMs,
-        note: `${top.craneId} làm Bay ${bayList} (${hardTag}, cách ${top.minDist}m < 25m)`
-      };
+      return { kind: 'NHƯỜNG_CHÂN_25M', note: `${top.craneId} làm Bay ${bayList} (${top.count} cont, cách ${top.minDist}m < 25m)` };
     };
 
     const cranes = [];
@@ -3233,7 +3115,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
     const stopEvents = [];
     const allCraneGaps = [];
     const allCraneWaits = [];
-    let fleetCraneWorkMin = 0, fleetCraneWaitMin = 0, fleetCraneWaitEvents = 0, fleetCraneDowntimeMin = 0, fleetCraneLongStops = 0, fleetEquivMoves = 0, fleetActiveHrSum = 0, fleetExpectedBenchMin = 0;
+    let fleetCraneWorkMin = 0, fleetCraneExpectedMin = 0, fleetCraneWaitMin = 0, fleetCraneWaitEvents = 0, fleetCraneDowntimeMin = 0, fleetCraneLongStops = 0;
 
     for (const cid of Array.from(craneEventsMap.keys()).sort()) {
       const c = craneEventsMap.get(cid);
@@ -3282,109 +3164,56 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
 
         let gCls = OPS_BENCHMARKS.classifyCraneGap(cid, gapMin, prev.pos, cur.pos, deckTierMin, cur.ioTag, hInfo);
         let extraNote = '';
-        let inter = null;
         if (gapMin >= OPS_BENCHMARKS.STALL_GAP_MIN && gCls.kind !== 'CHUYỂN_HẦM' && gCls.kind !== 'ĐÓNG_MỞ_NẮP_HẦM') {
           const pPrevB = OPS_BENCHMARKS.parsePos6(prev.pos, deckTierMin);
           const pCurB = OPS_BENCHMARKS.parsePos6(cur.pos, deckTierMin);
-          inter = findInterferingQc(cid, prev.ts, cur.ts, pPrevB?.bayNum || 0, pCurB?.bayNum || 0);
-          if (inter && inter.isFullYield) {
+          const inter = findInterferingQc(cid, prev.ts, cur.ts, pPrevB?.bayNum || 0, pCurB?.bayNum || 0);
+          if (inter) {
             gCls = Object.assign({}, gCls, { kind: inter.kind, isDowntime: true, isWait: false, isStall: false, waitExcess: 0 });
             extraNote = inter.note;
           }
         }
+        const kind = gCls.kind;
+        const waitExcess = gCls.waitExcess;
 
-        if (inter && !inter.isFullYield) {
-          const yMin = inter.yieldMin;
-          const rMin = inter.restMin;
+        if (!gCls.isDowntime) {
+          gaps.push(gapMin);
+          allCraneGaps.push(gapMin);
+          if (isHard) {
+            hardActualMin += gapMin;
+            const hp = hardPosByRef.get(cur.ref);
+            if (hp) { hp.actualGapMin = roundNum(gapMin, 2); hp.deltaMin = roundNum(gapMin - hInfo.allowMin, 2); }
+          }
+          if (gCls.isWait) {
+            waitMin += waitExcess;
+            waitEvents++;
+            waits.push(waitExcess);
+            allCraneWaits.push(waitExcess);
+          }
+          if (gCls.isStall) {
+            stalls5to30++;
+            stallMin += waitExcess;
+          }
+        } else {
           longStops++;
-          downtimeMin += yMin;
-          stopNhuongQc++;
-          stopNhuongQcMin += yMin;
+          downtimeMin += gapMin;
+          if (kind === 'NHƯỜNG_QC_RÀ' || kind === 'NHƯỜNG_CHÂN_25M') {
+            stopNhuongQc++;
+            stopNhuongQcMin += gapMin;
+          }
+          if (isHard) {
+            const hp = hardPosByRef.get(cur.ref);
+            if (hp) { hp.actualGapMin = roundNum(hInfo.allowMin, 2); hp.deltaMin = 0; }
+          }
           stopEvents.push({
-            scope: 'CRANE', craneId: cid, craneGroupLabel: cGroup.label, kind: inter.kind,
-            startTs: inter.ovStartTs, endTs: inter.ovEndTs, durationMin: roundNum(yMin, 1),
+            scope: 'CRANE', craneId: cid, craneGroupLabel: cGroup.label, kind,
+            startTs: prev.ts, endTs: cur.ts, durationMin: roundNum(gapMin, 1),
             prevCntr: prev.cntr || '—', prevPos: prev.pos || '—',
             curCntr: cur.cntr || '—', curPos: cur.pos || '—',
             ioTag: cur.ioTag, truckId: cur.truckId || '—',
-            explanation: buildStopExplanation('CRANE', cid, inter.kind, yMin, prev.pos, cur.pos, deckTierMin, `${inter.note} · tách ${yMin}p/${roundNum(gapMin, 1)}p tổng dừng`)
+            explanation: buildStopExplanation('CRANE', cid, kind, gapMin, prev.pos, cur.pos, deckTierMin, extraNote)
           });
-          if (rMin > OPS_BENCHMARKS.MAX_TRUCK_WAIT_GAP_MIN) {
-            longStops++;
-            downtimeMin += rMin;
-            stopEvents.push({
-              scope: 'CRANE', craneId: cid, craneGroupLabel: cGroup.label, kind: 'DỪNG_MÁNG_NGHỈ',
-              startTs: prev.ts, endTs: cur.ts, durationMin: roundNum(rMin, 1),
-              prevCntr: prev.cntr || '—', prevPos: prev.pos || '—',
-              curCntr: cur.cntr || '—', curPos: cur.pos || '—',
-              ioTag: cur.ioTag, truckId: cur.truckId || '—',
-              explanation: `Phần dừng còn lại ${roundNum(rMin, 1)}p ngoài thời gian nhường ${inter.qcId} (${yMin}p / tổng ${roundNum(gapMin, 1)}p) — tách trọn khỏi chờ xe`
-            });
-            gCls = Object.assign({}, gCls, { kind: inter.kind, isDowntime: true, isWait: false, isStall: false, waitExcess: 0 });
-            if (isHard) {
-              const hp = hardPosByRef.get(cur.ref);
-              if (hp) { hp.actualGapMin = roundNum(hInfo.allowMin, 2); hp.deltaMin = 0; }
-            }
-          } else {
-            gaps.push(rMin);
-            allCraneGaps.push(rMin);
-            if (isHard) {
-              hardActualMin += rMin;
-              const hp = hardPosByRef.get(cur.ref);
-              if (hp) { hp.actualGapMin = roundNum(rMin, 2); hp.deltaMin = roundNum(rMin - hInfo.allowMin, 2); }
-            }
-            const remWait = rMin > gCls.rule.waitTrigger ? Math.max(0, rMin - gCls.rule.stdCycle) : 0;
-            const remIsWait = remWait > 0;
-            const remIsStall = rMin >= OPS_BENCHMARKS.STALL_GAP_MIN && remIsWait;
-            if (remIsWait) {
-              waitMin += remWait;
-              waitEvents++;
-              waits.push(remWait);
-              allCraneWaits.push(remWait);
-            }
-            if (remIsStall) { stalls5to30++; stallMin += remWait; }
-            gCls = Object.assign({}, gCls, { kind: `${inter.kind}_MỘT_PHẦN`, isDowntime: false, isWait: remIsWait, isStall: remIsStall, waitExcess: remWait });
-          }
-        } else {
-          const kind = gCls.kind;
-          const waitExcess = gCls.waitExcess;
-          if (!gCls.isDowntime) {
-            gaps.push(gapMin);
-            allCraneGaps.push(gapMin);
-            if (isHard) {
-              hardActualMin += gapMin;
-              const hp = hardPosByRef.get(cur.ref);
-              if (hp) { hp.actualGapMin = roundNum(gapMin, 2); hp.deltaMin = roundNum(gapMin - hInfo.allowMin, 2); }
-            }
-            if (gCls.isWait) {
-              waitMin += waitExcess;
-              waitEvents++;
-              waits.push(waitExcess);
-              allCraneWaits.push(waitExcess);
-            }
-            if (gCls.isStall) { stalls5to30++; stallMin += waitExcess; }
-          } else {
-            longStops++;
-            downtimeMin += gapMin;
-            if (kind === 'NHƯỜNG_QC_RÀ' || kind === 'NHƯỜNG_CHÂN_25M') {
-              stopNhuongQc++;
-              stopNhuongQcMin += gapMin;
-            }
-            if (isHard) {
-              const hp = hardPosByRef.get(cur.ref);
-              if (hp) { hp.actualGapMin = roundNum(hInfo.allowMin, 2); hp.deltaMin = 0; }
-            }
-            stopEvents.push({
-              scope: 'CRANE', craneId: cid, craneGroupLabel: cGroup.label, kind,
-              startTs: prev.ts, endTs: cur.ts, durationMin: roundNum(gapMin, 1),
-              prevCntr: prev.cntr || '—', prevPos: prev.pos || '—',
-              curCntr: cur.cntr || '—', curPos: cur.pos || '—',
-              ioTag: cur.ioTag, truckId: cur.truckId || '—',
-              explanation: buildStopExplanation('CRANE', cid, kind, gapMin, prev.pos, cur.pos, deckTierMin, extraNote)
-            });
-          }
         }
-        const kind = gCls.kind;
-        const waitExcess = gCls.waitExcess;
 
         craneIntervals.push({
           craneId: cid, prevTs: prev.ts, curTs: cur.ts,
@@ -3421,6 +3250,13 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       const equivMoves = roundNum(stdMoves + c.hardImpMoves * impFactor + c.hardExpMoves * expFactor, 1);
       const fairAdjMph = activeHr > 0 ? roundNum(equivMoves / activeHr, 1) : 0;
       const expectedBenchMin = (stdImpMoves * cRuleImp.stdCycle) + (stdExpMoves * cRuleExp.stdCycle) + (c.hardImpMoves * OPS_BENCHMARKS.HARD_IMP_MIN) + (c.hardExpMoves * OPS_BENCHMARKS.HARD_EXP_MIN);
+      const stdOnlyBenchMin = (c.imp * cRuleImp.stdCycle) + (c.exp * cRuleExp.stdCycle);
+      const targetCycleMin = c.moves > 0 ? roundNum(expectedBenchMin / c.moves, 2) : cRule.stdCycle;
+      const targetMph = expectedBenchMin > 0 ? roundNum((c.moves / expectedBenchMin) * 60, 1) : cRule.targetMph;
+      const stdTargetMph = stdOnlyBenchMin > 0 ? roundNum((c.moves / stdOnlyBenchMin) * 60, 1) : cRule.targetMph;
+      const netMphVal = activeHr > 0 ? roundNum(c.moves / activeHr, 1) : 0;
+      const deltaMph = targetMph !== null ? roundNum(netMphVal - targetMph, 1) : null;
+      const deltaCycleMin = (cycleStats.med !== null && targetCycleMin !== null) ? roundNum(cycleStats.med - targetCycleMin, 2) : null;
       const benchPct = workingMin > 0 ? roundNum(Math.min(200, (expectedBenchMin / workingMin) * 100), 1) : null;
 
       let status = 'ACTIVE';
@@ -3434,13 +3270,11 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       else if (c.hardMoves > 0 && fairAdjMph >= cRule.targetMph * 0.9) { rating = 'Tốt (Rà khó)'; ratingKey = 'fast'; }
 
       fleetCraneWorkMin += workingMin;
+      fleetCraneExpectedMin += expectedBenchMin;
       fleetCraneWaitMin += waitMin;
       fleetCraneWaitEvents += waitEvents;
       fleetCraneDowntimeMin += downtimeMin;
       fleetCraneLongStops += longStops;
-      fleetEquivMoves += (Number(equivMoves) || 0);
-      fleetActiveHrSum += (Number(activeHr) || 0);
-      fleetExpectedBenchMin += (Number(expectedBenchMin) || 0);
 
       cranes.push({
         craneId: cid, craneGroup: cGroup.key, craneGroupLabel: cGroup.label,
@@ -3452,7 +3286,9 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         movesPerTruck: c.trucks.size > 0 ? roundNum(c.moves / c.trucks.size, 1) : 0,
         grossHr: roundNum(grossHr, 2), activeHr: roundNum(activeHr, 2),
         grossMph: grossHr > 0 ? roundNum(c.moves / grossHr, 1) : 0,
-        netMph: activeHr > 0 ? roundNum(c.moves / activeHr, 1) : 0,
+        netMph: netMphVal,
+        targetMph, stdTargetMph, targetCycleMin, deltaMph, deltaCycleMin,
+        targetImpMph: cRuleImp.targetMph, targetExpMph: cRuleExp.targetMph,
         stdNetMph, fairAdjMph, benchPct,
         last60mMoves, idleMin, status, cycleStats,
         waitPct, waitMin: roundNum(waitMin, 1), waitEvents, waitMed: waitStats.med, waitP90: waitStats.p90,
@@ -3486,7 +3322,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
     const trucks = [];
     const truckTrips = [];
     const allTruckCycles = [];
-    let fleetTruckTrips = 0, fleetTruckSla15 = 0, fleetTruckSlow20 = 0, fleetDualCount = 0, fleetDualEligible = 0;
+    let fleetTruckTrips = 0, fleetTruckExpectedMin = 0, fleetTruckSla15 = 0, fleetTruckSlow20 = 0, fleetDualCount = 0, fleetDualEligible = 0;
 
     for (const tid of Array.from(truckEventsMap.keys()).sort()) {
       const t = truckEventsMap.get(tid);
@@ -3541,6 +3377,15 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       const sla15Pct = cycles.length ? roundNum((sla15 / cycles.length) * 100, 1) : null;
       const dualPct = dualElig ? roundNum((dualCnt / dualElig) * 100, 1) : 0;
       const p90ToMed = (cycleStats.med && cycleStats.p90) ? roundNum(cycleStats.p90 / cycleStats.med, 2) : null;
+      const tRuleImp = OPS_BENCHMARKS.getTruckRule('IMP');
+      const tRuleExp = OPS_BENCHMARKS.getTruckRule('EXP');
+      const truckExpMinTotal = (t.imp * tRuleImp.stdCycle) + (t.exp * tRuleExp.stdCycle);
+      const targetCycleMin = t.trips > 0 ? roundNum(truckExpMinTotal / t.trips, 1) : OPS_BENCHMARKS.TRUCK_SLA_TARGET_MIN;
+      const targetTripsPerHr = targetCycleMin > 0 ? roundNum(60 / targetCycleMin, 1) : OPS_BENCHMARKS.TRUCK_EXP_MPH;
+      const deltaCycleMin = (cycleStats.med !== null && targetCycleMin !== null) ? roundNum(cycleStats.med - targetCycleMin, 1) : null;
+      const deltaTripsPerHr = (targetTripsPerHr !== null) ? roundNum(tripsPerHr - targetTripsPerHr, 1) : null;
+      const benchPct = (cycleStats.med && cycleStats.med > 0 && targetCycleMin > 0) ? roundNum(Math.min(200, (targetCycleMin / cycleStats.med) * 100), 1) : null;
+
       const cranePairs = Object.entries(t.craneCounts).sort((a, b) => b[1] - a[1]);
       const primaryCrane = cranePairs.length ? cranePairs[0][0] : '—';
       const cranesServed = cranePairs.map(x => x[0]);
@@ -3552,6 +3397,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       else { rating = 'Nhanh'; ratingKey = 'fast'; }
 
       fleetTruckTrips += t.trips;
+      fleetTruckExpectedMin += truckExpMinTotal;
       fleetTruckSla15 += sla15;
       fleetTruckSlow20 += slow20;
       fleetDualCount += dualCnt;
@@ -3560,7 +3406,9 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       trucks.push({
         truckId: tid, trips: t.trips, impTrips: t.imp, expTrips: t.exp,
         primaryCrane, cranesServed, craneCounts: t.craneCounts,
-        activeHr: roundNum(activeHr, 2), tripsPerHr, cycleStats,
+        activeHr: roundNum(activeHr, 2), tripsPerHr,
+        targetTripsPerHr, targetCycleMin, deltaCycleMin, deltaTripsPerHr, benchPct,
+        cycleStats,
         p90ToMed, sla15Cnt: sla15, sla15Pct, slow20, longGaps, shortNoise,
         dualCnt, dualPct, firstMs, lastMs, rating, ratingKey
       });
@@ -3593,7 +3441,6 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
     };
 
     const stopSummary = {
-      total: stopEvents.length,
       totalEvents: stopEvents.length,
       craneStopEvents: fleetCraneLongStops,
       craneStopMin: roundNum(fleetCraneDowntimeMin, 1),
@@ -3623,8 +3470,24 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       completedJobs: completedJobs.sort((a, b) => b.ts - a.ts),
       craneIntervals: craneIntervals.sort((a, b) => b.curTs - a.curTs),
       truckTrips: truckTrips.sort((a, b) => b.curTs - a.curTs),
-      fleet: {
+      fleet: (() => {
+        const totalCraneMoves = cranes.reduce((s, c) => s + (c.moves || 0), 0);
+        const craneNetMphFleet = fleetCraneWorkMin > 0 ? roundNum((totalCraneMoves / fleetCraneWorkMin) * 60, 1) : null;
+        const craneTargetMph = fleetCraneExpectedMin > 0 ? roundNum((totalCraneMoves / fleetCraneExpectedMin) * 60, 1) : null;
+        const craneTargetCycleMin = totalCraneMoves > 0 ? roundNum(fleetCraneExpectedMin / totalCraneMoves, 2) : null;
+        const craneDeltaMph = (craneNetMphFleet !== null && craneTargetMph !== null) ? roundNum(craneNetMphFleet - craneTargetMph, 1) : null;
+        const craneBenchPct = fleetCraneWorkMin > 0 ? roundNum(Math.min(200, (fleetCraneExpectedMin / fleetCraneWorkMin) * 100), 1) : null;
+        const truckTargetCycleMin = fleetTruckTrips > 0 ? roundNum(fleetTruckExpectedMin / fleetTruckTrips, 1) : OPS_BENCHMARKS.TRUCK_SLA_TARGET_MIN;
+        const truckTargetTripsPerHr = truckTargetCycleMin > 0 ? roundNum(60 / truckTargetCycleMin, 1) : OPS_BENCHMARKS.TRUCK_EXP_MPH;
+        const truckDeltaCycleMin = (fleetTruckCycle.med !== null && truckTargetCycleMin !== null) ? roundNum(fleetTruckCycle.med - truckTargetCycleMin, 1) : null;
+        const truckBenchPct = (fleetTruckCycle.med && fleetTruckCycle.med > 0 && truckTargetCycleMin > 0) ? roundNum(Math.min(200, (truckTargetCycleMin / fleetTruckCycle.med) * 100), 1) : null;
+        return {
         craneCount: cranes.length,
+        craneNetMph: craneNetMphFleet,
+        craneTargetMph,
+        craneTargetCycleMin,
+        craneDeltaMph,
+        craneBenchPct,
         craneCycle: fleetCraneCycle,
         craneWaitPct: fleetCraneWorkMin > 0 ? roundNum(Math.min(100, (fleetCraneWaitMin / fleetCraneWorkMin) * 100), 1) : 0,
         craneWaitMin: roundNum(fleetCraneWaitMin, 1),
@@ -3636,16 +3499,10 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         hardMoves: hardSummary.total,
         hardImpMoves: hardSummary.imp,
         hardExpMoves: hardSummary.exp,
-        hardRowMoves: hardSummary.rowOuter,
-        hardDeckMoves: hardSummary.highDeck,
         hardAllowanceMin: hardSummary.allowanceMin,
         hardContextLabel: hardSummary.contextLabel,
-        stopEventsCount: stopSummary.totalEvents,
-        nhuongQcCnt: stopSummary.nhuongQcCnt,
         nhuongQcStops: stopSummary.nhuongQcCnt,
         nhuongQcMin: stopSummary.nhuongQcMin,
-        fairAdjMph: fleetActiveHrSum > 0 ? roundNum(fleetEquivMoves / fleetActiveHrSum, 1) : null,
-        benchPct: fleetCraneWorkMin > 0 ? roundNum(Math.min(200, (fleetExpectedBenchMin / fleetCraneWorkMin) * 100), 1) : null,
         truckCount: trucks.length,
         trucksPerCrane: cranes.length > 0 ? roundNum(trucks.length / cranes.length, 1) : 0,
         truckTotalTrips: fleetTruckTrips,
@@ -3653,93 +3510,14 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         truckCycle: fleetTruckCycle,
         truckSla15Pct: allTruckCycles.length ? roundNum((fleetTruckSla15 / allTruckCycles.length) * 100, 1) : null,
         truckSlowOver20: fleetTruckSlow20,
+        truckTargetCycleMin,
+        truckTargetTripsPerHr,
+        truckDeltaCycleMin,
+        truckBenchPct,
         dualCycleCount: fleetDualCount,
         dualCyclePct: fleetDualEligible ? roundNum((fleetDualCount / fleetDualEligible) * 100, 1) : 0
-      }
+      }; })()
     };
-  }
-
-
-  // ĐỒNG BỘ 1 NGUỒN DUY NHẤT THEO APP 2 v2.68:
-  // Kế thừa trực tiếp kết quả từng cẩu & chờ xe từ computeDetailedAnalyticsFromJobs vào cranes.by_crane & truck_wait
-  // để nửa trên & nửa dưới Popup App 1, Hub KPI và App 2 khớp tuyệt đối 100%!
-  function applyDetailedMetricsToFull(full, det) {
-    if (!full || !det || !det.fleet) return full;
-    const detCraneById = new Map((det.cranes || []).map(c => [c.craneId, c]));
-    if (full.cranes && Array.isArray(full.cranes.by_crane)) {
-      full.cranes.by_crane = full.cranes.by_crane.map(bc => {
-        const dc = detCraneById.get(OPS_BENCHMARKS.normalizeCraneId(bc.crane_id)) || detCraneById.get(bc.crane_id);
-        if (!dc) return bc;
-        const avgWaitPerActive = (dc.cycleStats && dc.cycleStats.n > 0)
-          ? roundNum((dc.waitMin || 0) / dc.cycleStats.n, 2)
-          : 0;
-        return Object.assign({}, bc, {
-          active_hours: dc.activeHr,
-          gross_mph: dc.grossMph,
-          net_mph: dc.netMph,
-          std_net_mph: dc.stdNetMph,
-          fair_adj_mph: dc.fairAdjMph,
-          bench_pct: dc.benchPct,
-          hard_moves: dc.hardMoves || 0,
-          avg_cycle_min: dc.cycleStats?.avg ?? bc.avg_cycle_min,
-          med_cycle_min: dc.cycleStats?.med ?? null,
-          p90_cycle_min: dc.cycleStats?.p90 ?? null,
-          avg_wait_truck_min: avgWaitPerActive,
-          wait_pct: dc.waitPct,
-          wait_min: dc.waitMin,
-          wait_events: dc.waitEvents,
-          wait_med_min: dc.waitMed,
-          wait_p90_min: dc.waitP90,
-          stalls_5_to_30m: dc.stalls5to30,
-          stall_wait_min: dc.stallMin,
-          long_stops_over_30m: dc.longStops,
-          downtime_min: dc.downtimeMin,
-          nhuong_qc_stops: dc.stopNhuongQc || 0,
-          nhuong_qc_min: dc.stopNhuongQcMin || 0
-        });
-      });
-    }
-    if (full.truck_wait && full.truck_wait.crane_wait) {
-      const fl = det.fleet;
-      const totalStalls = (det.cranes || []).reduce((s, c) => s + (c.stalls5to30 || 0), 0);
-      const totalStallMin = roundNum((det.cranes || []).reduce((s, c) => s + (c.stallMin || 0), 0), 1);
-      const avgWaitAll = (fl.craneCycle && fl.craneCycle.n > 0)
-        ? roundNum((fl.craneWaitMin || 0) / fl.craneCycle.n, 2)
-        : 0;
-      full.truck_wait.crane_wait = Object.assign({}, full.truck_wait.crane_wait, {
-        avg_cycle_min: fl.craneCycle?.avg ?? full.truck_wait.crane_wait.avg_cycle_min,
-        med_cycle_min: fl.craneCycle?.med ?? null,
-        p90_cycle_min: fl.craneCycle?.p90 ?? null,
-        avg_wait_excess_min: avgWaitAll,
-        wait_pct: fl.craneWaitPct,
-        wait_min: fl.craneWaitMin,
-        wait_events: fl.craneWaitEvents,
-        wait_med_min: fl.craneWaitMed,
-        wait_p90_min: fl.craneWaitP90,
-        stalls_5_to_30m: totalStalls,
-        total_stall_min: totalStallMin,
-        long_stops_over_30m: fl.craneLongStops,
-        downtime_min: fl.craneDowntimeMin,
-        nhuong_qc_stops: fl.nhuongQcStops || 0,
-        nhuong_qc_min: fl.nhuongQcMin || 0
-      });
-    }
-    if (full.truck_wait && full.truck_wait.tractor_cycle && det.fleet.truckCycle) {
-      const fl = det.fleet;
-      full.truck_wait.tractor_cycle = Object.assign({}, full.truck_wait.tractor_cycle, {
-        active_trucks_count: fl.truckCount,
-        trucks_per_crane: fl.trucksPerCrane,
-        sample_cycles: fl.truckCycle.n,
-        avg_cycle_min: fl.truckCycle.avg,
-        median_cycle_min: fl.truckCycle.med,
-        p90_cycle_min: fl.truckCycle.p90,
-        p95_cycle_min: fl.truckCycle.p95,
-        sla_pct: fl.truckSla15Pct,
-        slow_over_20: fl.truckSlowOver20,
-        dual_cycle_pct: fl.dualCyclePct
-      });
-    }
-    return full;
   }
 
   function compactAnalyticsFromReport(r) {
@@ -3751,7 +3529,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       cranes: (r.cranes || []).map(c => ({
         craneId: c.craneId, craneGroup: c.craneGroup, moves: c.moves, impMoves: c.impMoves, expMoves: c.expMoves,
         hardMoves: c.hardMoves || 0, hardRowMoves: c.hardRowMoves || 0, hardDeckMoves: c.hardDeckMoves || 0,
-        grossMph: c.grossMph, netMph: c.netMph, stdNetMph: c.stdNetMph, fairAdjMph: c.fairAdjMph, benchPct: c.benchPct,
+        grossMph: c.grossMph, netMph: c.netMph, targetMph: c.targetMph, stdTargetMph: c.stdTargetMph, targetCycleMin: c.targetCycleMin, deltaMph: c.deltaMph, deltaCycleMin: c.deltaCycleMin, stdNetMph: c.stdNetMph, fairAdjMph: c.fairAdjMph, benchPct: c.benchPct,
         activeHr: c.activeHr, last60mMoves: c.last60mMoves,
         avg: c.cycleStats.avg, min: c.cycleStats.min, p25: c.cycleStats.p25, med: c.cycleStats.med,
         p75: c.cycleStats.p75, p90: c.cycleStats.p90, p95: c.cycleStats.p95, max: c.cycleStats.max,
@@ -3762,7 +3540,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       })),
       trucks: (r.trucks || []).map(t => ({
         truckId: t.truckId, primaryCrane: t.primaryCrane, cranesServed: t.cranesServed,
-        trips: t.trips, impTrips: t.impTrips, expTrips: t.expTrips, tripsPerHr: t.tripsPerHr,
+        trips: t.trips, impTrips: t.impTrips, expTrips: t.expTrips, tripsPerHr: t.tripsPerHr, targetTripsPerHr: t.targetTripsPerHr, targetCycleMin: t.targetCycleMin, deltaCycleMin: t.deltaCycleMin, deltaTripsPerHr: t.deltaTripsPerHr, benchPct: t.benchPct,
         n: t.cycleStats.n, avg: t.cycleStats.avg, min: t.cycleStats.min, p25: t.cycleStats.p25,
         med: t.cycleStats.med, p75: t.cycleStats.p75, p90: t.cycleStats.p90, p95: t.cycleStats.p95,
         max: t.cycleStats.max, iqr: t.cycleStats.iqr, std: t.cycleStats.std, cvPct: t.cycleStats.cvPct,
@@ -3832,12 +3610,11 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
     const c = v.cranes || {};
     const firstCr = Array.isArray(c.by_crane) && c.by_crane[0];
     const hasHourly = Array.isArray(c.hourly) && c.hourly.length > 0;
-    const hasTruckWait = Boolean(v.truck_wait && v.truck_wait.crane_wait && typeof v.truck_wait.crane_wait.wait_pct === 'number' && v.truck_wait.tractor_cycle);
+    const hasTruckWait = Boolean(v.truck_wait && v.truck_wait.crane_wait && v.truck_wait.tractor_cycle);
     const hasVesselRates = typeof c.vessel_gross_mph === 'number' && typeof c.vessel_net_mph === 'number';
-    const hasCraneDetail = !firstCr || (typeof firstCr.gross_mph === 'number' && typeof firstCr.wait_pct === 'number');
+    const hasCraneDetail = !firstCr || (typeof firstCr.gross_mph === 'number' && typeof firstCr.import_done === 'number');
     const hasVp = Boolean(v.vessel_productivity && Array.isArray(v.vessel_productivity.cumulative_timeline) && v.vessel_productivity.cumulative_timeline.length > 0);
-    const fl = v.equip_truck_analytics && v.equip_truck_analytics.fleet;
-    const hasEta = Boolean(fl && typeof fl.fairAdjMph !== 'undefined' && typeof fl.nhuongQcStops === 'number' && v.equip_truck_analytics.hardSummary && v.equip_truck_analytics.stopSummary);
+    const hasEta = Boolean(v.equip_truck_analytics && v.equip_truck_analytics.fleet && v.equip_truck_analytics.hardSummary && v.equip_truck_analytics.stopSummary && v.equip_truck_analytics.fleet.craneTargetMph !== undefined && v.equip_truck_analytics.fleet.truckTargetCycleMin !== undefined);
     const bmTs = OPS_BENCHMARKS.updatedAt ? Date.parse(OPS_BENCHMARKS.updatedAt) : 0;
     const vBmTs = v.benchmarks?.updated_at ? Date.parse(v.benchmarks.updated_at) : 0;
     const staleBenchmarks = Boolean(bmTs && (!vBmTs || bmTs > vBmTs));
@@ -3847,19 +3624,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
   async function hydrateVesselIfIncomplete(v, cfg, headers) {
     reconcileStaleTentativeProgress(v);
     if (!needsHydration(v)) return v;
-
-    const hydSig = `${v.session_id}|${v.updated_at || ''}|${v.progress?.done_c || 0}|${v.progress?.remaining ?? ''}|${v.berthing_side || 'PORT'}|${OPS_BENCHMARKS.updatedAt || ''}|v263`;
-    const cachedHyd = _hydratedCache.get(v.session_id);
-    if (cachedHyd && cachedHyd.sig === hydSig) {
-      v.cranes = cachedHyd.cranes;
-      v.truck_wait = cachedHyd.truck_wait;
-      v.vessel_productivity = cachedHyd.vessel_productivity;
-      v.equip_truck_analytics = cachedHyd.equip_truck_analytics;
-      v.benchmarks = cachedHyd.benchmarks;
-      return v;
-    }
-
-    const jobs = await fetchJobsCached(v.session_id, v.updated_at, cfg, headers, false);
+    const jobs = await fetchJson(storageUrl(cfg, `${v.session_id}/jobs.json`), headers);
     if (!jobs || !Array.isArray(jobs.rows) || !jobs.rows.length) return v;
     const rawRemJobs = jobs.rows.filter(r => r && String(r.status || '').toUpperCase() !== 'C').length;
     if (rawRemJobs > 0 && v.progress) {
@@ -3879,30 +3644,13 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       sessionId: v.session_id,
       vesselName: v.vessel_name || v.session_id,
       berth: v.berth || '',
-      berthingSide: v.berthing_side || 'PORT',
       isFinalized
     });
-    applyDetailedMetricsToFull(full, det);
-    const compactDet = compactAnalyticsFromReport(det);
-    const bmSnap = OPS_BENCHMARKS.toConfigObject();
     v.cranes = full.cranes;
     v.truck_wait = full.truck_wait;
     v.vessel_productivity = full.vessel_productivity;
-    v.equip_truck_analytics = compactDet;
-    v.benchmarks = bmSnap;
-
-    if (_hydratedCache.size > 30) {
-      const oldestKey = _hydratedCache.keys().next().value;
-      if (oldestKey) _hydratedCache.delete(oldestKey);
-    }
-    _hydratedCache.set(v.session_id, {
-      sig: hydSig,
-      cranes: full.cranes,
-      truck_wait: full.truck_wait,
-      vessel_productivity: full.vessel_productivity,
-      equip_truck_analytics: compactDet,
-      benchmarks: bmSnap
-    });
+    v.equip_truck_analytics = compactAnalyticsFromReport(det);
+    v.benchmarks = OPS_BENCHMARKS.toConfigObject();
     return v;
   }
 
@@ -3996,20 +3744,13 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       updated_at: tentativePayload?.updated_at || ''
     };
 
-    const resolvedName = resolveDisplayVesselNameGw(sessionRow.session_id, sessionRow.vessel_name);
     const full = computeFullMetricsFromJobs(rows, {
       etb: sessionRow?.stats_summary?.scheduledEtb || '',
       remaining,
       isFinalized
     });
-    const detFallback = computeDetailedAnalyticsFromJobs(rows, {
-      sessionId: sessionRow.session_id,
-      vesselName: resolvedName,
-      berth: normalizeBerthCodeGw(sessionRow.berth || ''),
-      berthingSide: sessionRow?.stats_summary?.berthingSide || 'PORT',
-      isFinalized
-    });
-    applyDetailedMetricsToFull(full, detFallback);
+
+    const resolvedName = resolveDisplayVesselNameGw(sessionRow.session_id, sessionRow.vessel_name);
     const resolvedVoy = extractVoyageGw({ ...sessionRow, vessel_seq: cmdRow?.vessel_seq || '' });
     const etbVal = sessionRow.stats_summary?.scheduledEtb || '';
     const etdVal = sessionRow.stats_summary?.etdAt || '';
@@ -4045,7 +3786,12 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       vessel_productivity: full.vessel_productivity,
       cranes: full.cranes,
       truck_wait: full.truck_wait,
-      equip_truck_analytics: compactAnalyticsFromReport(detFallback)
+      equip_truck_analytics: compactAnalyticsFromReport(computeDetailedAnalyticsFromJobs(rows, {
+        sessionId: sessionRow.session_id,
+        vesselName: resolvedName,
+        berth: normalizeBerthCodeGw(sessionRow.berth || ''),
+        isFinalized
+      }))
     };
     outObj.display_label = formatVesselLabelGw(outObj);
     return outObj;
@@ -4143,44 +3889,6 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
     return `${v}${unit || ''}`;
   }
 
-
-  function getCraneStdMetaGw(c) {
-    const cid = c?.craneId || c?.crane_id || '';
-    const imp = Number(c?.impMoves ?? c?.import_done ?? 0);
-    const exp = Number(c?.expMoves ?? c?.export_done ?? 0);
-    const tot = imp + exp;
-    const rImp = OPS_BENCHMARKS.getCraneRule(cid, 'IMP');
-    const rExp = OPS_BENCHMARKS.getCraneRule(cid, 'EXP');
-    const targetMph = tot > 0
-      ? roundNum((imp * rImp.targetMph + exp * rExp.targetMph) / tot, 1)
-      : roundNum((rImp.targetMph + rExp.targetMph) / 2, 1);
-    const stdCycle = roundNum(60 / Math.max(1, targetMph), 2);
-    const waitTrigger = roundNum(stdCycle + OPS_BENCHMARKS.WAIT_TOLERANCE_MIN, 2);
-    return { targetMph, stdCycle, waitTrigger };
-  }
-
-  function getTruckStdMetaGw(t) {
-    const imp = Number(t?.impTrips ?? 0);
-    const exp = Number(t?.expTrips ?? 0);
-    const tot = imp + exp;
-    const impC = OPS_BENCHMARKS.TRUCK_IMP_CYCLE_MIN;
-    const expC = OPS_BENCHMARKS.TRUCK_EXP_CYCLE_MIN;
-    const stdCycle = tot > 0
-      ? roundNum((imp * impC + exp * expC) / tot, 1)
-      : roundNum((impC + expC) / 2, 1);
-    const targetTph = roundNum(60 / Math.max(0.5, stdCycle), 1);
-    return { stdCycle, targetTph };
-  }
-
-  function getStopStdLabelGw(kind) {
-    if (kind === 'TÀU_NGHỈ') return `≥${OPS_BENCHMARKS.VESSEL_REST_GAP_MIN}p`;
-    if (kind === 'DỪNG_MÁNG_NGHỈ') return `>${OPS_BENCHMARKS.MAX_TRUCK_WAIT_GAP_MIN}p`;
-    if (kind === 'CHUYỂN_HẦM' || kind === 'ĐÓNG_MỞ_NẮP_HẦM') return `≥${OPS_BENCHMARKS.HOLD_SHIFT_GAP_MIN}p`;
-    if (kind === 'NHƯỜNG_QC_RÀ') return 'TK<12.5m / QC<25m';
-    if (kind === 'NHƯỜNG_CHÂN_25M') return 'QC <25m (1 bay 40\')';
-    return `>${OPS_BENCHMARKS.MAX_TRUCK_WAIT_GAP_MIN}p`;
-  }
-
   async function exportAnalyticsExcel(report) {
     if (isViewerRestrictedGw()) return blockViewerGw('xuất tệp Excel');
     if (!report || !report.fleet) throw new Error('Thiếu dữ liệu phân tích để xuất Excel');
@@ -4189,28 +3897,27 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
     const f = r.fleet;
     const wb = XLSX.utils.book_new();
 
+    const fmtDeltaStr = (val, unit) => (val === null || val === undefined || !Number.isFinite(Number(val))) ? '—' : `${Number(val) > 0 ? '+' : ''}${val}${unit || ''}`;
     const s1 = [
-      { 'Nhóm': 'Thông tin tàu', 'Chỉ số': 'Tên tàu / Chuyến / Session', 'Giá trị': `${r.vesselName}${r.voyage ? ' · ' + r.voyage : ''} (${r.sessionId})`, 'Ghi chú': `Cầu bến: ${r.berth}${r.callDate ? ' · Ngày tàu: ' + r.callDate : ''}` },
-      { 'Nhóm': 'Thông tin tàu', 'Chỉ số': 'Mở máng → Chốt/Hiện tại', 'Giá trị': `${fmtClockVn(r.firstVesselMs)} → ${fmtClockVn(r.lastVesselMs)}`, 'Ghi chú': `Tổng job C: ${r.totalCompleted}` },
-      { 'Nhóm': 'Cẩu bờ (QC/TK)', 'Chỉ số': 'Số cẩu khai thác', 'Giá trị': f.craneCount, 'Ghi chú': 'Đếm cẩu có job C' },
-      { 'Nhóm': 'Cẩu bờ (QC/TK)', 'Chỉ số': 'Chu kỳ nhịp cẩu Avg / Med (P50) / P90 / P95 (p)', 'Giá trị': `${fmtVal(f.craneCycle.avg)} / ${fmtVal(f.craneCycle.med)} / ${fmtVal(f.craneCycle.p90)} / ${fmtVal(f.craneCycle.p95)}`, 'Ghi chú': `Min ${fmtVal(f.craneCycle.min)} · Max ${fmtVal(f.craneCycle.max)} · CV ${fmtVal(f.craneCycle.cvPct, '%')}` },
-      { 'Nhóm': 'Cẩu bờ (QC/TK)', 'Chỉ số': 'Định mức QC / TK (Nhập - Xuất)', 'Giá trị': `QC ${OPS_BENCHMARKS.QC_IMP_MPH}/${OPS_BENCHMARKS.QC_EXP_MPH} · TK ${OPS_BENCHMARKS.TK_IMP_MPH}/${OPS_BENCHMARKS.TK_EXP_MPH} mv/h`, 'Ghi chú': `Dung sai +${OPS_BENCHMARKS.WAIT_TOLERANCE_MIN}p · Trần chờ ${OPS_BENCHMARKS.MAX_TRUCK_WAIT_GAP_MIN}p · Nghỉ tàu ≥${OPS_BENCHMARKS.VESSEL_REST_GAP_MIN}p` },
-      { 'Nhóm': 'Cẩu bờ (QC/TK)', 'Chỉ số': 'Tỷ lệ thời gian cẩu bờ chờ xe (%)', 'Giá trị': f.craneWaitPct, 'Ghi chú': `${f.craneWaitMin}p · ${f.craneWaitEvents} nhịp vượt chuẩn · Wait Med/P90: ${fmtVal(f.craneWaitMed)}/${fmtVal(f.craneWaitP90)}p` },
-      { 'Nhóm': 'Cẩu bờ (QC/TK)', 'Chỉ số': `Dừng / chuyển hầm >${OPS_BENCHMARKS.MAX_TRUCK_WAIT_GAP_MIN}p`, 'Giá trị': `${f.craneLongStops} lần (${f.craneDowntimeMin}p)`, 'Ghi chú': `Đã tách khỏi chờ xe (gồm chuyển hầm/nắp hầm ≥${OPS_BENCHMARKS.HOLD_SHIFT_GAP_MIN}p)` },
-      { 'Nhóm': 'Xe đầu kéo', 'Chỉ số': 'Tổng số đầu kéo / Xe trên cẩu', 'Giá trị': `${f.truckCount} xe (${f.trucksPerCrane} xe/cẩu)`, 'Ghi chú': `Tổng ${f.truckTotalTrips} chuyến · TB ${f.avgTripsPerTruck} chuyến/xe` },
-      { 'Nhóm': 'Xe đầu kéo', 'Chỉ số': 'Chu kỳ vòng xe Avg / Med (P50) / P90 / P95 (p)', 'Giá trị': `${fmtVal(f.truckCycle.avg)} / ${fmtVal(f.truckCycle.med)} / ${fmtVal(f.truckCycle.p90)} / ${fmtVal(f.truckCycle.p95)}`, 'Ghi chú': `Mẫu ${f.truckCycle.n} vòng (${OPS_BENCHMARKS.TRUCK_MIN_CYCLE_MIN}–${OPS_BENCHMARKS.TRUCK_MAX_CYCLE_MIN}p) · CV ${fmtVal(f.truckCycle.cvPct, '%')}` },
-      { 'Nhóm': 'Xe đầu kéo', 'Chỉ số': `${OPS_BENCHMARKS.getSlaShortLabel()} (%) & Vòng chậm >${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p`, 'Giá trị': `${fmtVal(f.truckSla15Pct, '%')} (${f.truckSlowOver20} vòng >${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p)`, 'Ghi chú': `Định mức Nhập ${OPS_BENCHMARKS.TRUCK_IMP_MPH} ch/h · Xuất ${OPS_BENCHMARKS.TRUCK_EXP_MPH} ch/h` },
-      { 'Nhóm': 'Xe đầu kéo', 'Chỉ số': `Dual-Cycle (2 chiều Nhập↔Xuất ≤${OPS_BENCHMARKS.TRUCK_DUAL_MAX_MIN}p)`, 'Giá trị': `${f.dualCycleCount} lượt (${f.dualCyclePct}%)`, 'Ghi chú': '' }
+      { 'Nhóm': 'Thông tin tàu', 'Chỉ số': 'Tên tàu / Chuyến / Session', 'Giá trị': `${r.vesselName}${r.voyage ? ' · ' + r.voyage : ''} (${r.sessionId})`, 'Định mức': '—', 'So sánh / Đạt ĐM': '—', 'Ghi chú': `Cầu bến: ${r.berth}${r.callDate ? ' · Ngày tàu: ' + r.callDate : ''}` },
+      { 'Nhóm': 'Thông tin tàu', 'Chỉ số': 'Mở máng → Chốt/Hiện tại', 'Giá trị': `${fmtClockVn(r.firstVesselMs)} → ${fmtClockVn(r.lastVesselMs)}`, 'Định mức': '—', 'So sánh / Đạt ĐM': '—', 'Ghi chú': `Tổng job C: ${r.totalCompleted}` },
+      { 'Nhóm': 'Cẩu bờ (QC/TK)', 'Chỉ số': 'NS thực làm TB cẩu (Net mv/h)', 'Giá trị': fmtVal(f.craneNetMph, ' mv/h'), 'Định mức': fmtVal(f.craneTargetMph, ' mv/h'), 'So sánh / Đạt ĐM': `${fmtDeltaStr(f.craneDeltaMph, ' mv/h')} (${fmtVal(f.craneBenchPct, '%')})`, 'Ghi chú': `Số cẩu khai thác: ${f.craneCount} (đã tính cơ cấu N/X & vị trí khó)` },
+      { 'Nhóm': 'Cẩu bờ (QC/TK)', 'Chỉ số': 'Chu kỳ nhịp cẩu Avg / Med (P50) / P90 / P95 (p)', 'Giá trị': `${fmtVal(f.craneCycle.avg)} / ${fmtVal(f.craneCycle.med)} / ${fmtVal(f.craneCycle.p90)} / ${fmtVal(f.craneCycle.p95)}`, 'Định mức': fmtVal(f.craneTargetCycleMin, 'p/mv'), 'So sánh / Đạt ĐM': (f.craneCycle.med !== null && f.craneTargetCycleMin !== null) ? fmtDeltaStr(roundNum(f.craneCycle.med - f.craneTargetCycleMin, 2), 'p') : '—', 'Ghi chú': `Min ${fmtVal(f.craneCycle.min)} · Max ${fmtVal(f.craneCycle.max)} · CV ${fmtVal(f.craneCycle.cvPct, '%')}` },
+      { 'Nhóm': 'Cẩu bờ (QC/TK)', 'Chỉ số': 'Định mức QC / TK (Nhập - Xuất)', 'Giá trị': `QC ${OPS_BENCHMARKS.QC_IMP_MPH}/${OPS_BENCHMARKS.QC_EXP_MPH} · TK ${OPS_BENCHMARKS.TK_IMP_MPH}/${OPS_BENCHMARKS.TK_EXP_MPH} mv/h`, 'Định mức': `Khó: N ${OPS_BENCHMARKS.HARD_IMP_MIN}p / X ${OPS_BENCHMARKS.HARD_EXP_MIN}p`, 'So sánh / Đạt ĐM': 'Chuẩn hệ thống', 'Ghi chú': `Dung sai +${OPS_BENCHMARKS.WAIT_TOLERANCE_MIN}p · Trần chờ ${OPS_BENCHMARKS.MAX_TRUCK_WAIT_GAP_MIN}p · Nghỉ tàu ≥${OPS_BENCHMARKS.VESSEL_REST_GAP_MIN}p` },
+      { 'Nhóm': 'Cẩu bờ (QC/TK)', 'Chỉ số': 'Tỷ lệ thời gian cẩu bờ chờ xe (%)', 'Giá trị': `${f.craneWaitPct}%`, 'Định mức': '< 15%', 'So sánh / Đạt ĐM': f.craneWaitPct < 15 ? 'Đạt' : (f.craneWaitPct < 28 ? 'Theo dõi' : 'Vượt ngưỡng'), 'Ghi chú': `${f.craneWaitMin}p · ${f.craneWaitEvents} nhịp vượt chuẩn · Wait Med/P90: ${fmtVal(f.craneWaitMed)}/${fmtVal(f.craneWaitP90)}p` },
+      { 'Nhóm': 'Cẩu bờ (QC/TK)', 'Chỉ số': `Dừng / chuyển hầm >${OPS_BENCHMARKS.MAX_TRUCK_WAIT_GAP_MIN}p`, 'Giá trị': `${f.craneLongStops} lần (${f.craneDowntimeMin}p)`, 'Định mức': 'Tách khỏi chờ xe', 'So sánh / Đạt ĐM': `Nhường QC/25m: ${f.nhuongQcStops || 0} (${f.nhuongQcMin || 0}p)`, 'Ghi chú': `Gồm chuyển hầm/nắp hầm ≥${OPS_BENCHMARKS.HOLD_SHIFT_GAP_MIN}p` },
+      { 'Nhóm': 'Xe đầu kéo', 'Chỉ số': 'Tổng số đầu kéo / Xe trên cẩu', 'Giá trị': `${f.truckCount} xe (${f.trucksPerCrane} xe/cẩu)`, 'Định mức': '4–6 xe/cẩu', 'So sánh / Đạt ĐM': '—', 'Ghi chú': `Tổng ${f.truckTotalTrips} chuyến · TB ${f.avgTripsPerTruck} chuyến/xe` },
+      { 'Nhóm': 'Xe đầu kéo', 'Chỉ số': 'Chu kỳ vòng xe Avg / Med (P50) / P90 / P95 (p)', 'Giá trị': `${fmtVal(f.truckCycle.avg)} / ${fmtVal(f.truckCycle.med)} / ${fmtVal(f.truckCycle.p90)} / ${fmtVal(f.truckCycle.p95)}`, 'Định mức': `${fmtVal(f.truckTargetCycleMin, 'p')} (${fmtVal(f.truckTargetTripsPerHr, ' ch/h')})`, 'So sánh / Đạt ĐM': `${fmtDeltaStr(f.truckDeltaCycleMin, 'p')} (${fmtVal(f.truckBenchPct, '%')})`, 'Ghi chú': `Mẫu ${f.truckCycle.n} vòng (${OPS_BENCHMARKS.TRUCK_MIN_CYCLE_MIN}–${OPS_BENCHMARKS.TRUCK_MAX_CYCLE_MIN}p) · CV ${fmtVal(f.truckCycle.cvPct, '%')}` },
+      { 'Nhóm': 'Xe đầu kéo', 'Chỉ số': `${OPS_BENCHMARKS.getSlaShortLabel()} (%) & Vòng chậm >${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p`, 'Giá trị': `${fmtVal(f.truckSla15Pct, '%')} (${f.truckSlowOver20} vòng >${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p)`, 'Định mức': '≥ 75%', 'So sánh / Đạt ĐM': f.truckSla15Pct === null ? '—' : (f.truckSla15Pct >= 75 ? 'Đạt' : 'Chưa đạt'), 'Ghi chú': `Định mức Nhập ${OPS_BENCHMARKS.TRUCK_IMP_MPH} ch/h (${OPS_BENCHMARKS.TRUCK_IMP_CYCLE_MIN}p) · Xuất ${OPS_BENCHMARKS.TRUCK_EXP_MPH} ch/h (${OPS_BENCHMARKS.TRUCK_EXP_CYCLE_MIN}p)` },
+      { 'Nhóm': 'Xe đầu kéo', 'Chỉ số': `Dual-Cycle (2 chiều Nhập↔Xuất ≤${OPS_BENCHMARKS.TRUCK_DUAL_MAX_MIN}p)`, 'Giá trị': `${f.dualCycleCount} lượt (${f.dualCyclePct}%)`, 'Định mức': '—', 'So sánh / Đạt ĐM': '—', 'Ghi chú': '' }
     ];
     XLSX.utils.book_append_sheet(wb, autoFitSheet(XLSX.utils.json_to_sheet(s1), s1), '1_Tong_Hop_KPI');
 
-    const s2 = (r.cranes || []).map(c => {
-      const cStd = getCraneStdMetaGw(c);
-      return {
+    const s2 = (r.cranes || []).map(c => ({
       'Thiết bị': c.craneId, 'Nhóm': c.craneGroupLabel || '', 'Trạng thái': c.status, 'Tổng Moves (C)': c.moves, 'Nhập': c.impMoves, 'Xuất': c.expMoves,
       'Cont khó': c.hardMoves || 0, 'Row≥11': c.hardRowMoves || 0, 'Boong 4-5': c.hardDeckMoves || 0,
       'Giờ tổng (h)': c.grossHr, 'Giờ thực (h)': c.activeHr, 'Gross (mv/h)': c.grossMph, 'Net (mv/h)': c.netMph,
-      'Tiêu chuẩn NS (mv/h)': cStd.targetMph, 'Tiêu chuẩn nhịp (p)': cStd.stdCycle,
+      'Định mức NS (mv/h)': c.targetMph ?? '', 'Định mức nhịp (p)': c.targetCycleMin ?? '', 'Chênh Net vs ĐM (mv/h)': c.deltaMph ?? '',
       'NS Chuẩn tách khó (mv/h)': c.stdNetMph ?? '', 'NS Quy đổi (mv/h)': c.fairAdjMph ?? '', 'Đạt định mức (%)': c.benchPct ?? '', '60p gần nhất': c.last60mMoves,
       'Mẫu nhịp': c.cycleStats.n, 'Avg (p)': c.cycleStats.avg, 'Min (p)': c.cycleStats.min, 'P25 (p)': c.cycleStats.p25,
       'Med P50 (p)': c.cycleStats.med, 'P75 (p)': c.cycleStats.p75, 'P90 (p)': c.cycleStats.p90, 'P95 (p)': c.cycleStats.p95,
@@ -4218,34 +3925,33 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       'Chờ xe (%)': c.waitPct, 'Tổng chờ xe (p)': c.waitMin, 'Nhịp chờ vượt chuẩn': c.waitEvents, 'Wait Med (p)': c.waitMed, 'Wait P90 (p)': c.waitP90,
       'Nhường QC/25m (lần)': c.stopNhuongQc || 0, 'Nhường QC/25m (p)': c.stopNhuongQcMin || 0,
       'Tổng dừng (lần)': c.longStops, 'Tổng dừng (p)': c.downtimeMin, 'Số xe': c.trucksCount, 'Moves/xe': c.movesPerTruck, 'Đánh giá': c.rating
-    }; });
+    }));
     XLSX.utils.book_append_sheet(wb, autoFitSheet(XLSX.utils.json_to_sheet(s2.length ? s2 : [{ 'Thông báo': 'Trống' }]), s2), '2_Cau_Bo_QC_TK');
 
-    const s3 = (r.trucks || []).map(t => {
-      const tStd = getTruckStdMetaGw(t);
-      return {
+    const s3 = (r.trucks || []).map(t => ({
       'Mã Xe': t.truckId, 'Cẩu chính': t.primaryCrane, 'Các cẩu': (t.cranesServed || []).join(', '),
-      'Tổng chuyến': t.trips, 'Nhập': t.impTrips, 'Xuất': t.expTrips, 'Giờ chạy (h)': t.activeHr, 'Chuyến/h': t.tripsPerHr,
-      'Tiêu chuẩn (ch/h)': tStd.targetTph, 'Tiêu chuẩn vòng (p)': tStd.stdCycle,
+      'Tổng chuyến': t.trips, 'Nhập': t.impTrips, 'Xuất': t.expTrips, 'Giờ chạy (h)': t.activeHr,
+      'Chuyến/h': t.tripsPerHr, 'Định mức (ch/h)': t.targetTripsPerHr ?? '',
       'Mẫu vòng': t.cycleStats.n, 'Avg (p)': t.cycleStats.avg, 'Min (p)': t.cycleStats.min, 'P25 (p)': t.cycleStats.p25,
-      'Med P50 (p)': t.cycleStats.med, 'P75 (p)': t.cycleStats.p75, 'P90 (p)': t.cycleStats.p90, 'P95 (p)': t.cycleStats.p95,
+      'Med P50 (p)': t.cycleStats.med, 'Định mức vòng (p)': t.targetCycleMin ?? '', 'Chênh Med vs ĐM (p)': t.deltaCycleMin ?? '', 'Đạt ĐM vòng (%)': t.benchPct ?? '',
+      'P75 (p)': t.cycleStats.p75, 'P90 (p)': t.cycleStats.p90, 'P95 (p)': t.cycleStats.p95,
       'Max (p)': t.cycleStats.max, 'IQR (p)': t.cycleStats.iqr, 'StdDev (p)': t.cycleStats.std, 'CV (%)': t.cycleStats.cvPct,
       'P90/Med': t.p90ToMed, [`${OPS_BENCHMARKS.getSlaShortLabel()} (%)`]: t.sla15Pct, [`Vòng >${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p`]: t.slow20, [`Nghỉ >${OPS_BENCHMARKS.TRUCK_MAX_CYCLE_MIN}p`]: t.longGaps,
       'Dual-Cycle': t.dualCnt, 'Dual-Cycle (%)': t.dualPct, 'Mở chuyến': fmtClockVn(t.firstMs), 'Chuyến cuối': fmtClockVn(t.lastMs), 'Đánh giá': t.rating
-    }; });
+    }));
     XLSX.utils.book_append_sheet(wb, autoFitSheet(XLSX.utils.json_to_sheet(s3.length ? s3 : [{ 'Thông báo': 'Trống' }]), s3), '3_Xe_Dau_Keo');
 
     const s4 = (r.truckTrips || []).map(x => ({
-      'Mã Xe': x.truckId, 'Giờ trước': fmtClockVn(x.prevTs), 'Giờ sau': fmtClockVn(x.curTs), 'Vòng (p)': x.diffMin,
-      'Tiêu chuẩn vòng (p)': x.slaLimitMin ?? '', 'Chênh chuẩn (p)': (x.slaLimitMin != null && x.isValid) ? roundNum(x.diffMin - x.slaLimitMin, 1) : '',
+      'Mã Xe': x.truckId, 'Giờ trước': fmtClockVn(x.prevTs), 'Giờ sau': fmtClockVn(x.curTs),
+      'Vòng (p)': x.diffMin, 'Định mức (p)': x.slaLimitMin ?? '', 'Chênh ĐM (p)': (x.slaLimitMin != null && x.diffMin != null) ? roundNum(x.diffMin - x.slaLimitMin, 1) : '',
       'Cẩu trước': x.prevCrane, 'Cẩu sau': x.curCrane, 'Số Container': x.cntr, 'Cont trước': x.prevCntr || '',
       'Vị trí tàu': x.pos, 'Hướng trước': x.prevIo, 'Hướng sau': x.curIo, 'Dual-Cycle': x.isDual ? 'CÓ' : '', 'Phân loại': x.kind
     }));
     XLSX.utils.book_append_sheet(wb, autoFitSheet(XLSX.utils.json_to_sheet(s4.length ? s4 : [{ 'Thông báo': 'Trống' }]), s4), '4_Chi_Tiet_Vong_Xe');
 
     const s5 = (r.craneIntervals || []).map(x => ({
-      'Cẩu bờ': x.craneId, 'Giờ trước': fmtClockVn(x.prevTs), 'Giờ sau': fmtClockVn(x.curTs), 'Gap (p)': x.gapMin,
-      'Tiêu chuẩn nhịp (p)': x.stdCycleMin ?? '', 'Ngưỡng chờ (p)': x.waitTriggerMin ?? '',
+      'Cẩu bờ': x.craneId, 'Giờ trước': fmtClockVn(x.prevTs), 'Giờ sau': fmtClockVn(x.curTs),
+      'Gap (p)': x.gapMin, 'Định mức nhịp (p)': x.stdCycleMin ?? '', 'Chênh ĐM (p)': (x.stdCycleMin != null && x.gapMin != null) ? roundNum(x.gapMin - x.stdCycleMin, 2) : '',
       'Chờ dư (p)': x.waitExcessMin, 'Xe kéo': x.truckId, 'Số Container': x.cntr, 'Cont trước': x.prevCntr || '',
       'Vị trí tàu': x.pos, 'Nhập/Xuất': x.ioTag, 'Phân loại': x.kind
     }));
@@ -4254,13 +3960,13 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
     const s6 = (r.hardPositions || []).map(x => ({
       'Cẩu': x.craneId, 'Số Container': x.cntr, 'Hướng': x.ioTag, 'Vị trí tàu': x.pos,
       'Row sông': x.rowFromQuay || '', 'Boong tầng': x.deckLevel || 'Hầm', 'Loại vị trí khó': x.hardLabel,
-      'Bối cảnh rà': x.sweptForLabel, 'Thực tế (p)': x.actualGapMin ?? '', 'Định mức (p)': x.allowMin, 'Giờ xong': fmtClockVn(x.ts)
+      'Bối cảnh rà': x.sweptForLabel, 'Thực tế (p)': x.actualGapMin ?? '', 'Định mức (p)': x.allowMin, 'Chênh ĐM (p)': x.deltaMin ?? '', 'Giờ xong': fmtClockVn(x.ts)
     }));
     XLSX.utils.book_append_sheet(wb, autoFitSheet(XLSX.utils.json_to_sheet(s6.length ? s6 : [{ 'Thông báo': 'Không có cont vị trí khó' }]), s6), '6_Vi_Tri_Kho');
 
     const s7 = (r.stopEvents || []).map(x => ({
       'Cấp / Thiết bị': x.craneId, 'Phân loại dừng': x.kind, 'Từ giờ': fmtClockVn(x.startTs), 'Đến giờ': fmtClockVn(x.endTs),
-      'Thời lượng (p)': x.durationMin, 'Tiêu chuẩn tách': getStopStdLabelGw(x.kind), 'Cont trước': x.prevCntr, 'Vị trí trước': x.prevPos, 'Cont sau': x.curCntr, 'Vị trí sau': x.curPos, 'Giải trình': x.explanation
+      'Thời lượng (p)': x.durationMin, 'Cont trước': x.prevCntr, 'Vị trí trước': x.prevPos, 'Cont sau': x.curCntr, 'Vị trí sau': x.curPos, 'Giải trình': x.explanation
     }));
     XLSX.utils.book_append_sheet(wb, autoFitSheet(XLSX.utils.json_to_sheet(s7.length ? s7 : [{ 'Thông báo': 'Không có nhịp dừng' }]), s7), '7_Nhip_Dung_Giai_Trinh');
 
@@ -4304,9 +4010,6 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       .vog-tbl th{background:#f1f5f9;font-weight:800;position:sticky;top:0;z-index:2;}
       [data-theme="dark"] .vog-tbl th{background:#0b1929;}
       .vog-num{text-align:right !important;font-variant-numeric:tabular-nums;}
-      .vog-std{text-align:right !important;font-variant-numeric:tabular-nums;color:#0369a1;background:rgba(2,132,199,.05);font-weight:750;}
-      [data-theme="dark"] .vog-std{color:#7dd3fc;background:rgba(56,189,248,.08);}
-      .vog-std small{font-weight:600;opacity:.82;font-size:10px;}
       .vog-click{cursor:pointer;text-decoration:underline dotted rgba(2,132,199,.6);text-underline-offset:2px;padding:1px 3px;border-radius:4px;}
       .vog-click:hover{background:rgba(2,132,199,.15);color:#0284c7;}
       .vog-pill{display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:800;}
@@ -4321,15 +4024,6 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       [data-theme="dark"] .vog-modal-head{border-color:#243b55;}
       body.role-viewer [data-export-all], body.role-viewer #vogPopExportBtn, body.role-viewer .vog-hint { display:none !important; }
       body.role-viewer .vog-click, body.role-viewer .vog-kpi { cursor:default !important; text-decoration:none !important; pointer-events:none !important; }
-      .vog-kpi-head{display:flex;align-items:flex-start;justify-content:space-between;gap:5px;}
-      .vog-kpi-head small{flex:1 1 auto;min-width:0;}
-      .vog-q{width:19px;height:19px;min-height:19px;padding:0;border-radius:50%;border:1.5px solid #0284c7;background:rgba(2,132,199,.1);color:#0284c7;font-size:11px;font-weight:900;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;pointer-events:auto !important;}
-      [data-theme="dark"] .vog-q{border-color:#38bdf8;color:#38bdf8;background:rgba(56,189,248,.14);}
-      .vog-q:hover{background:#0284c7;color:#fff;}
-      .vog-help-body{font-size:12.5px;line-height:1.58;display:flex;flex-direction:column;gap:8px;}
-      .vog-help-body ul{margin:4px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:5px;}
-      .vog-help-box{background:#f8fafc;border:1px solid #cbd5e1;border-left:3.5px solid #0284c7;border-radius:9px;padding:8px 10px;}
-      [data-theme="dark"] .vog-help-box{background:#0b1929;border-color:#243b55;border-left-color:#38bdf8;}
     `;
     document.head.appendChild(style);
   }
@@ -4431,11 +4125,12 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           return true;
         });
         if (chip === 'GE_P90' || chip === 'SLOW20' || chip === 'OVER15') currentFiltered = [...currentFiltered].sort((a, b) => b.diffMin - a.diffMin);
-        tblHtml = `<table class="vog-tbl"><thead><tr><th>#</th><th>Mã Xe</th><th>Số Container</th><th>Vị trí</th><th>Cẩu</th><th>Hướng</th><th>Giờ trước → Hoàn tất</th><th class="vog-num">Vòng (p)</th><th class="vog-std">Tiêu chuẩn</th><th>Loại</th></tr></thead><tbody>${
+        tblHtml = `<table class="vog-tbl"><thead><tr><th>#</th><th>Mã Xe</th><th>Số Container</th><th>Vị trí</th><th>Cẩu</th><th>Hướng</th><th>Giờ trước → Hoàn tất</th><th class="vog-num">Vòng (p)</th><th class="vog-num">Định mức</th><th class="vog-num">So ĐM</th><th>Loại</th></tr></thead><tbody>${
           currentFiltered.map((x, i) => {
-            const vCol = x.isSlow ? '#dc2626' : (x.isOver15 ? '#d97706' : (x.isSla15 ? '#059669' : '#64748b'));
-            return `<tr><td>${i + 1}</td><td><b>${escHtml(x.truckId)}</b></td><td><b>${escHtml(x.cntr)}</b></td><td>${escHtml(x.pos)}</td><td>${escHtml(x.prevCrane)} → <b>${escHtml(x.curCrane)}</b></td><td>${x.prevIo}→${x.curIo}</td><td>${fmtClockVn(x.prevTs)} → <b>${fmtClockVn(x.curTs)}</b></td><td class="vog-num" style="font-weight:900;color:${vCol};">${x.diffMin}p</td><td class="vog-std">≤${x.slaLimitMin}p <small>(${x.curIo === 'EXP' ? 'X' : 'N'})</small></td><td><span class="vog-pill ${x.isSlow ? 'slow' : (x.isValid ? 'ok' : 'warn')}">${escHtml(x.kind)}</span></td></tr>`;
-          }).join('') || '<tr><td colspan="10" style="text-align:center;color:#64748b;">Không có dòng khớp.</td></tr>'
+            const dBm = (x.slaLimitMin != null && x.diffMin != null) ? roundNum(x.diffMin - x.slaLimitMin, 1) : null;
+            const dCol = dBm === null ? '#64748b' : (dBm <= 0 ? '#059669' : '#dc2626');
+            return `<tr><td>${i + 1}</td><td><b>${escHtml(x.truckId)}</b></td><td><b>${escHtml(x.cntr)}</b></td><td>${escHtml(x.pos)}</td><td>${escHtml(x.prevCrane)} → <b>${escHtml(x.curCrane)}</b></td><td>${x.prevIo}→${x.curIo}</td><td>${fmtClockVn(x.prevTs)} → <b>${fmtClockVn(x.curTs)}</b></td><td class="vog-num" style="font-weight:900;color:${x.isSlow ? '#dc2626' : 'inherit'};">${x.diffMin}p</td><td class="vog-num" style="color:#0284c7;font-weight:700;">${fmtVal(x.slaLimitMin, 'p')}</td><td class="vog-num" style="font-weight:800;color:${dCol};">${dBm === null ? '—' : `${dBm > 0 ? '+' : ''}${dBm}p`}</td><td><span class="vog-pill ${x.isSlow ? 'slow' : 'ok'}">${escHtml(x.kind)}</span></td></tr>`;
+          }).join('') || '<tr><td colspan="11" style="text-align:center;color:#64748b;">Không có dòng khớp.</td></tr>'
         }</tbody></table>`;
       } else if (mode === 'CRANE_INTERVALS') {
         chips = [
@@ -4454,8 +4149,8 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           return true;
         });
         if (chip === 'WAIT' || chip === 'GE_P90' || chip === 'LONG') currentFiltered = [...currentFiltered].sort((a, b) => b.gapMin - a.gapMin);
-        tblHtml = `<table class="vog-tbl"><thead><tr><th>#</th><th>Cẩu</th><th>Số Container</th><th>Vị trí</th><th>Xe kéo</th><th>Giờ trước → Hoàn tất</th><th class="vog-num">Gap (p)</th><th class="vog-std">Tiêu chuẩn</th><th class="vog-num">Chờ dư</th><th>Loại</th></tr></thead><tbody>${
-          currentFiltered.map((x, i) => `<tr><td>${i + 1}</td><td><b>${escHtml(x.craneId)}</b></td><td><b>${escHtml(x.cntr)}</b> (${x.ioTag})${x.isHardPos ? ' <span class="vog-pill warn">Khó</span>' : ''}</td><td>${escHtml(x.pos)}</td><td><b>${escHtml(x.truckId)}</b></td><td>${fmtClockVn(x.prevTs)} → <b>${fmtClockVn(x.curTs)}</b></td><td class="vog-num" style="font-weight:900;color:${x.isLongStop ? '#7c3aed' : (x.isSlow ? '#dc2626' : '#059669')};">${x.gapMin}p</td><td class="vog-std">${x.stdCycleMin}p <small>(≤${x.waitTriggerMin}p)</small></td><td class="vog-num">${x.waitExcessMin > 0 ? `+${x.waitExcessMin}p` : '0'}</td><td><span class="vog-pill ${x.isSlow ? 'warn' : 'ok'}">${escHtml(x.kind)}</span></td></tr>`).join('') || '<tr><td colspan="10" style="text-align:center;color:#64748b;">Không có dòng khớp.</td></tr>'
+        tblHtml = `<table class="vog-tbl"><thead><tr><th>#</th><th>Cẩu</th><th>Số Container</th><th>Vị trí</th><th>Xe kéo</th><th>Giờ trước → Hoàn tất</th><th class="vog-num">Gap (p)</th><th class="vog-num">Định mức</th><th class="vog-num">Chờ dư</th><th>Loại</th></tr></thead><tbody>${
+          currentFiltered.map((x, i) => `<tr><td>${i + 1}</td><td><b>${escHtml(x.craneId)}</b></td><td><b>${escHtml(x.cntr)}</b> (${x.ioTag})</td><td>${escHtml(x.pos)}</td><td><b>${escHtml(x.truckId)}</b></td><td>${fmtClockVn(x.prevTs)} → <b>${fmtClockVn(x.curTs)}</b></td><td class="vog-num" style="font-weight:900;color:${x.isSlow ? '#dc2626' : 'inherit'};">${x.gapMin}p</td><td class="vog-num" style="color:#0284c7;font-weight:700;">${fmtVal(x.stdCycleMin, 'p')}</td><td class="vog-num">${x.waitExcessMin > 0 ? `+${x.waitExcessMin}p` : '0'}</td><td><span class="vog-pill ${x.isSlow ? 'warn' : 'ok'}">${escHtml(x.kind)}</span></td></tr>`).join('') || '<tr><td colspan="10" style="text-align:center;color:#64748b;">Không có dòng khớp.</td></tr>'
         }</tbody></table>`;
       } else if (mode === 'HARD_POSITIONS') {
         chips = [
@@ -4471,12 +4166,8 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           if (q && ![x.cntr, x.craneId, x.pos, x.hardLabel, x.sweptForLabel].some(v => String(v || '').toUpperCase().includes(q))) return false;
           return true;
         });
-        tblHtml = `<table class="vog-tbl"><thead><tr><th>#</th><th>Cẩu</th><th>Container</th><th>Hướng</th><th>Vị trí</th><th class="vog-num">Row sông</th><th>Loại khó</th><th>Bối cảnh</th><th class="vog-num">Thực tế</th><th class="vog-std">Tiêu chuẩn</th><th>Giờ xong</th></tr></thead><tbody>${
-          currentFiltered.slice(0, 350).map((x, i) => {
-            const trig = roundNum((x.allowMin || 0) + OPS_BENCHMARKS.WAIT_TOLERANCE_MIN, 1);
-            const over = x.actualGapMin != null && x.actualGapMin > trig;
-            return `<tr><td>${i + 1}</td><td><b>${escHtml(x.craneId)}</b></td><td><b>${escHtml(x.cntr)}</b></td><td>${x.ioTag === 'EXP' ? 'Xuất' : 'Nhập'}</td><td>${escHtml(x.pos)}</td><td class="vog-num">${x.rowFromQuay ? '#' + x.rowFromQuay : '—'}</td><td><span class="vog-pill warn">${escHtml(x.hardLabel)}</span></td><td style="white-space:normal;">${escHtml(x.sweptForLabel)}</td><td class="vog-num" style="font-weight:900;color:${over ? '#dc2626' : '#059669'};">${fmtVal(x.actualGapMin, 'p')}</td><td class="vog-std">${x.allowMin}p <small>(≤${trig}p)</small></td><td>${fmtClockVn(x.ts)}</td></tr>`;
-          }).join('') || '<tr><td colspan="11" style="text-align:center;color:#64748b;">Không có container vị trí khó.</td></tr>'
+        tblHtml = `<table class="vog-tbl"><thead><tr><th>#</th><th>Cẩu</th><th>Container</th><th>Hướng</th><th>Vị trí</th><th class="vog-num">Row sông</th><th>Loại khó</th><th>Bối cảnh</th><th class="vog-num">Thực tế/ĐM</th><th>Giờ xong</th></tr></thead><tbody>${
+          currentFiltered.slice(0, 350).map((x, i) => `<tr><td>${i + 1}</td><td><b>${escHtml(x.craneId)}</b></td><td><b>${escHtml(x.cntr)}</b></td><td>${x.ioTag === 'EXP' ? 'Xuất' : 'Nhập'}</td><td>${escHtml(x.pos)}</td><td class="vog-num">${x.rowFromQuay ? '#' + x.rowFromQuay : '—'}</td><td><span class="vog-pill warn">${escHtml(x.hardLabel)}</span></td><td style="white-space:normal;">${escHtml(x.sweptForLabel)}</td><td class="vog-num"><b>${fmtVal(x.actualGapMin, 'p')}</b>/${x.allowMin}p</td><td>${fmtClockVn(x.ts)}</td></tr>`).join('') || '<tr><td colspan="10" style="text-align:center;color:#64748b;">Không có container vị trí khó.</td></tr>'
         }</tbody></table>`;
       } else if (mode === 'STOP_EVENTS') {
         chips = [
@@ -4494,8 +4185,8 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           if (q && ![x.craneId, x.kind, x.prevCntr, x.curCntr, x.explanation].some(v => String(v || '').toUpperCase().includes(q))) return false;
           return true;
         });
-        tblHtml = `<table class="vog-tbl"><thead><tr><th>#</th><th>Cấp / Cẩu</th><th>Loại dừng</th><th>Từ giờ → Đến giờ</th><th class="vog-num">Thời lượng</th><th class="vog-std">Tiêu chuẩn tách</th><th>Giải trình</th></tr></thead><tbody>${
-          currentFiltered.slice(0, 350).map((x, i) => `<tr><td>${i + 1}</td><td><b>${escHtml(x.craneId)}</b></td><td><span class="vog-pill ${x.kind === 'TÀU_NGHỈ' ? 'slow' : 'warn'}">${escHtml(x.kind)}</span></td><td>${fmtClockVn(x.startTs)} → <b>${fmtClockVn(x.endTs)}</b></td><td class="vog-num"><b>${x.durationMin}p</b></td><td class="vog-std">${escHtml(getStopStdLabelGw(x.kind))}</td><td style="white-space:normal;">${escHtml(x.explanation)}</td></tr>`).join('') || '<tr><td colspan="7" style="text-align:center;color:#64748b;">Không có nhịp dừng.</td></tr>'
+        tblHtml = `<table class="vog-tbl"><thead><tr><th>#</th><th>Cấp / Cẩu</th><th>Loại dừng</th><th>Từ giờ → Đến giờ</th><th class="vog-num">Thời lượng</th><th>Giải trình</th></tr></thead><tbody>${
+          currentFiltered.slice(0, 350).map((x, i) => `<tr><td>${i + 1}</td><td><b>${escHtml(x.craneId)}</b></td><td><span class="vog-pill ${x.kind === 'TÀU_NGHỈ' ? 'slow' : 'warn'}">${escHtml(x.kind)}</span></td><td>${fmtClockVn(x.startTs)} → <b>${fmtClockVn(x.endTs)}</b></td><td class="vog-num"><b>${x.durationMin}p</b></td><td style="white-space:normal;">${escHtml(x.explanation)}</td></tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:#64748b;">Không có nhịp dừng.</td></tr>'
         }</tbody></table>`;
       } else {
         chips = [
@@ -4509,12 +4200,8 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           if (q && ![x.cntr, x.craneId, x.truckId, x.pos, x.size].some(v => String(v || '').toUpperCase().includes(q))) return false;
           return true;
         });
-        tblHtml = `<table class="vog-tbl"><thead><tr><th>#</th><th>Số Container</th><th>Cỡ</th><th>Hướng</th><th>Vị trí</th><th>Cẩu</th><th>Xe kéo</th><th>Thời gian hoàn tất</th><th class="vog-num">Nhịp cẩu</th><th class="vog-num">Vòng xe</th><th class="vog-std">Tiêu chuẩn (Cẩu/Xe)</th></tr></thead><tbody>${
-          currentFiltered.map((x, i) => {
-            const cStd = x.isHardPos ? x.hardAllowMin : OPS_BENCHMARKS.getCraneRule(x.craneId, x.ioTag).stdCycle;
-            const tStd = OPS_BENCHMARKS.getTruckRule(x.ioTag).stdCycle;
-            return `<tr><td>${i + 1}</td><td><b>${escHtml(x.cntr)}</b>${x.isHardPos ? ' <span class="vog-pill warn">Khó</span>' : ''}</td><td>${escHtml(x.size)}</td><td>${x.ioTag}</td><td>${escHtml(x.pos)}</td><td><b>${escHtml(x.craneId)}</b></td><td><b>${escHtml(x.truckId)}</b></td><td><b>${x.ts ? fmtClockVn(x.ts) : escHtml(x.doneAt)}</b></td><td class="vog-num">${fmtVal(x.prevCraneGapMin, 'p')}</td><td class="vog-num">${fmtVal(x.prevTruckDiffMin, 'p')}</td><td class="vog-std">${cStd}p / ≤${tStd}p</td></tr>`;
-          }).join('') || '<tr><td colspan="11" style="text-align:center;color:#64748b;">Không có container khớp.</td></tr>'
+        tblHtml = `<table class="vog-tbl"><thead><tr><th>#</th><th>Số Container</th><th>Cỡ</th><th>Hướng</th><th>Vị trí</th><th>Cẩu</th><th>Xe kéo</th><th>Thời gian hoàn tất</th><th class="vog-num">Nhịp cẩu</th><th class="vog-num">Vòng xe</th></tr></thead><tbody>${
+          currentFiltered.map((x, i) => `<tr><td>${i + 1}</td><td><b>${escHtml(x.cntr)}</b></td><td>${escHtml(x.size)}</td><td>${x.ioTag}</td><td>${escHtml(x.pos)}</td><td><b>${escHtml(x.craneId)}</b></td><td><b>${escHtml(x.truckId)}</b></td><td><b>${x.ts ? fmtClockVn(x.ts) : escHtml(x.doneAt)}</b></td><td class="vog-num">${fmtVal(x.prevCraneGapMin, 'p')}</td><td class="vog-num">${fmtVal(x.prevTruckDiffMin, 'p')}</td></tr>`).join('') || '<tr><td colspan="10" style="text-align:center;color:#64748b;">Không có container khớp.</td></tr>'
         }</tbody></table>`;
       }
 
@@ -4544,13 +4231,11 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         if (!currentFiltered.length) return;
         const XLSX = await ensureXlsxLib();
         const outRows = currentFiltered.map((x, idx) => {
-          if (mode === 'TRUCK_CYCLES') return { STT: idx + 1, 'Mã Xe': x.truckId, 'Số Container': x.cntr, 'Vị trí': x.pos, 'Cẩu trước': x.prevCrane, 'Cẩu sau': x.curCrane, 'Giờ trước': fmtClockVn(x.prevTs), 'Giờ hoàn tất': fmtClockVn(x.curTs), 'Vòng (p)': x.diffMin, 'Tiêu chuẩn (p)': x.slaLimitMin ?? '', 'Loại': x.kind };
-          if (mode === 'CRANE_INTERVALS') return { STT: idx + 1, 'Cẩu': x.craneId, 'Số Container': x.cntr, 'Vị trí': x.pos, 'Xe kéo': x.truckId, 'Giờ trước': fmtClockVn(x.prevTs), 'Giờ hoàn tất': fmtClockVn(x.curTs), 'Gap (p)': x.gapMin, 'Tiêu chuẩn nhịp (p)': x.stdCycleMin ?? '', 'Ngưỡng chờ (p)': x.waitTriggerMin ?? '', 'Chờ dư (p)': x.waitExcessMin, 'Loại': x.kind };
-          if (mode === 'HARD_POSITIONS') return { STT: idx + 1, 'Cẩu': x.craneId, 'Số Container': x.cntr, 'Hướng': x.ioTag, 'Vị trí': x.pos, 'Row sông': x.rowFromQuay || '', 'Boong': x.deckLevel || 'Hầm', 'Loại khó': x.hardLabel, 'Bối cảnh': x.sweptForLabel, 'Thực tế (p)': x.actualGapMin ?? '', 'Tiêu chuẩn (p)': x.allowMin, 'Giờ xong': fmtClockVn(x.ts) };
-          if (mode === 'STOP_EVENTS') return { STT: idx + 1, 'Cấp / Cẩu': x.craneId, 'Phân loại dừng': x.kind, 'Từ giờ': fmtClockVn(x.startTs), 'Đến giờ': fmtClockVn(x.endTs), 'Thời lượng (p)': x.durationMin, 'Tiêu chuẩn tách': getStopStdLabelGw(x.kind), 'Giải trình': x.explanation };
-          const cStd = x.isHardPos ? x.hardAllowMin : OPS_BENCHMARKS.getCraneRule(x.craneId, x.ioTag).stdCycle;
-          const tStd = OPS_BENCHMARKS.getTruckRule(x.ioTag).stdCycle;
-          return { STT: idx + 1, 'Số Container': x.cntr, 'Cỡ': x.size, 'Hướng': x.ioTag, 'Vị trí': x.pos, 'Cẩu': x.craneId, 'Xe kéo': x.truckId, 'Giờ hoàn tất': x.ts ? fmtClockVn(x.ts) : x.doneAt, 'Nhịp cẩu (p)': x.prevCraneGapMin ?? '', 'Chuẩn cẩu (p)': cStd, 'Vòng xe (p)': x.prevTruckDiffMin ?? '', 'Chuẩn xe (p)': tStd };
+          if (mode === 'TRUCK_CYCLES') return { STT: idx + 1, 'Mã Xe': x.truckId, 'Số Container': x.cntr, 'Vị trí': x.pos, 'Cẩu trước': x.prevCrane, 'Cẩu sau': x.curCrane, 'Giờ trước': fmtClockVn(x.prevTs), 'Giờ hoàn tất': fmtClockVn(x.curTs), 'Vòng (p)': x.diffMin, 'Định mức (p)': x.slaLimitMin ?? '', 'Chênh ĐM (p)': (x.slaLimitMin != null && x.diffMin != null) ? roundNum(x.diffMin - x.slaLimitMin, 1) : '', 'Loại': x.kind };
+          if (mode === 'CRANE_INTERVALS') return { STT: idx + 1, 'Cẩu': x.craneId, 'Số Container': x.cntr, 'Vị trí': x.pos, 'Xe kéo': x.truckId, 'Giờ trước': fmtClockVn(x.prevTs), 'Giờ hoàn tất': fmtClockVn(x.curTs), 'Gap (p)': x.gapMin, 'Định mức (p)': x.stdCycleMin ?? '', 'Chờ dư (p)': x.waitExcessMin, 'Loại': x.kind };
+          if (mode === 'HARD_POSITIONS') return { STT: idx + 1, 'Cẩu': x.craneId, 'Số Container': x.cntr, 'Hướng': x.ioTag, 'Vị trí': x.pos, 'Row sông': x.rowFromQuay || '', 'Boong': x.deckLevel || 'Hầm', 'Loại khó': x.hardLabel, 'Bối cảnh': x.sweptForLabel, 'Thực tế (p)': x.actualGapMin ?? '', 'Định mức (p)': x.allowMin, 'Chênh ĐM (p)': x.deltaMin ?? '', 'Giờ xong': fmtClockVn(x.ts) };
+          if (mode === 'STOP_EVENTS') return { STT: idx + 1, 'Cấp / Cẩu': x.craneId, 'Phân loại dừng': x.kind, 'Từ giờ': fmtClockVn(x.startTs), 'Đến giờ': fmtClockVn(x.endTs), 'Thời lượng (p)': x.durationMin, 'Giải trình': x.explanation };
+          return { STT: idx + 1, 'Số Container': x.cntr, 'Cỡ': x.size, 'Hướng': x.ioTag, 'Vị trí': x.pos, 'Cẩu': x.craneId, 'Xe kéo': x.truckId, 'Giờ hoàn tất': x.ts ? fmtClockVn(x.ts) : x.doneAt, 'Nhịp cẩu (p)': x.prevCraneGapMin ?? '', 'Vòng xe (p)': x.prevTruckDiffMin ?? '' };
         });
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, autoFitSheet(XLSX.utils.json_to_sheet(outRows), outRows), 'Chi_Tiet');
@@ -4559,77 +4244,6 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
     }
 
     drawPopup();
-    shade.classList.add('open');
-  }
-
-
-  function openGatewayHelpPopup(topicKey) {
-    ensureGatewayUiStyles();
-    let shade = document.getElementById('vog-help-shade');
-    if (!shade) {
-      shade = document.createElement('div');
-      shade.id = 'vog-help-shade';
-      shade.className = 'vog-shade';
-      shade.style.zIndex = '10090';
-      shade.onclick = (e) => { if (e.target === shade) shade.classList.remove('open'); };
-      document.body.appendChild(shade);
-    }
-    const maxWait = OPS_BENCHMARKS.MAX_TRUCK_WAIT_GAP_MIN;
-    const hardRow = OPS_BENCHMARKS.HARD_ROW_FROM;
-    const hardDeck = OPS_BENCHMARKS.HARD_DECK_TIER_MIN;
-    const TOPICS = {
-      KPI_CRANE_CYCLE: {
-        title: '🏗️ Giải thích: Nhịp Cẩu bờ (Med / P90 · P95 · Avg · CV%)',
-        html: `<div class="vog-help-box">Khoảng thời gian giữa 2 cont liên tiếp của 1 cẩu (đã tách dừng &gt;${maxWait}p, chuyển hầm và nhường QC 25m / TK 16m).</div>
-          <ul>
-            <li><b>Med (P50):</b> Tốc độ gắp thực tế phổ biến (50% nhịp nhanh hơn mốc này).</li>
-            <li><b>P90 / P95:</b> 90% / 95% số nhịp nhanh hơn mốc này.</li>
-            <li><b>CV%:</b> <code>StdDev / Avg × 100%</code> — cẩu bờ có <code>Avg</code> nhỏ (~2p) &amp; làm xen kẽ vị trí khó nên <b>45%–75% là bình thường</b>.</li>
-          </ul>`
-      },
-      KPI_CRANE_WAIT: {
-        title: '⏱️ Giải thích: Cẩu bờ Chờ xe (Chuẩn App 2 v2.68)',
-        html: `<ul>
-          <li><b>Tỷ lệ chờ xe % (phút):</b> Phần trăm thời gian chờ vượt chuẩn trên tổng giờ làm thực của cẩu (đã trừ vị trí khó &amp; nhường QC).</li>
-          <li><b>Nhịp vượt chuẩn:</b> Số nhịp vượt <code>nhịp chuẩn + ${OPS_BENCHMARKS.WAIT_TOLERANCE_MIN}p dung sai</code> (nhưng ≤${maxWait}p).</li>
-          <li><b>Wait Med/P90:</b> Thời gian chờ dư trung vị / phân vị 90% trong các nhịp bị chờ.</li>
-        </ul>`
-      },
-      KPI_HARD_POSITIONS: {
-        title: '🎯 Giải thích: Vị trí khó (Row & Boong cao)',
-        html: `<ul>
-          <li><b>Row ≥${hardRow} ngoài bờ sông:</b> Áp dụng cho mọi QC (kể cả tàu 100% QC).</li>
-          <li><b>Boong tầng ${hardDeck}–5:</b> Áp dụng cho QC cao khi tàu có TK hoặc QC thấp (${OPS_BENCHMARKS.LOW_QC_IDS}).</li>
-          <li><b>Định mức riêng:</b> Nhập <b>${OPS_BENCHMARKS.HARD_IMP_MIN}p</b> · Xuất <b>${OPS_BENCHMARKS.HARD_EXP_MIN}p</b> — dùng quy đổi NS công bằng &amp; % Đạt ĐM.</li>
-        </ul>`
-      },
-      KPI_STOP_EVENTS: {
-        title: '⏸️ Giải thích: Dừng kỹ thuật & Nhường QC 25m / TK 16m',
-        html: `<ul>
-          <li><b>QC ↔ QC (25m):</b> Yêu cầu trống ≥1 bay 40' ở giữa.</li>
-          <li><b>QC ↔ TK / TK ↔ TK (12.5m linh động):</b> Bay 40' liền kề (13.7m) làm song song được; chỉ tách nhường khi QC vào cùng hầm rà cont khó (tách đúng cửa sổ chồng lấn thực tế).</li>
-          <li>Toàn bộ thời gian nhường/dừng được tính <b>0p chờ xe</b>.</li>
-        </ul>`
-      },
-      OVERVIEW: {
-        title: '📖 Hướng dẫn đọc nhanh Báo cáo Phân tích (Chuẩn App 2 v2.68)',
-        html: `<div class="vog-help-box"><b>Đồng bộ 1 chuẩn duy nhất:</b> Số liệu trên App 1, App 2 và CHP Command Hub dùng chung công thức v2.68 (tách Vị trí khó R≥${hardRow}/B≥${hardDeck} và Nhường QC 25m / TK 16m có cắt cửa sổ nhường một phần).</div>
-          <ul>
-            <li><b>Cẩu bờ:</b> Đọc <b>Med (P50)</b> + <b>Chờ xe %</b> + <b>NS Quy đổi / % Đạt ĐM</b>.</li>
-            <li><b>Xe đầu kéo:</b> Đọc <b>Med / P90</b> + <b>${OPS_BENCHMARKS.getSlaShortLabel()}</b> + <b>Dual-Cycle</b>.</li>
-            <li><b>Tra cứu cont:</b> Bấm trực tiếp vào thẻ KPI hoặc ô số có gạch chân để mở danh sách cont và xuất Excel.</li>
-          </ul>`
-      }
-    };
-    const info = TOPICS[topicKey] || TOPICS.OVERVIEW;
-    shade.innerHTML = `<div class="vog-modal vog-wrap" style="width:min(620px,96vw);max-height:86vh;">
-      <div class="vog-modal-head">
-        <h3 style="margin:0;font-size:14px;">${info.title}</h3>
-        <button type="button" class="vog-btn" id="vogHelpCloseBtn">✕ Đóng</button>
-      </div>
-      <div class="vog-help-body">${info.html}</div>
-    </div>`;
-    shade.querySelector('#vogHelpCloseBtn').onclick = () => shade.classList.remove('open');
     shade.classList.add('open');
   }
 
@@ -4653,22 +4267,22 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           if (stateUi.craneFilter !== 'ALL' && !t.cranesServed.includes(stateUi.craneFilter)) return false;
           return true;
         }).sort((a, b) => (b.cycleStats.p90 || 0) - (a.cycleStats.p90 || 0));
-        bodyHtml = `<table class="vog-tbl"><thead><tr><th>Mã Xe</th><th>Cẩu</th><th class="vog-num">Chuyến</th><th class="vog-num">Chuyến/h</th><th class="vog-std">Tiêu chuẩn</th><th class="vog-num">Mẫu</th><th class="vog-num">Avg</th><th class="vog-num">Min</th><th class="vog-num">Med (P50)</th><th class="vog-num">P90</th><th class="vog-num">P95</th><th class="vog-num">Max</th><th class="vog-num">CV%</th><th class="vog-num">P90/Med</th><th class="vog-num">${OPS_BENCHMARKS.getSlaShortLabel()}</th><th class="vog-num">&gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p</th><th class="vog-num">Dual</th><th>Đánh giá</th></tr></thead><tbody>${
+        bodyHtml = `<table class="vog-tbl"><thead><tr><th>Mã Xe</th><th>Cẩu</th><th class="vog-num">Chuyến</th><th class="vog-num">Chuyến/h</th><th class="vog-num">Định mức</th><th class="vog-num">Med (P50)</th><th class="vog-num">So ĐM (Med)</th><th class="vog-num">P90</th><th class="vog-num">P95</th><th class="vog-num">Avg / Max</th><th class="vog-num">Mẫu</th><th class="vog-num">CV%</th><th class="vog-num">P90/Med</th><th class="vog-num">${OPS_BENCHMARKS.getSlaShortLabel()}</th><th class="vog-num">&gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p</th><th class="vog-num">Dual</th><th>Đánh giá</th></tr></thead><tbody>${
           list.map(t => {
-            const tStd = getTruckStdMetaGw(t);
+            const dCol = t.deltaCycleMin === null ? '#64748b' : (t.deltaCycleMin <= 0 ? '#059669' : (t.deltaCycleMin <= 2.5 ? '#d97706' : '#dc2626'));
+            const dTxt = t.deltaCycleMin === null ? '—' : `${t.deltaCycleMin > 0 ? '+' : ''}${t.deltaCycleMin}p (${fmtVal(t.benchPct, '%')})`;
             return `<tr>
             <td><span class="vog-click" data-act="TRUCK_JOBS" data-id="${escHtml(t.truckId)}" style="font-weight:900;">${escHtml(t.truckId)}</span></td>
             <td>${escHtml(t.primaryCrane)}${t.cranesServed.length > 1 ? ` +${t.cranesServed.length - 1}` : ''}</td>
             <td class="vog-num"><span class="vog-click" data-act="TRUCK_JOBS" data-id="${escHtml(t.truckId)}"><b>${t.trips}</b> (${t.impTrips}N/${t.expTrips}X)</span></td>
-            <td class="vog-num" style="font-weight:800;color:${(t.tripsPerHr || 0) >= tStd.targetTph ? '#059669' : '#d97706'};">${fmtVal(t.tripsPerHr)}</td>
-            <td class="vog-std">≤${tStd.stdCycle}p <small>(${tStd.targetTph}ch/h)</small></td>
+            <td class="vog-num" style="font-weight:800;">${fmtVal(t.tripsPerHr)}</td>
+            <td class="vog-num" style="color:#0284c7;font-weight:800;" title="Định mức tính theo tỷ lệ Nhập (${OPS_BENCHMARKS.TRUCK_IMP_CYCLE_MIN}p) / Xuất (${OPS_BENCHMARKS.TRUCK_EXP_CYCLE_MIN}p)">${fmtVal(t.targetCycleMin, 'p')} <span style="font-size:10px;color:#64748b;font-weight:600;">(${fmtVal(t.targetTripsPerHr)} ch/h)</span></td>
+            <td class="vog-num" style="font-weight:900;color:#059669;"><span class="vog-click" data-act="TRUCK_CYCLES" data-id="${escHtml(t.truckId)}" data-chip="VALID">${fmtVal(t.cycleStats.med, 'p')}</span></td>
+            <td class="vog-num" style="font-weight:850;color:${dCol};">${dTxt}</td>
+            <td class="vog-num" style="font-weight:900;color:#dc2626;"><span class="vog-click" data-act="TRUCK_CYCLES" data-id="${escHtml(t.truckId)}" data-chip="GE_P90">${fmtVal(t.cycleStats.p90, 'p')}</span></td>
+            <td class="vog-num">${fmtVal(t.cycleStats.p95, 'p')}</td>
+            <td class="vog-num">${fmtVal(t.cycleStats.avg)} / ${fmtVal(t.cycleStats.max)}</td>
             <td class="vog-num">${t.cycleStats.n}</td>
-            <td class="vog-num">${fmtVal(t.cycleStats.avg)}</td>
-            <td class="vog-num">${fmtVal(t.cycleStats.min)}</td>
-            <td class="vog-num" style="font-weight:900;color:${(t.cycleStats.med || 0) <= tStd.stdCycle ? '#059669' : '#dc2626'};"><span class="vog-click" data-act="TRUCK_CYCLES" data-id="${escHtml(t.truckId)}" data-chip="VALID">${fmtVal(t.cycleStats.med)}</span></td>
-            <td class="vog-num" style="font-weight:900;color:#dc2626;"><span class="vog-click" data-act="TRUCK_CYCLES" data-id="${escHtml(t.truckId)}" data-chip="GE_P90">${fmtVal(t.cycleStats.p90)}</span></td>
-            <td class="vog-num">${fmtVal(t.cycleStats.p95)}</td>
-            <td class="vog-num">${fmtVal(t.cycleStats.max)}</td>
             <td class="vog-num">${fmtVal(t.cycleStats.cvPct, '%')}</td>
             <td class="vog-num">${fmtVal(t.p90ToMed, '×')}</td>
             <td class="vog-num"><span class="vog-click" data-act="TRUCK_CYCLES" data-id="${escHtml(t.truckId)}" data-chip="OVER15">${fmtVal(t.sla15Pct, '%')}</span></td>
@@ -4676,20 +4290,22 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
             <td class="vog-num">${t.dualCnt ? `${t.dualCnt} (${t.dualPct}%)` : '0'}</td>
             <td><span class="vog-pill ${t.ratingKey}">${escHtml(t.rating)}</span></td>
           </tr>`;
-          }).join('') || '<tr><td colspan="18" style="text-align:center;color:#64748b;">Chưa có dữ liệu đầu kéo.</td></tr>'
+          }).join('') || '<tr><td colspan="17" style="text-align:center;color:#64748b;">Chưa có dữ liệu đầu kéo.</td></tr>'
         }</tbody></table>`;
       } else if (stateUi.tab === 'cranes') {
         const list = (report.cranes || []).filter(c => !q || c.craneId.includes(q)).sort((a, b) => b.waitPct - a.waitPct);
-        bodyHtml = `<table class="vog-tbl"><thead><tr><th>Thiết bị</th><th class="vog-num">Tổng C</th><th class="vog-num">Khó</th><th class="vog-std">Tiêu chuẩn</th><th class="vog-num">Gross</th><th class="vog-num">Net</th><th class="vog-num">NS Chuẩn</th><th class="vog-num">Quy đổi</th><th class="vog-num">Đạt ĐM</th><th class="vog-num">Med / P90</th><th class="vog-num">Chờ xe %</th><th class="vog-num">Nhường QC/25m</th><th class="vog-num">Tổng dừng</th><th class="vog-num">Số xe</th><th>Đánh giá</th></tr></thead><tbody>${
+        bodyHtml = `<table class="vog-tbl"><thead><tr><th>Thiết bị</th><th class="vog-num">Tổng C</th><th class="vog-num">Khó</th><th class="vog-num">Gross</th><th class="vog-num">Net</th><th class="vog-num">Định mức</th><th class="vog-num">So ĐM</th><th class="vog-num">NS Chuẩn</th><th class="vog-num">Quy đổi</th><th class="vog-num">Đạt ĐM</th><th class="vog-num">Med / P90</th><th class="vog-num">Chờ xe %</th><th class="vog-num">Nhường QC/25m</th><th class="vog-num">Tổng dừng</th><th class="vog-num">Số xe</th><th>Đánh giá</th></tr></thead><tbody>${
           list.map(c => {
-            const cStd = getCraneStdMetaGw(c);
+            const dmCol = c.deltaMph === null ? '#64748b' : (c.deltaMph >= 0 ? '#059669' : (c.deltaMph >= -2 ? '#d97706' : '#dc2626'));
+            const dmTxt = c.deltaMph === null ? '—' : `${c.deltaMph > 0 ? '+' : ''}${c.deltaMph}`;
             return `<tr>
             <td><span class="vog-click" data-act="CRANE_JOBS" data-id="${escHtml(c.craneId)}" style="font-weight:900;">${escHtml(c.craneId)}</span></td>
             <td class="vog-num"><span class="vog-click" data-act="CRANE_JOBS" data-id="${escHtml(c.craneId)}"><b>${c.moves}</b> (${c.impMoves}N/${c.expMoves}X)</span></td>
             <td class="vog-num">${c.hardMoves ? `<span class="vog-click" data-act="CRANE_HARD_POSITIONS" data-id="${escHtml(c.craneId)}" style="color:#c2410c;font-weight:900;">${c.hardMoves}</span>` : '0'}</td>
-            <td class="vog-std">${cStd.targetMph} mv/h <small>(${cStd.stdCycle}p)</small></td>
             <td class="vog-num" style="font-weight:800;color:#0284c7;">${c.grossMph}</td>
             <td class="vog-num" style="font-weight:800;color:#7c3aed;">${c.netMph}</td>
+            <td class="vog-num" style="font-weight:800;color:#0284c7;" title="Định mức riêng của ${escHtml(c.craneId)} (Chuẩn N:${c.targetImpMph}/X:${c.targetExpMph} mv/h${c.hardMoves ? ` · Đã bù ${c.hardMoves} cont khó` : ''}) · Nhịp ĐM: ${fmtVal(c.targetCycleMin, 'p')}">${fmtVal(c.targetMph)} <span style="font-size:10px;color:#64748b;font-weight:600;">(${fmtVal(c.targetCycleMin, 'p')})</span></td>
+            <td class="vog-num" style="font-weight:900;color:${dmCol};">${dmTxt}</td>
             <td class="vog-num" style="font-weight:800;color:#059669;">${fmtVal(c.stdNetMph)}</td>
             <td class="vog-num" style="font-weight:900;">${fmtVal(c.fairAdjMph)}</td>
             <td class="vog-num" style="font-weight:800;color:${(c.benchPct || 0) >= 95 ? '#059669' : '#d97706'};">${fmtVal(c.benchPct, '%')}</td>
@@ -4700,7 +4316,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
             <td class="vog-num">${c.trucksCount}</td>
             <td><span class="vog-pill ${c.ratingKey}">${escHtml(c.rating)}</span></td>
           </tr>`;
-          }).join('') || '<tr><td colspan="15" style="text-align:center;color:#64748b;">Chưa có dữ liệu cẩu bờ.</td></tr>'
+          }).join('') || '<tr><td colspan="16" style="text-align:center;color:#64748b;">Chưa có dữ liệu cẩu bờ.</td></tr>'
         }</tbody></table>`;
       } else {
         const list = (stateUi.logSub === 'TRUCK' ? report.truckTrips : report.craneIntervals).filter(x => {
@@ -4708,11 +4324,8 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           return [x.truckId, x.craneId, x.curCrane, x.cntr, x.pos].some(v => String(v || '').toUpperCase().includes(q));
         });
         bodyHtml = stateUi.logSub === 'TRUCK'
-          ? `<table class="vog-tbl"><thead><tr><th>Xe</th><th>Giờ trước → Hoàn tất</th><th class="vog-num">Vòng (p)</th><th class="vog-std">Tiêu chuẩn</th><th>Cẩu</th><th>Container</th><th>Vị trí</th><th>Loại</th></tr></thead><tbody>${list.slice(0, 200).map(x => {
-              const vCol = x.isSlow ? '#dc2626' : (x.isOver15 ? '#d97706' : (x.isSla15 ? '#059669' : '#64748b'));
-              return `<tr><td><b>${escHtml(x.truckId)}</b></td><td>${fmtClockVn(x.prevTs)} → <b>${fmtClockVn(x.curTs)}</b></td><td class="vog-num" style="font-weight:900;color:${vCol};">${x.diffMin}p</td><td class="vog-std">≤${x.slaLimitMin}p <small>(${x.curIo === 'EXP' ? 'Xuất' : 'Nhập'})</small></td><td>${escHtml(x.prevCrane)}→<b>${escHtml(x.curCrane)}</b></td><td><b>${escHtml(x.cntr)}</b></td><td>${escHtml(x.pos)}</td><td><span class="vog-pill ${x.isSlow ? 'slow' : (x.isValid ? 'ok' : 'warn')}">${escHtml(x.kind)}</span></td></tr>`;
-            }).join('') || '<tr><td colspan="8" style="text-align:center;color:#64748b;">Không có dòng khớp.</td></tr>'}</tbody></table>`
-          : `<table class="vog-tbl"><thead><tr><th>Cẩu</th><th>Giờ trước → Hoàn tất</th><th class="vog-num">Gap (p)</th><th class="vog-std">Tiêu chuẩn</th><th class="vog-num">Chờ dư</th><th>Xe</th><th>Container</th><th>Loại</th></tr></thead><tbody>${list.slice(0, 200).map(x => `<tr><td><b>${escHtml(x.craneId)}</b></td><td>${fmtClockVn(x.prevTs)} → <b>${fmtClockVn(x.curTs)}</b></td><td class="vog-num" style="font-weight:900;color:${x.isLongStop ? '#7c3aed' : (x.isSlow ? '#dc2626' : '#059669')};">${x.gapMin}p</td><td class="vog-std">${x.stdCycleMin}p <small>(≤${x.waitTriggerMin}p)</small></td><td class="vog-num">${x.waitExcessMin > 0 ? `+${x.waitExcessMin}p` : '0'}</td><td><b>${escHtml(x.truckId)}</b></td><td><b>${escHtml(x.cntr)}</b> (${x.ioTag})${x.isHardPos ? ' <span class="vog-pill warn">Khó</span>' : ''}</td><td><span class="vog-pill ${x.isSlow ? 'warn' : 'ok'}">${escHtml(x.kind)}</span></td></tr>`).join('') || '<tr><td colspan="8" style="text-align:center;color:#64748b;">Không có dòng khớp.</td></tr>'}</tbody></table>`;
+          ? `<table class="vog-tbl"><thead><tr><th>Xe</th><th>Giờ trước → Hoàn tất</th><th class="vog-num">Vòng (p)</th><th class="vog-num">Định mức</th><th class="vog-num">So ĐM</th><th>Cẩu</th><th>Container</th><th>Vị trí</th><th>Loại</th></tr></thead><tbody>${list.slice(0, 200).map(x => { const dBm = (x.slaLimitMin != null && x.diffMin != null) ? roundNum(x.diffMin - x.slaLimitMin, 1) : null; const dCol = dBm === null ? '#64748b' : (dBm <= 0 ? '#059669' : '#dc2626'); return `<tr><td><b>${escHtml(x.truckId)}</b></td><td>${fmtClockVn(x.prevTs)} → <b>${fmtClockVn(x.curTs)}</b></td><td class="vog-num" style="font-weight:900;color:${x.isSlow ? '#dc2626' : 'inherit'};">${x.diffMin}p</td><td class="vog-num" style="color:#0284c7;font-weight:700;">${fmtVal(x.slaLimitMin, 'p')}</td><td class="vog-num" style="font-weight:800;color:${dCol};">${dBm === null ? '—' : `${dBm > 0 ? '+' : ''}${dBm}p`}</td><td>${escHtml(x.prevCrane)}→<b>${escHtml(x.curCrane)}</b></td><td><b>${escHtml(x.cntr)}</b></td><td>${escHtml(x.pos)}</td><td><span class="vog-pill ${x.isSlow ? 'slow' : 'ok'}">${escHtml(x.kind)}</span></td></tr>`; }).join('')}</tbody></table>`
+          : `<table class="vog-tbl"><thead><tr><th>Cẩu</th><th>Giờ trước → Hoàn tất</th><th class="vog-num">Gap (p)</th><th class="vog-num">Định mức</th><th class="vog-num">Chờ dư</th><th>Xe</th><th>Container</th><th>Loại</th></tr></thead><tbody>${list.slice(0, 200).map(x => `<tr><td><b>${escHtml(x.craneId)}</b></td><td>${fmtClockVn(x.prevTs)} → <b>${fmtClockVn(x.curTs)}</b></td><td class="vog-num" style="font-weight:900;color:${x.isSlow ? '#dc2626' : 'inherit'};">${x.gapMin}p</td><td class="vog-num" style="color:#0284c7;font-weight:700;">${fmtVal(x.stdCycleMin, 'p')}</td><td class="vog-num">${x.waitExcessMin > 0 ? `+${x.waitExcessMin}p` : '0'}</td><td><b>${escHtml(x.truckId)}</b></td><td><b>${escHtml(x.cntr)}</b> (${x.ioTag})</td><td><span class="vog-pill ${x.isSlow ? 'warn' : 'ok'}">${escHtml(x.kind)}</span></td></tr>`).join('')}</tbody></table>`;
       }
 
       el.innerHTML = `<div class="vog-wrap">
@@ -4721,11 +4334,11 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           ${isViewerRestrictedGw() ? '' : '<button type="button" class="vog-btn success" data-export-all="1">📥 Xuất Excel 7 sheet (.xlsx)</button>'}
         </div>
         <div class="vog-kpi-grid">
-          <div class="vog-kpi" data-act="KPI_CRANE_CYCLE"><small>🏗️ Nhịp Cẩu bờ (Med/P90)</small><strong>${fmtVal(f.craneCycle.med, 'p')} / ${fmtVal(f.craneCycle.p90, 'p')}</strong><div class="vog-sub">P95: ${fmtVal(f.craneCycle.p95, 'p')} · Avg: ${fmtVal(f.craneCycle.avg, 'p')} · CV ${fmtVal(f.craneCycle.cvPct, '%')}</div><div class="vog-hint"><span>🔍 Xem chi tiết</span><span>→</span></div></div>
+          <div class="vog-kpi" data-act="KPI_CRANE_CYCLE"><small>🏗️ Nhịp Cẩu bờ (Med/P90)</small><strong>${fmtVal(f.craneCycle.med, 'p')} / ${fmtVal(f.craneCycle.p90, 'p')}</strong><div class="vog-sub">ĐM: <b>${fmtVal(f.craneTargetMph, ' mv/h')}</b> (${fmtVal(f.craneTargetCycleMin, 'p')}) · Đạt <b>${fmtVal(f.craneBenchPct, '%')}</b></div><div class="vog-hint"><span>🔍 Xem chi tiết</span><span>→</span></div></div>
           <div class="vog-kpi ${waitCls}" data-act="KPI_CRANE_WAIT"><small>⏱️ Cẩu bờ chờ xe</small><strong>${f.craneWaitPct}% (${f.craneWaitMin}p)</strong><div class="vog-sub">${f.craneWaitEvents} nhịp vượt chuẩn · Wait ${fmtVal(f.craneWaitMed, 'p')}/${fmtVal(f.craneWaitP90, 'p')}</div><div class="vog-hint"><span>🔍 Xem ${f.craneWaitEvents} nhịp</span><span>→</span></div></div>
           <div class="vog-kpi k-amber" data-act="KPI_HARD_POSITIONS"><small>🎯 Vị trí khó (R≥${OPS_BENCHMARKS.HARD_ROW_FROM} · T${OPS_BENCHMARKS.HARD_DECK_TIER_MIN}–5)</small><strong>${f.hardMoves || 0} cont (N:${f.hardImpMoves || 0}/X:${f.hardExpMoves || 0})</strong><div class="vog-sub">ĐM ${f.hardAllowanceMin || 0}p · Mọi QC Row≥${OPS_BENCHMARKS.HARD_ROW_FROM}</div><div class="vog-hint"><span>🔍 Chi tiết vị trí khó</span><span>→</span></div></div>
           <div class="vog-kpi k-purple" data-act="KPI_STOP_EVENTS"><small>⏸️ Nhịp dừng &amp; Nhường QC/25m</small><strong>${(report.stopSummary?.totalEvents) || 0} nhịp (${f.craneDowntimeMin || 0}p)</strong><div class="vog-sub">Nhường QC/25m: <b>${f.nhuongQcStops || 0}</b> (${f.nhuongQcMin || 0}p) · Tàu nghỉ: ${report.stopSummary?.vesselRestEvents || 0}</div><div class="vog-hint"><span>🔍 Giải trình dừng</span><span>→</span></div></div>
-          <div class="vog-kpi ${truckCls}" data-act="KPI_TRUCK_CYCLE"><small>🚛 Vòng Đầu kéo (Med/P90)</small><strong>${fmtVal(f.truckCycle.med, 'p')} / ${fmtVal(f.truckCycle.p90, 'p')}</strong><div class="vog-sub">P95: ${fmtVal(f.truckCycle.p95, 'p')} · Avg: ${fmtVal(f.truckCycle.avg, 'p')} · Mẫu ${f.truckCycle.n}</div><div class="vog-hint"><span>🔍 Xem ${f.truckCycle.n} vòng</span><span>→</span></div></div>
+          <div class="vog-kpi ${truckCls}" data-act="KPI_TRUCK_CYCLE"><small>🚛 Vòng Đầu kéo (Med/P90)</small><strong>${fmtVal(f.truckCycle.med, 'p')} / ${fmtVal(f.truckCycle.p90, 'p')}</strong><div class="vog-sub">ĐM: <b>${fmtVal(f.truckTargetCycleMin, 'p')}</b> (${fmtVal(f.truckTargetTripsPerHr)} ch/h) · Đạt <b>${fmtVal(f.truckBenchPct, '%')}</b></div><div class="vog-hint"><span>🔍 Xem ${f.truckCycle.n} vòng</span><span>→</span></div></div>
           <div class="vog-kpi ${slaCls}" data-act="KPI_TRUCK_SLA"><small>🎯 ${OPS_BENCHMARKS.getSlaShortLabel()} &amp; Đội xe</small><strong>${fmtVal(f.truckSla15Pct, '%')} · ${f.truckCount} xe</strong><div class="vog-sub">&gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p: ${f.truckSlowOver20} · Dual: ${f.dualCycleCount} (${f.dualCyclePct}%)</div><div class="vog-hint"><span>🔍 Soi vòng chậm</span><span>→</span></div></div>
         </div>
         <div class="vog-bar">
@@ -4785,18 +4398,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
     renderAnalyticsWidgetInto,
     isViewerRestricted: isViewerRestrictedGw,
     openDrilldownPopup: openGatewayDrilldownPopup,
-    openHelpPopup: openGatewayHelpPopup,
-    async openDrilldown(sessionOrReport, kind = 'KPI_FLEET_JOBS', id = '', initialChip = 'ALL', opts = {}) {
-      if (isViewerRestrictedGw()) return blockViewerGw('xem chi tiết từng container');
-      if (sessionOrReport && typeof sessionOrReport === 'object' && sessionOrReport.fleet) {
-        openGatewayDrilldownPopup(sessionOrReport, kind, id, initialChip);
-        return sessionOrReport;
-      }
-      const report = await this.fetchDetailedAnalytics(sessionOrReport, opts);
-      if (!report) return null;
-      openGatewayDrilldownPopup(report, kind, id, initialChip);
-      return report;
-    },
+    openDrilldown: openGatewayDrilldownPopup,
 
     /**
      * Tải trọn bộ dữ liệu chi tiết đến từng Container, từng Vòng xe & Nhịp cẩu cho 1 tàu
@@ -4819,9 +4421,9 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       if (o.jobsPath) {
         jobs = await fetchJson(storageUrl(cfg, o.jobsPath), headers);
       }
-      // Ưu tiên 2: Đọc {sessionId}/jobs.json đang hoạt động (dùng cache tránh gọi lặp)
+      // Ưu tiên 2: Đọc {sessionId}/jobs.json đang hoạt động
       if ((!jobs || !Array.isArray(jobs.rows)) && sessionId) {
-        jobs = await fetchJobsCached(sessionId, '', cfg, headers, Boolean(o.force));
+        jobs = await fetchJson(storageUrl(cfg, `${sessionId}/jobs.json`), headers);
       }
       // Ưu tiên 3: Tra session_id theo tên tàu từ feed
       if (!jobs || !Array.isArray(jobs.rows)) {
@@ -4833,12 +4435,12 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         );
         if (vMeta) {
           sessionId = vMeta.session_id;
-          jobs = await fetchJobsCached(sessionId, vMeta.updated_at || '', cfg, headers, Boolean(o.force));
+          jobs = await fetchJson(storageUrl(cfg, `${sessionId}/jobs.json`), headers);
         }
       }
       if (!jobs || !Array.isArray(jobs.rows)) return null;
       if (!vMeta && sessionId) {
-        vMeta = await fetchStorageJsonIfExists(cfg, `${sessionId}/ops_summary.json`, headers);
+        vMeta = await fetchJson(storageUrl(cfg, `${sessionId}/ops_summary.json`), headers);
       }
       const isFinalized = Boolean(o.isFinalized || (vMeta && (vMeta.bot_status === 'COMPLETED_100' || vMeta.is_finalized)));
       const vesselName = o.vesselName || jobs.vessel_name || vMeta?.vessel_name || sessionId;
@@ -4849,7 +4451,6 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         sessionId,
         vesselName,
         berth,
-        berthingSide: o.berthingSide || vMeta?.berthing_side || 'PORT',
         isFinalized
       });
       report.voyage = voyage;
@@ -4898,12 +4499,11 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       }, { includePct: false });
       shade.innerHTML = `<div class="vog-modal vog-wrap">
         <div class="vog-modal-head">
-          <h3 id="vogMainTitle" style="margin:0;font-size:15px;display:flex;align-items:center;gap:6px;"><span>📈 Phân tích Cẩu bờ &amp; Xe vận chuyển — ${escHtml(initTitle)}</span><button type="button" class="vog-q" id="vogMainHelpBtn" title="Hướng dẫn đọc các chỉ số">?</button></h3>
+          <h3 id="vogMainTitle" style="margin:0;font-size:15px;">📈 Phân tích Cẩu bờ &amp; Xe vận chuyển — ${escHtml(initTitle)}</h3>
           <button type="button" class="vog-btn" id="vogMainClose">✕ Đóng</button>
         </div>
         <div id="vogMainBody"><div style="padding:18px;text-align:center;color:#64748b;">⏳ Đang tải số liệu chi tiết từ Cloud...</div></div>
       </div>`;
-      shade.querySelector('#vogMainHelpBtn').onclick = () => openGatewayHelpPopup('OVERVIEW');
       shade.querySelector('#vogMainClose').onclick = () => shade.classList.remove('open');
       shade.classList.add('open');
       const report = await this.mountAnalyticsPanel(shade.querySelector('#vogMainBody'), sessionIdOrVesselName, opts);
@@ -4948,16 +4548,16 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           syncBenchmarksFromCloud(cfg, headers, Boolean(o.force)),
           loadLiveBerthsInternal(cfg, Boolean(o.force)),
           loadDeletedMetaInternal(cfg, headers, Boolean(o.force)),
-          fetchStorageJsonIfExists(cfg, cfg.feedPath, headers, 15000, Boolean(o.force))
+          fetchJson(storageUrl(cfg, cfg.feedPath), headers)
         ]);
 
         let resultFeed = null;
         if (feed && Array.isArray(feed.vessels)) {
           const filtered = feed.vessels.filter(v => v && v.session_id && !isSessionDeletedGw(v.session_id, v.updated_at, delMeta));
-          await runWithConcurrency(filtered, 3, async v => {
+          await Promise.all(filtered.map(async v => {
             await hydrateVesselIfIncomplete(v, cfg, headers);
             enrichVesselIdentityGw(v, liveRows);
-          });
+          }));
           feed.vessels = filtered;
           feed.gateway_version = GATEWAY_VERSION;
           resultFeed = feed;
@@ -4980,7 +4580,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       const [, liveRows, direct] = await Promise.all([
         syncBenchmarksFromCloud(cfg, headers),
         loadLiveBerthsInternal(cfg),
-        fetchStorageJsonIfExists(cfg, `${sessionId}/ops_summary.json`, headers)
+        fetchJson(storageUrl(cfg, `${sessionId}/ops_summary.json`), headers)
       ]);
       if (direct && direct.session_id) {
         await hydrateVesselIfIncomplete(direct, cfg, headers);
@@ -5110,8 +4710,33 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           nhuongQcStops: nqStopsVal,
           nhuongQcCnt: nqStopsVal,
           nhuongQcMin: v.equip_truck_analytics?.fleet?.nhuongQcMin ?? v.equip_truck_analytics?.stopSummary?.nhuongQcMin ?? 0,
-          fairAdjMph: v.equip_truck_analytics?.fleet?.fairAdjMph ?? null,
-          benchPct: v.equip_truck_analytics?.fleet?.benchPct ?? avgBenchPct,
+          craneTargetMph: v.equip_truck_analytics?.fleet?.craneTargetMph ?? null,
+          craneTargetCycleMin: v.equip_truck_analytics?.fleet?.craneTargetCycleMin ?? null,
+          craneDeltaMph: v.equip_truck_analytics?.fleet?.craneDeltaMph ?? null,
+          craneBenchPct: v.equip_truck_analytics?.fleet?.craneBenchPct ?? avgBenchPct,
+          truckTargetCycleMin: v.equip_truck_analytics?.fleet?.truckTargetCycleMin ?? OPS_BENCHMARKS.TRUCK_SLA_TARGET_MIN,
+          truckTargetTripsPerHr: v.equip_truck_analytics?.fleet?.truckTargetTripsPerHr ?? OPS_BENCHMARKS.TRUCK_EXP_MPH,
+          truckDeltaCycleMin: v.equip_truck_analytics?.fleet?.truckDeltaCycleMin ?? null,
+          truckBenchPct: v.equip_truck_analytics?.fleet?.truckBenchPct ?? null,
+          benchmarkCompare: {
+            craneActualNetMph: v.equip_truck_analytics?.fleet?.craneNetMph ?? vp.avg_crane_gross_mph ?? null,
+            craneTargetMph: v.equip_truck_analytics?.fleet?.craneTargetMph ?? null,
+            craneTargetCycleMin: v.equip_truck_analytics?.fleet?.craneTargetCycleMin ?? null,
+            craneDeltaMph: v.equip_truck_analytics?.fleet?.craneDeltaMph ?? null,
+            craneBenchPct: v.equip_truck_analytics?.fleet?.craneBenchPct ?? avgBenchPct,
+            truckActualMedMin: v.equip_truck_analytics?.fleet?.truckCycle?.med ?? v.truck_wait?.tractor_cycle?.median_cycle_min ?? null,
+            truckTargetCycleMin: v.equip_truck_analytics?.fleet?.truckTargetCycleMin ?? OPS_BENCHMARKS.TRUCK_SLA_TARGET_MIN,
+            truckTargetTripsPerHr: v.equip_truck_analytics?.fleet?.truckTargetTripsPerHr ?? OPS_BENCHMARKS.TRUCK_EXP_MPH,
+            truckDeltaCycleMin: v.equip_truck_analytics?.fleet?.truckDeltaCycleMin ?? null,
+            truckBenchPct: v.equip_truck_analytics?.fleet?.truckBenchPct ?? null,
+            qcImpMph: OPS_BENCHMARKS.QC_IMP_MPH,
+            qcExpMph: OPS_BENCHMARKS.QC_EXP_MPH,
+            tkImpMph: OPS_BENCHMARKS.TK_IMP_MPH,
+            tkExpMph: OPS_BENCHMARKS.TK_EXP_MPH,
+            hardImpMin: OPS_BENCHMARKS.HARD_IMP_MIN,
+            hardExpMin: OPS_BENCHMARKS.HARD_EXP_MIN
+          },
+          benchPct: v.equip_truck_analytics?.fleet?.craneBenchPct ?? avgBenchPct,
           truckCount: v.equip_truck_analytics?.fleet?.truckCount ?? v.truck_wait?.tractor_cycle?.active_trucks_count ?? 0,
           trucksPerCrane: v.equip_truck_analytics?.fleet?.trucksPerCrane ?? v.truck_wait?.tractor_cycle?.trucks_per_crane ?? 0,
           etb: v.etb || '',
@@ -9364,7 +8989,15 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         const stopCnt = Number(fl.stopEventsCount ?? eta.stopSummary?.totalEvents ?? eta.stopSummary?.total ?? 0);
         const crList = Array.isArray(eta.cranes) ? eta.cranes : [];
         const bVals = crList.map(c => Number(c.benchPct)).filter(x => Number.isFinite(x) && x > 0);
-        const effBenchPct = fl.benchPct ?? (bVals.length ? Number((bVals.reduce((a, b) => a + b, 0) / bVals.length).toFixed(1)) : null);
+        const effBenchPct = fl.craneBenchPct ?? fl.benchPct ?? (bVals.length ? Number((bVals.reduce((a, b) => a + b, 0) / bVals.length).toFixed(1)) : null);
+        const craneNetMphFleet = fl.craneNetMph ?? null;
+        const craneTargetMph = fl.craneTargetMph ?? null;
+        const craneTargetCycleMin = fl.craneTargetCycleMin ?? null;
+        const craneDeltaMph = fl.craneDeltaMph ?? null;
+        const truckTargetCycleMin = fl.truckTargetCycleMin ?? null;
+        const truckTargetTripsPerHr = fl.truckTargetTripsPerHr ?? null;
+        const truckDeltaCycleMin = fl.truckDeltaCycleMin ?? null;
+        const truckBenchPct = fl.truckBenchPct ?? null;
         let voy = String(v.voyage || v.vessel_seq || '').trim().toUpperCase();
         if (!voy || voy === 'AUTO_LATEST') {
           const vm = String(v.session_id || '').toUpperCase().match(/_(V?\d{2,5}[A-Z]{0,2})$/);
@@ -9382,7 +9015,15 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           isTvWorking, isTvUpcoming, isTvDeparted, isAtOtherPort, realCraneMoveMs,
           done, tot, rem, pct, activeCr, netMph, m60,
           fairAdjMph: fl.fairAdjMph ?? null,
+          craneNetMphFleet,
+          craneTargetMph,
+          craneTargetCycleMin,
+          craneDeltaMph,
           benchPct: effBenchPct,
+          truckTargetCycleMin,
+          truckTargetTripsPerHr,
+          truckDeltaCycleMin,
+          truckBenchPct,
           craneMed: fl.craneCycle?.med ?? null,
           craneP90: fl.craneCycle?.p90 ?? null,
           waitPct,
@@ -9604,7 +9245,8 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       this.setCardText(tagEl, `${this.rotIdx + 1}/${list.length} · ${v.vessel_name}${metaV4 ? ' (' + metaV4 + ')' : ''} - ${v.berth}`);
       this.setCardText(valEl, `Chờ ${v.waitPct != null ? v.waitPct + '%' : '—'} · SLA ${v.slaPct != null ? v.slaPct + '%' : '—'}`);
       this.setCardText(subEl, `Cẩu ${v.craneMed ?? '—'}/${v.craneP90 ?? '—'}p · Khó:${v.hardCnt} (R:${v.hardRow}/B:${v.hardDeck}) · Nhường:${v.nhuongCnt}${v.nhuongMin ? '(' + v.nhuongMin + 'p)' : ''}`);
-      this.setCardText(waitEl, `NS QĐ: ${v.fairAdjMph ?? '—'} mv/h · Đạt ĐM: ${v.benchPct != null ? v.benchPct + '%' : '—'}`);
+      const dMphTxt = v.craneDeltaMph != null ? `${v.craneDeltaMph > 0 ? '+' : ''}${v.craneDeltaMph}` : '—';
+      this.setCardText(waitEl, `ĐM cẩu: ${v.craneTargetMph ?? '—'} (${dMphTxt}) · Đạt ${v.benchPct != null ? v.benchPct + '%' : '—'} · ĐM xe: ${v.truckTargetCycleMin ?? '—'}p`);
       waitEl.style.color = sev4.sev === 'red' ? 'var(--red)' : (sev4.sev === 'warn' ? 'var(--amber)' : 'var(--cyan)');
       this.updateAlertSummaryBadge();
 
@@ -9842,13 +9484,13 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           <td><b>${vName}</b> ${v.voyage ? `<span class="badge purple">${esc(v.voyage)}</span>` : ''} ${v.short_date ? `<span class="badge" style="font-size:9.5px;">${esc(v.short_date)}</span>` : ''} <span class="badge ${v.isActiveNow ? 'ok' : ''}">${esc(v.berth)}</span><div style="font-size:10px;color:var(--muted);">${subLbl}</div></td>
           <td style="text-align:right;"><span class="hub-cell-link" onclick="HubKpiDashboard.openDrilldown('${sid}','KPI_FLEET_JOBS','','ALL')">${v.pct}% (${v.done}/${v.tot})</span></td>
           <td style="text-align:right;"><span class="hub-cell-link" onclick="HubKpiDashboard.openDrilldown('${sid}','KPI_CRANE_CYCLE','','ACTIVE')">${v.netMph} / <b>${v.m60}</b></span></td>
-          <td style="text-align:right;font-family:var(--mono);">${v.fairAdjMph ?? '—'} · <b>${v.benchPct != null ? v.benchPct + '%' : '—'}</b></td>
+          <td style="text-align:right;font-family:var(--mono);color:var(--cyan);font-weight:800;">${v.craneTargetMph != null ? `${v.craneTargetMph} <small style="color:var(--muted);font-weight:600;">(${v.craneTargetCycleMin ?? '—'}p)</small>` : '—'}</td>
+          <td style="text-align:right;font-family:var(--mono);"><b style="color:${v.craneDeltaMph == null ? 'var(--muted)' : (v.craneDeltaMph >= 0 ? 'var(--green)' : (v.craneDeltaMph >= -2 ? 'var(--amber)' : 'var(--red)'))};">${v.craneDeltaMph != null ? `${v.craneDeltaMph > 0 ? '+' : ''}${v.craneDeltaMph}` : '—'}</b> · <b style="color:${(v.benchPct || 0) >= 95 ? 'var(--green)' : 'var(--amber)'};">${v.benchPct != null ? v.benchPct + '%' : '—'}</b></td>
           <td style="text-align:right;"><span class="hub-cell-link" onclick="HubKpiDashboard.openDrilldown('${sid}','KPI_CRANE_CYCLE','','GE_P90')">${v.craneMed ?? '—'}p / ${v.craneP90 ?? '—'}p</span></td>
           <td style="text-align:right;"><span class="hub-cell-link" style="color:${wCol};" onclick="HubKpiDashboard.openDrilldown('${sid}','KPI_CRANE_WAIT','','WAIT')">${v.waitPct != null ? v.waitPct + '%' : '—'}</span></td>
           <td style="text-align:right;"><span class="hub-cell-link" style="color:var(--purple);" onclick="HubKpiDashboard.openDrilldown('${sid}','KPI_HARD_POSITIONS','','ALL')">${v.hardCnt} <small>(R:${v.hardRow}/B:${v.hardDeck})</small></span></td>
           <td style="text-align:right;"><span class="hub-cell-link" style="color:var(--amber);" onclick="HubKpiDashboard.openDrilldown('${sid}','KPI_STOP_EVENTS','','NHUONG_QC')">${v.stopCnt} · <b>${v.nhuongCnt}</b>${v.nhuongMin ? ` <small>(${v.nhuongMin}p)</small>` : ''}</span></td>
-          <td style="text-align:right;"><span class="hub-cell-link" onclick="HubKpiDashboard.openDrilldown('${sid}','KPI_TRUCK_CYCLE','','VALID')">${v.truckMed ?? '—'}/${v.truckP90 ?? '—'}p · ${v.slaPct != null ? v.slaPct + '%' : '—'}</span></td>
-          <td style="text-align:right;font-family:var(--mono);font-size:10.5px;color:var(--cyan);background:color-mix(in srgb,var(--cyan) 6%,transparent);"><div>QC ${s.benchmarks?.qc_imp_mph ?? 28}/${s.benchmarks?.qc_exp_mph ?? 26} · TK ${s.benchmarks?.tk_imp_mph ?? 25}/${s.benchmarks?.tk_exp_mph ?? 23}</div><div style="font-size:9.8px;color:var(--muted);">Chờ &lt;${thW.waitPctWarn}% · SLA ≥${thW.slaPctWarn}%</div></td>
+          <td style="text-align:right;"><span class="hub-cell-link" onclick="HubKpiDashboard.openDrilldown('${sid}','KPI_TRUCK_CYCLE','','VALID')">${v.truckMed ?? '—'}/${v.truckP90 ?? '—'}p · ${v.slaPct != null ? v.slaPct + '%' : '—'}</span>${v.truckTargetCycleMin != null ? `<div style="font-size:9.8px;font-family:var(--mono);color:var(--muted);">ĐM ${v.truckTargetCycleMin}p (<b style="color:${v.truckDeltaCycleMin == null ? 'var(--muted)' : (v.truckDeltaCycleMin <= 0 ? 'var(--green)' : 'var(--red)')};">${v.truckDeltaCycleMin != null ? `${v.truckDeltaCycleMin > 0 ? '+' : ''}${v.truckDeltaCycleMin}p` : '—'}</b>)</div>` : ''}</td>
           <td style="text-align:center;white-space:nowrap;">
             <button type="button" class="sm primary hub-detail-btn" title="Mở Popup phân tích 4 tab" onclick="HubKpiDashboard.openAnalytics('${sid}')">📊</button>
             <button type="button" class="sm success hub-excel-btn" title="Tải Excel 7 sheet" onclick="HubKpiDashboard.exportVesselExcel('${sid}')">📥</button>
@@ -10118,9 +9760,16 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
 
     async openDrilldown(sessionOrVessel, kind, id = '', chip = 'ALL', opts = {}) {
       if (!HubAuth.canViewDetail()) { toast('🔒 Tài khoản VIEWER không có quyền soi chi tiết từng container.', 'err'); return; }
-      if (window.VesselOpsGateway?.openDrilldown) return window.VesselOpsGateway.openDrilldown(sessionOrVessel, kind, id, chip, opts);
+      if (sessionOrVessel && typeof sessionOrVessel === 'object' && sessionOrVessel.fleet) {
+        return window.VesselOpsGateway?.openDrilldownPopup?.(sessionOrVessel, kind, id, chip);
+      }
+      if (window.VesselOpsGateway?.fetchDetailedAnalytics && window.VesselOpsGateway?.openDrilldownPopup) {
+        toast('⏳ Đang tải chi tiết container & định mức...', 'info');
+        const rep = await window.VesselOpsGateway.fetchDetailedAnalytics(sessionOrVessel, opts);
+        if (rep) return window.VesselOpsGateway.openDrilldownPopup(rep, kind, id, chip);
+      }
       if (window.VesselOpsGateway?.openAnalyticsModal) return window.VesselOpsGateway.openAnalyticsModal(sessionOrVessel, opts);
-      toast('Đang khởi tạo bộ phân tích Gateway v2.6...', 'info');
+      toast('Không tải được chi tiết container cho tàu này.', 'err');
     },
 
     async exportVesselExcel(sessionOrVessel, opts = {}) {
@@ -10168,10 +9817,14 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           'Tên tàu': v.vessel_name, 'Chuyến': v.voyage || '—', 'Cầu': v.berth,
           'Đã làm (C)': v.done, 'Tổng Job': v.tot, 'Tiến độ (%)': v.pct,
           'Cẩu đang làm': v.activeCr, 'NS Net (mv/h)': v.netMph, 'NS 60p (mv/h)': v.m60,
-          'NS Quy đổi (mv/h)': v.fairAdjMph ?? '', 'Đạt ĐM (%)': v.benchPct ?? '',
+          'Định mức NS (mv/h)': v.craneTargetMph ?? '', 'Định mức nhịp (p)': v.craneTargetCycleMin ?? '',
+          'Chênh Net vs ĐM (mv/h)': v.craneDeltaMph ?? '', 'Đạt ĐM cẩu (%)': v.benchPct ?? '',
+          'NS Quy đổi (mv/h)': v.fairAdjMph ?? '',
           'Cẩu Med (p)': v.craneMed ?? '', 'Cẩu P90 (p)': v.craneP90 ?? '',
           'Chờ xe (%)': v.waitPct ?? '', 'Cont khó': v.hardCnt, 'Nhường QC 25m (lần)': v.nhuongCnt, 'Nhường QC (p)': v.nhuongMin || 0,
-          'Xe Med (p)': v.truckMed ?? '', 'Xe P90 (p)': v.truckP90 ?? '', 'SLA xe (%)': v.slaPct ?? ''
+          'Xe Med (p)': v.truckMed ?? '', 'Định mức vòng xe (p)': v.truckTargetCycleMin ?? '',
+          'Chênh Med vs ĐM (p)': v.truckDeltaCycleMin ?? '', 'Đạt ĐM vòng xe (%)': v.truckBenchPct ?? '',
+          'Xe P90 (p)': v.truckP90 ?? '', 'SLA xe (%)': v.slaPct ?? ''
         }));
         XLSX.utils.book_append_sheet(wb, fitSheet(rows2), '2_Doi_Tau_Chuyen_Sau');
       }
