@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CHP Command Hub v15.12 </title>
+<title>CHP Command Hub v15.12</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
@@ -1173,7 +1173,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         <!-- TẦNG 3: BẢNG PHÂN TÍCH ĐỘI TÀU CHUYÊN SÂU (GATEWAY v2.6 — BẤM TỪNG Ô MỞ POPUP / EXCEL 7 SHEET / 3D) -->
         <div class="card">
           <div class="card-head">
-            <h3>🚢 Phân tích Đội tàu Chuyên sâu (Gateway v2.6.3 · Chuẩn App 2 v2.68) <button type="button" class="q-btn" onclick="HelpModal.open('sec_fleet_tbl')" title="Giải thích các cột trong bảng Phân tích Đội tàu">?</button></h3>
+            <h3>🚢 Phân tích Đội tàu Chuyên sâu (Gateway v2.6.4 · Kèm cột Tiêu chuẩn) <button type="button" class="q-btn" onclick="HelpModal.open('sec_fleet_tbl')" title="Giải thích các cột trong bảng Phân tích Đội tàu">?</button></h3>
             <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
               <span class="badge ok" id="hubFleetCountBadge">0 tàu đang làm</span>
               <button type="button" class="sm" id="btnToggleRecentDone" style="display:none;" onclick="HubKpiDashboard.toggleRecentDoneVessels()">🕒 Vừa xong 24h (0)</button>
@@ -1195,11 +1195,12 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
                     <th style="text-align:right;">Cont khó (R≥11/B4-5)</th>
                     <th style="text-align:right;">Dừng · Nhường 25m</th>
                     <th style="text-align:right;">Xe Med/P90 · SLA</th>
+                    <th style="text-align:right;color:var(--cyan);">Tiêu chuẩn</th>
                     <th style="text-align:center;">Chi tiết</th>
                   </tr>
                 </thead>
                 <tbody id="hubVesselAnalyticsTbody">
-                  <tr><td colspan="10" style="text-align:center;color:var(--muted);padding:16px;">⏳ Đang đồng bộ Gateway v2.6...</td></tr>
+                  <tr><td colspan="11" style="text-align:center;color:var(--muted);padding:16px;">⏳ Đang đồng bộ Gateway v2.6.4...</td></tr>
                 </tbody>
               </table>
             </div>
@@ -1716,7 +1717,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
 <script id="chp-vessel-ops-gateway-v26-inline">
 /**
  * ============================================================================
- * vessel-ops-gateway-v2.6.3.js — CỔNG ĐỒNG BỘ ĐA APP (ĐIỀU ĐỘ · LỊCH TÀU · HUB KPI · 3D WIDGET · BOT OM)
+ * vessel-ops-gateway-v2.6.4.js — CỔNG ĐỒNG BỘ ĐA APP (ĐIỀU ĐỘ · LỊCH TÀU · HUB KPI · 3D WIDGET · BOT OM)
  * Nhúng trực tiếp vào Trang Lịch Tàu (vesselcalldaily), CHP Command Hub, Widget 3D v4.1 & Báo cáo tháng
  * ============================================================================
  * Nâng cấp v2.6.2 (Đồng bộ 100% với App Điều độ v2.63.5 & Widget 3D v4.1.0):
@@ -1747,7 +1748,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const GATEWAY_VERSION = '2.6.3';
+  const GATEWAY_VERSION = '2.6.4';
 
   function isViewerRestrictedGw() {
     try {
@@ -4142,6 +4143,44 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
     return `${v}${unit || ''}`;
   }
 
+
+  function getCraneStdMetaGw(c) {
+    const cid = c?.craneId || c?.crane_id || '';
+    const imp = Number(c?.impMoves ?? c?.import_done ?? 0);
+    const exp = Number(c?.expMoves ?? c?.export_done ?? 0);
+    const tot = imp + exp;
+    const rImp = OPS_BENCHMARKS.getCraneRule(cid, 'IMP');
+    const rExp = OPS_BENCHMARKS.getCraneRule(cid, 'EXP');
+    const targetMph = tot > 0
+      ? roundNum((imp * rImp.targetMph + exp * rExp.targetMph) / tot, 1)
+      : roundNum((rImp.targetMph + rExp.targetMph) / 2, 1);
+    const stdCycle = roundNum(60 / Math.max(1, targetMph), 2);
+    const waitTrigger = roundNum(stdCycle + OPS_BENCHMARKS.WAIT_TOLERANCE_MIN, 2);
+    return { targetMph, stdCycle, waitTrigger };
+  }
+
+  function getTruckStdMetaGw(t) {
+    const imp = Number(t?.impTrips ?? 0);
+    const exp = Number(t?.expTrips ?? 0);
+    const tot = imp + exp;
+    const impC = OPS_BENCHMARKS.TRUCK_IMP_CYCLE_MIN;
+    const expC = OPS_BENCHMARKS.TRUCK_EXP_CYCLE_MIN;
+    const stdCycle = tot > 0
+      ? roundNum((imp * impC + exp * expC) / tot, 1)
+      : roundNum((impC + expC) / 2, 1);
+    const targetTph = roundNum(60 / Math.max(0.5, stdCycle), 1);
+    return { stdCycle, targetTph };
+  }
+
+  function getStopStdLabelGw(kind) {
+    if (kind === 'TÀU_NGHỈ') return `≥${OPS_BENCHMARKS.VESSEL_REST_GAP_MIN}p`;
+    if (kind === 'DỪNG_MÁNG_NGHỈ') return `>${OPS_BENCHMARKS.MAX_TRUCK_WAIT_GAP_MIN}p`;
+    if (kind === 'CHUYỂN_HẦM' || kind === 'ĐÓNG_MỞ_NẮP_HẦM') return `≥${OPS_BENCHMARKS.HOLD_SHIFT_GAP_MIN}p`;
+    if (kind === 'NHƯỜNG_QC_RÀ') return 'TK<12.5m / QC<25m';
+    if (kind === 'NHƯỜNG_CHÂN_25M') return 'QC <25m (1 bay 40\')';
+    return `>${OPS_BENCHMARKS.MAX_TRUCK_WAIT_GAP_MIN}p`;
+  }
+
   async function exportAnalyticsExcel(report) {
     if (isViewerRestrictedGw()) return blockViewerGw('xuất tệp Excel');
     if (!report || !report.fleet) throw new Error('Thiếu dữ liệu phân tích để xuất Excel');
@@ -4165,10 +4204,13 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
     ];
     XLSX.utils.book_append_sheet(wb, autoFitSheet(XLSX.utils.json_to_sheet(s1), s1), '1_Tong_Hop_KPI');
 
-    const s2 = (r.cranes || []).map(c => ({
+    const s2 = (r.cranes || []).map(c => {
+      const cStd = getCraneStdMetaGw(c);
+      return {
       'Thiết bị': c.craneId, 'Nhóm': c.craneGroupLabel || '', 'Trạng thái': c.status, 'Tổng Moves (C)': c.moves, 'Nhập': c.impMoves, 'Xuất': c.expMoves,
       'Cont khó': c.hardMoves || 0, 'Row≥11': c.hardRowMoves || 0, 'Boong 4-5': c.hardDeckMoves || 0,
       'Giờ tổng (h)': c.grossHr, 'Giờ thực (h)': c.activeHr, 'Gross (mv/h)': c.grossMph, 'Net (mv/h)': c.netMph,
+      'Tiêu chuẩn NS (mv/h)': cStd.targetMph, 'Tiêu chuẩn nhịp (p)': cStd.stdCycle,
       'NS Chuẩn tách khó (mv/h)': c.stdNetMph ?? '', 'NS Quy đổi (mv/h)': c.fairAdjMph ?? '', 'Đạt định mức (%)': c.benchPct ?? '', '60p gần nhất': c.last60mMoves,
       'Mẫu nhịp': c.cycleStats.n, 'Avg (p)': c.cycleStats.avg, 'Min (p)': c.cycleStats.min, 'P25 (p)': c.cycleStats.p25,
       'Med P50 (p)': c.cycleStats.med, 'P75 (p)': c.cycleStats.p75, 'P90 (p)': c.cycleStats.p90, 'P95 (p)': c.cycleStats.p95,
@@ -4176,22 +4218,26 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       'Chờ xe (%)': c.waitPct, 'Tổng chờ xe (p)': c.waitMin, 'Nhịp chờ vượt chuẩn': c.waitEvents, 'Wait Med (p)': c.waitMed, 'Wait P90 (p)': c.waitP90,
       'Nhường QC/25m (lần)': c.stopNhuongQc || 0, 'Nhường QC/25m (p)': c.stopNhuongQcMin || 0,
       'Tổng dừng (lần)': c.longStops, 'Tổng dừng (p)': c.downtimeMin, 'Số xe': c.trucksCount, 'Moves/xe': c.movesPerTruck, 'Đánh giá': c.rating
-    }));
+    }; });
     XLSX.utils.book_append_sheet(wb, autoFitSheet(XLSX.utils.json_to_sheet(s2.length ? s2 : [{ 'Thông báo': 'Trống' }]), s2), '2_Cau_Bo_QC_TK');
 
-    const s3 = (r.trucks || []).map(t => ({
+    const s3 = (r.trucks || []).map(t => {
+      const tStd = getTruckStdMetaGw(t);
+      return {
       'Mã Xe': t.truckId, 'Cẩu chính': t.primaryCrane, 'Các cẩu': (t.cranesServed || []).join(', '),
       'Tổng chuyến': t.trips, 'Nhập': t.impTrips, 'Xuất': t.expTrips, 'Giờ chạy (h)': t.activeHr, 'Chuyến/h': t.tripsPerHr,
+      'Tiêu chuẩn (ch/h)': tStd.targetTph, 'Tiêu chuẩn vòng (p)': tStd.stdCycle,
       'Mẫu vòng': t.cycleStats.n, 'Avg (p)': t.cycleStats.avg, 'Min (p)': t.cycleStats.min, 'P25 (p)': t.cycleStats.p25,
       'Med P50 (p)': t.cycleStats.med, 'P75 (p)': t.cycleStats.p75, 'P90 (p)': t.cycleStats.p90, 'P95 (p)': t.cycleStats.p95,
       'Max (p)': t.cycleStats.max, 'IQR (p)': t.cycleStats.iqr, 'StdDev (p)': t.cycleStats.std, 'CV (%)': t.cycleStats.cvPct,
       'P90/Med': t.p90ToMed, [`${OPS_BENCHMARKS.getSlaShortLabel()} (%)`]: t.sla15Pct, [`Vòng >${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p`]: t.slow20, [`Nghỉ >${OPS_BENCHMARKS.TRUCK_MAX_CYCLE_MIN}p`]: t.longGaps,
       'Dual-Cycle': t.dualCnt, 'Dual-Cycle (%)': t.dualPct, 'Mở chuyến': fmtClockVn(t.firstMs), 'Chuyến cuối': fmtClockVn(t.lastMs), 'Đánh giá': t.rating
-    }));
+    }; });
     XLSX.utils.book_append_sheet(wb, autoFitSheet(XLSX.utils.json_to_sheet(s3.length ? s3 : [{ 'Thông báo': 'Trống' }]), s3), '3_Xe_Dau_Keo');
 
     const s4 = (r.truckTrips || []).map(x => ({
       'Mã Xe': x.truckId, 'Giờ trước': fmtClockVn(x.prevTs), 'Giờ sau': fmtClockVn(x.curTs), 'Vòng (p)': x.diffMin,
+      'Tiêu chuẩn vòng (p)': x.slaLimitMin ?? '', 'Chênh chuẩn (p)': (x.slaLimitMin != null && x.isValid) ? roundNum(x.diffMin - x.slaLimitMin, 1) : '',
       'Cẩu trước': x.prevCrane, 'Cẩu sau': x.curCrane, 'Số Container': x.cntr, 'Cont trước': x.prevCntr || '',
       'Vị trí tàu': x.pos, 'Hướng trước': x.prevIo, 'Hướng sau': x.curIo, 'Dual-Cycle': x.isDual ? 'CÓ' : '', 'Phân loại': x.kind
     }));
@@ -4199,6 +4245,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
 
     const s5 = (r.craneIntervals || []).map(x => ({
       'Cẩu bờ': x.craneId, 'Giờ trước': fmtClockVn(x.prevTs), 'Giờ sau': fmtClockVn(x.curTs), 'Gap (p)': x.gapMin,
+      'Tiêu chuẩn nhịp (p)': x.stdCycleMin ?? '', 'Ngưỡng chờ (p)': x.waitTriggerMin ?? '',
       'Chờ dư (p)': x.waitExcessMin, 'Xe kéo': x.truckId, 'Số Container': x.cntr, 'Cont trước': x.prevCntr || '',
       'Vị trí tàu': x.pos, 'Nhập/Xuất': x.ioTag, 'Phân loại': x.kind
     }));
@@ -4213,7 +4260,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
 
     const s7 = (r.stopEvents || []).map(x => ({
       'Cấp / Thiết bị': x.craneId, 'Phân loại dừng': x.kind, 'Từ giờ': fmtClockVn(x.startTs), 'Đến giờ': fmtClockVn(x.endTs),
-      'Thời lượng (p)': x.durationMin, 'Cont trước': x.prevCntr, 'Vị trí trước': x.prevPos, 'Cont sau': x.curCntr, 'Vị trí sau': x.curPos, 'Giải trình': x.explanation
+      'Thời lượng (p)': x.durationMin, 'Tiêu chuẩn tách': getStopStdLabelGw(x.kind), 'Cont trước': x.prevCntr, 'Vị trí trước': x.prevPos, 'Cont sau': x.curCntr, 'Vị trí sau': x.curPos, 'Giải trình': x.explanation
     }));
     XLSX.utils.book_append_sheet(wb, autoFitSheet(XLSX.utils.json_to_sheet(s7.length ? s7 : [{ 'Thông báo': 'Không có nhịp dừng' }]), s7), '7_Nhip_Dung_Giai_Trinh');
 
@@ -4257,6 +4304,9 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       .vog-tbl th{background:#f1f5f9;font-weight:800;position:sticky;top:0;z-index:2;}
       [data-theme="dark"] .vog-tbl th{background:#0b1929;}
       .vog-num{text-align:right !important;font-variant-numeric:tabular-nums;}
+      .vog-std{text-align:right !important;font-variant-numeric:tabular-nums;color:#0369a1;background:rgba(2,132,199,.05);font-weight:750;}
+      [data-theme="dark"] .vog-std{color:#7dd3fc;background:rgba(56,189,248,.08);}
+      .vog-std small{font-weight:600;opacity:.82;font-size:10px;}
       .vog-click{cursor:pointer;text-decoration:underline dotted rgba(2,132,199,.6);text-underline-offset:2px;padding:1px 3px;border-radius:4px;}
       .vog-click:hover{background:rgba(2,132,199,.15);color:#0284c7;}
       .vog-pill{display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:800;}
@@ -4381,8 +4431,11 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           return true;
         });
         if (chip === 'GE_P90' || chip === 'SLOW20' || chip === 'OVER15') currentFiltered = [...currentFiltered].sort((a, b) => b.diffMin - a.diffMin);
-        tblHtml = `<table class="vog-tbl"><thead><tr><th>#</th><th>Mã Xe</th><th>Số Container</th><th>Vị trí</th><th>Cẩu</th><th>Hướng</th><th>Giờ trước → Hoàn tất</th><th class="vog-num">Vòng (p)</th><th>Loại</th></tr></thead><tbody>${
-          currentFiltered.map((x, i) => `<tr><td>${i + 1}</td><td><b>${escHtml(x.truckId)}</b></td><td><b>${escHtml(x.cntr)}</b></td><td>${escHtml(x.pos)}</td><td>${escHtml(x.prevCrane)} → <b>${escHtml(x.curCrane)}</b></td><td>${x.prevIo}→${x.curIo}</td><td>${fmtClockVn(x.prevTs)} → <b>${fmtClockVn(x.curTs)}</b></td><td class="vog-num" style="font-weight:900;color:${x.isSlow ? '#dc2626' : 'inherit'};">${x.diffMin}p</td><td><span class="vog-pill ${x.isSlow ? 'slow' : 'ok'}">${escHtml(x.kind)}</span></td></tr>`).join('') || '<tr><td colspan="9" style="text-align:center;color:#64748b;">Không có dòng khớp.</td></tr>'
+        tblHtml = `<table class="vog-tbl"><thead><tr><th>#</th><th>Mã Xe</th><th>Số Container</th><th>Vị trí</th><th>Cẩu</th><th>Hướng</th><th>Giờ trước → Hoàn tất</th><th class="vog-num">Vòng (p)</th><th class="vog-std">Tiêu chuẩn</th><th>Loại</th></tr></thead><tbody>${
+          currentFiltered.map((x, i) => {
+            const vCol = x.isSlow ? '#dc2626' : (x.isOver15 ? '#d97706' : (x.isSla15 ? '#059669' : '#64748b'));
+            return `<tr><td>${i + 1}</td><td><b>${escHtml(x.truckId)}</b></td><td><b>${escHtml(x.cntr)}</b></td><td>${escHtml(x.pos)}</td><td>${escHtml(x.prevCrane)} → <b>${escHtml(x.curCrane)}</b></td><td>${x.prevIo}→${x.curIo}</td><td>${fmtClockVn(x.prevTs)} → <b>${fmtClockVn(x.curTs)}</b></td><td class="vog-num" style="font-weight:900;color:${vCol};">${x.diffMin}p</td><td class="vog-std">≤${x.slaLimitMin}p <small>(${x.curIo === 'EXP' ? 'X' : 'N'})</small></td><td><span class="vog-pill ${x.isSlow ? 'slow' : (x.isValid ? 'ok' : 'warn')}">${escHtml(x.kind)}</span></td></tr>`;
+          }).join('') || '<tr><td colspan="10" style="text-align:center;color:#64748b;">Không có dòng khớp.</td></tr>'
         }</tbody></table>`;
       } else if (mode === 'CRANE_INTERVALS') {
         chips = [
@@ -4401,8 +4454,8 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           return true;
         });
         if (chip === 'WAIT' || chip === 'GE_P90' || chip === 'LONG') currentFiltered = [...currentFiltered].sort((a, b) => b.gapMin - a.gapMin);
-        tblHtml = `<table class="vog-tbl"><thead><tr><th>#</th><th>Cẩu</th><th>Số Container</th><th>Vị trí</th><th>Xe kéo</th><th>Giờ trước → Hoàn tất</th><th class="vog-num">Gap (p)</th><th class="vog-num">Chờ dư</th><th>Loại</th></tr></thead><tbody>${
-          currentFiltered.map((x, i) => `<tr><td>${i + 1}</td><td><b>${escHtml(x.craneId)}</b></td><td><b>${escHtml(x.cntr)}</b> (${x.ioTag})</td><td>${escHtml(x.pos)}</td><td><b>${escHtml(x.truckId)}</b></td><td>${fmtClockVn(x.prevTs)} → <b>${fmtClockVn(x.curTs)}</b></td><td class="vog-num" style="font-weight:900;color:${x.isSlow ? '#dc2626' : 'inherit'};">${x.gapMin}p</td><td class="vog-num">${x.waitExcessMin > 0 ? `+${x.waitExcessMin}p` : '0'}</td><td><span class="vog-pill ${x.isSlow ? 'warn' : 'ok'}">${escHtml(x.kind)}</span></td></tr>`).join('') || '<tr><td colspan="9" style="text-align:center;color:#64748b;">Không có dòng khớp.</td></tr>'
+        tblHtml = `<table class="vog-tbl"><thead><tr><th>#</th><th>Cẩu</th><th>Số Container</th><th>Vị trí</th><th>Xe kéo</th><th>Giờ trước → Hoàn tất</th><th class="vog-num">Gap (p)</th><th class="vog-std">Tiêu chuẩn</th><th class="vog-num">Chờ dư</th><th>Loại</th></tr></thead><tbody>${
+          currentFiltered.map((x, i) => `<tr><td>${i + 1}</td><td><b>${escHtml(x.craneId)}</b></td><td><b>${escHtml(x.cntr)}</b> (${x.ioTag})${x.isHardPos ? ' <span class="vog-pill warn">Khó</span>' : ''}</td><td>${escHtml(x.pos)}</td><td><b>${escHtml(x.truckId)}</b></td><td>${fmtClockVn(x.prevTs)} → <b>${fmtClockVn(x.curTs)}</b></td><td class="vog-num" style="font-weight:900;color:${x.isLongStop ? '#7c3aed' : (x.isSlow ? '#dc2626' : '#059669')};">${x.gapMin}p</td><td class="vog-std">${x.stdCycleMin}p <small>(≤${x.waitTriggerMin}p)</small></td><td class="vog-num">${x.waitExcessMin > 0 ? `+${x.waitExcessMin}p` : '0'}</td><td><span class="vog-pill ${x.isSlow ? 'warn' : 'ok'}">${escHtml(x.kind)}</span></td></tr>`).join('') || '<tr><td colspan="10" style="text-align:center;color:#64748b;">Không có dòng khớp.</td></tr>'
         }</tbody></table>`;
       } else if (mode === 'HARD_POSITIONS') {
         chips = [
@@ -4418,8 +4471,12 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           if (q && ![x.cntr, x.craneId, x.pos, x.hardLabel, x.sweptForLabel].some(v => String(v || '').toUpperCase().includes(q))) return false;
           return true;
         });
-        tblHtml = `<table class="vog-tbl"><thead><tr><th>#</th><th>Cẩu</th><th>Container</th><th>Hướng</th><th>Vị trí</th><th class="vog-num">Row sông</th><th>Loại khó</th><th>Bối cảnh</th><th class="vog-num">Thực tế/ĐM</th><th>Giờ xong</th></tr></thead><tbody>${
-          currentFiltered.slice(0, 350).map((x, i) => `<tr><td>${i + 1}</td><td><b>${escHtml(x.craneId)}</b></td><td><b>${escHtml(x.cntr)}</b></td><td>${x.ioTag === 'EXP' ? 'Xuất' : 'Nhập'}</td><td>${escHtml(x.pos)}</td><td class="vog-num">${x.rowFromQuay ? '#' + x.rowFromQuay : '—'}</td><td><span class="vog-pill warn">${escHtml(x.hardLabel)}</span></td><td style="white-space:normal;">${escHtml(x.sweptForLabel)}</td><td class="vog-num"><b>${fmtVal(x.actualGapMin, 'p')}</b>/${x.allowMin}p</td><td>${fmtClockVn(x.ts)}</td></tr>`).join('') || '<tr><td colspan="10" style="text-align:center;color:#64748b;">Không có container vị trí khó.</td></tr>'
+        tblHtml = `<table class="vog-tbl"><thead><tr><th>#</th><th>Cẩu</th><th>Container</th><th>Hướng</th><th>Vị trí</th><th class="vog-num">Row sông</th><th>Loại khó</th><th>Bối cảnh</th><th class="vog-num">Thực tế</th><th class="vog-std">Tiêu chuẩn</th><th>Giờ xong</th></tr></thead><tbody>${
+          currentFiltered.slice(0, 350).map((x, i) => {
+            const trig = roundNum((x.allowMin || 0) + OPS_BENCHMARKS.WAIT_TOLERANCE_MIN, 1);
+            const over = x.actualGapMin != null && x.actualGapMin > trig;
+            return `<tr><td>${i + 1}</td><td><b>${escHtml(x.craneId)}</b></td><td><b>${escHtml(x.cntr)}</b></td><td>${x.ioTag === 'EXP' ? 'Xuất' : 'Nhập'}</td><td>${escHtml(x.pos)}</td><td class="vog-num">${x.rowFromQuay ? '#' + x.rowFromQuay : '—'}</td><td><span class="vog-pill warn">${escHtml(x.hardLabel)}</span></td><td style="white-space:normal;">${escHtml(x.sweptForLabel)}</td><td class="vog-num" style="font-weight:900;color:${over ? '#dc2626' : '#059669'};">${fmtVal(x.actualGapMin, 'p')}</td><td class="vog-std">${x.allowMin}p <small>(≤${trig}p)</small></td><td>${fmtClockVn(x.ts)}</td></tr>`;
+          }).join('') || '<tr><td colspan="11" style="text-align:center;color:#64748b;">Không có container vị trí khó.</td></tr>'
         }</tbody></table>`;
       } else if (mode === 'STOP_EVENTS') {
         chips = [
@@ -4437,8 +4494,8 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           if (q && ![x.craneId, x.kind, x.prevCntr, x.curCntr, x.explanation].some(v => String(v || '').toUpperCase().includes(q))) return false;
           return true;
         });
-        tblHtml = `<table class="vog-tbl"><thead><tr><th>#</th><th>Cấp / Cẩu</th><th>Loại dừng</th><th>Từ giờ → Đến giờ</th><th class="vog-num">Thời lượng</th><th>Giải trình</th></tr></thead><tbody>${
-          currentFiltered.slice(0, 350).map((x, i) => `<tr><td>${i + 1}</td><td><b>${escHtml(x.craneId)}</b></td><td><span class="vog-pill ${x.kind === 'TÀU_NGHỈ' ? 'slow' : 'warn'}">${escHtml(x.kind)}</span></td><td>${fmtClockVn(x.startTs)} → <b>${fmtClockVn(x.endTs)}</b></td><td class="vog-num"><b>${x.durationMin}p</b></td><td style="white-space:normal;">${escHtml(x.explanation)}</td></tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:#64748b;">Không có nhịp dừng.</td></tr>'
+        tblHtml = `<table class="vog-tbl"><thead><tr><th>#</th><th>Cấp / Cẩu</th><th>Loại dừng</th><th>Từ giờ → Đến giờ</th><th class="vog-num">Thời lượng</th><th class="vog-std">Tiêu chuẩn tách</th><th>Giải trình</th></tr></thead><tbody>${
+          currentFiltered.slice(0, 350).map((x, i) => `<tr><td>${i + 1}</td><td><b>${escHtml(x.craneId)}</b></td><td><span class="vog-pill ${x.kind === 'TÀU_NGHỈ' ? 'slow' : 'warn'}">${escHtml(x.kind)}</span></td><td>${fmtClockVn(x.startTs)} → <b>${fmtClockVn(x.endTs)}</b></td><td class="vog-num"><b>${x.durationMin}p</b></td><td class="vog-std">${escHtml(getStopStdLabelGw(x.kind))}</td><td style="white-space:normal;">${escHtml(x.explanation)}</td></tr>`).join('') || '<tr><td colspan="7" style="text-align:center;color:#64748b;">Không có nhịp dừng.</td></tr>'
         }</tbody></table>`;
       } else {
         chips = [
@@ -4452,8 +4509,12 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           if (q && ![x.cntr, x.craneId, x.truckId, x.pos, x.size].some(v => String(v || '').toUpperCase().includes(q))) return false;
           return true;
         });
-        tblHtml = `<table class="vog-tbl"><thead><tr><th>#</th><th>Số Container</th><th>Cỡ</th><th>Hướng</th><th>Vị trí</th><th>Cẩu</th><th>Xe kéo</th><th>Thời gian hoàn tất</th><th class="vog-num">Nhịp cẩu</th><th class="vog-num">Vòng xe</th></tr></thead><tbody>${
-          currentFiltered.map((x, i) => `<tr><td>${i + 1}</td><td><b>${escHtml(x.cntr)}</b></td><td>${escHtml(x.size)}</td><td>${x.ioTag}</td><td>${escHtml(x.pos)}</td><td><b>${escHtml(x.craneId)}</b></td><td><b>${escHtml(x.truckId)}</b></td><td><b>${x.ts ? fmtClockVn(x.ts) : escHtml(x.doneAt)}</b></td><td class="vog-num">${fmtVal(x.prevCraneGapMin, 'p')}</td><td class="vog-num">${fmtVal(x.prevTruckDiffMin, 'p')}</td></tr>`).join('') || '<tr><td colspan="10" style="text-align:center;color:#64748b;">Không có container khớp.</td></tr>'
+        tblHtml = `<table class="vog-tbl"><thead><tr><th>#</th><th>Số Container</th><th>Cỡ</th><th>Hướng</th><th>Vị trí</th><th>Cẩu</th><th>Xe kéo</th><th>Thời gian hoàn tất</th><th class="vog-num">Nhịp cẩu</th><th class="vog-num">Vòng xe</th><th class="vog-std">Tiêu chuẩn (Cẩu/Xe)</th></tr></thead><tbody>${
+          currentFiltered.map((x, i) => {
+            const cStd = x.isHardPos ? x.hardAllowMin : OPS_BENCHMARKS.getCraneRule(x.craneId, x.ioTag).stdCycle;
+            const tStd = OPS_BENCHMARKS.getTruckRule(x.ioTag).stdCycle;
+            return `<tr><td>${i + 1}</td><td><b>${escHtml(x.cntr)}</b>${x.isHardPos ? ' <span class="vog-pill warn">Khó</span>' : ''}</td><td>${escHtml(x.size)}</td><td>${x.ioTag}</td><td>${escHtml(x.pos)}</td><td><b>${escHtml(x.craneId)}</b></td><td><b>${escHtml(x.truckId)}</b></td><td><b>${x.ts ? fmtClockVn(x.ts) : escHtml(x.doneAt)}</b></td><td class="vog-num">${fmtVal(x.prevCraneGapMin, 'p')}</td><td class="vog-num">${fmtVal(x.prevTruckDiffMin, 'p')}</td><td class="vog-std">${cStd}p / ≤${tStd}p</td></tr>`;
+          }).join('') || '<tr><td colspan="11" style="text-align:center;color:#64748b;">Không có container khớp.</td></tr>'
         }</tbody></table>`;
       }
 
@@ -4483,11 +4544,13 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         if (!currentFiltered.length) return;
         const XLSX = await ensureXlsxLib();
         const outRows = currentFiltered.map((x, idx) => {
-          if (mode === 'TRUCK_CYCLES') return { STT: idx + 1, 'Mã Xe': x.truckId, 'Số Container': x.cntr, 'Vị trí': x.pos, 'Cẩu trước': x.prevCrane, 'Cẩu sau': x.curCrane, 'Giờ trước': fmtClockVn(x.prevTs), 'Giờ hoàn tất': fmtClockVn(x.curTs), 'Vòng (p)': x.diffMin, 'Loại': x.kind };
-          if (mode === 'CRANE_INTERVALS') return { STT: idx + 1, 'Cẩu': x.craneId, 'Số Container': x.cntr, 'Vị trí': x.pos, 'Xe kéo': x.truckId, 'Giờ trước': fmtClockVn(x.prevTs), 'Giờ hoàn tất': fmtClockVn(x.curTs), 'Gap (p)': x.gapMin, 'Chờ dư (p)': x.waitExcessMin, 'Loại': x.kind };
-          if (mode === 'HARD_POSITIONS') return { STT: idx + 1, 'Cẩu': x.craneId, 'Số Container': x.cntr, 'Hướng': x.ioTag, 'Vị trí': x.pos, 'Row sông': x.rowFromQuay || '', 'Boong': x.deckLevel || 'Hầm', 'Loại khó': x.hardLabel, 'Bối cảnh': x.sweptForLabel, 'Thực tế (p)': x.actualGapMin ?? '', 'Định mức (p)': x.allowMin, 'Giờ xong': fmtClockVn(x.ts) };
-          if (mode === 'STOP_EVENTS') return { STT: idx + 1, 'Cấp / Cẩu': x.craneId, 'Phân loại dừng': x.kind, 'Từ giờ': fmtClockVn(x.startTs), 'Đến giờ': fmtClockVn(x.endTs), 'Thời lượng (p)': x.durationMin, 'Giải trình': x.explanation };
-          return { STT: idx + 1, 'Số Container': x.cntr, 'Cỡ': x.size, 'Hướng': x.ioTag, 'Vị trí': x.pos, 'Cẩu': x.craneId, 'Xe kéo': x.truckId, 'Giờ hoàn tất': x.ts ? fmtClockVn(x.ts) : x.doneAt, 'Nhịp cẩu (p)': x.prevCraneGapMin ?? '', 'Vòng xe (p)': x.prevTruckDiffMin ?? '' };
+          if (mode === 'TRUCK_CYCLES') return { STT: idx + 1, 'Mã Xe': x.truckId, 'Số Container': x.cntr, 'Vị trí': x.pos, 'Cẩu trước': x.prevCrane, 'Cẩu sau': x.curCrane, 'Giờ trước': fmtClockVn(x.prevTs), 'Giờ hoàn tất': fmtClockVn(x.curTs), 'Vòng (p)': x.diffMin, 'Tiêu chuẩn (p)': x.slaLimitMin ?? '', 'Loại': x.kind };
+          if (mode === 'CRANE_INTERVALS') return { STT: idx + 1, 'Cẩu': x.craneId, 'Số Container': x.cntr, 'Vị trí': x.pos, 'Xe kéo': x.truckId, 'Giờ trước': fmtClockVn(x.prevTs), 'Giờ hoàn tất': fmtClockVn(x.curTs), 'Gap (p)': x.gapMin, 'Tiêu chuẩn nhịp (p)': x.stdCycleMin ?? '', 'Ngưỡng chờ (p)': x.waitTriggerMin ?? '', 'Chờ dư (p)': x.waitExcessMin, 'Loại': x.kind };
+          if (mode === 'HARD_POSITIONS') return { STT: idx + 1, 'Cẩu': x.craneId, 'Số Container': x.cntr, 'Hướng': x.ioTag, 'Vị trí': x.pos, 'Row sông': x.rowFromQuay || '', 'Boong': x.deckLevel || 'Hầm', 'Loại khó': x.hardLabel, 'Bối cảnh': x.sweptForLabel, 'Thực tế (p)': x.actualGapMin ?? '', 'Tiêu chuẩn (p)': x.allowMin, 'Giờ xong': fmtClockVn(x.ts) };
+          if (mode === 'STOP_EVENTS') return { STT: idx + 1, 'Cấp / Cẩu': x.craneId, 'Phân loại dừng': x.kind, 'Từ giờ': fmtClockVn(x.startTs), 'Đến giờ': fmtClockVn(x.endTs), 'Thời lượng (p)': x.durationMin, 'Tiêu chuẩn tách': getStopStdLabelGw(x.kind), 'Giải trình': x.explanation };
+          const cStd = x.isHardPos ? x.hardAllowMin : OPS_BENCHMARKS.getCraneRule(x.craneId, x.ioTag).stdCycle;
+          const tStd = OPS_BENCHMARKS.getTruckRule(x.ioTag).stdCycle;
+          return { STT: idx + 1, 'Số Container': x.cntr, 'Cỡ': x.size, 'Hướng': x.ioTag, 'Vị trí': x.pos, 'Cẩu': x.craneId, 'Xe kéo': x.truckId, 'Giờ hoàn tất': x.ts ? fmtClockVn(x.ts) : x.doneAt, 'Nhịp cẩu (p)': x.prevCraneGapMin ?? '', 'Chuẩn cẩu (p)': cStd, 'Vòng xe (p)': x.prevTruckDiffMin ?? '', 'Chuẩn xe (p)': tStd };
         });
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, autoFitSheet(XLSX.utils.json_to_sheet(outRows), outRows), 'Chi_Tiet');
@@ -4590,16 +4653,19 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           if (stateUi.craneFilter !== 'ALL' && !t.cranesServed.includes(stateUi.craneFilter)) return false;
           return true;
         }).sort((a, b) => (b.cycleStats.p90 || 0) - (a.cycleStats.p90 || 0));
-        bodyHtml = `<table class="vog-tbl"><thead><tr><th>Mã Xe</th><th>Cẩu</th><th class="vog-num">Chuyến</th><th class="vog-num">Chuyến/h</th><th class="vog-num">Mẫu</th><th class="vog-num">Avg</th><th class="vog-num">Min</th><th class="vog-num">Med (P50)</th><th class="vog-num">P90</th><th class="vog-num">P95</th><th class="vog-num">Max</th><th class="vog-num">CV%</th><th class="vog-num">P90/Med</th><th class="vog-num">${OPS_BENCHMARKS.getSlaShortLabel()}</th><th class="vog-num">&gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p</th><th class="vog-num">Dual</th><th>Đánh giá</th></tr></thead><tbody>${
-          list.map(t => `<tr>
+        bodyHtml = `<table class="vog-tbl"><thead><tr><th>Mã Xe</th><th>Cẩu</th><th class="vog-num">Chuyến</th><th class="vog-num">Chuyến/h</th><th class="vog-std">Tiêu chuẩn</th><th class="vog-num">Mẫu</th><th class="vog-num">Avg</th><th class="vog-num">Min</th><th class="vog-num">Med (P50)</th><th class="vog-num">P90</th><th class="vog-num">P95</th><th class="vog-num">Max</th><th class="vog-num">CV%</th><th class="vog-num">P90/Med</th><th class="vog-num">${OPS_BENCHMARKS.getSlaShortLabel()}</th><th class="vog-num">&gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p</th><th class="vog-num">Dual</th><th>Đánh giá</th></tr></thead><tbody>${
+          list.map(t => {
+            const tStd = getTruckStdMetaGw(t);
+            return `<tr>
             <td><span class="vog-click" data-act="TRUCK_JOBS" data-id="${escHtml(t.truckId)}" style="font-weight:900;">${escHtml(t.truckId)}</span></td>
             <td>${escHtml(t.primaryCrane)}${t.cranesServed.length > 1 ? ` +${t.cranesServed.length - 1}` : ''}</td>
             <td class="vog-num"><span class="vog-click" data-act="TRUCK_JOBS" data-id="${escHtml(t.truckId)}"><b>${t.trips}</b> (${t.impTrips}N/${t.expTrips}X)</span></td>
-            <td class="vog-num">${fmtVal(t.tripsPerHr)}</td>
+            <td class="vog-num" style="font-weight:800;color:${(t.tripsPerHr || 0) >= tStd.targetTph ? '#059669' : '#d97706'};">${fmtVal(t.tripsPerHr)}</td>
+            <td class="vog-std">≤${tStd.stdCycle}p <small>(${tStd.targetTph}ch/h)</small></td>
             <td class="vog-num">${t.cycleStats.n}</td>
             <td class="vog-num">${fmtVal(t.cycleStats.avg)}</td>
             <td class="vog-num">${fmtVal(t.cycleStats.min)}</td>
-            <td class="vog-num" style="font-weight:900;color:#059669;"><span class="vog-click" data-act="TRUCK_CYCLES" data-id="${escHtml(t.truckId)}" data-chip="VALID">${fmtVal(t.cycleStats.med)}</span></td>
+            <td class="vog-num" style="font-weight:900;color:${(t.cycleStats.med || 0) <= tStd.stdCycle ? '#059669' : '#dc2626'};"><span class="vog-click" data-act="TRUCK_CYCLES" data-id="${escHtml(t.truckId)}" data-chip="VALID">${fmtVal(t.cycleStats.med)}</span></td>
             <td class="vog-num" style="font-weight:900;color:#dc2626;"><span class="vog-click" data-act="TRUCK_CYCLES" data-id="${escHtml(t.truckId)}" data-chip="GE_P90">${fmtVal(t.cycleStats.p90)}</span></td>
             <td class="vog-num">${fmtVal(t.cycleStats.p95)}</td>
             <td class="vog-num">${fmtVal(t.cycleStats.max)}</td>
@@ -4609,15 +4675,19 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
             <td class="vog-num">${t.slow20 ? `<span class="vog-click" data-act="TRUCK_CYCLES" data-id="${escHtml(t.truckId)}" data-chip="SLOW20" style="color:#dc2626;font-weight:800;">${t.slow20}</span>` : '0'}</td>
             <td class="vog-num">${t.dualCnt ? `${t.dualCnt} (${t.dualPct}%)` : '0'}</td>
             <td><span class="vog-pill ${t.ratingKey}">${escHtml(t.rating)}</span></td>
-          </tr>`).join('') || '<tr><td colspan="17" style="text-align:center;color:#64748b;">Chưa có dữ liệu đầu kéo.</td></tr>'
+          </tr>`;
+          }).join('') || '<tr><td colspan="18" style="text-align:center;color:#64748b;">Chưa có dữ liệu đầu kéo.</td></tr>'
         }</tbody></table>`;
       } else if (stateUi.tab === 'cranes') {
         const list = (report.cranes || []).filter(c => !q || c.craneId.includes(q)).sort((a, b) => b.waitPct - a.waitPct);
-        bodyHtml = `<table class="vog-tbl"><thead><tr><th>Thiết bị</th><th class="vog-num">Tổng C</th><th class="vog-num">Khó</th><th class="vog-num">Gross</th><th class="vog-num">Net</th><th class="vog-num">NS Chuẩn</th><th class="vog-num">Quy đổi</th><th class="vog-num">Đạt ĐM</th><th class="vog-num">Med / P90</th><th class="vog-num">Chờ xe %</th><th class="vog-num">Nhường QC/25m</th><th class="vog-num">Tổng dừng</th><th class="vog-num">Số xe</th><th>Đánh giá</th></tr></thead><tbody>${
-          list.map(c => `<tr>
+        bodyHtml = `<table class="vog-tbl"><thead><tr><th>Thiết bị</th><th class="vog-num">Tổng C</th><th class="vog-num">Khó</th><th class="vog-std">Tiêu chuẩn</th><th class="vog-num">Gross</th><th class="vog-num">Net</th><th class="vog-num">NS Chuẩn</th><th class="vog-num">Quy đổi</th><th class="vog-num">Đạt ĐM</th><th class="vog-num">Med / P90</th><th class="vog-num">Chờ xe %</th><th class="vog-num">Nhường QC/25m</th><th class="vog-num">Tổng dừng</th><th class="vog-num">Số xe</th><th>Đánh giá</th></tr></thead><tbody>${
+          list.map(c => {
+            const cStd = getCraneStdMetaGw(c);
+            return `<tr>
             <td><span class="vog-click" data-act="CRANE_JOBS" data-id="${escHtml(c.craneId)}" style="font-weight:900;">${escHtml(c.craneId)}</span></td>
             <td class="vog-num"><span class="vog-click" data-act="CRANE_JOBS" data-id="${escHtml(c.craneId)}"><b>${c.moves}</b> (${c.impMoves}N/${c.expMoves}X)</span></td>
             <td class="vog-num">${c.hardMoves ? `<span class="vog-click" data-act="CRANE_HARD_POSITIONS" data-id="${escHtml(c.craneId)}" style="color:#c2410c;font-weight:900;">${c.hardMoves}</span>` : '0'}</td>
+            <td class="vog-std">${cStd.targetMph} mv/h <small>(${cStd.stdCycle}p)</small></td>
             <td class="vog-num" style="font-weight:800;color:#0284c7;">${c.grossMph}</td>
             <td class="vog-num" style="font-weight:800;color:#7c3aed;">${c.netMph}</td>
             <td class="vog-num" style="font-weight:800;color:#059669;">${fmtVal(c.stdNetMph)}</td>
@@ -4629,7 +4699,8 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
             <td class="vog-num">${c.longStops ? `<span class="vog-click" data-act="CRANE_STOPS" data-id="${escHtml(c.craneId)}" data-chip="ALL">${c.longStops} (${c.downtimeMin}p)</span>` : '0'}</td>
             <td class="vog-num">${c.trucksCount}</td>
             <td><span class="vog-pill ${c.ratingKey}">${escHtml(c.rating)}</span></td>
-          </tr>`).join('') || '<tr><td colspan="14" style="text-align:center;color:#64748b;">Chưa có dữ liệu cẩu bờ.</td></tr>'
+          </tr>`;
+          }).join('') || '<tr><td colspan="15" style="text-align:center;color:#64748b;">Chưa có dữ liệu cẩu bờ.</td></tr>'
         }</tbody></table>`;
       } else {
         const list = (stateUi.logSub === 'TRUCK' ? report.truckTrips : report.craneIntervals).filter(x => {
@@ -4637,8 +4708,11 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           return [x.truckId, x.craneId, x.curCrane, x.cntr, x.pos].some(v => String(v || '').toUpperCase().includes(q));
         });
         bodyHtml = stateUi.logSub === 'TRUCK'
-          ? `<table class="vog-tbl"><thead><tr><th>Xe</th><th>Giờ trước → Hoàn tất</th><th class="vog-num">Vòng (p)</th><th>Cẩu</th><th>Container</th><th>Vị trí</th><th>Loại</th></tr></thead><tbody>${list.slice(0, 200).map(x => `<tr><td><b>${escHtml(x.truckId)}</b></td><td>${fmtClockVn(x.prevTs)} → <b>${fmtClockVn(x.curTs)}</b></td><td class="vog-num" style="font-weight:900;color:${x.isSlow ? '#dc2626' : 'inherit'};">${x.diffMin}p</td><td>${escHtml(x.prevCrane)}→<b>${escHtml(x.curCrane)}</b></td><td><b>${escHtml(x.cntr)}</b></td><td>${escHtml(x.pos)}</td><td><span class="vog-pill ${x.isSlow ? 'slow' : 'ok'}">${escHtml(x.kind)}</span></td></tr>`).join('')}</tbody></table>`
-          : `<table class="vog-tbl"><thead><tr><th>Cẩu</th><th>Giờ trước → Hoàn tất</th><th class="vog-num">Gap (p)</th><th class="vog-num">Chờ dư</th><th>Xe</th><th>Container</th><th>Loại</th></tr></thead><tbody>${list.slice(0, 200).map(x => `<tr><td><b>${escHtml(x.craneId)}</b></td><td>${fmtClockVn(x.prevTs)} → <b>${fmtClockVn(x.curTs)}</b></td><td class="vog-num" style="font-weight:900;color:${x.isSlow ? '#dc2626' : 'inherit'};">${x.gapMin}p</td><td class="vog-num">${x.waitExcessMin > 0 ? `+${x.waitExcessMin}p` : '0'}</td><td><b>${escHtml(x.truckId)}</b></td><td><b>${escHtml(x.cntr)}</b> (${x.ioTag})</td><td><span class="vog-pill ${x.isSlow ? 'warn' : 'ok'}">${escHtml(x.kind)}</span></td></tr>`).join('')}</tbody></table>`;
+          ? `<table class="vog-tbl"><thead><tr><th>Xe</th><th>Giờ trước → Hoàn tất</th><th class="vog-num">Vòng (p)</th><th class="vog-std">Tiêu chuẩn</th><th>Cẩu</th><th>Container</th><th>Vị trí</th><th>Loại</th></tr></thead><tbody>${list.slice(0, 200).map(x => {
+              const vCol = x.isSlow ? '#dc2626' : (x.isOver15 ? '#d97706' : (x.isSla15 ? '#059669' : '#64748b'));
+              return `<tr><td><b>${escHtml(x.truckId)}</b></td><td>${fmtClockVn(x.prevTs)} → <b>${fmtClockVn(x.curTs)}</b></td><td class="vog-num" style="font-weight:900;color:${vCol};">${x.diffMin}p</td><td class="vog-std">≤${x.slaLimitMin}p <small>(${x.curIo === 'EXP' ? 'Xuất' : 'Nhập'})</small></td><td>${escHtml(x.prevCrane)}→<b>${escHtml(x.curCrane)}</b></td><td><b>${escHtml(x.cntr)}</b></td><td>${escHtml(x.pos)}</td><td><span class="vog-pill ${x.isSlow ? 'slow' : (x.isValid ? 'ok' : 'warn')}">${escHtml(x.kind)}</span></td></tr>`;
+            }).join('') || '<tr><td colspan="8" style="text-align:center;color:#64748b;">Không có dòng khớp.</td></tr>'}</tbody></table>`
+          : `<table class="vog-tbl"><thead><tr><th>Cẩu</th><th>Giờ trước → Hoàn tất</th><th class="vog-num">Gap (p)</th><th class="vog-std">Tiêu chuẩn</th><th class="vog-num">Chờ dư</th><th>Xe</th><th>Container</th><th>Loại</th></tr></thead><tbody>${list.slice(0, 200).map(x => `<tr><td><b>${escHtml(x.craneId)}</b></td><td>${fmtClockVn(x.prevTs)} → <b>${fmtClockVn(x.curTs)}</b></td><td class="vog-num" style="font-weight:900;color:${x.isLongStop ? '#7c3aed' : (x.isSlow ? '#dc2626' : '#059669')};">${x.gapMin}p</td><td class="vog-std">${x.stdCycleMin}p <small>(≤${x.waitTriggerMin}p)</small></td><td class="vog-num">${x.waitExcessMin > 0 ? `+${x.waitExcessMin}p` : '0'}</td><td><b>${escHtml(x.truckId)}</b></td><td><b>${escHtml(x.cntr)}</b> (${x.ioTag})${x.isHardPos ? ' <span class="vog-pill warn">Khó</span>' : ''}</td><td><span class="vog-pill ${x.isSlow ? 'warn' : 'ok'}">${escHtml(x.kind)}</span></td></tr>`).join('') || '<tr><td colspan="8" style="text-align:center;color:#64748b;">Không có dòng khớp.</td></tr>'}</tbody></table>`;
       }
 
       el.innerHTML = `<div class="vog-wrap">
@@ -9754,7 +9828,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       $('hubFleetCountBadge').textContent = `${activeList.length} tàu đang làm`;
       const tb = $('hubVesselAnalyticsTbody');
       if (!list.length) {
-        tb.innerHTML = `<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:16px;">Hiện chưa có tàu đang làm hàng tại Tân Vũ.${recentList.length ? ' Bấm <b>"🕒 Vừa xong 24h"</b> hoặc xem ở <b>Kho Lịch sử</b> bên dưới.' : ''}</td></tr>`;
+        tb.innerHTML = `<tr><td colspan="11" style="text-align:center;color:var(--muted);padding:16px;">Hiện chưa có tàu đang làm hàng tại Tân Vũ.${recentList.length ? ' Bấm <b>"🕒 Vừa xong 24h"</b> hoặc xem ở <b>Kho Lịch sử</b> bên dưới.' : ''}</td></tr>`;
         return;
       }
       tb.innerHTML = list.map(v => {
@@ -9774,6 +9848,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           <td style="text-align:right;"><span class="hub-cell-link" style="color:var(--purple);" onclick="HubKpiDashboard.openDrilldown('${sid}','KPI_HARD_POSITIONS','','ALL')">${v.hardCnt} <small>(R:${v.hardRow}/B:${v.hardDeck})</small></span></td>
           <td style="text-align:right;"><span class="hub-cell-link" style="color:var(--amber);" onclick="HubKpiDashboard.openDrilldown('${sid}','KPI_STOP_EVENTS','','NHUONG_QC')">${v.stopCnt} · <b>${v.nhuongCnt}</b>${v.nhuongMin ? ` <small>(${v.nhuongMin}p)</small>` : ''}</span></td>
           <td style="text-align:right;"><span class="hub-cell-link" onclick="HubKpiDashboard.openDrilldown('${sid}','KPI_TRUCK_CYCLE','','VALID')">${v.truckMed ?? '—'}/${v.truckP90 ?? '—'}p · ${v.slaPct != null ? v.slaPct + '%' : '—'}</span></td>
+          <td style="text-align:right;font-family:var(--mono);font-size:10.5px;color:var(--cyan);background:color-mix(in srgb,var(--cyan) 6%,transparent);"><div>QC ${s.benchmarks?.qc_imp_mph ?? 28}/${s.benchmarks?.qc_exp_mph ?? 26} · TK ${s.benchmarks?.tk_imp_mph ?? 25}/${s.benchmarks?.tk_exp_mph ?? 23}</div><div style="font-size:9.8px;color:var(--muted);">Chờ &lt;${thW.waitPctWarn}% · SLA ≥${thW.slaPctWarn}%</div></td>
           <td style="text-align:center;white-space:nowrap;">
             <button type="button" class="sm primary hub-detail-btn" title="Mở Popup phân tích 4 tab" onclick="HubKpiDashboard.openAnalytics('${sid}')">📊</button>
             <button type="button" class="sm success hub-excel-btn" title="Tải Excel 7 sheet" onclick="HubKpiDashboard.exportVesselExcel('${sid}')">📥</button>
