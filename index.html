@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CHP Command Hub v19.15.12 </title>
+<title>CHP Command Hub v19.16.12 </title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
@@ -1361,6 +1361,23 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
                 <button type="button" class="sm warning" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('PAUSE')">⏸ Tạm dừng</button>
                 <button type="button" class="sm success" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('RESUME')">▶ Chạy 24/7</button>
                 <button type="button" class="sm warning" data-bot="BOT_CSKH" data-perm="RUN_BOT" data-admin-cmd="1" onclick="BotHub.sendBot3Cmd('UNLOCK_EPORT_GUARD')">🔓 Mở khóa ePort 3 lần</button>
+              </div>
+
+              <div style="border-top:1px dashed var(--line);padding-top:7px;display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap;">
+                <div class="field" style="flex:1;min-width:120px;">
+                  <label>Cào bù Cảng vụ · Từ ngày</label>
+                  <input id="b3CvFromDate" type="date" />
+                </div>
+                <div class="field" style="flex:1;min-width:120px;">
+                  <label>Đến ngày</label>
+                  <input id="b3CvToDate" type="date" />
+                </div>
+                <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
+                  <button type="button" class="sm" onclick="BotHub.setBot3CvPreset(30)" title="Chọn nhanh 30 ngày gần nhất">30n</button>
+                  <button type="button" class="sm" onclick="BotHub.setBot3CvPreset(60)" title="Chọn nhanh 60 ngày gần nhất">60n</button>
+                  <button type="button" class="sm" onclick="BotHub.setBot3CvPreset(90)" title="Chọn nhanh 90 ngày gần nhất (3 tháng)">90n</button>
+                  <button type="button" class="sm primary" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('BACKFILL_CANGVU')">📥 Cào bù Cảng vụ</button>
+                </div>
               </div>
 
               <div style="border-top:1px dashed var(--line);padding-top:7px;display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap;">
@@ -8184,14 +8201,40 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       }
     },
 
+    setBot3CvPreset(daysBack = 90) {
+      const now = new Date(Date.now() + 7 * 3600000);
+      const toIso = now.toISOString().slice(0, 10);
+      const fromDt = new Date(now.getTime() - Math.max(1, Number(daysBack) || 90) * 86400000);
+      const fromIso = fromDt.toISOString().slice(0, 10);
+      if ($('b3CvFromDate')) $('b3CvFromDate').value = fromIso;
+      if ($('b3CvToDate')) $('b3CvToDate').value = toIso;
+    },
+
     async sendBot3Cmd(action) {
       try {
         const cskhDate = ($('b3CskhDate')?.value || '').trim();
+        let cvFrom = ($('b3CvFromDate')?.value || '').trim();
+        let cvTo = ($('b3CvToDate')?.value || '').trim();
         if (action === 'RUN_CSKH_DATE' && !cskhDate) {
           toast('Vui lòng chọn ngày cần quét CSKH trước!', 'err');
           return;
         }
-        const detailTxt = action === 'RUN_CSKH_DATE' ? `Quét CSKH ngày ${cskhDate}` : `Điều khiển Bot 3 [${action}]`;
+        if (action === 'BACKFILL_CANGVU') {
+          if (!cvFrom || !cvTo) {
+            this.setBot3CvPreset(90);
+            cvFrom = ($('b3CvFromDate')?.value || '').trim();
+            cvTo = ($('b3CvToDate')?.value || '').trim();
+          }
+          if (cvFrom > cvTo) { const t = cvFrom; cvFrom = cvTo; cvTo = t; }
+          const spanDays = Math.round((Date.parse(`${cvTo}T12:00:00+07:00`) - Date.parse(`${cvFrom}T12:00:00+07:00`)) / 86400000) + 1;
+          if (!Number.isFinite(spanDays) || spanDays < 1 || spanDays > 366) {
+            toast('Khoảng thời gian cào bù phải từ 1 đến 366 ngày!', 'err');
+            return;
+          }
+        }
+        const detailTxt = action === 'RUN_CSKH_DATE'
+          ? `Quét CSKH ngày ${cskhDate}`
+          : (action === 'BACKFILL_CANGVU' ? `Cào bù Cảng vụ HP (${cvFrom} → ${cvTo})` : `Điều khiển Bot 3 [${action}]`);
         const auth = await HubAuth.verifyPinForBot('BOT_CSKH', action, detailTxt);
         if (!auth) return;
 
@@ -8200,10 +8243,12 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           request_id: `hub_b3_${String(action).toLowerCase()}_${Date.now()}`,
           action,
           date: action === 'RUN_CSKH_DATE' ? cskhDate : null,
+          from_date: action === 'BACKFILL_CANGVU' ? cvFrom : null,
+          to_date: action === 'BACKFILL_CANGVU' ? cvTo : null,
           requested_by: `HUB:${auth.actor}`,
           requested_at: nowIso,
           status: 'PENDING',
-          message: `[HUB:${auth.actor}] Đã gửi lệnh [${action}]${action === 'RUN_CSKH_DATE' ? ` (${cskhDate})` : ''}...`,
+          message: `[HUB:${auth.actor}] Đã gửi lệnh [${action}]${action === 'RUN_CSKH_DATE' ? ` (${cskhDate})` : (action === 'BACKFILL_CANGVU' ? ` (${cvFrom} → ${cvTo})` : '')}...`,
           updated_at: nowIso
         };
         const { error } = await sbPort.storage.from('port-documents').upload(
@@ -8230,6 +8275,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
     },
 
     startPolling() {
+      if ($('b3CvFromDate') && !$('b3CvFromDate').value) this.setBot3CvPreset(90);
       if (this.timer) clearInterval(this.timer);
       this.timer = setInterval(() => {
         if (HubAuth.session && !document.hidden) this.refreshAll(false);
