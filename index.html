@@ -903,6 +903,37 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
 }
 .inbox-item-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; font-size: 10.5px; color: var(--muted); }
 
+/* ==================== v19.21: ĐIỀU PHỐI CỤM MÁY BOT ĐA MÁY & BÀN PHÍM TỪ XA ==================== */
+.fleet-leases-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+}
+.fleet-nodes-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px;
+}
+@media (max-width: 900px) { .fleet-leases-grid { grid-template-columns: 1fr; } }
+.fleet-lease-card, .fleet-node-card {
+  border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px;
+  background: var(--bg); display: flex; flex-direction: column; gap: 5px;
+}
+.fleet-lease-card { border-left: 4px solid var(--cyan); }
+.fleet-lease-card.is-dead { border-left-color: var(--red); background: linear-gradient(100deg, rgba(239,68,68,0.09), var(--bg) 60%); }
+.fleet-lease-card.is-empty { border-left-color: var(--line); }
+.fleet-node-card.st-online  { border-left: 4px solid var(--green); }
+.fleet-node-card.st-suspect { border-left: 4px solid var(--amber); background: linear-gradient(100deg, rgba(245,158,11,0.08), var(--bg) 60%); }
+.fleet-node-card.st-dead    { border-left: 4px solid var(--red);   background: linear-gradient(100deg, rgba(239,68,68,0.10), var(--bg) 60%); }
+.fleet-node-card.is-selected { box-shadow: 0 0 0 2px var(--cyan); border-color: var(--cyan); }
+.fleet-keys-panel {
+  border: 1px dashed var(--line); border-radius: 10px; padding: 9px 10px;
+  background: color-mix(in srgb, var(--cyan) 5%, var(--bg));
+  display: flex; flex-direction: column; gap: 8px;
+}
+.fleet-keys-row { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+.fleet-key-tag {
+  font-family: var(--mono); font-size: 10px; font-weight: 900; padding: 1px 5px;
+  border-radius: 5px; background: rgba(0,0,0,0.22); margin-right: 2px;
+}
+
+
 </style>
 </head>
 <body>
@@ -1411,6 +1442,78 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
             <span class="badge" id="botLastPollBadge">Cập nhật: —</span>
             <button type="button" class="sm primary" onclick="BotHub.refreshAll(true)">🔄 Quét Telemetry ngay</button>
+          </div>
+        </div>
+
+        <!-- CỤM MÁY BOT ĐA MÁY · FIRST-COME PRIMARY · WATCHDOG NHỊP TIM & BÀN PHÍM TỪ XA (v19.21) -->
+        <div class="card" id="cardBotFleet">
+          <div class="card-head">
+            <h3>🖥️ Điều phối Cụm Máy Bot Đa máy &amp; Bàn phím Từ xa <button type="button" class="q-btn" onclick="HelpModal.open('fleet')" title="Giải thích cơ chế Máy chính First-Come, Watchdog mất nhịp tim &amp; Đẩy phím từ Hub">?</button></h3>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <span class="badge" id="fleetSummaryBadge">Đang quét cụm máy...</span>
+              <button type="button" class="sm primary" onclick="BotFleet.refresh(true)">🔄 Quét Cụm Máy</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div id="fleetSetupNotice" style="display:none;padding:8px 10px;border-radius:9px;background:rgba(245,158,11,0.12);border:1px solid var(--amber);font-size:11.5px;line-height:1.5;">
+              ⚠️ Chưa tìm thấy bảng/RPC <code>fleet_get_state</code> trên Supabase Chính. Hãy chạy 1 lần tệp <b><code>04_CHP_BOT_FLEET_COORDINATOR.sql</code></b> trong SQL Editor rồi khởi động mục <b>[17] Fleet Agent</b> trên các máy Windows.
+            </div>
+
+            <!-- 1. Quyền Máy Chính (Leases · Máy nào vào lệnh trước làm Máy Chính) -->
+            <div class="fleet-leases-grid" id="fleetLeasesGrid"></div>
+
+            <!-- 2. Danh sách các máy Windows & Nhịp tim -->
+            <div class="fleet-nodes-grid" id="fleetNodesGrid">
+              <div style="font-size:11.5px;color:var(--muted);padding:6px 2px;">Đang tải danh sách máy chạy <code>bot-fleet-agent.js</code>...</div>
+            </div>
+
+            <!-- 3. Bàn phím Đẩy lệnh tương ứng menu CHP-BOT-MANAGER.bat -->
+            <div class="fleet-keys-panel" id="fleetKeysPanel">
+              <div class="fleet-keys-row" style="justify-content:space-between;">
+                <div class="fleet-keys-row">
+                  <b style="font-size:11.8px;color:var(--cyan);">⌨️ Bàn phím Đẩy lệnh (CHP-BOT-MANAGER):</b>
+                  <select id="fleetTargetNode" onchange="BotFleet.onTargetChange()" style="min-height:28px;padding:2px 8px;font-size:11.5px;font-weight:800;">
+                    <option value="ANY">🌐 AUTO (Máy online nhận lệnh trước)</option>
+                  </select>
+                  <label class="chk-pill" style="padding:2px 7px;font-size:10.8px;" title="Chỉ dành cho SUPER_ADMIN / OPS_ADMIN: ép máy đích giành Lease ngay cả khi máy khác đang giữ">
+                    <input type="checkbox" id="fleetForceLease" data-fleet-admin="1" /> ⚡ Ép quyền chính
+                  </label>
+                </div>
+                <div class="fleet-keys-row">
+                  <select id="fleetLogChoice" style="min-height:27px;padding:2px 6px;font-size:11px;">
+                    <option value="1">1 · suite.log</option>
+                    <option value="2">2 · bot1-vessel.log</option>
+                    <option value="3">3 · bot2-yard.log</option>
+                    <option value="4">4 · bot3-cskh.log</option>
+                    <option value="5">5 · fleet-agent.log</option>
+                  </select>
+                  <button type="button" class="sm" data-fleet-cmd="1" onclick="BotFleet.sendTailLog()"><span class="fleet-key-tag">13</span>📄 45 dòng Log</button>
+                  <button type="button" class="sm" data-fleet-cmd="1" onclick="BotFleet.dispatchKey('CHECK_ALL',['3'],'SYSTEM',{},false)"><span class="fleet-key-tag">3</span>✅ Test Cloud</button>
+                </div>
+              </div>
+
+              <div class="fleet-keys-row">
+                <button type="button" class="sm success" data-fleet-cmd="1" onclick="BotFleet.dispatchKey('START_ALL_BG',['10'],'ALL')"><span class="fleet-key-tag">10</span>▶ Chạy ngầm 3 Bot</button>
+                <button type="button" class="sm primary" data-fleet-cmd="1" onclick="BotFleet.dispatchKey('START_ALL_LIVE',['9'],'ALL')"><span class="fleet-key-tag">9</span>🪟 Chạy live 3 Bot</button>
+                <button type="button" class="sm" data-fleet-cmd="1" data-fleet-bot="BOT_VESSEL" onclick="BotFleet.dispatchKey('START_B1',['B1','3'],'BOT_VESSEL')"><span class="fleet-key-tag">B1</span>🚢 Bật Bot 1</button>
+                <button type="button" class="sm" data-fleet-cmd="1" data-fleet-bot="BOT_YARD" onclick="BotFleet.dispatchKey('START_B2',['B2','3'],'BOT_YARD')"><span class="fleet-key-tag">B2</span>🧱 Bật Bot 2</button>
+                <button type="button" class="sm" data-fleet-cmd="1" data-fleet-bot="BOT_CSKH" onclick="BotFleet.dispatchKey('START_B3',['B3','3'],'BOT_CSKH')"><span class="fleet-key-tag">B3</span>⚓ Bật Bot 3</button>
+                <span style="width:1px;height:20px;background:var(--line);margin:0 2px;"></span>
+                <button type="button" class="sm danger" data-fleet-cmd="1" onclick="BotFleet.dispatchKey('STOP_ALL',['14','1'],'ALL')"><span class="fleet-key-tag">14·1</span>⏹ Dừng hết</button>
+                <button type="button" class="sm warning" data-fleet-cmd="1" data-fleet-bot="BOT_VESSEL" onclick="BotFleet.dispatchKey('STOP_B1',['14','2'],'BOT_VESSEL')"><span class="fleet-key-tag">14·2</span>⏹ B1</button>
+                <button type="button" class="sm warning" data-fleet-cmd="1" data-fleet-bot="BOT_YARD" onclick="BotFleet.dispatchKey('STOP_B2',['14','3'],'BOT_YARD')"><span class="fleet-key-tag">14·3</span>⏹ B2</button>
+                <button type="button" class="sm warning" data-fleet-cmd="1" data-fleet-bot="BOT_CSKH" onclick="BotFleet.dispatchKey('STOP_B3',['14','4'],'BOT_CSKH')"><span class="fleet-key-tag">14·4</span>⏹ B3</button>
+                <button type="button" class="sm warning" data-fleet-cmd="1" data-fleet-admin="1" onclick="BotFleet.dispatchKey('CLEAR_LOCK',['12','2'],'SYSTEM')"><span class="fleet-key-tag">12·2</span>🔓 Gỡ khóa OM</button>
+              </div>
+
+              <div class="fleet-keys-row">
+                <input id="fleetCustomKeys" type="text" placeholder="Chuỗi phím tùy chọn (VD: 16,4 = Bot 1+3 · B1,2 = mở CMD riêng · 14,1 = dừng hết)" style="flex:1;min-width:220px;min-height:28px;font-size:11.5px;font-family:var(--mono);" onkeydown="if(event.key==='Enter') BotFleet.sendCustomKeys()" />
+                <button type="button" class="sm primary" data-fleet-cmd="1" onclick="BotFleet.sendCustomKeys()">⌨️ Đẩy chuỗi phím</button>
+              </div>
+            </div>
+
+            <!-- 4. Lịch sử & Kết quả phản hồi lệnh từ xa -->
+            <div class="log-box" id="fleetCmdLogBox" style="max-height:175px;">Chưa có lệnh điều phối đa máy nào.</div>
           </div>
         </div>
 
@@ -6574,6 +6677,16 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           <li><b>Zero-Downtime:</b> Nếu mở lẻ từng trang con không qua Hub, cổng PIN cũ vẫn hoạt động độc lập bình thường.</li>
         </ul>`
     },
+    fleet: {
+      title: '🖥️ Điều phối Cụm Máy Bot Đa máy (First-Come Primary · Watchdog)',
+      html: `
+        <ul>
+          <li><b>Bình đẳng mọi máy (First-Come-First-Served):</b> Không cố định máy chính/phụ. Bất kỳ máy nào vào lệnh chạy Bot trước (từ CMD hoặc từ Hub) đều giữ <b>Lease</b> làm Máy Chính cho Bot đó và tự gia hạn mỗi 15 giây.</li>
+          <li><b>Chống chạy trùng (Anti-Split-Brain):</b> Nếu một máy khác đang giữ Lease còn hạn cho Bot X mà máy này vô tình bật trùng, <code>bot-fleet-agent.js</code> sẽ tự dừng bản trùng để không đá phiên PL-TOS / ePort.</li>
+          <li><b>Nhận diện mất nhịp tim &amp; Auto-Failover:</b> Sau <b>45–90s</b> mất nhịp tim chuyển vàng (<i>Nghi ngờ</i>); quá <b>90s</b> chuyển đỏ (<i>Mất nhịp tim</i>), rung chuông cảnh báo trên Hub và máy còn sống tự chiếm Lease nguyên tử để chạy tiếp Bot bị rớt.</li>
+          <li><b>Đẩy phím an toàn từ Hub:</b> Dùng ánh xạ phím trực tiếp &amp; <code>stdin</code> cô lập (không dùng SendKeys desktop), an toàn kể cả khi máy Windows đang khóa màn hình và sạch Cortex XDR.</li>
+        </ul>`
+    },
     coordinator: {
       title: '🤖 Cơ chế Phối hợp & Chống đè màn hình 3 Bot Windows',
       html: `
@@ -7363,6 +7476,17 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         const allow = this.canBot(botCode) && (!needHigh || isHighAdmin);
         btn.classList.toggle('role-locked', !allow);
       });
+      const canAnyBot = !isViewerSession && (this.hasPerm('*') || this.hasPerm('RUN_BOT'));
+      document.querySelectorAll('#cardBotFleet [data-fleet-cmd]').forEach(el => {
+        const bCode = el.getAttribute('data-fleet-bot');
+        const needHigh = el.getAttribute('data-fleet-admin') === '1';
+        const allow = (bCode ? this.canBot(bCode) : canAnyBot) && (!needHigh || isHighAdmin);
+        el.classList.toggle('role-locked', !allow);
+      });
+      if ($('fleetForceLease')) {
+        $('fleetForceLease').disabled = !isHighAdmin;
+        if (!isHighAdmin) $('fleetForceLease').checked = false;
+      }
 
       // Phân quyền mục Tài khoản · PIN · Audit (chỉ quyền Admin được xem & sửa; ẩn hoàn toàn nếu không có quyền)
       const canViewAdmin = this.canViewAdminAudit(s);
@@ -7900,6 +8024,24 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           L.st3.last_heartbeat
         );
       }
+      if (L.fleet && Array.isArray(L.fleet.nodes)) {
+        const srvNow = L.fleet.server_now ? Date.parse(L.fleet.server_now) : Date.now();
+        const leasesArr = Array.isArray(L.fleet.leases) ? L.fleet.leases : [];
+        L.fleet.nodes.forEach(n => {
+          const hbMs = n.last_heartbeat_at ? Date.parse(n.last_heartbeat_at) : 0;
+          const ageSec = hbMs ? Math.max(0, Math.round((srvNow - hbMs) / 1000)) : 99999;
+          if (ageSec > 90 && ageSec < 86400) {
+            const heldBots = leasesArr.filter(l => l.owner_node === n.node_id).map(l => l.bot_code);
+            addSynth(
+              `FLEET_NODE_DEAD:${n.node_id}`, 'FLEET', `Cụm Máy Bot · ${n.node_id}`, 'NODE_HEARTBEAT_LOST', 'CRITICAL',
+              `🚨 Máy Bot [${n.node_id}] mất nhịp tim (${Math.max(1, Math.round(ageSec / 60))} phút)`,
+              `Nhịp tim cuối: ${fmtTime(n.last_heartbeat_at)}${heldBots.length ? ` · Đang giữ Lease: ${heldBots.join(', ')}` : ''}.`,
+              'Kiểm tra máy Windows đó hoặc bấm chuyển máy / bật Bot trên máy khác tại Tab [3 Bot] -> Cụm Máy Bot.',
+              n.last_heartbeat_at
+            );
+          }
+        });
+      }
 
       const arr = Array.from(byId.values()).sort((a, b) => {
         const ao = a.status === 'OPEN' ? 0 : 1;
@@ -8082,6 +8224,382 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           </div>
         </div>`;
       }).join('');
+    }
+  };
+
+  // =========================================================================
+  // 5C. ĐIỀU PHỐI CỤM MÁY BOT ĐA MÁY · FIRST-COME LEASE & BÀN PHÍM TỪ XA (v19.21)
+  // =========================================================================
+  window.BotFleet = {
+    state: null,
+    selectedNode: 'ANY',
+    missingSql: false,
+
+    BOT_META: {
+      BOT_VESSEL: { label: 'Bot 1 · Tàu Xuất OM', icon: '🚢' },
+      BOT_YARD:   { label: 'Bot 2 · Bãi Tân Vũ OM', icon: '🧱' },
+      BOT_CSKH:   { label: 'Bot 3 · ePort / Cảng vụ / CSKH', icon: '⚓' }
+    },
+
+    async refresh(manual = false) {
+      if (!HubAuth.session) return null;
+      try {
+        const { data, error } = await sbVessel.rpc('fleet_get_state', { p_cmd_limit: 20 });
+        if (error) {
+          if (/Could not find the function|does not exist|schema cache/i.test(error.message || '')) {
+            this.missingSql = true;
+            if ($('fleetSetupNotice')) $('fleetSetupNotice').style.display = 'block';
+            if ($('fleetSummaryBadge')) { $('fleetSummaryBadge').textContent = 'Chưa cài SQL Fleet'; $('fleetSummaryBadge').className = 'badge warn'; }
+            if ($('fleetNodesGrid')) $('fleetNodesGrid').innerHTML = '';
+            if ($('fleetLeasesGrid')) $('fleetLeasesGrid').innerHTML = '';
+            return null;
+          }
+          throw error;
+        }
+        if (!data || !data.ok) return null;
+        this.missingSql = false;
+        if ($('fleetSetupNotice')) $('fleetSetupNotice').style.display = 'none';
+        this.state = data;
+        this.render();
+        if (manual) toast('Đã cập nhật trạng thái Cụm Máy Bot & Nhịp tim.', 'ok');
+        return data;
+      } catch (e) {
+        if (manual) toast('Lỗi đọc Cụm Máy Bot: ' + (e.message || e), 'err');
+        return null;
+      }
+    },
+
+    getNodeAgeSec(node, srvNowMs) {
+      const hb = node?.last_heartbeat_at ? Date.parse(node.last_heartbeat_at) : 0;
+      return hb ? Math.max(0, Math.round((srvNowMs - hb) / 1000)) : 99999;
+    },
+
+    getNodeStatus(ageSec) {
+      if (ageSec <= 45) return { key: 'online',  cls: 'st-online',  badge: 'badge ok',   txt: `🟢 ONLINE (${ageSec}s)` };
+      if (ageSec <= 90) return { key: 'suspect', cls: 'st-suspect', badge: 'badge warn', txt: `🟡 NGHI NGỜ (${ageSec}s)` };
+      const mins = ageSec < 3600 ? `${Math.max(1, Math.round(ageSec / 60))}p` : `${Math.round(ageSec / 3600)}g`;
+      return { key: 'dead', cls: 'st-dead', badge: 'badge err', txt: `🔴 MẤT NHỊP TIM (${mins})` };
+    },
+
+    onTargetChange() {
+      this.selectedNode = $('fleetTargetNode')?.value || 'ANY';
+      this.renderNodesOnly();
+    },
+
+    selectNode(nodeId) {
+      this.selectedNode = nodeId || 'ANY';
+      if ($('fleetTargetNode')) $('fleetTargetNode').value = this.selectedNode;
+      this.renderNodesOnly();
+      toast(`🎯 Đã chọn máy đích: [${this.selectedNode}]`, 'ok');
+    },
+
+    render() {
+      const st = this.state;
+      if (!st) return;
+      const srvNowMs = st.server_now ? Date.parse(st.server_now) : Date.now();
+      const nodes = Array.isArray(st.nodes) ? st.nodes : [];
+      const leases = Array.isArray(st.leases) ? st.leases : [];
+      const cmds = Array.isArray(st.commands) ? st.commands : [];
+      const nodeMap = new Map(nodes.map(n => [n.node_id, n]));
+      const isHighAdmin = ['SUPER_ADMIN', 'OPS_ADMIN'].includes(HubAuth.session?.role_code);
+      const canRunAny = !HubAuth.isViewer() && (HubAuth.hasPerm('*') || HubAuth.hasPerm('RUN_BOT'));
+
+      let onlineCnt = 0, deadCnt = 0;
+      nodes.forEach(n => {
+        const age = this.getNodeAgeSec(n, srvNowMs);
+        if (age <= 45) onlineCnt++;
+        else if (age > 90) deadCnt++;
+      });
+
+      const sbEl = $('fleetSummaryBadge');
+      if (sbEl) {
+        sbEl.textContent = `${onlineCnt}/${nodes.length} máy Online${deadCnt ? ` · 🚨 ${deadCnt} mất nhịp tim` : ''}`;
+        sbEl.className = deadCnt ? 'badge err' : (onlineCnt ? 'badge ok' : 'badge warn');
+      }
+
+      // Sync dropdown target nodes while preserving current choice
+      const sel = $('fleetTargetNode');
+      if (sel) {
+        const prev = this.selectedNode || sel.value || 'ANY';
+        const opts = ['<option value="ANY">🌐 AUTO (Máy online nhận lệnh trước)</option>'];
+        nodes.forEach(n => {
+          const age = this.getNodeAgeSec(n, srvNowMs);
+          const icon = age <= 45 ? '🟢' : (age <= 90 ? '🟡' : '🔴');
+          opts.push(`<option value="${esc(n.node_id)}">${icon} ${esc(n.node_id)}${n.label && n.label !== n.node_id ? ` (${esc(n.label)})` : ''}</option>`);
+        });
+        sel.innerHTML = opts.join('');
+        sel.value = (prev !== 'ANY' && nodeMap.has(prev)) ? prev : 'ANY';
+        this.selectedNode = sel.value;
+      }
+
+      // Render 3 Lease cards
+      const lGrid = $('fleetLeasesGrid');
+      if (lGrid) {
+        const orderedBots = ['BOT_VESSEL', 'BOT_YARD', 'BOT_CSKH'];
+        lGrid.innerHTML = orderedBots.map(bc => {
+          const l = leases.find(x => x.bot_code === bc) || { bot_code: bc, owner_node: null, auto_failover: true };
+          const meta = this.BOT_META[bc];
+          const ownerNode = l.owner_node || '';
+          const ownerRec = ownerNode ? nodeMap.get(ownerNode) : null;
+          const ownerAge = ownerRec ? this.getNodeAgeSec(ownerRec, srvNowMs) : 99999;
+          const ttlSec = l.lease_until ? Math.round((Date.parse(l.lease_until) - srvNowMs) / 1000) : 0;
+          const isAlive = Boolean(ownerNode && ttlSec > 0 && ownerAge <= 90);
+          const isDeadOwner = Boolean(ownerNode && !isAlive);
+          const cardCls = isDeadOwner ? 'fleet-lease-card is-dead' : (isAlive ? 'fleet-lease-card' : 'fleet-lease-card is-empty');
+          const ownerBadge = isAlive
+            ? `<span class="badge ok">👑 ${esc(ownerNode)} (${ttlSec}s)</span>`
+            : (isDeadOwner
+              ? `<span class="badge err">🚨 ${esc(ownerNode)} (Hết nhịp tim)</span>`
+              : '<span class="badge">Trống (chưa máy nào giữ)</span>');
+          const foBtn = `<button type="button" class="sm ${l.auto_failover ? 'success' : 'ghost'}${isHighAdmin ? '' : ' role-locked'}" onclick="BotFleet.toggleFailover('${bc}', ${!l.auto_failover})" title="Tự động chuyển sang máy khác khi máy chính mất nhịp tim > 90s">🔄 Failover: ${l.auto_failover ? 'BẬT' : 'TẮT'}</button>`;
+          const otherOnline = nodes.filter(n => n.node_id !== ownerNode && this.getNodeAgeSec(n, srvNowMs) <= 45);
+          const hoBtn = (isAlive && otherOnline.length && canRunAny)
+            ? `<button type="button" class="sm primary" onclick="BotFleet.handover('${bc}', '${esc(ownerNode)}')" title="Dừng êm trên [${esc(ownerNode)}] và chuyển quyền chính sang máy đang chọn">⇄ Chuyển máy</button>`
+            : '';
+          const foNote = l.failover_from ? `<div style="font-size:10px;color:var(--amber);">↳ Tiếp quản từ [${esc(l.failover_from)}] (${esc(l.claimed_reason || '')})</div>` : '';
+          return `<div class="${cardCls}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:wrap;">
+              <b style="font-size:12px;">${meta.icon} ${meta.label}</b>
+              ${ownerBadge}
+            </div>
+            ${foNote}
+            <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:2px;">
+              ${foBtn}${hoBtn}
+            </div>
+          </div>`;
+        }).join('');
+      }
+
+      this.renderNodesOnly();
+
+      // Render recent command output console
+      const logEl = $('fleetCmdLogBox');
+      if (logEl) {
+        if (!cmds.length) {
+          logEl.textContent = 'Chưa có lệnh điều phối đa máy nào. Chọn máy đích và bấm phím tương ứng bên trên để đẩy lệnh.';
+        } else {
+          const lines = [];
+          const newestWithRes = cmds.find(c => (c.status === 'DONE' || c.status === 'FAILED') && c.result_text);
+          if (newestWithRes) {
+            lines.push(`=== KẾT QUẢ MỚI NHẤT [${newestWithRes.action_code} · ${newestWithRes.status}] trên [${newestWithRes.claimed_by || newestWithRes.target_node}] (${fmtTime(newestWithRes.finished_at || newestWithRes.created_at)}) ===`);
+            lines.push(newestWithRes.result_text);
+            lines.push('');
+          }
+          lines.push('=== 8 LỆNH GẦN NHẤT ===');
+          cmds.slice(0, 8).forEach(c => {
+            const ks = Array.isArray(c.key_sequence) && c.key_sequence.length ? `[${c.key_sequence.join('→')}]` : '';
+            const who = c.claimed_by ? `${c.target_node}→${c.claimed_by}` : c.target_node;
+            lines.push(`• ${fmtTime(c.created_at)} | ${c.status.padEnd(7)} | ${who} | ${c.action_code} ${ks} | bởi ${c.issued_by}`);
+          });
+          logEl.textContent = lines.join('
+');
+        }
+      }
+    },
+
+    renderNodesOnly() {
+      const st = this.state;
+      const nGrid = $('fleetNodesGrid');
+      if (!st || !nGrid) return;
+      const srvNowMs = st.server_now ? Date.parse(st.server_now) : Date.now();
+      const nodes = Array.isArray(st.nodes) ? st.nodes : [];
+      const leases = Array.isArray(st.leases) ? st.leases : [];
+      const isHighAdmin = ['SUPER_ADMIN', 'OPS_ADMIN'].includes(HubAuth.session?.role_code);
+
+      if (!nodes.length) {
+        nGrid.innerHTML = '<div style="font-size:11.5px;color:var(--muted);padding:6px 2px;">Chưa có máy Windows nào báo nhịp tim. Mở <code>CHP-BOT-MANAGER.bat</code> → chọn mục <b>[17]</b> để bật <b>Fleet Agent 24/7</b> trên từng máy.</div>';
+        return;
+      }
+
+      nGrid.innerHTML = nodes.map(n => {
+        const age = this.getNodeAgeSec(n, srvNowMs);
+        const info = this.getNodeStatus(age);
+        const ws = n.workers_state || {};
+        const cr = n.coords_ready || {};
+        const isSel = this.selectedNode === n.node_id;
+        const held = leases.filter(l => l.owner_node === n.node_id && l.lease_until && Date.parse(l.lease_until) > srvNowMs).map(l => l.bot_code.replace('BOT_', ''));
+        const wPills = ['BOT_VESSEL', 'BOT_YARD', 'BOT_CSKH'].map((bc, idx) => {
+          const run = ws[bc]?.state === 'RUNNING';
+          const short = `B${idx + 1}`;
+          return `<span class="badge ${run ? 'ok' : ''}" style="${run ? '' : 'opacity:.45'}">${short}:${run ? 'ON' : 'OFF'}</span>`;
+        }).join(' ');
+        const rmBtn = (isHighAdmin && info.key !== 'online')
+          ? `<button type="button" class="sm danger" onclick="event.stopPropagation(); BotFleet.removeNode('${esc(n.node_id)}')" title="Gỡ máy cũ không còn sử dụng khỏi danh bạ">🗑️</button>`
+          : '';
+        return `<div class="fleet-node-card ${info.cls}${isSel ? ' is-selected' : ''}" onclick="BotFleet.selectNode('${esc(n.node_id)}')" style="cursor:pointer;" title="Bấm để chọn [${esc(n.node_id)}] làm máy đích nhận phím">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:5px;">
+            <b style="font-size:12.2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🖥️ ${esc(n.node_id)}</b>
+            <span class="${info.badge}">${info.txt}</span>
+          </div>
+          <div style="font-size:10.5px;color:var(--muted);font-family:var(--mono);">
+            ${esc(n.hostname || '')} · OM: <b>${n.om_alive ? 'Mở' : 'Tắt'}</b> · Tọa độ: T${cr.vessel ? '✓' : '·'}/B${cr.yard ? '✓' : '·'} · KeyBãi:${cr.yard_key ? '✓' : '✕'}
+          </div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">
+            ${wPills}
+            ${held.length ? `<span class="badge purple">👑 ${esc(held.join(','))}</span>` : ''}
+            <span style="margin-left:auto;display:inline-flex;gap:4px;">${rmBtn}</span>
+          </div>
+        </div>`;
+      }).join('');
+    },
+
+    async verifyFleetPin(botScope, actionCode, label) {
+      if (!HubAuth.session || HubAuth.isViewer()) throw new Error('Tài khoản không có quyền ra lệnh Bot.');
+      if (['BOT_VESSEL', 'BOT_YARD', 'BOT_CSKH'].includes(botScope)) {
+        return await HubAuth.verifyPinForBot(botScope, actionCode, label);
+      }
+      if (!HubAuth.hasPerm('*') && !HubAuth.hasPerm('RUN_BOT')) {
+        throw new Error(`Tài khoản ${HubAuth.session.username} chưa được cấp quyền RUN_BOT.`);
+      }
+      const pin = await PinPrompt.ask(`🔒 Xác nhận PIN · Cụm Máy Bot`, `Nhập mã PIN cá nhân của [${HubAuth.session.username}] để thực thi [${actionCode}] (${label || ''}):`);
+      if (!pin) return null;
+      let res = await sbVessel.rpc('auth_verify_action_pin', {
+        p_username: HubAuth.session.username,
+        p_pin: pin,
+        p_action_code: 'FLEET_' + actionCode,
+        p_app_code: 'ADMIN_HUB',
+        p_required_perm: null
+      });
+      if (res.error && /Could not find the function|does not exist/i.test(res.error.message || '')) {
+        res = await sbVessel.rpc('auth_verify_action_pin', {
+          p_username: HubAuth.session.username,
+          p_pin: pin,
+          p_action_code: `FLEET:${actionCode}`
+        });
+      }
+      if (res.error || !res.data || !res.data.ok) {
+        throw new Error((res.data && res.data.message) || (res.error && res.error.message) || 'Xác thực PIN thất bại.');
+      }
+      return { pin, actor: `${HubAuth.session.username}(${HubAuth.session.role_code})` };
+    },
+
+    async dispatchKey(actionCode, keySeq = [], botScope = 'ALL', extraPayload = {}, requirePin = true) {
+      if (this.missingSql) {
+        toast('Chưa chạy 04_CHP_BOT_FLEET_COORDINATOR.sql trên Supabase Chính!', 'err');
+        return;
+      }
+      const targetNode = $('fleetTargetNode')?.value || 'ANY';
+      const isHighAdmin = ['SUPER_ADMIN', 'OPS_ADMIN'].includes(HubAuth.session?.role_code);
+      const forceLease = isHighAdmin && Boolean($('fleetForceLease')?.checked);
+
+      if (actionCode === 'CLEAR_LOCK' && !isHighAdmin) {
+        toast('⛔ Chỉ SUPER_ADMIN / OPS_ADMIN được gỡ khóa OM từ xa.', 'err');
+        return;
+      }
+      if (!HubAuth.session || HubAuth.isViewer() || (!HubAuth.hasPerm('*') && !HubAuth.hasPerm('RUN_BOT'))) {
+        toast('⛔ Tài khoản chưa được cấp quyền RUN_BOT.', 'err');
+        return;
+      }
+
+      try {
+        let actor = `${HubAuth.session.username}(${HubAuth.session.role_code})`;
+        if (requirePin) {
+          const auth = await this.verifyFleetPin(botScope, actionCode, `Đích: ${targetNode} · Phím: [${keySeq.join(' → ')}]`);
+          if (!auth) return;
+          actor = auth.actor;
+        }
+        const payload = Object.assign({}, extraPayload || {}, forceLease ? { force_lease: true } : {});
+        const { data, error } = await sbVessel.rpc('fleet_dispatch_command', {
+          p_target_node: targetNode,
+          p_bot_scope: botScope,
+          p_action_code: actionCode,
+          p_key_sequence: keySeq,
+          p_payload: payload,
+          p_issued_by: actor,
+          p_ttl_sec: 120
+        });
+        if (error || !data?.ok) throw new Error(data?.message || error?.message || 'Gửi lệnh thất bại.');
+        toast(`⌨️ Đã đẩy phím [${keySeq.join(' → ')}] tới [${targetNode}]!`, 'ok');
+        await this.refresh(false);
+        setTimeout(() => this.refresh(false), 2600);
+        setTimeout(() => this.refresh(false), 6200);
+      } catch (e) {
+        toast('Lỗi đẩy phím cụm máy: ' + (e.message || e), 'err');
+      }
+    },
+
+    sendTailLog() {
+      const ch = $('fleetLogChoice')?.value || '1';
+      this.dispatchKey('TAIL_LOG', ['13', ch], 'SYSTEM', { log_choice: ch }, false);
+    },
+
+    sendCustomKeys() {
+      const raw = ($('fleetCustomKeys')?.value || '').trim();
+      if (!raw) { toast('Nhập chuỗi phím cần đẩy (VD: 16,4 hoặc B1,3)!', 'err'); return; }
+      const seq = raw.split(/[,;\s>→]+/).map(s => s.trim().toUpperCase()).filter(Boolean);
+      if (!seq.length) return;
+      if (['4', '5', '6'].includes(seq[0])) {
+        toast('⛔ Phím [4/5/6] đo tọa độ F8 chỉ thao tác trực tiếp tại màn hình máy Bot.', 'err');
+        return;
+      }
+      const needPin = !['3', '13'].includes(seq[0]);
+      this.dispatchKey('KEY_SEQ', seq, 'ALL', {}, needPin);
+      $('fleetCustomKeys').value = '';
+    },
+
+    async handover(botCode, fromNode) {
+      const st = this.state;
+      if (!st) return;
+      const srvNowMs = st.server_now ? Date.parse(st.server_now) : Date.now();
+      const onlineOthers = (st.nodes || []).filter(n => n.node_id !== fromNode && this.getNodeAgeSec(n, srvNowMs) <= 45);
+      if (!onlineOthers.length) {
+        toast('⚠️ Không có máy Online nào khác để chuyển quyền chính!', 'err');
+        return;
+      }
+      let toNode = this.selectedNode;
+      if (!toNode || toNode === 'ANY' || toNode === fromNode || !onlineOthers.some(n => n.node_id === toNode)) {
+        toNode = onlineOthers[0].node_id;
+      }
+      try {
+        const auth = await this.verifyFleetPin(botCode, 'HANDOVER', `Chuyển ${botCode}: [${fromNode}] → [${toNode}]`);
+        if (!auth) return;
+        const { data, error } = await sbVessel.rpc('fleet_dispatch_command', {
+          p_target_node: fromNode,
+          p_bot_scope: botCode,
+          p_action_code: 'HANDOVER',
+          p_key_sequence: ['HANDOVER'],
+          p_payload: { bot_code: botCode, to_node: toNode },
+          p_issued_by: auth.actor,
+          p_ttl_sec: 120
+        });
+        if (error || !data?.ok) throw new Error(data?.message || error?.message || 'Chuyển máy thất bại.');
+        toast(`⇄ Đã gửi lệnh bàn giao [${botCode}] từ [${fromNode}] sang [${toNode}]!`, 'ok');
+        setTimeout(() => this.refresh(false), 3000);
+        setTimeout(() => this.refresh(false), 7500);
+      } catch (e) {
+        toast('Lỗi chuyển máy: ' + (e.message || e), 'err');
+      }
+    },
+
+    async toggleFailover(botCode, enabled) {
+      if (!['SUPER_ADMIN', 'OPS_ADMIN'].includes(HubAuth.session?.role_code)) {
+        toast('⛔ Chỉ SUPER_ADMIN / OPS_ADMIN được bật/tắt Auto-Failover.', 'err');
+        return;
+      }
+      try {
+        const auth = await this.verifyFleetPin('SYSTEM', `FAILOVER_${enabled ? 'ON' : 'OFF'}`, `${botCode} -> ${enabled ? 'BẬT' : 'TẮT'} Auto-Failover`);
+        if (!auth) return;
+        const { data, error } = await sbVessel.rpc('fleet_set_failover', { p_bot_code: botCode, p_enabled: Boolean(enabled) });
+        if (error || !data?.ok) throw new Error(error?.message || 'Cập nhật thất bại.');
+        toast(`🔄 Đã ${enabled ? 'BẬT' : 'TẮT'} Auto-Failover cho ${botCode}.`, 'ok');
+        this.refresh(false);
+      } catch (e) {
+        toast('Lỗi Failover: ' + (e.message || e), 'err');
+      }
+    },
+
+    async removeNode(nodeId) {
+      if (!['SUPER_ADMIN', 'OPS_ADMIN'].includes(HubAuth.session?.role_code)) return;
+      try {
+        const auth = await this.verifyFleetPin('SYSTEM', 'REMOVE_NODE', `Gỡ máy [${nodeId}] khỏi danh bạ Cụm Bot`);
+        if (!auth) return;
+        const { data, error } = await sbVessel.rpc('fleet_remove_node', { p_node_id: nodeId });
+        if (error || !data?.ok) throw new Error(error?.message || 'Gỡ máy thất bại.');
+        toast(`🗑️ Đã gỡ máy [${nodeId}] khỏi danh bạ Cụm Bot.`, 'ok');
+        this.refresh(false);
+      } catch (e) {
+        toast('Lỗi gỡ máy: ' + (e.message || e), 'err');
+      }
     }
   };
 
@@ -8328,11 +8846,16 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         $('b3LogBox').textContent = `ePort updated: ${fmtTime(ep?.updated_at)}\nePort last_error: ${ep?.last_error || 'Không có lỗi'}\nGuard halted: ${guardHalted} (fails: ${guardFails}/3)\nCảng vụ snapshot: ${cv.length} lượt · CSKH latest: ${cs}\n(Chưa có bot3_live_status.json — nâng cấp Bot 3 lên v3.5 để xem log trực tiếp)`;
       }
 
+      let fleetState = null;
+      if (window.BotFleet) {
+        fleetState = await BotFleet.refresh(false).catch(() => null);
+      }
       const alertsPayload = botAlertsDoc.status === 'fulfilled' ? botAlertsDoc.value : null;
       if (window.BotAlertInbox) {
         BotAlertInbox.ingest(alertsPayload, {
           b1Locked, vguard, vlog, queue,
-          yst, b3Online, st3, epBad, ep, guardFails, b3AgeSec
+          yst, b3Online, st3, epBad, ep, guardFails, b3AgeSec,
+          fleet: fleetState
         });
       }
       $('botLastPollBadge').textContent = `Cập nhật: ${new Date().toLocaleTimeString('vi-VN', { hour12: false })}`;
