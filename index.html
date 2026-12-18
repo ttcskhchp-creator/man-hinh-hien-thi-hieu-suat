@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CHP Command Hub v19.19 TT KT&DVKH </title>
+<title>CHP Command Hub v19.20 · Gateway v2.6.3 · Phân quyền Admin TK·PIN·Audit · Nội bộ TT · 3 Bot</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
@@ -751,6 +751,8 @@ body.role-viewer .hub-move-pill { cursor: default !important; }
 body.role-viewer .hub-berth-slot { cursor: default !important; }
 body.role-viewer .hub-berth-acts .primary { display: none !important; }
 body.role-viewer .internal-center-only { display: none !important; }
+body:not(.can-admin-audit) .admin-audit-only { display: none !important; }
+body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
 
 /* ==================== v19.19: KHU VỰC NỘI BỘ TRUNG TÂM (CSKH 24/7 · BC TỔNG HỢP THÁNG · DSU) ==================== */
 .hub-internal-grid {
@@ -987,8 +989,8 @@ body.role-viewer .internal-center-only { display: none !important; }
       <button type="button" class="hub-nav-btn" data-tab="bots" onclick="HubUI.switchTab('bots')">
         <span>🤖</span><span>Ra lệnh Hệ thống 3 Bot</span><span class="hub-nav-pill" id="navBotQueuePill">0</span>
       </button>
-      <button type="button" class="hub-nav-btn" data-tab="admin" id="navAdminBtn" onclick="HubUI.switchTab('admin')">
-        <span>🔐</span><span>Tài khoản · PIN · Audit</span><span class="hub-nav-pill">RBAC</span>
+      <button type="button" class="hub-nav-btn admin-audit-only" data-tab="admin" id="navAdminBtn" onclick="HubUI.switchTab('admin')">
+        <span>🔐</span><span>Tài khoản · PIN · Audit</span><span class="hub-nav-pill">ADMIN</span>
       </button>
     </div>
 
@@ -1558,10 +1560,10 @@ body.role-viewer .internal-center-only { display: none !important; }
       <section id="view-admin" class="hub-view">
         <div class="card">
           <div class="card-head">
-            <h3>🔐 Quản lý Tài khoản &amp; Phân quyền 5 Cấp </h3>
+            <h3>🔐 Quản lý Tài khoản &amp; Phân quyền 5 Cấp <span class="badge purple" id="adminPermBadge">👑 Quyền Admin</span></h3>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button type="button" class="sm primary" onclick="HubAdmin.loadOverview()">🔄 Tải DS &amp; Audit (PIN)</button>
-              <button type="button" class="sm success" id="btnNewUser" onclick="HubAdmin.openUserModal(null)">+ Tạo tài khoản</button>
+              <button type="button" class="sm success admin-edit-only" id="btnNewUser" onclick="HubAdmin.openUserModal(null)">+ Tạo tài khoản</button>
             </div>
           </div>
           <div class="card-body">
@@ -1572,7 +1574,7 @@ body.role-viewer .internal-center-only { display: none !important; }
                     <th>Tài khoản</th>
                     <th>Họ tên · Phòng ban</th>
                     <th>Cấp quyền (5 cấp → Bãi 4 cấp)</th>
-                    <th>3 Quyền cốt lõi</th>
+                    <th>Quyền cốt lõi &amp; Quản trị</th>
                     <th>Phạm vi App</th>
                     <th>Phạm vi Bot</th>
                     <th>Trạng thái</th>
@@ -1616,7 +1618,7 @@ body.role-viewer .internal-center-only { display: none !important; }
           <div class="card">
             <div class="card-head">
               <h3>🔗 Cấu hình URL Ứng dụng con &amp; Nội bộ TT (Lưu trên trình duyệt)</h3>
-              <button type="button" class="sm ghost" onclick="HubFrames.resetUrls()">↺ Mặc định</button>
+              <button type="button" class="sm ghost admin-edit-only" id="btnResetUrls" onclick="HubFrames.resetUrls()">↺ Mặc định</button>
             </div>
             <div class="card-body">
               <div class="field"><label>URL App 1 · VesselCallDaily v4.7.0</label><input id="cfgUrlBerth" type="url" /></div>
@@ -1625,8 +1627,8 @@ body.role-viewer .internal-center-only { display: none !important; }
               <div class="field"><label>URL Nội bộ 1 · Báo cáo CSKH 24/7 (Mở tab mới)</label><input id="cfgUrlCskh" type="url" /></div>
               <div class="field"><label>URL Nội bộ 2 · Báo cáo Tổng hợp Tháng (Mở tab mới)</label><input id="cfgUrlMonthly" type="url" /></div>
               <div class="field"><label>URL Nội bộ 3 · DSU Công việc &amp; Chat (Mở tab mới)</label><input id="cfgUrlDsu" type="url" /></div>
-              <div style="display:flex;justify-content:flex-end;gap:6px;">
-                <button type="button" class="sm primary" onclick="HubFrames.saveUrls()">💾 Lưu URL &amp; Áp dụng</button>
+              <div class="admin-edit-only" style="display:flex;justify-content:flex-end;gap:6px;">
+                <button type="button" class="sm primary" id="btnSaveUrls" onclick="HubFrames.saveUrls()">💾 Lưu URL &amp; Áp dụng</button>
               </div>
             </div>
           </div>
@@ -1747,6 +1749,13 @@ body.role-viewer .internal-center-only { display: none !important; }
           <label class="chk-pill"><input type="checkbox" id="umCapView" value="VIEW_OPS" checked /> 👁️ Được Xem</label>
           <label class="chk-pill"><input type="checkbox" id="umCapBot" value="RUN_BOT" checked /> 🤖 Được Dùng Bot</label>
           <label class="chk-pill"><input type="checkbox" id="umCapEdit" value="EDIT_DATA" checked /> ✏️ Được Can thiệp Dữ liệu</label>
+        </div>
+      </div>
+      <div class="field">
+        <label>Phân quyền mục Tài khoản · PIN · Audit (Chỉ quyền Admin · Mặc định ẩn với các cấp khác)</label>
+        <div class="chk-row" id="umAdminAuditRow">
+          <label class="chk-pill"><input type="checkbox" id="umCapAdminView" value="ADMIN_AUDIT_VIEW" onchange="HubAdmin.syncAdminAuditChecks('view')" /> 🔐 Xem TK · PIN · Audit</label>
+          <label class="chk-pill"><input type="checkbox" id="umCapAdminEdit" value="ADMIN_AUDIT_EDIT" onchange="HubAdmin.syncAdminAuditChecks('edit')" /> 👑 Sửa TK · PIN · Audit</label>
         </div>
       </div>
       <div class="field">
@@ -7227,6 +7236,27 @@ body.role-viewer .internal-center-only { display: none !important; }
       return this.hasPerm('RUN_BOT') && (this.session.allowed_bots || []).includes(botCode);
     },
 
+    canViewAdminAudit(sess = this.session) {
+      const s = sess || {};
+      if (!s.username && !s.role_code) return false;
+      if (this.isViewer(s)) return false;
+      const perms = Array.isArray(s.permissions) ? s.permissions : [];
+      const apps  = Array.isArray(s.allowed_apps) ? s.allowed_apps : [];
+      if (s.role_code === 'SUPER_ADMIN' || perms.includes('*')) return true;
+      return perms.includes('ADMIN_AUDIT_VIEW') || perms.includes('ADMIN_AUDIT_EDIT') || perms.includes('ADMIN_AUDIT')
+          || apps.includes('ADMIN_AUDIT_VIEW')  || apps.includes('ADMIN_AUDIT_EDIT')  || apps.includes('ADMIN_AUDIT');
+    },
+
+    canEditAdminAudit(sess = this.session) {
+      const s = sess || {};
+      if (!s.username && !s.role_code) return false;
+      if (this.isViewer(s)) return false;
+      const perms = Array.isArray(s.permissions) ? s.permissions : [];
+      const apps  = Array.isArray(s.allowed_apps) ? s.allowed_apps : [];
+      if (s.role_code === 'SUPER_ADMIN' || perms.includes('*')) return true;
+      return perms.includes('ADMIN_AUDIT_EDIT') || apps.includes('ADMIN_AUDIT_EDIT');
+    },
+
     async verifyPinForBot(botCode, actionCode, label) {
       if (!this.session) throw new Error('Chưa đăng nhập.');
       if (!this.canBot(botCode)) {
@@ -7258,7 +7288,7 @@ body.role-viewer .internal-center-only { display: none !important; }
     applySessionUI() {
       const gate = $('loginGate');
       if (!this.session) {
-        document.body.classList.remove('role-viewer');
+        document.body.classList.remove('role-viewer', 'can-admin-audit', 'can-admin-edit');
         gate.classList.remove('hidden');
         return;
       }
@@ -7334,9 +7364,20 @@ body.role-viewer .internal-center-only { display: none !important; }
         btn.classList.toggle('role-locked', !allow);
       });
 
-      // Khóa mục Admin nếu không phải SUPER_ADMIN / OPS_ADMIN
-      $('navAdminBtn').classList.toggle('role-locked', !isHighAdmin);
-      $('btnNewUser').classList.toggle('role-locked', s.role_code !== 'SUPER_ADMIN');
+      // Phân quyền mục Tài khoản · PIN · Audit (chỉ quyền Admin được xem & sửa; ẩn hoàn toàn nếu không có quyền)
+      const canViewAdmin = this.canViewAdminAudit(s);
+      const canEditAdmin = this.canEditAdminAudit(s);
+      document.body.classList.toggle('can-admin-audit', canViewAdmin);
+      document.body.classList.toggle('can-admin-edit', canEditAdmin);
+      if ($('navAdminBtn')) $('navAdminBtn').classList.toggle('role-locked', !canViewAdmin);
+      if ($('btnNewUser'))  $('btnNewUser').classList.toggle('role-locked', !canEditAdmin);
+      if ($('adminPermBadge')) {
+        $('adminPermBadge').textContent = canEditAdmin ? '👑 Xem & Sửa (Admin)' : (canViewAdmin ? '🔐 Chỉ xem Audit' : '⛔ Đã khóa');
+        $('adminPermBadge').className = canEditAdmin ? 'badge purple' : (canViewAdmin ? 'badge ok' : 'badge err');
+      }
+      if (!canViewAdmin && window.HubUI && HubUI.currentTab === 'admin') {
+        HubUI.switchTab('overview', { fromPopState: true, replaceHistory: true });
+      }
     },
 
     broadcastSSO() {
@@ -7357,9 +7398,10 @@ body.role-viewer .internal-center-only { display: none !important; }
         try { $(id)?.contentWindow?.postMessage({ type: 'CHP_AUTH_LOGOUT' }, '*'); } catch (_) {}
       });
       try { $('iframeYardOps')?.contentWindow?.postMessage({ type: 'PORTAL_LOGOUT' }, '*'); } catch (_) {}
-      $('adminUsersTbody').innerHTML = '';
-      $('adminLogsTbody').innerHTML = '';
-      document.body.classList.remove('app-fullscreen-mode');
+      if (window.HubAdmin) { HubAdmin.users = []; HubAdmin.logs = []; HubAdmin.lastAdminPin = ''; }
+      $('adminUsersTbody').innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:18px;">Bấm <b>"Tải DS &amp; Audit (PIN)"</b> để xác thực quản trị và nạp danh sách tài khoản.</td></tr>';
+      $('adminLogsTbody').innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:14px;">Chưa tải Audit Log.</td></tr>';
+      document.body.classList.remove('app-fullscreen-mode', 'can-admin-audit', 'can-admin-edit');
       if (window.HubKpiDashboard) HubKpiDashboard._archiveInst = null;
       if (window.HubUI) HubUI.switchTab('overview', { fromPopState: true, replaceHistory: true });
       this.applySessionUI();
@@ -7440,6 +7482,10 @@ body.role-viewer .internal-center-only { display: none !important; }
     },
 
     saveUrls() {
+      if (!HubAuth.canEditAdminAudit()) {
+        toast('⛔ Chỉ tài khoản có quyền Sửa TK · PIN · Audit (Admin) mới được đổi URL hệ thống.', 'err');
+        return;
+      }
       this.urls = {
         berth:  ($('cfgUrlBerth')?.value || '').trim()  || CFG.DEFAULT_URLS.berth,
         export: ($('cfgUrlExport')?.value || '').trim() || CFG.DEFAULT_URLS.export,
@@ -7454,6 +7500,10 @@ body.role-viewer .internal-center-only { display: none !important; }
     },
 
     resetUrls() {
+      if (!HubAuth.canEditAdminAudit()) {
+        toast('⛔ Chỉ tài khoản có quyền Sửa TK · PIN · Audit (Admin) mới được khôi phục URL.', 'err');
+        return;
+      }
       this.urls = { ...CFG.DEFAULT_URLS };
       localStorage.removeItem(CFG.URLS_KEY);
       this.initUrls();
@@ -8603,6 +8653,10 @@ body.role-viewer .internal-center-only { display: none !important; }
 
     async loadOverview() {
       if (!HubAuth.session) return;
+      if (!HubAuth.canViewAdminAudit()) {
+        toast('⛔ Tài khoản không có quyền xem mục Tài khoản · PIN · Audit.', 'err');
+        return;
+      }
       const pin = await PinPrompt.ask('🔐 Xác thực Quản trị', `Nhập PIN cá nhân của [${HubAuth.session.username}] để tải danh sách tài khoản & 100 Audit Log gần nhất:`);
       if (!pin) return;
       try {
@@ -8628,28 +8682,36 @@ body.role-viewer .internal-center-only { display: none !important; }
         tb.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:14px;">Chưa có tài khoản.</td></tr>';
         return;
       }
-      const isSuper = HubAuth.session?.role_code === 'SUPER_ADMIN';
+      const canEditAdmin = HubAuth.canEditAdminAudit();
+      const ADMIN_AUDIT_TAGS = new Set(['ADMIN_AUDIT', 'ADMIN_AUDIT_VIEW', 'ADMIN_AUDIT_EDIT']);
       const ROLE_DEFAULT_CAPS = {
-        SUPER_ADMIN:      { view: true, bot: true,  edit: true },
-        OPS_ADMIN:        { view: true, bot: true,  edit: true },
-        SHIFT_DISPATCHER: { view: true, bot: true,  edit: true },
-        FIELD_OPERATOR:   { view: true, bot: false, edit: false },
-        VIEWER:           { view: true, bot: false, edit: false }
+        SUPER_ADMIN:      { view: true, bot: true,  edit: true,  adminView: true,  adminEdit: true  },
+        OPS_ADMIN:        { view: true, bot: true,  edit: true,  adminView: false, adminEdit: false },
+        SHIFT_DISPATCHER: { view: true, bot: true,  edit: true,  adminView: false, adminEdit: false },
+        FIELD_OPERATOR:   { view: true, bot: false, edit: false, adminView: false, adminEdit: false },
+        VIEWER:           { view: true, bot: false, edit: false, adminView: false, adminEdit: false }
       };
       tb.innerHTML = this.users.map(u => {
         const yRole = YARD_ROLE_MAP[u.role_code] || 'VIEWER';
-        const apps = Array.isArray(u.allowed_apps) ? u.allowed_apps.join(', ') : '—';
+        const rawApps = Array.isArray(u.allowed_apps) ? u.allowed_apps : [];
+        const apps = rawApps.filter(a => !ADMIN_AUDIT_TAGS.has(a)).join(', ') || '—';
         const bots = Array.isArray(u.allowed_bots) ? u.allowed_bots.join(', ') : '—';
         const eff = Array.isArray(u.effective_perms) ? u.effective_perms : (Array.isArray(u.custom_perms) ? u.custom_perms : null);
         const def = ROLE_DEFAULT_CAPS[u.role_code] || ROLE_DEFAULT_CAPS.VIEWER;
         const canView = eff ? (eff.includes('*') || eff.includes('VIEW_OPS')) : def.view;
         const canBot  = eff ? (eff.includes('*') || eff.includes('RUN_BOT')) : def.bot;
         const canEdit = eff ? (eff.includes('*') || eff.includes('EDIT_DATA') || eff.includes('EDIT_VESSEL') || eff.includes('EDIT_BENCHMARKS')) : def.edit;
-        const capsHtml = [
+        const isSuperRow = u.role_code === 'SUPER_ADMIN' || (eff && eff.includes('*'));
+        const hasAdminEdit = u.role_code !== 'VIEWER' && (isSuperRow || (eff && eff.includes('ADMIN_AUDIT_EDIT')) || rawApps.includes('ADMIN_AUDIT_EDIT'));
+        const hasAdminView = u.role_code !== 'VIEWER' && (hasAdminEdit || (eff && (eff.includes('ADMIN_AUDIT_VIEW') || eff.includes('ADMIN_AUDIT'))) || rawApps.includes('ADMIN_AUDIT_VIEW') || rawApps.includes('ADMIN_AUDIT'));
+        const capsArr = [
           canView ? '<span class="badge ok">👁️ Xem</span>' : '<span class="badge err">✕ Xem</span>',
           canBot  ? '<span class="badge purple">🤖 Bot</span>' : '<span class="badge" style="opacity:.45">✕ Bot</span>',
           canEdit ? '<span class="badge warn">✏️ Sửa DL</span>' : '<span class="badge" style="opacity:.45">✕ Sửa DL</span>'
-        ].join(' ');
+        ];
+        if (hasAdminEdit) capsArr.push('<span class="badge purple">👑 TK·PIN·Audit</span>');
+        else if (hasAdminView) capsArr.push('<span class="badge ok">🔐 Xem Audit</span>');
+        const capsHtml = capsArr.join(' ');
         return `<tr>
           <td><b>${esc(u.username)}</b></td>
           <td>${esc(u.full_name)}<div style="font-size:10px;color:var(--muted);">${esc(u.department || '')}</div></td>
@@ -8659,7 +8721,7 @@ body.role-viewer .internal-center-only { display: none !important; }
           <td style="font-size:10.5px;">${esc(bots)}</td>
           <td>${u.is_active ? '<span class="badge ok">Hoạt động</span>' : '<span class="badge err">Đã khóa</span>'}</td>
           <td style="font-family:var(--mono);font-size:10.5px;">${fmtTime(u.last_login_at)}</td>
-          <td>${isSuper ? `<button type="button" class="sm" onclick="HubAdmin.openUserModal('${esc(u.username)}')">✏️ Sửa</button>` : '—'}</td>
+          <td>${canEditAdmin ? `<button type="button" class="sm" onclick="HubAdmin.openUserModal('${esc(u.username)}')">✏️ Sửa</button>` : '—'}</td>
         </tr>`;
       }).join('');
     },
@@ -8687,21 +8749,36 @@ body.role-viewer .internal-center-only { display: none !important; }
       </tr>`).join('');
     },
 
+    syncAdminAuditChecks(which) {
+      const v = $('umCapAdminView');
+      const e = $('umCapAdminEdit');
+      if (!v || !e) return;
+      if (which === 'edit' && e.checked) v.checked = true;
+      if (which === 'view' && !v.checked) e.checked = false;
+    },
+
     presetCapsByRole(roleCode) {
       const map = {
-        SUPER_ADMIN:      { view: true, bot: true,  edit: true },
-        OPS_ADMIN:        { view: true, bot: true,  edit: true },
-        SHIFT_DISPATCHER: { view: true, bot: true,  edit: true },
-        FIELD_OPERATOR:   { view: true, bot: false, edit: false },
-        VIEWER:           { view: true, bot: false, edit: false }
+        SUPER_ADMIN:      { view: true, bot: true,  edit: true,  adminView: true,  adminEdit: true  },
+        OPS_ADMIN:        { view: true, bot: true,  edit: true,  adminView: false, adminEdit: false },
+        SHIFT_DISPATCHER: { view: true, bot: true,  edit: true,  adminView: false, adminEdit: false },
+        FIELD_OPERATOR:   { view: true, bot: false, edit: false, adminView: false, adminEdit: false },
+        VIEWER:           { view: true, bot: false, edit: false, adminView: false, adminEdit: false }
       };
       const c = map[roleCode] || map.VIEWER;
       if ($('umCapView')) $('umCapView').checked = c.view;
       if ($('umCapBot'))  $('umCapBot').checked  = c.bot;
       if ($('umCapEdit')) $('umCapEdit').checked = c.edit;
+      const lockAdmin = roleCode === 'VIEWER';
+      if ($('umCapAdminView')) { $('umCapAdminView').checked = c.adminView; $('umCapAdminView').disabled = lockAdmin; }
+      if ($('umCapAdminEdit')) { $('umCapAdminEdit').checked = c.adminEdit; $('umCapAdminEdit').disabled = lockAdmin; }
     },
 
     openUserModal(username) {
+      if (!HubAuth.canEditAdminAudit()) {
+        toast('⛔ Chỉ tài khoản có quyền Sửa TK · PIN · Audit (Admin) mới được tạo/sửa tài khoản.', 'err');
+        return;
+      }
       const u = username ? this.users.find(x => x.username === username) : null;
       $('userModalTitle').textContent = u ? `✏️ Sửa tài khoản: ${u.username}` : '➕ Tạo tài khoản mới';
       $('umUsername').value = u ? u.username : '';
@@ -8717,26 +8794,44 @@ body.role-viewer .internal-center-only { display: none !important; }
       document.querySelectorAll('#umAppsRow input').forEach(cb => { cb.checked = apps.includes(cb.value); });
       document.querySelectorAll('#umBotsRow input').forEach(cb => { cb.checked = bots.includes(cb.value); });
       const eff = u && (Array.isArray(u.effective_perms) ? u.effective_perms : (Array.isArray(u.custom_perms) ? u.custom_perms : null));
+      const lockAdmin = roleVal === 'VIEWER';
       if (eff) {
         $('umCapView').checked = eff.includes('*') || eff.includes('VIEW_OPS');
         $('umCapBot').checked  = eff.includes('*') || eff.includes('RUN_BOT');
         $('umCapEdit').checked = eff.includes('*') || eff.includes('EDIT_DATA') || eff.includes('EDIT_VESSEL') || eff.includes('EDIT_BENCHMARKS');
+        const isSup = roleVal === 'SUPER_ADMIN' || eff.includes('*');
+        const hasAdmEdit = !lockAdmin && (isSup || eff.includes('ADMIN_AUDIT_EDIT') || apps.includes('ADMIN_AUDIT_EDIT'));
+        const hasAdmView = !lockAdmin && (hasAdmEdit || eff.includes('ADMIN_AUDIT_VIEW') || eff.includes('ADMIN_AUDIT') || apps.includes('ADMIN_AUDIT_VIEW') || apps.includes('ADMIN_AUDIT'));
+        if ($('umCapAdminView')) { $('umCapAdminView').checked = hasAdmView; $('umCapAdminView').disabled = lockAdmin; }
+        if ($('umCapAdminEdit')) { $('umCapAdminEdit').checked = hasAdmEdit; $('umCapAdminEdit').disabled = lockAdmin; }
       } else {
         this.presetCapsByRole(roleVal);
+        if (u && !lockAdmin) {
+          const hasAdmEdit = roleVal === 'SUPER_ADMIN' || apps.includes('ADMIN_AUDIT_EDIT');
+          const hasAdmView = hasAdmEdit || apps.includes('ADMIN_AUDIT_VIEW') || apps.includes('ADMIN_AUDIT');
+          if ($('umCapAdminView')) $('umCapAdminView').checked = hasAdmView;
+          if ($('umCapAdminEdit')) $('umCapAdminEdit').checked = hasAdmEdit;
+        }
       }
       $('userModal').classList.add('open');
     },
 
     async submitUpsertUser() {
+      if (!HubAuth.canEditAdminAudit()) {
+        toast('⛔ Chỉ tài khoản có quyền Sửa TK · PIN · Audit (Admin) mới được lưu tài khoản.', 'err');
+        return;
+      }
       const targetUser = $('umUsername').value.trim();
       const fullName = $('umFullName').value.trim();
       if (!targetUser || !fullName) { toast('Vui lòng nhập Tên đăng nhập & Họ tên!', 'err'); return; }
-      const pin = await PinPrompt.ask('👑 Xác nhận SUPER_ADMIN', `Nhập mã PIN cá nhân của [${HubAuth.session.username}] để lưu tài khoản [${targetUser}]:`);
+      const pin = await PinPrompt.ask('👑 Xác nhận Quản trị Admin', `Nhập mã PIN cá nhân của [${HubAuth.session.username}] để lưu tài khoản [${targetUser}]:`);
       if (!pin) return;
-      const allowedApps = Array.from(document.querySelectorAll('#umAppsRow input:checked')).map(cb => cb.value);
-      const allowedBots = Array.from(document.querySelectorAll('#umBotsRow input:checked')).map(cb => cb.value);
       const roleVal = $('umRole').value;
+      const allowedAppsRaw = Array.from(document.querySelectorAll('#umAppsRow input:checked')).map(cb => cb.value);
+      const allowedBots = Array.from(document.querySelectorAll('#umBotsRow input:checked')).map(cb => cb.value);
       const customPerms = [];
+      const grantAdminEdit = roleVal !== 'VIEWER' && (roleVal === 'SUPER_ADMIN' || Boolean($('umCapAdminEdit')?.checked));
+      const grantAdminView = roleVal !== 'VIEWER' && (grantAdminEdit || Boolean($('umCapAdminView')?.checked));
       if (roleVal === 'SUPER_ADMIN') customPerms.push('*');
       if ($('umCapView')?.checked) { customPerms.push('VIEW_OPS'); if (roleVal !== 'VIEWER') customPerms.push('EXPORT_EXCEL'); }
       if ($('umCapBot')?.checked)  customPerms.push('RUN_BOT');
@@ -8748,6 +8843,9 @@ body.role-viewer .internal-center-only { display: none !important; }
       } else if (roleVal === 'FIELD_OPERATOR') {
         customPerms.push('CALL_CARGO');
       }
+      if (grantAdminView) { customPerms.push('ADMIN_AUDIT_VIEW'); allowedAppsRaw.push('ADMIN_AUDIT_VIEW'); }
+      if (grantAdminEdit) { customPerms.push('ADMIN_AUDIT_EDIT'); allowedAppsRaw.push('ADMIN_AUDIT_EDIT'); }
+      const allowedApps = Array.from(new Set(allowedAppsRaw));
       const uniquePerms = Array.from(new Set(customPerms));
       try {
         let res = await sbVessel.rpc('auth_admin_upsert_user', {
@@ -8941,7 +9039,13 @@ body.role-viewer .internal-center-only { display: none !important; }
     },
 
     switchTab(tab, opts = {}) {
-      const safeTab = TAB_TITLES[tab] ? tab : 'overview';
+      let safeTab = TAB_TITLES[tab] ? tab : 'overview';
+      if (safeTab === 'admin' && !HubAuth.canViewAdminAudit()) {
+        if (!opts.fromPopState && HubAuth.session) {
+          toast('⛔ Chỉ tài khoản có quyền Quản trị (Admin) mới được truy cập mục Tài khoản · PIN · Audit.', 'err');
+        }
+        safeTab = 'overview';
+      }
       const enteringApp = this.isAppTab(safeTab);
       const wasApp = this.isAppTab(this.currentTab);
 
