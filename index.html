@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CHP Command Hub v19.16.12 </title>
+<title>CHP Command Hub v19.19 TT KT&DVKH </title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
@@ -750,6 +750,84 @@ body.role-viewer .hub-cell-link {
 body.role-viewer .hub-move-pill { cursor: default !important; }
 body.role-viewer .hub-berth-slot { cursor: default !important; }
 body.role-viewer .hub-berth-acts .primary { display: none !important; }
+body.role-viewer .internal-center-only { display: none !important; }
+
+/* ==================== v19.19: KHU VỰC NỘI BỘ TRUNG TÂM (CSKH 24/7 · BC TỔNG HỢP THÁNG · DSU) ==================== */
+.hub-internal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 1120px) {
+  .hub-internal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .hub-internal-grid { grid-template-columns: 1fr; }
+}
+.hub-internal-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  color: var(--ink);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.hub-internal-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--cyan);
+  box-shadow: 0 6px 18px rgba(0, 86, 156, 0.18);
+}
+.hub-internal-left {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.hub-internal-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+  background: rgba(32, 196, 244, 0.14);
+  border: 1px solid rgba(32, 196, 244, 0.3);
+}
+.hub-internal-meta { min-width: 0; }
+.hub-internal-meta b {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hub-internal-meta span {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hub-internal-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
 
 /* ==================== v18: TỰ ĐỘNG CHẠY CHỮ NGANG (MARQUEE) KHI THÔNG TIN TRÀN THẺ ==================== */
 .hub-mq-on {
@@ -891,6 +969,19 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       <button type="button" class="hub-nav-btn" data-tab="app-yard" data-app="YARD_3D" onclick="HubUI.switchTab('app-yard')">
         <span>🧱</span><span>Giám sát Bãi 2D/3D</span>
       </button>
+
+      <div class="internal-center-only" id="sideInternalWrap">
+        <div class="hub-sec-lbl">Nội bộ Trung tâm</div>
+        <button type="button" class="hub-nav-btn" id="navInternalCskh" data-app="CSKH_PORTAL" onclick="HubInternal.open('cskh')" title="Nội bộ TT · Kiểm tra quyền CSKH_PORTAL · Mở sang trang mới">
+          <span>🎧</span><span>Báo cáo CSKH 24/7</span><span class="hub-nav-pill">↗</span>
+        </button>
+        <button type="button" class="hub-nav-btn" id="navInternalMonthly" data-app="MONTHLY_REPORT" onclick="HubInternal.open('monthly')" title="Nội bộ TT · Kiểm tra quyền MONTHLY_REPORT · Mở sang trang mới">
+          <span>📊</span><span>Báo cáo Tổng hợp Tháng</span><span class="hub-nav-pill">↗</span>
+        </button>
+        <button type="button" class="hub-nav-btn" id="navInternalDsu" onclick="HubInternal.open('dsu')" title="Nội bộ TT · Dùng tài khoản DSU riêng (ẩn với Viewer) · Mở trang mới">
+          <span>📋</span><span>DSU Công việc &amp; Chat</span><span class="hub-nav-pill">↗</span>
+        </button>
+      </div>
 
       <div class="hub-sec-lbl">Điều khiển &amp; Quản trị</div>
       <button type="button" class="hub-nav-btn" data-tab="bots" onclick="HubUI.switchTab('bots')">
@@ -1217,6 +1308,59 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
             <div id="hubArchiveExplorerMount" style="font-size:11.5px;color:var(--muted);">⏳ Đang nạp Kho lịch sử tàu từ Cloud...</div>
           </div>
         </div>
+
+        <!-- TẦNG 5: KHU VỰC NỘI BỘ TRUNG TÂM (CHỈ TÀI KHOẢN NỘI BỘ · MỞ TRANG MỚI) -->
+        <div class="card internal-center-only" id="cardHubInternalCenter">
+          <div class="card-head">
+            <h3>🏢 Khu vực Nội bộ Trung tâm (Ẩn với Khách tham quan · Mở trang mới)</h3>
+            <span class="badge purple">🔒 Nội bộ TTKT&amp;DVKH</span>
+          </div>
+          <div class="card-body">
+            <div class="hub-internal-grid">
+              <button type="button" class="hub-internal-card" id="cardInternalCskh" data-app="CSKH_PORTAL" onclick="HubInternal.open('cskh')">
+                <div class="hub-internal-left">
+                  <div class="hub-internal-ico">🎧</div>
+                  <div class="hub-internal-meta">
+                    <b>Báo cáo Hiệu suất CSKH 24/7</b>
+                    <span>CRM · Zalo OA · Tổng đài · NPS · Báo cáo Tuần/Word/Excel</span>
+                  </div>
+                </div>
+                <div class="hub-internal-right">
+                  <span class="badge ok" id="ovAppStatusCskh">Được cấp quyền</span>
+                  <span style="font-size:10.5px;color:var(--cyan);font-weight:700;">Mở tab mới ↗</span>
+                </div>
+              </button>
+
+              <button type="button" class="hub-internal-card" id="cardInternalMonthly" data-app="MONTHLY_REPORT" onclick="HubInternal.open('monthly')">
+                <div class="hub-internal-left">
+                  <div class="hub-internal-ico" style="background:rgba(124,58,237,0.14);border-color:rgba(124,58,237,0.34);">📊</div>
+                  <div class="hub-internal-meta">
+                    <b>Báo cáo Tổng hợp Tháng</b>
+                    <span>TEU/Rời · Cầu bến · QĐ 3431 (QC/TK/Bãi) · Thiết bị · CSKH/NPS</span>
+                  </div>
+                </div>
+                <div class="hub-internal-right">
+                  <span class="badge ok" id="ovAppStatusMonthly">Được cấp quyền</span>
+                  <span style="font-size:10.5px;color:var(--cyan);font-weight:700;">Mở tab mới ↗</span>
+                </div>
+              </button>
+
+              <button type="button" class="hub-internal-card" id="cardInternalDsu" onclick="HubInternal.open('dsu')">
+                <div class="hub-internal-left">
+                  <div class="hub-internal-ico" style="background:rgba(36,185,157,0.14);border-color:rgba(36,185,157,0.32);">📋</div>
+                  <div class="hub-internal-meta">
+                    <b>DSU Công việc &amp; Chat Nội bộ</b>
+                    <span>Bảng Kanban · Giao việc · Chat Live/1-1 · Điểm thi đua DSU</span>
+                  </div>
+                </div>
+                <div class="hub-internal-right">
+                  <span class="badge ok" id="ovAppStatusDsu">Tài khoản DSU riêng</span>
+                  <span style="font-size:10.5px;color:var(--cyan);font-weight:700;">Đăng nhập DSU → Tab mới ↗</span>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- ==================== VIEW 2: APP 1 BERTH DAILY ==================== -->
@@ -1471,13 +1615,16 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
 
           <div class="card">
             <div class="card-head">
-              <h3>🔗 Cấu hình URL 3 Ứng dụng con (Lưu trên trình duyệt)</h3>
+              <h3>🔗 Cấu hình URL Ứng dụng con &amp; Nội bộ TT (Lưu trên trình duyệt)</h3>
               <button type="button" class="sm ghost" onclick="HubFrames.resetUrls()">↺ Mặc định</button>
             </div>
             <div class="card-body">
               <div class="field"><label>URL App 1 · VesselCallDaily v4.7.0</label><input id="cfgUrlBerth" type="url" /></div>
               <div class="field"><label>URL App 2 · Điều độ Hàng Xuất v2.61.0</label><input id="cfgUrlExport" type="url" /></div>
               <div class="field"><label>URL App 3 · Giám sát Bãi 2D/3D v15.19</label><input id="cfgUrlYard" type="url" /></div>
+              <div class="field"><label>URL Nội bộ 1 · Báo cáo CSKH 24/7 (Mở tab mới)</label><input id="cfgUrlCskh" type="url" /></div>
+              <div class="field"><label>URL Nội bộ 2 · Báo cáo Tổng hợp Tháng (Mở tab mới)</label><input id="cfgUrlMonthly" type="url" /></div>
+              <div class="field"><label>URL Nội bộ 3 · DSU Công việc &amp; Chat (Mở tab mới)</label><input id="cfgUrlDsu" type="url" /></div>
               <div style="display:flex;justify-content:flex-end;gap:6px;">
                 <button type="button" class="sm primary" onclick="HubFrames.saveUrls()">💾 Lưu URL &amp; Áp dụng</button>
               </div>
@@ -1521,6 +1668,25 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       <div style="display:flex;justify-content:flex-end;gap:6px;">
         <button type="button" onclick="PinPrompt.cancel()">Hủy</button>
         <button type="button" class="primary" onclick="PinPrompt.confirm()">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: MỞ TRANG NỘI BỘ (FALLBACK KHI TRÌNH DUYỆT CHẶN POPUP) ==================== -->
+<div id="internalLaunchModal" class="modal-bg" onclick="if(event.target===this) HubUI.closeModal('internalLaunchModal')">
+  <div class="modal-box" style="width:min(420px,95vw);">
+    <div class="modal-head">
+      <h3 id="internalLaunchTitle">🔓 Xác thực PIN thành công</h3>
+      <button type="button" class="sm ghost" onclick="HubUI.closeModal('internalLaunchModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="internalLaunchDesc" style="font-size:12.5px;color:var(--muted);line-height:1.5;">
+        Trình duyệt vừa chặn cửa sổ bật lên tự động. Bấm nút bên dưới để mở trang trong tab mới:
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:4px;">
+        <button type="button" onclick="HubUI.closeModal('internalLaunchModal')">Đóng</button>
+        <a id="internalLaunchLink" href="#" target="_blank" rel="noopener noreferrer" onclick="HubUI.closeModal('internalLaunchModal')" style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;background:var(--navy);color:#fff;font-size:12.5px;font-weight:800;text-decoration:none;">↗ Mở trang mới ngay</a>
       </div>
     </div>
   </div>
@@ -1589,7 +1755,8 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           <label class="chk-pill"><input type="checkbox" value="BERTH_DAILY" checked /> 🚢 Lịch tàu (v4.7)</label>
           <label class="chk-pill"><input type="checkbox" value="VESSEL_EXPORT" checked /> 📦 Hàng Xuất (v2.61)</label>
           <label class="chk-pill"><input type="checkbox" value="YARD_3D" checked /> 🧱 Bãi 2D/3D (v15.19)</label>
-          <label class="chk-pill"><input type="checkbox" value="CSKH_PORTAL" checked /> 📊 CSKH Portal</label>
+          <label class="chk-pill"><input type="checkbox" value="CSKH_PORTAL" checked /> 🎧 CSKH 24/7 (Nội bộ)</label>
+          <label class="chk-pill"><input type="checkbox" value="MONTHLY_REPORT" checked /> 📊 Báo cáo Tháng (Nội bộ)</label>
         </div>
       </div>
       <div class="field">
@@ -6331,7 +6498,10 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
     DEFAULT_URLS: {
       berth:  'https://vesselcalldaily.vercel.app/',
       export: 'https://dailyoperationsreport.vercel.app/',
-      yard:   'https://yardoperation-8y8k.vercel.app/'
+      yard:   'https://yardoperation-8y8k.vercel.app/',
+      cskh:    'https://cskh247-daily-chp-dashboard.vercel.app/',
+      monthly: 'https://reportofmonth.vercel.app/',
+      dsu:     'https://dsuktdvkhhpport.vercel.app/'
     }
   };
 
@@ -7130,6 +7300,31 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       });
       if ($('ovAppsCount')) $('ovAppsCount').textContent = `${okApps}/3 Phân hệ`;
 
+      // Khóa/mở khu vực Nội bộ Trung tâm:
+      // - CSKH 24/7 & Báo cáo Tổng hợp Tháng: ẩn với VIEWER + kiểm tra quyền RBAC allowed_apps
+      // - DSU Công việc & Chat: ẩn với VIEWER, dùng hệ thống tài khoản riêng của DSU (không cần set quyền allowed_apps trên Hub)
+      const isViewerSession = this.isViewer();
+      [
+        ['CSKH_PORTAL',    'ovAppStatusCskh',    'navInternalCskh',    'cardInternalCskh'],
+        ['MONTHLY_REPORT', 'ovAppStatusMonthly', 'navInternalMonthly', 'cardInternalMonthly']
+      ].forEach(([code, stId, navId, cardId]) => {
+        const allow = !isViewerSession && this.canApp(code);
+        if ($(stId)) {
+          $(stId).textContent = allow ? 'Được cấp quyền' : 'Đã khóa';
+          $(stId).className = allow ? 'badge ok' : 'badge err';
+        }
+        if ($(navId))  $(navId).classList.toggle('role-locked', !allow);
+        if ($(cardId)) $(cardId).classList.toggle('role-locked', !allow);
+      });
+
+      const allowDsu = !isViewerSession;
+      if ($('ovAppStatusDsu')) {
+        $('ovAppStatusDsu').textContent = allowDsu ? 'Tài khoản DSU riêng' : 'Ẩn với Viewer';
+        $('ovAppStatusDsu').className = allowDsu ? 'badge ok' : 'badge err';
+      }
+      if ($('navInternalDsu'))  $('navInternalDsu').classList.toggle('role-locked', !allowDsu);
+      if ($('cardInternalDsu')) $('cardInternalDsu').classList.toggle('role-locked', !allowDsu);
+
       // Khóa/mở nút Bot theo quyền
       const isHighAdmin = ['SUPER_ADMIN', 'OPS_ADMIN'].includes(s.role_code);
       document.querySelectorAll('#view-bots button[data-bot]').forEach(btn => {
@@ -7217,6 +7412,9 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         const saved = JSON.parse(localStorage.getItem(CFG.URLS_KEY) || '{}');
         if (saved.berth) this.urls.berth = saved.berth;
         if (saved.export) this.urls.export = saved.export;
+        if (saved.cskh) this.urls.cskh = saved.cskh;
+        if (saved.monthly) this.urls.monthly = saved.monthly;
+        if (saved.dsu) this.urls.dsu = saved.dsu;
         if (saved.yard) {
           // Tự động nâng cấp nếu trình duyệt còn lưu tên miền cũ bị 404 (operation-8y8k)
           this.urls.yard = /https?:\/\/operation-8y8k\.vercel\.app/i.test(saved.yard)
@@ -7233,20 +7431,26 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
           localStorage.setItem(CFG.URLS_KEY, JSON.stringify(this.urls));
         }
       } catch (_) {}
-      $('cfgUrlBerth').value = this.urls.berth;
-      $('cfgUrlExport').value = this.urls.export;
-      $('cfgUrlYard').value = this.urls.yard;
+      if ($('cfgUrlBerth'))  $('cfgUrlBerth').value  = this.urls.berth;
+      if ($('cfgUrlExport')) $('cfgUrlExport').value = this.urls.export;
+      if ($('cfgUrlYard'))   $('cfgUrlYard').value   = this.urls.yard;
+      if ($('cfgUrlCskh'))    $('cfgUrlCskh').value    = this.urls.cskh;
+      if ($('cfgUrlMonthly')) $('cfgUrlMonthly').value = this.urls.monthly;
+      if ($('cfgUrlDsu'))     $('cfgUrlDsu').value     = this.urls.dsu;
     },
 
     saveUrls() {
       this.urls = {
-        berth: $('cfgUrlBerth').value.trim() || CFG.DEFAULT_URLS.berth,
-        export: $('cfgUrlExport').value.trim() || CFG.DEFAULT_URLS.export,
-        yard: $('cfgUrlYard').value.trim() || CFG.DEFAULT_URLS.yard
+        berth:  ($('cfgUrlBerth')?.value || '').trim()  || CFG.DEFAULT_URLS.berth,
+        export: ($('cfgUrlExport')?.value || '').trim() || CFG.DEFAULT_URLS.export,
+        yard:   ($('cfgUrlYard')?.value || '').trim()   || CFG.DEFAULT_URLS.yard,
+        cskh:    ($('cfgUrlCskh')?.value || '').trim()    || CFG.DEFAULT_URLS.cskh,
+        monthly: ($('cfgUrlMonthly')?.value || '').trim() || CFG.DEFAULT_URLS.monthly,
+        dsu:     ($('cfgUrlDsu')?.value || '').trim()     || CFG.DEFAULT_URLS.dsu
       };
       localStorage.setItem(CFG.URLS_KEY, JSON.stringify(this.urls));
       this.loaded = { berth: false, export: false, yard: false };
-      toast('Đã lưu URL 3 ứng dụng con!', 'ok');
+      toast('Đã lưu URL Ứng dụng con & Nội bộ Trung tâm!', 'ok');
     },
 
     resetUrls() {
@@ -7376,6 +7580,112 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       const f = $('iframeYardOps');
       if (!f || !f.contentWindow) return;
       f.contentWindow.postMessage({ type: 'PORTAL_SWITCH_TAB', tab }, '*');
+    }
+  };
+
+  // =========================================================================
+  // 5A-2. KHU VỰC NỘI BỘ TRUNG TÂM (CSKH 24/7 & DSU · XÁC THỰC TÀI KHOẢN + PIN · MỞ TAB MỚI)
+  // =========================================================================
+  window.HubInternal = {
+    getMeta(key) {
+      const u = (window.HubFrames && HubFrames.urls) || CFG.DEFAULT_URLS;
+      return {
+        cskh: {
+          appCode: 'CSKH_PORTAL',
+          checkAllowedApps: true,
+          requireHubPin: false,
+          title: 'Báo cáo Hiệu suất CSKH 24/7',
+          openMsg: '↗ Đang mở [Báo cáo Hiệu suất CSKH 24/7] ở tab mới.',
+          url: u.cskh || CFG.DEFAULT_URLS.cskh
+        },
+        monthly: {
+          appCode: 'MONTHLY_REPORT',
+          checkAllowedApps: true,
+          requireHubPin: false,
+          title: 'Báo cáo Tổng hợp Tháng',
+          openMsg: '↗ Đang mở [Báo cáo Tổng hợp Tháng] ở tab mới.',
+          url: u.monthly || CFG.DEFAULT_URLS.monthly
+        },
+        dsu: {
+          appCode: 'DSU_WORK',
+          checkAllowedApps: false,
+          requireHubPin: false,
+          title: 'DSU Công việc & Chat Nội bộ',
+          openMsg: '↗ Đang mở [DSU Công việc & Chat Nội bộ] ở tab mới (đăng nhập bằng tài khoản DSU riêng).',
+          url: u.dsu || CFG.DEFAULT_URLS.dsu
+        }
+      }[key] || null;
+    },
+
+    launchTab(meta, noteMsg) {
+      document.body.classList.remove('side-peek', 'mob-nav-open');
+      const win = window.open(meta.url, '_blank', 'noopener,noreferrer');
+      if (win) {
+        toast(noteMsg || `↗ Đang mở [${meta.title}] ở tab mới.`, 'ok');
+      } else {
+        if ($('internalLaunchTitle')) $('internalLaunchTitle').textContent = `🔓 Mở ${meta.title}`;
+        if ($('internalLaunchDesc')) $('internalLaunchDesc').textContent = `Trình duyệt đang chặn mở tab tự động — bấm nút bên dưới để mở [${meta.title}] ngay:`;
+        if ($('internalLaunchLink')) $('internalLaunchLink').href = meta.url;
+        $('internalLaunchModal')?.classList.add('open');
+      }
+    },
+
+    async open(key) {
+      const meta = this.getMeta(key);
+      if (!meta) return;
+
+      // 1. Bắt buộc đăng nhập tài khoản chính thức (ẩn & chặn tuyệt đối với chế độ Tham quan / VIEWER)
+      if (!HubAuth.ensureValidSession()) {
+        toast('🔒 Vui lòng đăng nhập tài khoản Hub trước khi truy cập khu vực Nội bộ Trung tâm.', 'err');
+        return;
+      }
+      if (HubAuth.isViewer()) {
+        toast('⛔ Khu vực Nội bộ Trung tâm chỉ dành cho tài khoản nhân sự chính thức (ẩn với khách Tham quan).', 'err');
+        return;
+      }
+
+      // 2. Kiểm tra phân quyền RBAC allowed_apps (chỉ áp dụng cho app không có hệ tài khoản riêng như CSKH_PORTAL)
+      if (meta.checkAllowedApps && !HubAuth.canApp(meta.appCode)) {
+        toast(`⛔ Tài khoản [${HubAuth.session.username}] chưa được cấp quyền [${meta.appCode}]. Liên hệ SUPER_ADMIN.`, 'err');
+        return;
+      }
+
+      // 3. Mở trực tiếp sang tab mới không cần hỏi lại PIN Hub (chạy đồng bộ trong click để tránh bị chặn popup)
+      if (!meta.requireHubPin) {
+        this.launchTab(meta, meta.openMsg || `↗ Đang mở [${meta.title}] ở tab mới.`);
+        return;
+      }
+
+      // 4. Xác thực Mã PIN cá nhân qua Supabase RPC (có ghi Audit Log) trước khi mở
+      const pin = await PinPrompt.ask(
+        `🔒 Xác thực PIN · Nội bộ Trung tâm`,
+        `Tài khoản: [${HubAuth.session.username}] (${HubAuth.session.role_code})\nNhập mã PIN cá nhân để mở [${meta.title}] trong tab mới (trang đích vẫn giữ cơ chế đăng nhập & PIN riêng bình thường):`
+      );
+      if (!pin) return;
+
+      try {
+        let res = await sbVessel.rpc('auth_verify_action_pin', {
+          p_username: HubAuth.session.username,
+          p_pin: pin,
+          p_action_code: 'OPEN_INTERNAL_' + meta.appCode,
+          p_app_code: meta.appCode,
+          p_required_perm: null
+        });
+        if (res.error && /Could not find the function|does not exist/i.test(res.error.message || '')) {
+          res = await sbVessel.rpc('auth_verify_action_pin', {
+            p_username: HubAuth.session.username,
+            p_pin: pin,
+            p_action_code: `INTERNAL:${meta.appCode}`
+          });
+        }
+        if (res.error || !res.data || !res.data.ok) {
+          throw new Error((res.data && res.data.message) || (res.error && res.error.message) || 'Mã PIN không chính xác.');
+        }
+
+        this.launchTab(meta, `✅ Đã xác thực PIN · Đang mở [${meta.title}] ở tab mới.`);
+      } catch (e) {
+        toast('❌ Xác thực PIN thất bại: ' + (e.message || 'Lỗi kết nối'), 'err');
+      }
     }
   };
 
@@ -8402,7 +8712,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
       $('umActive').value = (!u || u.is_active) ? '1' : '0';
       $('umNewPass').value = '';
       $('umNewPin').value = '';
-      const apps = u && Array.isArray(u.allowed_apps) ? u.allowed_apps : ['BERTH_DAILY', 'VESSEL_EXPORT', 'YARD_3D', 'CSKH_PORTAL'];
+      const apps = u && Array.isArray(u.allowed_apps) ? u.allowed_apps : ['BERTH_DAILY', 'VESSEL_EXPORT', 'YARD_3D', 'CSKH_PORTAL', 'MONTHLY_REPORT'];
       const bots = u && Array.isArray(u.allowed_bots) ? u.allowed_bots : ['BOT_VESSEL', 'BOT_YARD'];
       document.querySelectorAll('#umAppsRow input').forEach(cb => { cb.checked = apps.includes(cb.value); });
       document.querySelectorAll('#umBotsRow input').forEach(cb => { cb.checked = bots.includes(cb.value); });
@@ -8536,7 +8846,7 @@ body.role-viewer .hub-berth-acts .primary { display: none !important; }
         if (e.key === 'Escape') {
           const vogHelp = document.getElementById('vog-help-shade');
           if (vogHelp && vogHelp.classList.contains('open')) { vogHelp.classList.remove('open'); return; }
-          ['botInboxModal', 'helpModal', 'kpiThresholdModal', 'changePinModal', 'userModal', 'yardTokenModal', 'hubDetailModal'].forEach(id => this.closeModal(id));
+          ['botInboxModal', 'helpModal', 'kpiThresholdModal', 'changePinModal', 'userModal', 'yardTokenModal', 'hubDetailModal', 'internalLaunchModal'].forEach(id => this.closeModal(id));
           if (window.HubKpiDashboard) HubKpiDashboard.close3DModal();
           PinPrompt.cancel();
         }
