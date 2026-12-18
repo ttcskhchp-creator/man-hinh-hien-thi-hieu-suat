@@ -8391,8 +8391,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
             const who = c.claimed_by ? `${c.target_node}→${c.claimed_by}` : c.target_node;
             lines.push(`• ${fmtTime(c.created_at)} | ${c.status.padEnd(7)} | ${who} | ${c.action_code} ${ks} | bởi ${c.issued_by}`);
           });
-          logEl.textContent = lines.join('
-');
+          logEl.textContent = lines.join('\n');
         }
       }
     },
