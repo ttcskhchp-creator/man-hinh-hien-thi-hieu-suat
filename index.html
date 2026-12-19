@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CHP Command Hub v2.19.12 TT KT&DVKH </title>
+<title>CHP Command Hub v19.12 TT KT&DVKH </title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
@@ -645,20 +645,81 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
 .kpi-th-box.warn input { border-color: rgba(245, 158, 11, 0.55); }
 .kpi-th-box.red input  { border-color: rgba(239, 68, 68, 0.58); }
 
-/* Mobile fine-tuning for redesigned KPI cards */
+/* Mobile fine-tuning for redesigned KPI cards (v19.23: chống tràn & đảm bảo chữ chạy ngang đủ mọi thẻ) */
+.hub-kpi-val-row { width: 100%; max-width: 100%; }
+.hub-kpi-sub { display: block; width: 100%; max-width: 100%; }
 @media (max-width: 640px) {
   .hub-kpi-card { padding: 9px 9px 8px; gap: 5px; border-radius: 12px; }
   .hub-kpi-ico { width: 22px; height: 22px; border-radius: 7px; font-size: 12px; }
   .hub-kpi-title { font-size: 9.8px; }
-  .hub-kpi-val { font-size: 15.5px; }
-  .hub-kpi-chip { font-size: 9.2px; padding: 1px 5px; max-width: 100%; }
-  .hub-kpi-val-row { flex-direction: column; align-items: flex-start; gap: 3px; }
-  .hub-kpi-sub { font-size: 10px; }
+  .hub-kpi-val-row { flex-direction: column; align-items: stretch; gap: 3px; width: 100%; max-width: 100%; }
+  .hub-kpi-val { display: block; width: 100%; max-width: 100%; flex: 0 0 auto; font-size: 15.5px; }
+  .hub-kpi-chip { display: inline-block; align-self: flex-start; font-size: 9.2px; padding: 1px 6px; max-width: 100%; }
+  .hub-kpi-sub { display: block; width: 100%; max-width: 100%; font-size: 10px; }
   .hub-kpi-sev-pill { font-size: 8.8px; padding: 1px 5px; }
   .hub-kpi-q { width: 19px; height: 19px; min-height: 19px !important; font-size: 10px !important; }
   .hub-dash-bar { padding: 7px 9px; }
-  .hub-rot-pill { max-width: 100% !important; font-size: 9.2px !important; }
+  .hub-rot-pill { max-width: 100% !important; align-self: flex-start; font-size: 9.2px !important; }
 }
+
+/* ==================== v19.23: BIỂU ĐỒ MINI CẦU BẾN + THẺ LỚN XOAY VÒNG BIỂU ĐỒ NĂNG SUẤT & ĐỊNH MỨC ==================== */
+.hub-berth-slot.is-spot-active {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 1.8px color-mix(in srgb, var(--cyan) 50%, transparent);
+  background: linear-gradient(155deg, color-mix(in srgb, var(--cyan) 10%, var(--bg-elev)), var(--bg));
+}
+.hub-berth-mini-bars {
+  display: flex; flex-direction: column; gap: 3px; margin: 2px 0 3px;
+  padding: 4px 5px; border-radius: 7px;
+  background: color-mix(in srgb, var(--bg-soft) 55%, var(--bg));
+  border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+}
+.hub-bm-row { display: grid; grid-template-columns: 28px 1fr 44px; align-items: center; gap: 4px; font-size: 9.2px; font-family: var(--mono); }
+.hub-bm-lbl { color: var(--muted); font-weight: 800; }
+.hub-bm-track { position: relative; height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--line) 55%, var(--bg)); overflow: visible; }
+.hub-bm-fill { height: 100%; border-radius: 99px; transition: width .35s ease; }
+.hub-bm-ref {
+  position: absolute; top: -2px; bottom: -2px; width: 2px; border-radius: 2px;
+  background: var(--ink); opacity: 0.72; pointer-events: none;
+}
+.hub-bm-val { text-align: right; font-weight: 850; white-space: nowrap; }
+
+.hub-spot-wrap {
+  border: 1px solid color-mix(in srgb, var(--cyan) 36%, var(--line));
+  border-radius: 11px; padding: 8px 10px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--cyan) 6%, var(--bg-elev)), var(--bg));
+  display: flex; flex-direction: column; gap: 8px;
+}
+.hub-spot-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+}
+.hub-spot-pills { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.hub-spot-pill {
+  min-height: 23px !important; height: 23px; padding: 0 8px !important; border-radius: 99px !important;
+  font-size: 10.4px !important; font-weight: 800;
+}
+.hub-spot-pill.active { background: var(--cyan) !important; border-color: var(--cyan) !important; color: #fff !important; }
+.vog-chart-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 9px;
+}
+.vog-chart-grid.is-large { grid-template-columns: 1fr; gap: 11px; }
+@media (max-width: 1020px) { .vog-chart-grid { grid-template-columns: 1fr; } }
+.vog-chart-card {
+  border: 1px solid var(--line, #cbd5e1); border-radius: 10px; padding: 8px 9px;
+  background: var(--bg-elev, #fff); display: flex; flex-direction: column; gap: 5px; min-width: 0;
+}
+:root[data-theme="dark"] .vog-chart-card { background: var(--bg, #09182b); border-color: var(--line, #213a59); }
+.vog-chart-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 5px; flex-wrap: wrap;
+  font-size: 11px; font-weight: 850;
+}
+.vog-chart-legend {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  font-size: 9.6px; color: var(--muted, #64748b); font-family: var(--mono, monospace);
+}
+.vog-chart-legend i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 3px; }
+.vog-chart-legend i.dash { border-top: 2px dashed #ef4444; background: transparent; height: 0; }
+.vog-chart-svg-wrap { width: 100%; overflow-x: auto; }
 
 .hub-berth-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
 @media (max-width: 1060px) { .hub-berth-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -1338,6 +1399,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           </div>
           <div class="card-body">
             <div class="hub-berth-grid" id="hubTanVuBerthGrid"></div>
+            <div id="hubBerthChartSpotlight" style="display:none;"></div>
             <div style="padding-top:7px;border-top:1px dashed var(--line);">
               <div class="hub-move-chips">
                 <b style="font-size:11.5px;">🧭 Điều động 24h:</b>
@@ -4841,11 +4903,262 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     shade.classList.add('open');
   }
 
+  // ==================== BIỂU ĐỒ SVG TỔNG HỢP: TÀU · CẨU · XE (CÓ ĐƯỜNG ĐỊNH MỨC) — v2.6.4 ====================
+  function renderVesselHourlyBenchSvg(vp, vesselTargetMph, opts = {}) {
+    const tl = Array.isArray(vp?.cumulative_timeline) ? vp.cumulative_timeline : [];
+    if (!tl.length) {
+      return '<div style="font-size:11px;color:#64748b;padding:24px 8px;text-align:center;">Chưa đủ dữ liệu theo giờ để vẽ biểu đồ năng suất tàu.</div>';
+    }
+    const tall = Boolean(opts.large);
+    const svgH = opts.height || (tall ? 215 : 158);
+    const padL = 32, padR = 14, padT = 22, padB = 30;
+    const colW = Math.max(tall ? 38 : 26, Math.min(46, Math.floor((tall ? 680 : 320) / Math.max(1, tl.length))));
+    const svgW = Math.max(tall ? 540 : 310, padL + padR + tl.length * colW);
+    const plotH = svgH - padT - padB;
+    const bmVal = (Number.isFinite(Number(vesselTargetMph)) && Number(vesselTargetMph) > 0) ? Number(vesselTargetMph) : 0;
+    const rawMax = Math.max(
+      20,
+      bmVal * 1.15,
+      Number(vp.final_net_mph) || 0,
+      ...tl.map(x => Math.max(Number(x.hourly_moves) || 0, Number(x.cum_net_mph) || 0, Number(x.cum_gross_mph) || 0))
+    );
+    const maxY = Math.ceil(rawMax / 10) * 10;
+    const yOf = v => Number((padT + plotH - (Math.max(0, v) / maxY) * plotH).toFixed(1));
+    const xOf = i => Number((padL + i * colW + colW / 2).toFixed(1));
+    const barW = Math.max(10, Math.min(22, colW - 8));
+
+    const grid = [0, 0.5, 1].map(fr => {
+      const val = Math.round(maxY * fr), y = yOf(val);
+      return `<line x1="${padL}" y1="${y}" x2="${svgW - padR}" y2="${y}" stroke="rgba(148,163,184,0.28)" stroke-dasharray="${fr === 0 ? '' : '3,3'}"/>` +
+        `<text x="${padL - 4}" y="${y + 3}" text-anchor="end" font-size="8.5" fill="#64748b">${val}</text>`;
+    }).join('');
+
+    const bars = tl.map((pt, i) => {
+      const x = xOf(i), hm = Number(pt.hourly_moves) || 0, y = yOf(hm), h = Math.max(1, padT + plotH - y);
+      const fill = (bmVal > 0 && hm >= bmVal) ? 'rgba(16,185,129,0.34)' : 'rgba(2,132,199,0.28)';
+      const stroke = (bmVal > 0 && hm >= bmVal) ? '#059669' : '#0284c7';
+      const showLbl = tl.length <= 12 || i % 2 === 0 || i === tl.length - 1;
+      return `<rect x="${(x - barW / 2).toFixed(1)}" y="${y}" width="${barW}" height="${h}" rx="3" fill="${fill}" stroke="${stroke}" stroke-width="0.9"><title>${escHtml(pt.date)} ${escHtml(pt.window)}: Giờ đó ${hm} mv · Lũy kế Net ${pt.cum_net_mph} mv/h · Gross ${pt.cum_gross_mph} mv/h${bmVal ? ` · ĐM tàu ${bmVal} mv/h` : ''}</title></rect>` +
+        (showLbl ? `<text x="${x}" y="${svgH - 16}" text-anchor="middle" font-size="8.5" fill="#64748b" font-weight="700">${escHtml(pt.hour)}</text>` : '') +
+        (i === 0 || pt.date !== tl[i - 1].date ? `<text x="${x}" y="${svgH - 5}" text-anchor="middle" font-size="7.5" fill="#94a3b8">${escHtml(pt.date)}</text>` : '');
+    }).join('');
+
+    const linePts = tl.map((pt, i) => `${xOf(i)},${yOf(Number(pt.cum_net_mph ?? pt.cum_gross_mph) || 0)}`).join(' ');
+    const dots = tl.map((pt, i) => {
+      const val = Number(pt.cum_net_mph ?? pt.cum_gross_mph) || 0;
+      const x = xOf(i), y = yOf(val), isLast = i === tl.length - 1;
+      const showVal = isLast || tl.length <= 8 || i % 3 === 0;
+      return `<circle cx="${x}" cy="${y}" r="${isLast ? 3.8 : 2.6}" fill="${isLast ? '#10b981' : '#f97316'}" stroke="#fff" stroke-width="1.1"><title>${escHtml(pt.date)} ${escHtml(pt.window)}: Lũy kế Net ${val} mv/h</title></circle>` +
+        (showVal ? `<text x="${x}" y="${Math.max(10, y - 5)}" text-anchor="middle" font-size="8.5" fill="${isLast ? '#10b981' : '#f97316'}" font-weight="800">${val}</text>` : '');
+    }).join('');
+
+    let bmLine = '';
+    if (bmVal > 0) {
+      const yBm = yOf(bmVal);
+      bmLine = `<line x1="${padL}" y1="${yBm}" x2="${svgW - padR}" y2="${yBm}" stroke="#ef4444" stroke-width="1.6" stroke-dasharray="5,3"/>` +
+        `<rect x="${svgW - padR - 64}" y="${Math.max(2, yBm - 13)}" width="64" height="12" rx="3" fill="rgba(239,68,68,0.92)"/>` +
+        `<text x="${svgW - padR - 32}" y="${Math.max(11, yBm - 4)}" text-anchor="middle" font-size="8" fill="#fff" font-weight="800">ĐM ${bmVal}</text>`;
+    }
+
+    return `<svg viewBox="0 0 ${svgW} ${svgH}" style="width:100%;min-width:${Math.min(svgW, 280)}px;height:${svgH}px;display:block;">
+      ${grid}${bars}
+      <polyline fill="none" stroke="#f97316" stroke-width="2" stroke-linejoin="round" points="${linePts}"/>
+      ${bmLine}${dots}
+    </svg>`;
+  }
+
+  function renderCraneBenchSvg(cranesArr, fleetTargetMph, opts = {}) {
+    const list = (Array.isArray(cranesArr) ? cranesArr : []).filter(c => c && (c.craneId || c.crane_id));
+    if (!list.length) {
+      return '<div style="font-size:11px;color:#64748b;padding:24px 8px;text-align:center;">Chưa có dữ liệu năng suất theo cẩu bờ.</div>';
+    }
+    const tall = Boolean(opts.large);
+    const clickable = Boolean(opts.clickable);
+    const svgH = opts.height || (tall ? 215 : 158);
+    const padL = 30, padR = 14, padT = 22, padB = 32;
+    const colW = Math.max(tall ? 66 : 44, Math.min(82, Math.floor((tall ? 640 : 320) / Math.max(1, list.length))));
+    const svgW = Math.max(tall ? 480 : 290, padL + padR + list.length * colW);
+    const plotH = svgH - padT - padB;
+
+    const avgBm = Number(fleetTargetMph) || (list.reduce((s, c) => s + (Number(c.targetMph ?? c.target_mph) || 0), 0) / list.length) || 26;
+    const maxY = Math.ceil(Math.max(32, avgBm * 1.25, ...list.map(c => Math.max(Number(c.netMph ?? c.net_mph) || 0, Number(c.targetMph ?? c.target_mph) || 0))) / 5) * 5;
+    const yOf = v => Number((padT + plotH - (Math.max(0, v) / maxY) * plotH).toFixed(1));
+    const xOf = i => Number((padL + i * colW + colW / 2).toFixed(1));
+    const barW = Math.max(18, Math.min(34, colW - 14));
+
+    const grid = [0, 0.5, 1].map(fr => {
+      const val = Math.round(maxY * fr), y = yOf(val);
+      return `<line x1="${padL}" y1="${y}" x2="${svgW - padR}" y2="${y}" stroke="rgba(148,163,184,0.28)" stroke-dasharray="${fr === 0 ? '' : '3,3'}"/>` +
+        `<text x="${padL - 4}" y="${y + 3}" text-anchor="end" font-size="8.5" fill="#64748b">${val}</text>`;
+    }).join('');
+
+    const bars = list.map((c, i) => {
+      const cid = String(c.craneId || c.crane_id || '');
+      const net = Number(c.netMph ?? c.net_mph ?? 0);
+      const tgt = Number(c.targetMph ?? c.target_mph ?? avgBm) || avgBm;
+      const wait = c.waitPct != null ? c.waitPct : null;
+      const delta = roundNum(net - tgt, 1);
+      const col = delta >= 0 ? '#10b981' : (delta >= -2 ? '#f59e0b' : '#ef4444');
+      const x = xOf(i), y = yOf(net), h = Math.max(2, padT + plotH - y);
+      const yTgt = yOf(tgt);
+      const actAttr = clickable ? ` data-act="CRANE_INTERVALS" data-id="${escHtml(cid)}" data-chip="ACTIVE" style="cursor:pointer;"` : '';
+      return `<g${actAttr}>
+        <rect x="${(x - barW / 2).toFixed(1)}" y="${y}" width="${barW}" height="${h}" rx="4" fill="${col}" fill-opacity="0.82"><title>${escHtml(cid)}: Net ${net} mv/h · ĐM riêng ${tgt} mv/h (${delta >= 0 ? '+' : ''}${delta})${wait != null ? ` · Chờ xe ${wait}%` : ''}</title></rect>
+        <line x1="${(x - barW / 2 - 3).toFixed(1)}" y1="${yTgt}" x2="${(x + barW / 2 + 3).toFixed(1)}" y2="${yTgt}" stroke="#0284c7" stroke-width="2"/>
+        <text x="${x}" y="${Math.max(11, y - 4)}" text-anchor="middle" font-size="9" font-weight="900" fill="${col}">${net}</text>
+        <text x="${x}" y="${svgH - 16}" text-anchor="middle" font-size="9" font-weight="800" fill="currentColor">${escHtml(cid)}</text>
+        <text x="${x}" y="${svgH - 5}" text-anchor="middle" font-size="7.8" fill="${col}" font-weight="700">${delta >= 0 ? '+' : ''}${delta}</text>
+      </g>`;
+    }).join('');
+
+    const yAvg = yOf(avgBm);
+    const bmLine = `<line x1="${padL}" y1="${yAvg}" x2="${svgW - padR}" y2="${yAvg}" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="5,3"/>` +
+      `<rect x="${svgW - padR - 64}" y="${Math.max(2, yAvg - 13)}" width="64" height="12" rx="3" fill="rgba(239,68,68,0.92)"/>` +
+      `<text x="${svgW - padR - 32}" y="${Math.max(11, yAvg - 4)}" text-anchor="middle" font-size="8" fill="#fff" font-weight="800">ĐM ${roundNum(avgBm, 1)}</text>`;
+
+    return `<svg viewBox="0 0 ${svgW} ${svgH}" style="width:100%;min-width:${Math.min(svgW, 280)}px;height:${svgH}px;display:block;">
+      ${grid}${bars}${bmLine}
+    </svg>`;
+  }
+
+  function renderTruckBenchSvg(trucksArr, fleetTruckTargetMin, fleetTruckMed, fleetTruckP90, opts = {}) {
+    const rawList = (Array.isArray(trucksArr) ? trucksArr : [])
+      .map(t => ({
+        truckId: String(t.truckId || t.truck_id || ''),
+        med: Number(t.med ?? t.cycleStats?.med ?? t.avg_cycle_min ?? 0) || 0,
+        p90: Number(t.p90 ?? t.cycleStats?.p90 ?? 0) || 0,
+        trips: Number(t.trips || 0),
+        targetMin: Number(t.targetCycleMin ?? fleetTruckTargetMin ?? OPS_BENCHMARKS.TRUCK_SLA_TARGET_MIN) || 15,
+        slaPct: t.sla15Pct ?? null
+      }))
+      .filter(t => t.truckId && t.med > 0);
+    const tgtMin = Number(fleetTruckTargetMin) || OPS_BENCHMARKS.TRUCK_SLA_TARGET_MIN || 15;
+
+    const list = [];
+    if (Number(fleetTruckMed) > 0) {
+      list.push({ truckId: 'TB Đội', med: Number(fleetTruckMed), p90: Number(fleetTruckP90) || 0, trips: rawList.reduce((s, x) => s + x.trips, 0), targetMin: tgtMin, isFleet: true });
+    }
+    const maxItems = opts.large ? 11 : 7;
+    rawList.sort((a, b) => (b.med - a.med) || (b.trips - a.trips)).slice(0, maxItems).forEach(x => list.push(x));
+
+    if (!list.length) {
+      return '<div style="font-size:11px;color:#64748b;padding:24px 8px;text-align:center;">Chưa đủ mẫu vòng quay đầu kéo (3–45p).</div>';
+    }
+
+    const tall = Boolean(opts.large);
+    const clickable = Boolean(opts.clickable);
+    const svgH = opts.height || (tall ? 215 : 158);
+    const padL = 30, padR = 14, padT = 22, padB = 32;
+    const colW = Math.max(tall ? 54 : 38, Math.min(72, Math.floor((tall ? 660 : 320) / Math.max(1, list.length))));
+    const svgW = Math.max(tall ? 480 : 290, padL + padR + list.length * colW);
+    const plotH = svgH - padT - padB;
+    const maxY = Math.ceil(Math.max(20, tgtMin * 1.4, ...list.map(t => Math.max(t.med, t.p90))) / 5) * 5;
+    const yOf = v => Number((padT + plotH - (Math.max(0, v) / maxY) * plotH).toFixed(1));
+    const xOf = i => Number((padL + i * colW + colW / 2).toFixed(1));
+    const barW = Math.max(14, Math.min(28, colW - 12));
+
+    const grid = [0, 0.5, 1].map(fr => {
+      const val = Math.round(maxY * fr), y = yOf(val);
+      return `<line x1="${padL}" y1="${y}" x2="${svgW - padR}" y2="${y}" stroke="rgba(148,163,184,0.28)" stroke-dasharray="${fr === 0 ? '' : '3,3'}"/>` +
+        `<text x="${padL - 4}" y="${y + 3}" text-anchor="end" font-size="8.5" fill="#64748b">${val}p</text>`;
+    }).join('');
+
+    const bars = list.map((t, i) => {
+      const delta = roundNum(t.med - t.targetMin, 1);
+      const col = t.isFleet ? '#7c3aed' : (delta <= 0 ? '#10b981' : (delta <= 2.5 ? '#f59e0b' : '#ef4444'));
+      const x = xOf(i), y = yOf(t.med), h = Math.max(2, padT + plotH - y);
+      const yP90 = t.p90 > 0 ? yOf(t.p90) : null;
+      const shortLbl = t.isFleet ? 'TB Đội' : (t.truckId.length > 6 ? t.truckId.slice(-5) : t.truckId);
+      const actAttr = (clickable && !t.isFleet) ? ` data-act="TRUCK_CYCLES" data-id="${escHtml(t.truckId)}" data-chip="VALID" style="cursor:pointer;"` : '';
+      return `<g${actAttr}>
+        <rect x="${(x - barW / 2).toFixed(1)}" y="${y}" width="${barW}" height="${h}" rx="4" fill="${col}" fill-opacity="0.82"><title>${escHtml(t.truckId)}: Med ${t.med}p${t.p90 ? ` · P90 ${t.p90}p` : ''} · ĐM ${t.targetMin}p (${delta > 0 ? '+' : ''}${delta}p) · ${t.trips} chuyến</title></rect>
+        ${yP90 !== null ? `<line x1="${x}" y1="${y}" x2="${x}" y2="${yP90}" stroke="#f59e0b" stroke-width="1.3" stroke-dasharray="2,2"/><circle cx="${x}" cy="${yP90}" r="3" fill="#dc2626" stroke="#fff" stroke-width="1"><title>P90 ${escHtml(t.truckId)}: ${t.p90}p</title></circle>` : ''}
+        <text x="${x}" y="${Math.max(11, Math.min(y, yP90 !== null ? yP90 : y) - 4)}" text-anchor="middle" font-size="8.5" font-weight="900" fill="${col}">${t.med}p</text>
+        <text x="${x}" y="${svgH - 16}" text-anchor="middle" font-size="8.2" font-weight="800" fill="currentColor">${escHtml(shortLbl)}</text>
+        <text x="${x}" y="${svgH - 5}" text-anchor="middle" font-size="7.5" fill="#64748b">${t.trips}ch</text>
+      </g>`;
+    }).join('');
+
+    const yTgt = yOf(tgtMin);
+    const bmLine = `<line x1="${padL}" y1="${yTgt}" x2="${svgW - padR}" y2="${yTgt}" stroke="#ef4444" stroke-width="1.6" stroke-dasharray="5,3"/>` +
+      `<rect x="${svgW - padR - 66}" y="${Math.max(2, yTgt - 13)}" width="66" height="12" rx="3" fill="rgba(239,68,68,0.92)"/>` +
+      `<text x="${svgW - padR - 33}" y="${Math.max(11, yTgt - 4)}" text-anchor="middle" font-size="8" fill="#fff" font-weight="800">ĐM ≤${roundNum(tgtMin, 1)}p</text>`;
+
+    return `<svg viewBox="0 0 ${svgW} ${svgH}" style="width:100%;min-width:${Math.min(svgW, 280)}px;height:${svgH}px;display:block;">
+      ${grid}${bars}${bmLine}
+    </svg>`;
+  }
+
+  function renderBenchmarkChartsPack(data, opts = {}) {
+    const vp = data.vesselProductivity || data.vessel_productivity || null;
+    const cranes = data.cranes || [];
+    const trucks = data.trucks || [];
+    const fl = data.fleet || {};
+    const large = Boolean(opts.large);
+    const clickable = Boolean(opts.clickable);
+    const h = opts.height || (large ? 215 : 155);
+
+    const craneTargetMph = Number(fl.craneTargetMph ?? data.craneTargetMph ?? 0) || (cranes.length ? roundNum(cranes.reduce((s, c) => s + (Number(c.targetMph ?? c.target_mph) || 26), 0) / cranes.length, 1) : 26);
+    const craneNetMph = Number(fl.craneNetMph ?? data.craneNetMph ?? 0) || (cranes.length ? roundNum(cranes.reduce((s, c) => s + (Number(c.netMph ?? c.net_mph) || 0), 0) / cranes.length, 1) : 0);
+    const craneIntensity = Number(vp?.crane_intensity) || Math.max(1, cranes.length || Number(data.activeCr) || 1);
+    const vesselTargetMph = Number(data.vesselTargetMph) || (craneTargetMph > 0 ? roundNum(craneIntensity * craneTargetMph, 1) : 0);
+    const vesselNetMph = Number(vp?.final_net_mph ?? data.netMph ?? 0);
+    const vDelta = vesselTargetMph > 0 ? roundNum(vesselNetMph - vesselTargetMph, 1) : null;
+
+    const truckTgt = Number(fl.truckTargetCycleMin ?? data.truckTargetCycleMin ?? OPS_BENCHMARKS.TRUCK_SLA_TARGET_MIN) || 15;
+    const truckMed = fl.truckCycle?.med ?? data.truckMed ?? null;
+    const truckP90 = fl.truckCycle?.p90 ?? data.truckP90 ?? null;
+    const truckSla = fl.truckSla15Pct ?? data.slaPct ?? null;
+
+    return `<div class="vog-chart-grid${large ? ' is-large' : ''}">
+      <div class="vog-chart-card">
+        <div class="vog-chart-head">
+          <span>🚢 Năng suất Tàu (mv/h)</span>
+          <span class="badge ${vDelta != null && vDelta >= 0 ? 'ok' : (vDelta != null && vDelta >= -5 ? 'warn' : 'err')}">Net ${vesselNetMph} · ĐM ${vesselTargetMph || '—'}</span>
+        </div>
+        <div class="vog-chart-legend">
+          <span><i style="background:#0284c7;"></i>Theo giờ</span>
+          <span><i style="background:#f97316;"></i>Lũy kế Net</span>
+          <span><i class="dash"></i>ĐM tàu (${vesselTargetMph || '—'} mv/h)</span>
+        </div>
+        <div class="vog-chart-svg-wrap">${renderVesselHourlyBenchSvg(vp, vesselTargetMph, { large, height: h })}</div>
+      </div>
+
+      <div class="vog-chart-card">
+        <div class="vog-chart-head">
+          <span>🏗️ Năng suất Cẩu bờ (mv/h)</span>
+          <span class="badge ${craneNetMph >= craneTargetMph ? 'ok' : (craneNetMph >= craneTargetMph - 2 ? 'warn' : 'err')}">TB ${craneNetMph || '—'} · ĐM ${craneTargetMph || '—'}</span>
+        </div>
+        <div class="vog-chart-legend">
+          <span><i style="background:#10b981;"></i>≥ ĐM</span>
+          <span><i style="background:#f59e0b;"></i>Gần ĐM</span>
+          <span><i style="background:#0284c7;"></i>ĐM từng cẩu</span>
+          <span><i class="dash"></i>ĐM TB</span>
+        </div>
+        <div class="vog-chart-svg-wrap">${renderCraneBenchSvg(cranes, craneTargetMph, { large, height: h, clickable })}</div>
+      </div>
+
+      <div class="vog-chart-card">
+        <div class="vog-chart-head">
+          <span>🚛 Chu kỳ Vòng Xe (phút)</span>
+          <span class="badge ${truckMed != null && truckMed <= truckTgt ? 'ok' : (truckMed != null && truckMed <= truckTgt + 2.5 ? 'warn' : 'err')}">Med ${truckMed ?? '—'}p · ĐM ≤${roundNum(truckTgt, 1)}p${truckSla != null ? ` · SLA ${truckSla}%` : ''}</span>
+        </div>
+        <div class="vog-chart-legend">
+          <span><i style="background:#10b981;"></i>≤ ĐM</span>
+          <span><i style="background:#ef4444;"></i>Chậm</span>
+          <span><i style="background:#dc2626;width:6px;height:6px;border-radius:50%;"></i>P90</span>
+          <span><i class="dash"></i>ĐM SLA</span>
+        </div>
+        <div class="vog-chart-svg-wrap">${renderTruckBenchSvg(trucks, truckTgt, truckMed, truckP90, { large, height: h, clickable })}</div>
+      </div>
+    </div>`;
+  }
+
   function renderAnalyticsWidgetInto(containerEl, report, opts) {
     ensureGatewayUiStyles();
     const el = typeof containerEl === 'string' ? document.getElementById(containerEl) : containerEl;
     if (!el || !report) return;
-    const stateUi = { tab: (opts && opts.defaultTab) || 'trucks', search: '', craneFilter: 'ALL', logSub: 'TRUCK' };
+    const stateUi = { tab: (opts && opts.defaultTab) || 'cranes', showCharts: true, search: '', craneFilter: 'ALL', logSub: 'TRUCK' };
     const f = report.fleet;
 
     function draw() {
@@ -4912,6 +5225,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           </tr>`;
           }).join('') || '<tr><td colspan="16" style="text-align:center;color:#64748b;">Chưa có dữ liệu cẩu bờ.</td></tr>'
         }</tbody></table>`;
+      } else if (stateUi.tab === 'charts') {
+        bodyHtml = `<div style="padding:8px;">${renderBenchmarkChartsPack(report, { large: true, clickable: true, height: 225 })}</div>`;
       } else {
         const list = (stateUi.logSub === 'TRUCK' ? report.truckTrips : report.craneIntervals).filter(x => {
           if (!q) return true;
@@ -4938,19 +5253,23 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           <div class="vog-kpi ${truckCls}" data-act="KPI_TRUCK_CYCLE"><small><span>🚛 Vòng Đầu kéo (Med/P90)</span><button type="button" class="vog-q" data-help="KPI_TRUCK_CYCLE" title="Giải thích Vòng Đầu kéo &amp; Định mức">?</button></small><strong>${fmtVal(f.truckCycle.med, 'p')} / ${fmtVal(f.truckCycle.p90, 'p')}</strong><div class="vog-sub">ĐM: <b>${fmtVal(f.truckTargetCycleMin, 'p')}</b> (${fmtVal(f.truckTargetTripsPerHr)} ch/h) · Đạt <b>${fmtVal(f.truckBenchPct, '%')}</b></div><div class="vog-hint"><span>🔍 Xem ${f.truckCycle.n} vòng</span><span>→</span></div></div>
           <div class="vog-kpi ${slaCls}" data-act="KPI_TRUCK_SLA"><small><span>🎯 ${OPS_BENCHMARKS.getSlaShortLabel()} &amp; Đội xe</span><button type="button" class="vog-q" data-help="KPI_TRUCK_SLA" title="Giải thích SLA &amp; Dual-Cycle">?</button></small><strong>${fmtVal(f.truckSla15Pct, '%')} · ${f.truckCount} xe</strong><div class="vog-sub">&gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p: ${f.truckSlowOver20} · Dual: ${f.dualCycleCount} (${f.dualCyclePct}%)</div><div class="vog-hint"><span>🔍 Soi vòng chậm</span><span>→</span></div></div>
         </div>
+        ${(stateUi.showCharts && stateUi.tab !== 'charts') ? renderBenchmarkChartsPack(report, { large: false, clickable: true, height: 152 }) : ''}
         <div class="vog-bar">
-          <button type="button" class="vog-btn ${stateUi.tab === 'trucks' ? 'active' : ''}" data-tab="trucks">🚛 Xe đầu kéo (${f.truckCount})</button>
           <button type="button" class="vog-btn ${stateUi.tab === 'cranes' ? 'active' : ''}" data-tab="cranes">🏗️ Cẩu bờ (${f.craneCount})</button>
-          <button type="button" class="vog-btn ${stateUi.tab === 'logs' ? 'active' : ''}" data-tab="logs">📄 Chi tiết Vòng xe &amp; Nhịp cẩu</button>
+          <button type="button" class="vog-btn ${stateUi.tab === 'trucks' ? 'active' : ''}" data-tab="trucks">🚛 Xe đầu kéo (${f.truckCount})</button>
+          <button type="button" class="vog-btn ${stateUi.tab === 'charts' ? 'active' : ''}" data-tab="charts">📈 Biểu đồ lớn</button>
+          <button type="button" class="vog-btn ${stateUi.tab === 'logs' ? 'active' : ''}" data-tab="logs">📄 Chi tiết Vòng/Nhịp</button>
+          ${stateUi.tab !== 'charts' ? `<button type="button" class="vog-btn" data-toggle-charts="1" title="Ẩn/Hiện dải 3 biểu đồ định mức phía trên">${stateUi.showCharts ? '📉 Ẩn biểu đồ' : '📈 Hiện biểu đồ'}</button>` : ''}
           ${stateUi.tab === 'logs' ? `<button type="button" class="vog-btn ${stateUi.logSub === 'TRUCK' ? 'primary' : ''}" data-lsub="TRUCK">Vòng xe</button><button type="button" class="vog-btn ${stateUi.logSub === 'CRANE' ? 'primary' : ''}" data-lsub="CRANE">Nhịp cẩu</button>` : ''}
-          <input class="vog-inp" type="search" data-search="1" value="${escHtml(stateUi.search)}" placeholder="🔎 Tìm xe, cẩu, cont..." style="margin-left:auto;width:180px;">
+          ${stateUi.tab !== 'charts' ? `<input class="vog-inp" type="search" data-search="1" value="${escHtml(stateUi.search)}" placeholder="🔎 Tìm xe, cẩu, cont..." style="margin-left:auto;width:180px;">` : ''}
         </div>
-        <div class="vog-tbl-wrap">${bodyHtml}</div>
+        <div class="vog-tbl-wrap" style="${stateUi.tab === 'charts' ? 'max-height:none;border:0;' : ''}">${bodyHtml}</div>
       </div>`;
 
       el.querySelector('[data-export-all]')?.addEventListener('click', () => exportAnalyticsExcel(report));
       el.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { stateUi.tab = b.dataset.tab; stateUi.search = ''; draw(); }));
       el.querySelectorAll('[data-lsub]').forEach(b => b.addEventListener('click', () => { stateUi.logSub = b.dataset.lsub; draw(); }));
+      el.querySelector('[data-toggle-charts]')?.addEventListener('click', () => { stateUi.showCharts = !stateUi.showCharts; draw(); });
       el.querySelectorAll('[data-help]').forEach(btn => btn.addEventListener('click', (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
@@ -4995,6 +5314,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       return computeFullMetricsFromJobs(jobRows, meta).vessel_productivity;
     },
     renderProductivityChartSvg,
+    renderBenchmarkChartsPack,
     formatDurationHm,
     exportAnalyticsExcel,
     renderAnalyticsWidgetInto,
@@ -5059,6 +5379,9 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       report.voyage = voyage;
       report.callDate = callDate;
       report.vesselSummary = vMeta || null;
+      report.vesselProductivity = (vMeta && vMeta.vessel_productivity && Array.isArray(vMeta.vessel_productivity.cumulative_timeline) && vMeta.vessel_productivity.cumulative_timeline.length)
+        ? vMeta.vessel_productivity
+        : computeFullMetricsFromJobs(jobs.rows, { etb: vMeta?.etb || '', remaining: vMeta?.progress?.remaining || 0, isFinalized }).vessel_productivity;
       return report;
     },
 
@@ -10392,7 +10715,21 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           isActiveNow,
           isDone100,
           ageSinceMoveMs,
-          lastMoveMs
+          lastMoveMs,
+          vesselProductivity: v.vessel_productivity || null,
+          cranesChart: (Array.isArray(eta.cranes) && eta.cranes.length)
+            ? eta.cranes
+            : (Array.isArray(cr.by_crane) ? cr.by_crane.map(c => ({
+                craneId: c.crane_id, netMph: c.net_mph, grossMph: c.gross_mph,
+                targetMph: c.target_mph, deltaMph: c.delta_mph, benchPct: c.bench_pct, moves: c.moves_done
+              })) : []),
+          trucksChart: Array.isArray(eta.trucks) ? eta.trucks : [],
+          vesselTargetMph: (() => {
+            const cBm = craneTargetMph || 26;
+            const ci = Number(v.vessel_productivity?.crane_intensity) || activeCr || (Array.isArray(eta.cranes) ? eta.cranes.length : 0);
+            return (ci > 0 && cBm > 0) ? Number((ci * cBm).toFixed(1)) : null;
+          })(),
+          fleetRaw: fl
         };
       });
 
@@ -10533,6 +10870,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         if (!slot) return;
         slot.vessel = slot.vessel || v.vessel_name;
         slot.session_id = v.session_id;
+        slot.vesselObj = v;
         if (slot.status === 'UPCOMING' && v.done <= 0) {
           // Tàu sắp cập chưa làm container nào -> giữ nguyên trạng thái Sắp cập & giờ ETB (không ép thành Đang cầu 0%)
           slot.pct = 0;
@@ -10630,6 +10968,127 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       if (!list.length) { HubUI.openAppSection('app-export'); return; }
       const v = list[this.rotIdx % list.length] || list[0];
       this.openAnalytics(v.session_id, { defaultTab: 'cranes' });
+    },
+
+    // ---- v19.23: THẺ LỚN XOAY VÒNG 3 BIỂU ĐỒ TÀU · CẨU · XE (CÓ ĐƯỜNG ĐỊNH MỨC) DƯỚI B1–B5 ----
+    spotIdx: 0,
+    spotPaused: false,
+    _spotHover: false,
+    spotTimer: null,
+
+    getBerthSpotlightList() {
+      const s = this.lastSummary;
+      if (!s) return [];
+      const fromBerths = (s.berthSlots || []).filter(b => b.vesselObj && b.vesselObj.done > 0).map(b => b.vesselObj);
+      if (fromBerths.length) return fromBerths;
+      return (s.vesselsDetailed || []).filter(v => v.done > 0);
+    },
+
+    onClickBerthSlot(sessionId) {
+      this.selectBerthSpotlight(sessionId, false);
+      if (HubAuth.canViewDetail()) {
+        this.openAnalytics(sessionId, { defaultTab: 'cranes' });
+      }
+    },
+
+    selectBerthSpotlight(sessionId, scrollIntoView = false) {
+      const list = this.getBerthSpotlightList();
+      const idx = list.findIndex(v => v.session_id === sessionId || v.vessel_name === sessionId);
+      if (idx >= 0) {
+        this.spotIdx = idx;
+        this.renderBerthChartSpotlight(true);
+        document.querySelectorAll('#hubTanVuBerthGrid .hub-berth-slot').forEach((el, i) => {
+          const b = this.lastSummary?.berthSlots?.[i];
+          el.classList.toggle('is-spot-active', Boolean(b && b.session_id === list[idx].session_id));
+        });
+        if (scrollIntoView) {
+          $('hubBerthChartSpotlight')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }
+    },
+
+    stepBerthSpotlight(delta) {
+      const list = this.getBerthSpotlightList();
+      if (!list.length) return;
+      this.spotIdx = ((this.spotIdx + delta) % list.length + list.length) % list.length;
+      this.renderBerthChartSpotlight(true);
+      const curSid = list[this.spotIdx]?.session_id || '';
+      document.querySelectorAll('#hubTanVuBerthGrid .hub-berth-slot').forEach((el, i) => {
+        const b = this.lastSummary?.berthSlots?.[i];
+        el.classList.toggle('is-spot-active', Boolean(b && b.session_id === curSid));
+      });
+    },
+
+    toggleSpotPause() {
+      this.spotPaused = !this.spotPaused;
+      const btn = $('btnSpotPause');
+      if (btn) btn.textContent = this.spotPaused ? '▶' : '⏸';
+    },
+
+    startBerthSpotlightRotator() {
+      if (this.spotTimer) clearInterval(this.spotTimer);
+      this.spotTimer = setInterval(() => {
+        if (this.spotPaused || this._spotHover || document.hidden || HubUI.currentTab !== 'overview') return;
+        const list = this.getBerthSpotlightList();
+        if (list.length <= 1) return;
+        this.stepBerthSpotlight(1);
+      }, 8000);
+    },
+
+    renderBerthChartSpotlight(animate = false) {
+      const mount = $('hubBerthChartSpotlight');
+      if (!mount) return;
+      const list = this.getBerthSpotlightList();
+      if (!list.length || !window.VesselOpsGateway?.renderBenchmarkChartsPack) {
+        mount.style.display = 'none';
+        mount.innerHTML = '';
+        return;
+      }
+      this.spotIdx = ((this.spotIdx % list.length) + list.length) % list.length;
+      const v = list[this.spotIdx];
+      const sidJs = escJsAttr(v.session_id);
+      const metaTag = [v.voyage, v.short_date].filter(Boolean).join(' · ');
+      const pillsHtml = list.map((item, idx) =>
+        `<button type="button" class="hub-spot-pill${idx === this.spotIdx ? ' active' : ''}" onclick="HubKpiDashboard.selectBerthSpotlight('${escJsAttr(item.session_id)}', false)">${esc(item.berth)} · ${esc(item.vessel_name)} (${item.pct}%)</button>`
+      ).join('');
+
+      const chartsHtml = window.VesselOpsGateway.renderBenchmarkChartsPack({
+        vesselProductivity: v.vesselProductivity,
+        cranes: v.cranesChart,
+        trucks: v.trucksChart,
+        fleet: v.fleetRaw || {
+          craneNetMph: v.craneNetMphFleet,
+          craneTargetMph: v.craneTargetMph,
+          truckTargetCycleMin: v.truckTargetCycleMin,
+          truckCycle: { med: v.truckMed, p90: v.truckP90 },
+          truckSla15Pct: v.slaPct
+        },
+        netMph: v.netMph,
+        activeCr: v.activeCr,
+        vesselTargetMph: v.vesselTargetMph,
+        craneTargetMph: v.craneTargetMph,
+        craneNetMph: v.craneNetMphFleet,
+        truckTargetCycleMin: v.truckTargetCycleMin,
+        truckMed: v.truckMed,
+        truckP90: v.truckP90,
+        slaPct: v.slaPct
+      }, { large: false, clickable: false, height: 148 });
+
+      mount.style.display = 'block';
+      mount.innerHTML = `<div class="hub-spot-wrap${animate ? ' hub-rot-anim' : ''}" onmouseenter="HubKpiDashboard._spotHover=true" onmouseleave="HubKpiDashboard._spotHover=false">
+        <div class="hub-spot-head">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <b style="font-size:11.8px;color:var(--cyan);">📈 Biểu đồ Trực quan vs Định mức · ${esc(v.berth)} · ${esc(v.vessel_name)}${metaTag ? ` (${esc(metaTag)})` : ''}</b>
+            <span class="badge ok">${v.pct}% (${this.fmtNum(v.done)}/${this.fmtNum(v.tot)})</span>
+          </div>
+          <div class="hub-spot-pills">
+            ${list.length > 1 ? pillsHtml : ''}
+            ${list.length > 1 ? `<button type="button" class="hub-spot-pill" onclick="HubKpiDashboard.stepBerthSpotlight(-1)" title="Tàu trước">◀</button><button type="button" class="hub-spot-pill" id="btnSpotPause" onclick="HubKpiDashboard.toggleSpotPause()" title="Tạm dừng / Tiếp tục xoay vòng">${this.spotPaused ? '▶' : '⏸'}</button><button type="button" class="hub-spot-pill" onclick="HubKpiDashboard.stepBerthSpotlight(1)" title="Tàu tiếp">▶</button>` : ''}
+            <button type="button" class="hub-spot-pill primary hub-detail-btn" onclick="HubKpiDashboard.openAnalytics('${sidJs}', {defaultTab:'charts'})">🔎 Popup Biểu đồ &amp; Bảng</button>
+          </div>
+        </div>
+        ${chartsHtml}
+      </div>`;
     },
 
     startVesselRotator() {
@@ -10763,17 +11222,70 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       }
       $('hubKpiUpdatedAt').textContent = `Cập nhật: ${new Date().toLocaleTimeString('vi-VN', { hour12: false })}`;
 
-      // Render 5 cầu bến Tân Vũ (B1–B5)
+      // Render 5 cầu bến Tân Vũ (B1–B5) kèm thanh so sánh Định mức mini + Thẻ lớn xoay vòng 3 biểu đồ
       const busyBerths = s.berthSlots.filter(b => b.vessel).length;
       $('hubBerthSummaryBadge').textContent = `${busyBerths}/5 cầu có tàu`;
+      const spotVessels = this.getBerthSpotlightList();
+      if (spotVessels.length) {
+        this.spotIdx = ((this.spotIdx % spotVessels.length) + spotVessels.length) % spotVessels.length;
+      } else {
+        this.spotIdx = 0;
+      }
+      const activeSpotSid = spotVessels[this.spotIdx]?.session_id || '';
+
       $('hubTanVuBerthGrid').innerHTML = s.berthSlots.map(b => {
         const vSafe = esc(b.vessel);
         const vJs = escJsAttr(b.vessel);
         const sidJs = escJsAttr(b.session_id || b.vessel);
+        const vObj = b.vesselObj || null;
+        const isSpot = Boolean(b.session_id && b.session_id === activeSpotSid);
         const onClickCard = b.session_id
-          ? `HubKpiDashboard.openAnalytics('${sidJs}')`
+          ? `HubKpiDashboard.onClickBerthSlot('${sidJs}')`
           : (b.vessel ? `HubKpiDashboard.openDetailModal('PORT_OVERVIEW')` : `HubUI.openAppSection('app-berth','planning')`);
-        return `<div class="hub-berth-slot ${b.vessel ? '' : 'empty'}" onclick="${onClickCard}">
+
+        let miniBarsHtml = '';
+        if (vObj && vObj.done > 0) {
+          const vNet = Number(vObj.netMph) || 0;
+          const vTgt = Number(vObj.vesselTargetMph) || 0;
+          const vMax = Math.max(vNet, vTgt * 1.25, 30);
+          const vPctBar = Math.min(100, Math.round((vNet / vMax) * 100));
+          const vRefPos = vTgt > 0 ? Math.min(96, Math.round((vTgt / vMax) * 100)) : 75;
+          const vCol = (vTgt > 0 && vNet >= vTgt) ? 'var(--green)' : (vTgt > 0 && vNet >= vTgt * 0.9 ? 'var(--amber)' : 'var(--cyan)');
+
+          const cNet = Number(vObj.craneNetMphFleet) || (vObj.cranesChart?.length ? Number((vObj.cranesChart.reduce((a, c) => a + (Number(c.netMph) || 0), 0) / vObj.cranesChart.length).toFixed(1)) : 0);
+          const cTgt = Number(vObj.craneTargetMph) || 26;
+          const cMax = Math.max(cNet, cTgt * 1.25, 35);
+          const cPctBar = Math.min(100, Math.round((cNet / cMax) * 100));
+          const cRefPos = Math.min(96, Math.round((cTgt / cMax) * 100));
+          const cCol = cNet >= cTgt ? 'var(--green)' : (cNet >= cTgt - 2 ? 'var(--amber)' : 'var(--red)');
+
+          const tMed = Number(vObj.truckMed) || 0;
+          const tTgt = Number(vObj.truckTargetCycleMin) || 15;
+          const tMax = Math.max(tMed, tTgt * 1.4, 22);
+          const tPctBar = tMed > 0 ? Math.min(100, Math.round((tMed / tMax) * 100)) : 0;
+          const tRefPos = Math.min(96, Math.round((tTgt / tMax) * 100));
+          const tCol = tMed <= 0 ? 'var(--muted)' : (tMed <= tTgt ? 'var(--green)' : (tMed <= tTgt + 2.5 ? 'var(--amber)' : 'var(--red)'));
+
+          miniBarsHtml = `<div class="hub-berth-mini-bars" title="Thanh so sánh nhanh với vạch Định mức (vạch đứng)">
+            <div class="hub-bm-row">
+              <span class="hub-bm-lbl">Tàu</span>
+              <div class="hub-bm-track"><div class="hub-bm-fill" style="width:${vPctBar}%;background:${vCol};"></div><i class="hub-bm-ref" style="left:${vRefPos}%;"></i></div>
+              <span class="hub-bm-val" style="color:${vCol};">${vNet}/${vTgt || '—'}</span>
+            </div>
+            <div class="hub-bm-row">
+              <span class="hub-bm-lbl">Cẩu</span>
+              <div class="hub-bm-track"><div class="hub-bm-fill" style="width:${cPctBar}%;background:${cCol};"></div><i class="hub-bm-ref" style="left:${cRefPos}%;"></i></div>
+              <span class="hub-bm-val" style="color:${cCol};">${cNet || '—'}/${cTgt}</span>
+            </div>
+            <div class="hub-bm-row">
+              <span class="hub-bm-lbl">Xe</span>
+              <div class="hub-bm-track"><div class="hub-bm-fill" style="width:${tPctBar}%;background:${tCol};"></div><i class="hub-bm-ref" style="left:${tRefPos}%;"></i></div>
+              <span class="hub-bm-val" style="color:${tCol};">${tMed ? tMed + 'p' : '—'}/${tTgt}</span>
+            </div>
+          </div>`;
+        }
+
+        return `<div class="hub-berth-slot ${b.vessel ? '' : 'empty'}${isSpot ? ' is-spot-active' : ''}" onclick="${onClickCard}">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
             <span class="badge ${b.vessel ? (b.status === 'UPCOMING' ? 'warn' : 'ok') : ''}">${b.code}</span>
             ${b.vessel ? (b.status === 'UPCOMING'
@@ -10782,13 +11294,16 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           </div>
           <b title="${vSafe}">${vSafe || 'Trống cầu'}</b>
           <span class="meta">${esc(b.meta)}</span>
+          ${miniBarsHtml}
           ${b.vessel ? `<div class="hub-berth-acts" onclick="event.stopPropagation()">
+            ${b.session_id ? `<button type="button" onclick="HubKpiDashboard.selectBerthSpotlight('${sidJs}', true)" title="Xem biểu đồ Tàu/Cẩu/Xe ngay phía dưới">📈 Biểu đồ</button>` : ''}
             ${b.session_id ? `<button type="button" class="primary hub-detail-btn" onclick="HubKpiDashboard.openAnalytics('${sidJs}')">📊 KPI</button>` : ''}
             <button type="button" onclick="HubKpiDashboard.open3DModal('${sidJs}','${vJs}')">🧊 3D</button>
           </div>` : ''}
         </div>`;
       }).join('');
 
+      this.renderBerthChartSpotlight(false);
       this.renderMovementStrip();
 
       // Render Bảng Đội tàu Chuyên sâu (Gateway v2.6 — mặc định chỉ hiện tàu đang làm)
@@ -10857,19 +11372,28 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     _mqResizeBound: false,
     scheduleMarqueeSync() {
       if (this._mqRaf) cancelAnimationFrame(this._mqRaf);
-      this._mqRaf = requestAnimationFrame(() => {
-        this._mqRaf = 0;
-        this.syncCardMarquees();
-      });
+      if (this._mqTimer2) clearTimeout(this._mqTimer2);
+      const run = () => {
+        this._mqRaf = requestAnimationFrame(() => {
+          this._mqRaf = 0;
+          this.syncCardMarquees();
+        });
+      };
+      run();
+      this._mqTimer2 = setTimeout(run, 380);
+      if (!this._fontsMqBound && document.fonts && document.fonts.ready) {
+        this._fontsMqBound = true;
+        document.fonts.ready.then(() => setTimeout(run, 80)).catch(() => {});
+      }
     },
 
     syncCardMarquees() {
       const root = $('view-overview');
       if (!root || !root.classList.contains('active')) return;
       const targets = root.querySelectorAll(
-        '.hub-kpi-val, .hub-kpi-sub, .hub-rot-pill, #hkCraneWaitBadge, .hub-kpi-title, .hub-berth-slot > b, .hub-berth-slot > span.meta'
+        '.hub-kpi-val, .hub-kpi-sub, .hub-kpi-chip, .hub-rot-pill, #hkCraneWaitBadge, .hub-kpi-title, .hub-berth-slot > b, .hub-berth-slot > span.meta'
       );
-      // Pha 1: Đọc toàn bộ kích thước trong 1 nhịp layout (tránh forced synchronous reflow liên hoàn)
+      // Pha 1: Đọc kích thước trong 1 nhịp layout (so cả độ rộng thẻ cha để bắt chắc mọi chữ tràn trên điện thoại)
       const plan = [];
       for (let i = 0; i < targets.length; i++) {
         const el = targets[i];
@@ -10878,19 +11402,26 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         if (!txt) { plan.push({ el, existingTrack, txt: '', overflow: 0, availW: 0 }); continue; }
         const boxStyle = window.getComputedStyle(el);
         const padX = (parseFloat(boxStyle.paddingLeft) || 0) + (parseFloat(boxStyle.paddingRight) || 0);
-        const availW = Math.floor(el.clientWidth - padX);
-        const overflow = existingTrack
-          ? (Math.ceil(existingTrack.scrollWidth) - availW)
-          : (Math.ceil(el.scrollWidth) - Math.floor(el.clientWidth));
-        plan.push({ el, existingTrack, txt, overflow, availW });
+        const card = el.closest('.hub-kpi-card, .hub-berth-slot');
+        let maxBoxW = Math.floor(el.clientWidth - padX);
+        if (card) {
+          const cStyle = window.getComputedStyle(card);
+          const cInnerW = Math.floor(card.clientWidth - (parseFloat(cStyle.paddingLeft) || 0) - (parseFloat(cStyle.paddingRight) || 0) - padX);
+          if (cInnerW > 20 && maxBoxW > cInnerW) maxBoxW = cInnerW;
+        }
+        const contentW = existingTrack
+          ? Math.ceil(existingTrack.scrollWidth)
+          : Math.ceil(el.scrollWidth - padX);
+        const overflow = contentW - maxBoxW;
+        plan.push({ el, existingTrack, txt, overflow, availW: maxBoxW });
       }
       // Pha 2: Cập nhật DOM gộp
       for (let i = 0; i < plan.length; i++) {
         const { el, existingTrack, txt, overflow, availW } = plan[i];
         if (!txt) { el.classList.remove('hub-mq-on'); continue; }
-        if (overflow > 3 && availW > 20) {
-          const shiftPx = -(overflow + 8);
-          const durSec = Math.max(4.8, Math.min(14, 3.0 + (overflow / 24))).toFixed(2) + 's';
+        if (overflow > 1 && availW > 18) {
+          const shiftPx = -(overflow + 10);
+          const durSec = Math.max(4.6, Math.min(14, 2.8 + (overflow / 22))).toFixed(2) + 's';
           if (existingTrack && existingTrack.dataset.mqTxt === txt && existingTrack.dataset.mqShift === String(shiftPx)) {
             el.classList.add('hub-mq-on');
             continue;
@@ -11314,6 +11845,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
 
     startPolling() {
       this.startVesselRotator();
+      this.startBerthSpotlightRotator();
       if (!this._mqResizeBound) {
         this._mqResizeBound = true;
         let mqResT = null;
