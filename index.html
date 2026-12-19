@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CHP Command Hub v19.12 TT KT&DVKH </title>
+<title>CHP Command Hub v19.19.12 TT KT&DVKH </title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
@@ -1191,7 +1191,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         <div class="hub-dash-bar">
           <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
             <b style="font-size:13px;color:var(--cyan);">📊 Điều hành Tổng hợp Tân Vũ &amp; Cảng Hải Phòng</b>
-            <span class="badge purple" id="hubBenchBadge" title="Định mức đồng bộ từ _bot_control/ops_benchmarks.json">ĐM: QC 28/26 · TK 25/23</span>
+            <span class="badge purple" id="hubBenchBadge" style="cursor:pointer;" onclick="HubKpiDashboard.syncBenchmarksNow()" title="Định mức đồng bộ tự động từ App 2 (_bot_control/ops_benchmarks.json) · Bấm để đồng bộ ngay">ĐM App2: QC 24/22 · TK 20/18 · Xe 6/5</span>
             <span class="badge" id="hubAlertSummaryBadge" style="display:none;" title="Tổng hợp trạng thái cảnh báo 8 thẻ KPI"></span>
           </div>
           <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
@@ -2527,46 +2527,87 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
   };
 
   const OPS_BENCHMARKS_DEFAULTS = {
-    qc_imp_mph: 28.0, qc_exp_mph: 26.0,
-    tk_imp_mph: 25.0, tk_exp_mph: 23.0,
+    qc_imp_mph: 24.0, qc_exp_mph: 22.0,
+    tk_imp_mph: 20.0, tk_exp_mph: 18.0,
     hard_imp_min: 5.0, hard_exp_min: 10.0,
     hard_row_from: 11, hard_deck_tier_min: 4,
     low_qc_ids: 'QC05,QC06',
-    truck_imp_mph: 4.5, truck_exp_mph: 4.0,
-    wait_tolerance_min: 1.3, stall_gap_min: 5.0,
-    max_truck_wait_gap_min: 20.0, hold_shift_gap_min: 10.0,
-    vessel_rest_gap_min: 30.0, ongoing_rest_cap_hr: 24.0,
-    truck_min_cycle_min: 3.0, truck_max_cycle_min: 45.0,
-    truck_slow_min: 20.0, truck_dual_max_min: 25.0
+    truck_imp_mph: 6.0, truck_exp_mph: 5.0,
+    wait_tolerance_min: 1.5, stall_gap_min: 5.0,
+    max_truck_wait_gap_min: 15.0, hold_shift_gap_min: 10.0,
+    vessel_rest_gap_min: 25.0, ongoing_rest_cap_hr: 24.0,
+    truck_min_cycle_min: 2.0, truck_max_cycle_min: 45.0,
+    truck_slow_min: 20.0, truck_dual_max_min: 30.0
   };
 
   const QC_LEG_SPAN_M = 25.0;
   const BAY_40_PITCH_M = 13.7;
+  const BM_LOCAL_CACHE_KEY = 'chp_ops_benchmarks_sync_v1';
 
   const OPS_BENCHMARKS = {
     _lastSyncAt: 0,
+    _cloudSynced: false,
     updatedAt: '',
-    QC_IMP_MPH: 28.0, QC_EXP_MPH: 26.0,
-    TK_IMP_MPH: 25.0, TK_EXP_MPH: 23.0,
+    QC_IMP_MPH: 24.0, QC_EXP_MPH: 22.0,
+    TK_IMP_MPH: 20.0, TK_EXP_MPH: 18.0,
     HARD_IMP_MIN: 5.0, HARD_EXP_MIN: 10.0,
     HARD_IMP_MPH: 12.0, HARD_EXP_MPH: 6.0,
     HARD_ROW_FROM: 11, HARD_DECK_TIER_MIN: 4,
     LOW_QC_IDS: 'QC05,QC06',
-    TRUCK_IMP_MPH: 4.5, TRUCK_EXP_MPH: 4.0,
-    QC_IMP_CYCLE_MIN: 2.14, QC_EXP_CYCLE_MIN: 2.31,
-    TK_IMP_CYCLE_MIN: 2.40, TK_EXP_CYCLE_MIN: 2.61,
-    QC_STD_CYCLE_MIN: 2.22, TK_STD_CYCLE_MIN: 2.50,
-    TRUCK_IMP_CYCLE_MIN: 13.3, TRUCK_EXP_CYCLE_MIN: 15.0,
-    TRUCK_SLA_TARGET_MIN: 15.0,
-    WAIT_TOLERANCE_MIN: 1.3, STALL_GAP_MIN: 5.0,
-    MAX_TRUCK_WAIT_GAP_MIN: 20.0, HOLD_SHIFT_GAP_MIN: 10.0,
-    VESSEL_REST_GAP_MIN: 30.0, ONGOING_REST_CAP_HR: 24.0,
-    TRUCK_MIN_CYCLE_MIN: 3.0, TRUCK_MAX_CYCLE_MIN: 45.0,
-    TRUCK_SLOW_MIN: 20.0, TRUCK_DUAL_MAX_MIN: 25.0,
+    TRUCK_IMP_MPH: 6.0, TRUCK_EXP_MPH: 5.0,
+    QC_IMP_CYCLE_MIN: 2.50, QC_EXP_CYCLE_MIN: 2.73,
+    TK_IMP_CYCLE_MIN: 3.00, TK_EXP_CYCLE_MIN: 3.33,
+    QC_STD_CYCLE_MIN: 2.61, TK_STD_CYCLE_MIN: 3.16,
+    TRUCK_IMP_CYCLE_MIN: 10.0, TRUCK_EXP_CYCLE_MIN: 12.0,
+    TRUCK_SLA_TARGET_MIN: 12.0,
+    WAIT_TOLERANCE_MIN: 1.5, STALL_GAP_MIN: 5.0,
+    MAX_TRUCK_WAIT_GAP_MIN: 15.0, HOLD_SHIFT_GAP_MIN: 10.0,
+    VESSEL_REST_GAP_MIN: 25.0, ONGOING_REST_CAP_HR: 24.0,
+    TRUCK_MIN_CYCLE_MIN: 2.0, TRUCK_MAX_CYCLE_MIN: 45.0,
+    TRUCK_SLOW_MIN: 20.0, TRUCK_DUAL_MAX_MIN: 30.0,
 
     _clamp(v, min, max, fb) {
-      const n = parseFloat(v);
+      if (v === null || v === undefined || v === '') return fb;
+      const n = parseFloat(typeof v === 'string' ? v.replace(',', '.').trim() : v);
       return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fb;
+    },
+
+    getSignature() {
+      return [
+        this.QC_IMP_MPH, this.QC_EXP_MPH, this.TK_IMP_MPH, this.TK_EXP_MPH,
+        this.HARD_IMP_MIN, this.HARD_EXP_MIN, this.HARD_ROW_FROM, this.HARD_DECK_TIER_MIN,
+        this.LOW_QC_IDS, this.TRUCK_IMP_MPH, this.TRUCK_EXP_MPH,
+        this.WAIT_TOLERANCE_MIN, this.STALL_GAP_MIN, this.MAX_TRUCK_WAIT_GAP_MIN,
+        this.HOLD_SHIFT_GAP_MIN, this.VESSEL_REST_GAP_MIN,
+        this.TRUCK_MIN_CYCLE_MIN, this.TRUCK_MAX_CYCLE_MIN, this.TRUCK_SLOW_MIN, this.TRUCK_DUAL_MAX_MIN
+      ].join('|');
+    },
+
+    matchesConfig(other) {
+      if (!other || typeof other !== 'object') return false;
+      const eq = (a, b) => Number.isFinite(Number(a)) && Number.isFinite(Number(b)) && Math.abs(Number(a) - Number(b)) < 0.015;
+      const pick = (k1, k2) => (other[k1] !== undefined ? other[k1] : other[k2]);
+      const lowOther = String(pick('low_qc_ids', 'lowQcIds') || '').split(/[;,\s]+/).map(x => this.normalizeCraneId(x)).filter(Boolean).join(',');
+      return eq(pick('qc_imp_mph', 'qcImpMph'), this.QC_IMP_MPH)
+        && eq(pick('qc_exp_mph', 'qcExpMph'), this.QC_EXP_MPH)
+        && eq(pick('tk_imp_mph', 'tkImpMph'), this.TK_IMP_MPH)
+        && eq(pick('tk_exp_mph', 'tkExpMph'), this.TK_EXP_MPH)
+        && eq(pick('hard_imp_min', 'hardImpMin'), this.HARD_IMP_MIN)
+        && eq(pick('hard_exp_min', 'hardExpMin'), this.HARD_EXP_MIN)
+        && eq(pick('hard_row_from', 'hardRowFrom'), this.HARD_ROW_FROM)
+        && eq(pick('hard_deck_tier_min', 'hardDeckTierMin'), this.HARD_DECK_TIER_MIN)
+        && (!lowOther || lowOther === this.LOW_QC_IDS)
+        && eq(pick('truck_imp_mph', 'truckImpMph'), this.TRUCK_IMP_MPH)
+        && eq(pick('truck_exp_mph', 'truckExpMph'), this.TRUCK_EXP_MPH)
+        && eq(pick('wait_tolerance_min', 'waitToleranceMin'), this.WAIT_TOLERANCE_MIN)
+        && eq(pick('stall_gap_min', 'stallGapMin'), this.STALL_GAP_MIN)
+        && eq(pick('max_truck_wait_gap_min', 'maxTruckWaitGapMin'), this.MAX_TRUCK_WAIT_GAP_MIN)
+        && eq(pick('hold_shift_gap_min', 'holdShiftGapMin'), this.HOLD_SHIFT_GAP_MIN)
+        && eq(pick('vessel_rest_gap_min', 'vesselRestGapMin'), this.VESSEL_REST_GAP_MIN)
+        && eq(pick('truck_min_cycle_min', 'truckMinCycleMin'), this.TRUCK_MIN_CYCLE_MIN)
+        && eq(pick('truck_max_cycle_min', 'truckMaxCycleMin'), this.TRUCK_MAX_CYCLE_MIN)
+        && eq(pick('truck_slow_min', 'truckSlowMin'), this.TRUCK_SLOW_MIN)
+        && eq(pick('truck_dual_max_min', 'truckDualMaxMin'), this.TRUCK_DUAL_MAX_MIN);
     },
 
     normalizeCraneId(cid) {
@@ -2612,34 +2653,40 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       this.TRUCK_SLA_TARGET_MIN = Math.max(this.TRUCK_IMP_CYCLE_MIN, this.TRUCK_EXP_CYCLE_MIN);
     },
 
-    applyConfig(cfg) {
-      if (!cfg || typeof cfg !== 'object') return;
+    applyConfig(rawCfg) {
+      const cfg = (rawCfg && typeof rawCfg === 'object') ? (rawCfg.benchmarks || rawCfg.data || rawCfg) : null;
+      if (!cfg || typeof cfg !== 'object') return false;
+      const prevSig = this.getSignature();
       const d = OPS_BENCHMARKS_DEFAULTS;
-      this.QC_IMP_MPH = this._clamp(cfg.qc_imp_mph, 8, 60, d.qc_imp_mph);
-      this.QC_EXP_MPH = this._clamp(cfg.qc_exp_mph, 8, 60, d.qc_exp_mph);
-      this.TK_IMP_MPH = this._clamp(cfg.tk_imp_mph, 8, 50, d.tk_imp_mph);
-      this.TK_EXP_MPH = this._clamp(cfg.tk_exp_mph, 8, 50, d.tk_exp_mph);
-      this.HARD_IMP_MIN = this._clamp(cfg.hard_imp_min, 2, 20, d.hard_imp_min);
-      this.HARD_EXP_MIN = this._clamp(cfg.hard_exp_min, 2, 30, d.hard_exp_min);
-      this.HARD_ROW_FROM = Math.round(this._clamp(cfg.hard_row_from, 9, 13, d.hard_row_from));
-      this.HARD_DECK_TIER_MIN = Math.round(this._clamp(cfg.hard_deck_tier_min, 3, 6, d.hard_deck_tier_min));
-      if (typeof cfg.low_qc_ids === 'string' && cfg.low_qc_ids.trim()) {
-        this.LOW_QC_IDS = cfg.low_qc_ids.split(/[;,\s]+/).map(x => this.normalizeCraneId(x)).filter(Boolean).join(',') || d.low_qc_ids;
+      const p = (k1, k2) => (cfg[k1] !== undefined ? cfg[k1] : cfg[k2]);
+      this.QC_IMP_MPH = this._clamp(p('qc_imp_mph', 'qcImpMph'), 8, 60, d.qc_imp_mph);
+      this.QC_EXP_MPH = this._clamp(p('qc_exp_mph', 'qcExpMph'), 8, 60, d.qc_exp_mph);
+      this.TK_IMP_MPH = this._clamp(p('tk_imp_mph', 'tkImpMph'), 8, 50, d.tk_imp_mph);
+      this.TK_EXP_MPH = this._clamp(p('tk_exp_mph', 'tkExpMph'), 8, 50, d.tk_exp_mph);
+      this.HARD_IMP_MIN = this._clamp(p('hard_imp_min', 'hardImpMin'), 2, 20, d.hard_imp_min);
+      this.HARD_EXP_MIN = this._clamp(p('hard_exp_min', 'hardExpMin'), 2, 30, d.hard_exp_min);
+      this.HARD_ROW_FROM = Math.round(this._clamp(p('hard_row_from', 'hardRowFrom'), 9, 13, d.hard_row_from));
+      this.HARD_DECK_TIER_MIN = Math.round(this._clamp(p('hard_deck_tier_min', 'hardDeckTierMin'), 3, 6, d.hard_deck_tier_min));
+      const rawLowQc = p('low_qc_ids', 'lowQcIds');
+      if (typeof rawLowQc === 'string' && rawLowQc.trim()) {
+        this.LOW_QC_IDS = rawLowQc.split(/[;,\s]+/).map(x => this.normalizeCraneId(x)).filter(Boolean).join(',') || d.low_qc_ids;
       }
-      this.TRUCK_IMP_MPH = this._clamp(cfg.truck_imp_mph, 1, 20, d.truck_imp_mph);
-      this.TRUCK_EXP_MPH = this._clamp(cfg.truck_exp_mph, 1, 20, d.truck_exp_mph);
-      this.WAIT_TOLERANCE_MIN = this._clamp(cfg.wait_tolerance_min, 0.2, 5, d.wait_tolerance_min);
-      this.STALL_GAP_MIN = this._clamp(cfg.stall_gap_min, 2.5, 15, d.stall_gap_min);
-      this.MAX_TRUCK_WAIT_GAP_MIN = this._clamp(cfg.max_truck_wait_gap_min, 10, 60, d.max_truck_wait_gap_min);
-      this.HOLD_SHIFT_GAP_MIN = this._clamp(cfg.hold_shift_gap_min, 4, 30, d.hold_shift_gap_min);
-      this.VESSEL_REST_GAP_MIN = this._clamp(cfg.vessel_rest_gap_min, 15, 120, d.vessel_rest_gap_min);
-      this.ONGOING_REST_CAP_HR = this._clamp(cfg.ongoing_rest_cap_hr, 4, 72, d.ongoing_rest_cap_hr);
-      this.TRUCK_MIN_CYCLE_MIN = this._clamp(cfg.truck_min_cycle_min, 1, 10, d.truck_min_cycle_min);
-      this.TRUCK_MAX_CYCLE_MIN = this._clamp(cfg.truck_max_cycle_min, 20, 120, d.truck_max_cycle_min);
-      this.TRUCK_SLOW_MIN = this._clamp(cfg.truck_slow_min, 8, 60, d.truck_slow_min);
-      this.TRUCK_DUAL_MAX_MIN = this._clamp(cfg.truck_dual_max_min, 10, 60, d.truck_dual_max_min);
-      if (cfg.updated_at) this.updatedAt = String(cfg.updated_at);
+      this.TRUCK_IMP_MPH = this._clamp(p('truck_imp_mph', 'truckImpMph'), 1, 20, d.truck_imp_mph);
+      this.TRUCK_EXP_MPH = this._clamp(p('truck_exp_mph', 'truckExpMph'), 1, 20, d.truck_exp_mph);
+      this.WAIT_TOLERANCE_MIN = this._clamp(p('wait_tolerance_min', 'waitToleranceMin'), 0.2, 5, d.wait_tolerance_min);
+      this.STALL_GAP_MIN = this._clamp(p('stall_gap_min', 'stallGapMin'), 2.5, 15, d.stall_gap_min);
+      this.MAX_TRUCK_WAIT_GAP_MIN = this._clamp(p('max_truck_wait_gap_min', 'maxTruckWaitGapMin'), 10, 60, d.max_truck_wait_gap_min);
+      this.HOLD_SHIFT_GAP_MIN = this._clamp(p('hold_shift_gap_min', 'holdShiftGapMin'), 4, 30, d.hold_shift_gap_min);
+      this.VESSEL_REST_GAP_MIN = this._clamp(p('vessel_rest_gap_min', 'vesselRestGapMin'), 15, 120, d.vessel_rest_gap_min);
+      this.ONGOING_REST_CAP_HR = this._clamp(p('ongoing_rest_cap_hr', 'ongoingRestCapHr'), 4, 72, d.ongoing_rest_cap_hr);
+      this.TRUCK_MIN_CYCLE_MIN = this._clamp(p('truck_min_cycle_min', 'truckMinCycleMin'), 1, 10, d.truck_min_cycle_min);
+      this.TRUCK_MAX_CYCLE_MIN = this._clamp(p('truck_max_cycle_min', 'truckMaxCycleMin'), 20, 120, d.truck_max_cycle_min);
+      this.TRUCK_SLOW_MIN = this._clamp(p('truck_slow_min', 'truckSlowMin'), 8, 60, d.truck_slow_min);
+      this.TRUCK_DUAL_MAX_MIN = this._clamp(p('truck_dual_max_min', 'truckDualMaxMin'), 10, 60, d.truck_dual_max_min);
+      const upd = p('updated_at', 'updatedAt');
+      if (upd) this.updatedAt = String(upd);
       this.recalcDerived();
+      return this.getSignature() !== prevSig;
     },
 
     toConfigObject() {
@@ -2884,13 +2931,40 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
   };
   OPS_BENCHMARKS.recalcDerived();
 
+  // Khởi tạo sớm từ bản cache localStorage (nếu có) trước khi nhận bản mới nhất từ App 2 trên Cloud
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const cachedBm = localStorage.getItem(BM_LOCAL_CACHE_KEY);
+      if (cachedBm) OPS_BENCHMARKS.applyConfig(JSON.parse(cachedBm));
+    }
+  } catch (_) {}
+
   async function syncBenchmarksFromCloud(cfg, headers, force) {
     const now = Date.now();
-    if (!force && (now - OPS_BENCHMARKS._lastSyncAt) < 60000) return OPS_BENCHMARKS.toConfigObject();
+    if (!force && OPS_BENCHMARKS._cloudSynced && (now - OPS_BENCHMARKS._lastSyncAt) < 8000) {
+      return OPS_BENCHMARKS.toConfigObject();
+    }
     OPS_BENCHMARKS._lastSyncAt = now;
     const bmPath = (cfg && cfg.benchmarksPath) || DEFAULT_CFG.benchmarksPath;
-    const data = await fetchJson(storageUrl(cfg, bmPath), headers);
-    if (data && typeof data === 'object') OPS_BENCHMARKS.applyConfig(data);
+    const data = await fetchJson(storageUrl(cfg, bmPath), headers, 10000);
+    if (data && typeof data === 'object') {
+      OPS_BENCHMARKS._cloudSynced = true;
+      const changed = OPS_BENCHMARKS.applyConfig(data);
+      const outObj = OPS_BENCHMARKS.toConfigObject();
+      try {
+        if (typeof localStorage !== 'undefined') localStorage.setItem(BM_LOCAL_CACHE_KEY, JSON.stringify(outObj));
+      } catch (_) {}
+      if (changed) {
+        _gwCache.feed = null;
+        _gwCache.feedAt = 0;
+        try {
+          if (typeof window !== 'undefined' && typeof CustomEvent === 'function') {
+            window.dispatchEvent(new CustomEvent('chp:benchmarks-changed', { detail: outObj }));
+          }
+        } catch (_) {}
+      }
+      return outObj;
+    }
     return OPS_BENCHMARKS.toConfigObject();
   }
 
@@ -4072,9 +4146,10 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     const hasCraneDetail = !firstCr || (typeof firstCr.gross_mph === 'number' && typeof firstCr.import_done === 'number');
     const hasVp = Boolean(v.vessel_productivity && Array.isArray(v.vessel_productivity.cumulative_timeline) && v.vessel_productivity.cumulative_timeline.length > 0);
     const hasEta = Boolean(v.equip_truck_analytics && v.equip_truck_analytics.fleet && v.equip_truck_analytics.hardSummary && v.equip_truck_analytics.stopSummary && v.equip_truck_analytics.fleet.craneTargetMph !== undefined && v.equip_truck_analytics.fleet.truckTargetCycleMin !== undefined);
-    const bmTs = OPS_BENCHMARKS.updatedAt ? Date.parse(OPS_BENCHMARKS.updatedAt) : 0;
-    const vBmTs = v.benchmarks?.updated_at ? Date.parse(v.benchmarks.updated_at) : 0;
-    const staleBenchmarks = Boolean(bmTs && (!vBmTs || bmTs > vBmTs));
+    const bmTs = OPS_BENCHMARKS.updatedAt ? (parseDoneAtMs(OPS_BENCHMARKS.updatedAt) || Date.parse(OPS_BENCHMARKS.updatedAt) || 0) : 0;
+    const vBmTs = v.benchmarks?.updated_at ? (parseDoneAtMs(v.benchmarks.updated_at) || Date.parse(v.benchmarks.updated_at) || 0) : 0;
+    const valuesMismatch = !OPS_BENCHMARKS.matchesConfig(v.benchmarks);
+    const staleBenchmarks = valuesMismatch || Boolean(bmTs && (!vBmTs || bmTs > vBmTs));
     return staleBenchmarks || !(hasHourly && hasTruckWait && hasVesselRates && hasCraneDetail && hasVp && hasEta);
   }
 
@@ -4980,7 +5055,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     const svgW = Math.max(tall ? 480 : 290, padL + padR + list.length * colW);
     const plotH = svgH - padT - padB;
 
-    const avgBm = Number(fleetTargetMph) || (list.reduce((s, c) => s + (Number(c.targetMph ?? c.target_mph) || 0), 0) / list.length) || 26;
+    const defCraneBm = Number(((OPS_BENCHMARKS.QC_IMP_MPH + OPS_BENCHMARKS.QC_EXP_MPH) / 2).toFixed(1));
+    const avgBm = Number(fleetTargetMph) || (list.reduce((s, c) => s + (Number(c.targetMph ?? c.target_mph) || 0), 0) / list.length) || defCraneBm;
     const maxY = Math.ceil(Math.max(32, avgBm * 1.25, ...list.map(c => Math.max(Number(c.netMph ?? c.net_mph) || 0, Number(c.targetMph ?? c.target_mph) || 0))) / 5) * 5;
     const yOf = v => Number((padT + plotH - (Math.max(0, v) / maxY) * plotH).toFixed(1));
     const xOf = i => Number((padL + i * colW + colW / 2).toFixed(1));
@@ -5028,11 +5104,11 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         med: Number(t.med ?? t.cycleStats?.med ?? t.avg_cycle_min ?? 0) || 0,
         p90: Number(t.p90 ?? t.cycleStats?.p90 ?? 0) || 0,
         trips: Number(t.trips || 0),
-        targetMin: Number(t.targetCycleMin ?? fleetTruckTargetMin ?? OPS_BENCHMARKS.TRUCK_SLA_TARGET_MIN) || 15,
+        targetMin: Number(t.targetCycleMin ?? fleetTruckTargetMin ?? OPS_BENCHMARKS.TRUCK_SLA_TARGET_MIN) || OPS_BENCHMARKS.TRUCK_SLA_TARGET_MIN,
         slaPct: t.sla15Pct ?? null
       }))
       .filter(t => t.truckId && t.med > 0);
-    const tgtMin = Number(fleetTruckTargetMin) || OPS_BENCHMARKS.TRUCK_SLA_TARGET_MIN || 15;
+    const tgtMin = Number(fleetTruckTargetMin) || OPS_BENCHMARKS.TRUCK_SLA_TARGET_MIN;
 
     const list = [];
     if (Number(fleetTruckMed) > 0) {
@@ -5042,7 +5118,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     rawList.sort((a, b) => (b.med - a.med) || (b.trips - a.trips)).slice(0, maxItems).forEach(x => list.push(x));
 
     if (!list.length) {
-      return '<div style="font-size:11px;color:#64748b;padding:24px 8px;text-align:center;">Chưa đủ mẫu vòng quay đầu kéo (3–45p).</div>';
+      return `<div style="font-size:11px;color:#64748b;padding:24px 8px;text-align:center;">Chưa đủ mẫu vòng quay đầu kéo (${OPS_BENCHMARKS.TRUCK_MIN_CYCLE_MIN}–${OPS_BENCHMARKS.TRUCK_MAX_CYCLE_MIN}p).</div>`;
     }
 
     const tall = Boolean(opts.large);
@@ -5098,14 +5174,15 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     const clickable = Boolean(opts.clickable);
     const h = opts.height || (large ? 215 : 155);
 
-    const craneTargetMph = Number(fl.craneTargetMph ?? data.craneTargetMph ?? 0) || (cranes.length ? roundNum(cranes.reduce((s, c) => s + (Number(c.targetMph ?? c.target_mph) || 26), 0) / cranes.length, 1) : 26);
+    const defCraneBm = roundNum((OPS_BENCHMARKS.QC_IMP_MPH + OPS_BENCHMARKS.QC_EXP_MPH) / 2, 1);
+    const craneTargetMph = Number(fl.craneTargetMph ?? data.craneTargetMph ?? 0) || (cranes.length ? roundNum(cranes.reduce((s, c) => s + (Number(c.targetMph ?? c.target_mph) || defCraneBm), 0) / cranes.length, 1) : defCraneBm);
     const craneNetMph = Number(fl.craneNetMph ?? data.craneNetMph ?? 0) || (cranes.length ? roundNum(cranes.reduce((s, c) => s + (Number(c.netMph ?? c.net_mph) || 0), 0) / cranes.length, 1) : 0);
     const craneIntensity = Number(vp?.crane_intensity) || Math.max(1, cranes.length || Number(data.activeCr) || 1);
     const vesselTargetMph = Number(data.vesselTargetMph) || (craneTargetMph > 0 ? roundNum(craneIntensity * craneTargetMph, 1) : 0);
     const vesselNetMph = Number(vp?.final_net_mph ?? data.netMph ?? 0);
     const vDelta = vesselTargetMph > 0 ? roundNum(vesselNetMph - vesselTargetMph, 1) : null;
 
-    const truckTgt = Number(fl.truckTargetCycleMin ?? data.truckTargetCycleMin ?? OPS_BENCHMARKS.TRUCK_SLA_TARGET_MIN) || 15;
+    const truckTgt = Number(fl.truckTargetCycleMin ?? data.truckTargetCycleMin ?? OPS_BENCHMARKS.TRUCK_SLA_TARGET_MIN) || OPS_BENCHMARKS.TRUCK_SLA_TARGET_MIN;
     const truckMed = fl.truckCycle?.med ?? data.truckMed ?? null;
     const truckP90 = fl.truckCycle?.p90 ?? data.truckP90 ?? null;
     const truckSla = fl.truckSla15Pct ?? data.slaPct ?? null;
@@ -5304,6 +5381,28 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     getBenchmarks() {
       return OPS_BENCHMARKS.toConfigObject();
     },
+    getBenchmarkSignature() {
+      return OPS_BENCHMARKS.getSignature();
+    },
+    applyBenchmarks(rawCfg) {
+      const changed = OPS_BENCHMARKS.applyConfig(rawCfg);
+      if (changed) {
+        _gwCache.feed = null;
+        _gwCache.feedAt = 0;
+        try {
+          if (typeof localStorage !== 'undefined') localStorage.setItem(BM_LOCAL_CACHE_KEY, JSON.stringify(OPS_BENCHMARKS.toConfigObject()));
+          if (typeof window !== 'undefined' && typeof CustomEvent === 'function') {
+            window.dispatchEvent(new CustomEvent('chp:benchmarks-changed', { detail: OPS_BENCHMARKS.toConfigObject() }));
+          }
+        } catch (_) {}
+      }
+      return OPS_BENCHMARKS.toConfigObject();
+    },
+    invalidateCache() {
+      _gwCache.feed = null;
+      _gwCache.feedAt = 0;
+      OPS_BENCHMARKS._lastSyncAt = 0;
+    },
     async syncBenchmarks(force, opts) {
       const cfg = Object.assign({}, this.config, opts || {});
       return await syncBenchmarksFromCloud(cfg, getHeaders(cfg), force !== false);
@@ -5332,7 +5431,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       const o = opts || {};
       const cfg = Object.assign({}, this.config, o);
       const headers = getHeaders(cfg);
-      await syncBenchmarksFromCloud(cfg, headers);
+      await syncBenchmarksFromCloud(cfg, headers, true);
       const rawKey = String(sessionIdOrVesselName || '').trim();
       if (!rawKey && !o.jobsPath) return null;
 
@@ -6175,7 +6274,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       throw new Error('Chưa nhúng vessel-ops-gateway-v2.6.js trên trang hiện tại.');
     }
     const key = String(sessionIdOrName || '').trim();
-    const cacheKey = opts.jobsPath ? `${key}|${opts.jobsPath}` : key;
+    const bmSig = window.VesselOpsGateway?.getBenchmarkSignature?.() || '';
+    const cacheKey = (opts.jobsPath ? `${key}|${opts.jobsPath}` : key) + '|' + bmSig;
     const hit = !opts.force ? _detailedCache.get(cacheKey) : null;
     if (hit && (Date.now() - hit.ts) < 45000) return hit.report;
     const report = await window.VesselOpsGateway.fetchDetailedAnalytics(key, opts);
@@ -7458,7 +7558,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         html: `<ul>
           <li><b>Số tàu (%):</b> Tổng tàu đang khai thác tại 5 cầu Tân Vũ (B1–B5) và tỷ lệ hoàn thành chung (Job trạng thái <code>C</code> / Tổng Job Nhập + Xuất).</li>
           <li><b>Số cẩu:</b> Số cẩu bờ (QC/TK) đang thực sự có sản lượng hoạt động.</li>
-          <li><b>60p / Net (mv/h):</b> Sản lượng toàn cầu trong 60 phút gần nhất và Năng suất thực làm (đã trừ quãng nghỉ tàu ≥30p).</li>
+          <li><b>60p / Net (mv/h):</b> Sản lượng toàn cầu trong 60 phút gần nhất và Năng suất thực làm (đã trừ quãng nghỉ tàu theo Định mức App 2).</li>
           <li><b>Ngưỡng cảnh báo đang cài:</b> Khi có cẩu chạy, 🟡 Vàng nếu NS 60p TB/cẩu <b>≤ ${t.craneMphWarn} mv/h</b> · 🔴 Đỏ nếu <b>≤ ${t.craneMphRed} mv/h</b>.</li>
         </ul>`
       };
@@ -7535,7 +7635,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       title: '🚢 Giải thích: Bảng Phân tích Đội tàu Chuyên sâu (Gateway v2.6.3)',
       html: `<ul>
         <li><b>Tiến độ (C/Tổng):</b> Số cont đã hoàn tất (C) trên tổng Job Nhập + Xuất; bấm để xem toàn bộ danh sách cont.</li>
-        <li><b>NS Net / 60p:</b> Năng suất thực làm toàn tàu (đã trừ nghỉ tàu ≥30p) và sản lượng 60 phút gần nhất.</li>
+        <li><b>NS Net / 60p:</b> Năng suất thực làm toàn tàu (đã trừ nghỉ tàu theo Định mức App 2) và sản lượng 60 phút gần nhất.</li>
         <li><b>Định mức (mv/h · p):</b> Năng suất &amp; nhịp chuẩn bình quân gia quyền theo cơ cấu Nhập/Xuất và số cont vị trí khó của tàu.</li>
         <li><b>So ĐM · %ĐM:</b> Chênh lệch <code>Net − Định mức</code> (±mv/h: Xanh ≥0, Vàng −2..0, Đỏ &lt;−2) và tỷ lệ hoàn thành định mức (%).</li>
         <li><b>Cẩu Med / P90 &amp; Chờ xe %:</b> Trung vị / phân vị 90% nhịp cẩu và tỷ lệ thời gian cẩu chờ xe (đã trừ chuyển hầm &amp; nhường QC/25m).</li>
@@ -10048,8 +10148,9 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         }
         safeTab = 'overview';
       }
+      const prevTab = this.currentTab;
       const enteringApp = this.isAppTab(safeTab);
-      const wasApp = this.isAppTab(this.currentTab);
+      const wasApp = this.isAppTab(prevTab);
 
       if (!enteringApp) {
         this.lastHubTab = safeTab;
@@ -10081,7 +10182,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       else if (safeTab === 'app-export') HubFrames.ensureLoaded('export');
       else if (safeTab === 'app-yard') HubFrames.ensureLoaded('yard');
       else if (safeTab === 'bots') BotHub.refreshAll(false);
-      else if (safeTab === 'overview') { BotHub.refreshAll(false); if (window.HubKpiDashboard) { HubKpiDashboard.refresh(false); setTimeout(() => HubKpiDashboard.scheduleMarqueeSync(), 120); } }
+      else if (safeTab === 'overview') { BotHub.refreshAll(false); if (window.HubKpiDashboard) { const fromExport = (prevTab === 'app-export'); if (fromExport && window.VesselOpsGateway?.invalidateCache) window.VesselOpsGateway.invalidateCache(); HubKpiDashboard.refresh(fromExport); setTimeout(() => HubKpiDashboard.scheduleMarqueeSync(), 120); } }
     }
   };
 
@@ -10725,7 +10826,9 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
               })) : []),
           trucksChart: Array.isArray(eta.trucks) ? eta.trucks : [],
           vesselTargetMph: (() => {
-            const cBm = craneTargetMph || 26;
+            const bmLive = window.VesselOpsGateway?.getBenchmarks?.();
+            const defQcBm = bmLive ? Number(((bmLive.qc_imp_mph + bmLive.qc_exp_mph) / 2).toFixed(1)) : 23;
+            const cBm = craneTargetMph || defQcBm;
             const ci = Number(v.vessel_productivity?.crane_intensity) || activeCr || (Array.isArray(eta.cranes) ? eta.cranes.length : 0);
             return (ci > 0 && cBm > 0) ? Number((ci * cBm).toFixed(1)) : null;
           })(),
@@ -11218,7 +11321,20 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       this.updateAlertSummaryBadge();
 
       if (s.benchmarks && $('hubBenchBadge')) {
-        $('hubBenchBadge').textContent = `ĐM: QC ${s.benchmarks.qc_imp_mph}/${s.benchmarks.qc_exp_mph} · TK ${s.benchmarks.tk_imp_mph}/${s.benchmarks.tk_exp_mph}`;
+        const bm = s.benchmarks;
+        const badge = $('hubBenchBadge');
+        badge.textContent = `ĐM App2: QC ${bm.qc_imp_mph}/${bm.qc_exp_mph} · TK ${bm.tk_imp_mph}/${bm.tk_exp_mph} · Xe ${bm.truck_imp_mph}/${bm.truck_exp_mph}`;
+        badge.title = [
+          `Định mức đồng bộ tự động từ App 2 (_bot_control/ops_benchmarks.json)`,
+          `• QC/STS: Nhập ${bm.qc_imp_mph} mv/h (${bm.qc_imp_min_per_move}p) · Xuất ${bm.qc_exp_mph} mv/h (${bm.qc_exp_min_per_move}p)`,
+          `• TK: Nhập ${bm.tk_imp_mph} mv/h (${bm.tk_imp_min_per_move}p) · Xuất ${bm.tk_exp_mph} mv/h (${bm.tk_exp_min_per_move}p)`,
+          `• Vị trí khó (Row≥${bm.hard_row_from} · Boong≥T${bm.hard_deck_tier_min}): Nhập ${bm.hard_imp_min}p · Xuất ${bm.hard_exp_min}p`,
+          `• Xe đầu kéo: Nhập ${bm.truck_imp_mph} ch/h (${bm.truck_imp_min_per_move}p) · Xuất ${bm.truck_exp_mph} ch/h (${bm.truck_exp_min_per_move}p)`,
+          `• Dung sai: +${bm.wait_tolerance_min}p · Trần chờ: ${bm.max_truck_wait_gap_min}p · Ch.hầm: ≥${bm.hold_shift_gap_min}p · Tàu nghỉ: ≥${bm.vessel_rest_gap_min}p`,
+          `• Vòng xe: ${bm.truck_min_cycle_min}–${bm.truck_max_cycle_min}p · Chậm >${bm.truck_slow_min}p · Dual ≤${bm.truck_dual_max_min}p`,
+          bm.updated_at ? `• Cập nhật App 2: ${bm.updated_at}` : '',
+          `Bấm vào thẻ này để đồng bộ lại định mức ngay.`
+        ].filter(Boolean).join('\n');
       }
       $('hubKpiUpdatedAt').textContent = `Cập nhật: ${new Date().toLocaleTimeString('vi-VN', { hour12: false })}`;
 
@@ -11252,15 +11368,18 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           const vRefPos = vTgt > 0 ? Math.min(96, Math.round((vTgt / vMax) * 100)) : 75;
           const vCol = (vTgt > 0 && vNet >= vTgt) ? 'var(--green)' : (vTgt > 0 && vNet >= vTgt * 0.9 ? 'var(--amber)' : 'var(--cyan)');
 
+          const bmLive = s.benchmarks || window.VesselOpsGateway?.getBenchmarks?.() || {};
+          const defCraneBm = Number((((bmLive.qc_imp_mph || 24) + (bmLive.qc_exp_mph || 22)) / 2).toFixed(1));
+          const defTruckBm = Number(bmLive.truck_exp_min_per_move || 12);
           const cNet = Number(vObj.craneNetMphFleet) || (vObj.cranesChart?.length ? Number((vObj.cranesChart.reduce((a, c) => a + (Number(c.netMph) || 0), 0) / vObj.cranesChart.length).toFixed(1)) : 0);
-          const cTgt = Number(vObj.craneTargetMph) || 26;
-          const cMax = Math.max(cNet, cTgt * 1.25, 35);
+          const cTgt = Number(vObj.craneTargetMph) || defCraneBm;
+          const cMax = Math.max(cNet, cTgt * 1.25, 32);
           const cPctBar = Math.min(100, Math.round((cNet / cMax) * 100));
           const cRefPos = Math.min(96, Math.round((cTgt / cMax) * 100));
           const cCol = cNet >= cTgt ? 'var(--green)' : (cNet >= cTgt - 2 ? 'var(--amber)' : 'var(--red)');
 
           const tMed = Number(vObj.truckMed) || 0;
-          const tTgt = Number(vObj.truckTargetCycleMin) || 15;
+          const tTgt = Number(vObj.truckTargetCycleMin) || defTruckBm;
           const tMax = Math.max(tMed, tTgt * 1.4, 22);
           const tPctBar = tMed > 0 ? Math.min(100, Math.round((tMed / tMax) * 100)) : 0;
           const tRefPos = Math.min(96, Math.round((tTgt / tMax) * 100));
@@ -11768,27 +11887,71 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     },
 
     bindActionBridgeAndDeepLink() {
-      // Lắng nghe sóng BroadcastChannel từ App 2 / các tab mở Gateway v2.6.2+ để tự làm mới KPI tức thì
+      // Lắng nghe sóng BroadcastChannel & postMessage từ App 2 (kể cả khi App 2 vừa đổi Định mức Toàn hệ thống)
+      const onBenchmarksUpdated = (rawBm) => {
+        if (rawBm && window.VesselOpsGateway?.applyBenchmarks) {
+          window.VesselOpsGateway.applyBenchmarks(rawBm);
+        } else if (window.VesselOpsGateway?.invalidateCache) {
+          window.VesselOpsGateway.invalidateCache();
+        }
+        if (HubAuth.session) this.refresh(true);
+      };
+
       try {
         if (typeof BroadcastChannel !== 'undefined' && !window._hubOpsBc) {
           window._hubOpsBc = new BroadcastChannel('chp_vessel_ops_sync_v1');
           window._hubOpsBc.onmessage = (ev) => {
-            if (ev?.data?.type === 'CHP_OPS_SYNC' && !document.hidden) {
-              this.refresh(false);
+            const msg = ev?.data;
+            if (!msg) return;
+            if (msg.type === 'CHP_BENCHMARKS_UPDATED' || msg.type === 'OPS_BENCHMARKS_UPDATED') {
+              onBenchmarksUpdated(msg.benchmarks || msg.payload);
+            } else if (msg.type === 'CHP_OPS_SYNC' && !document.hidden) {
+              if (window.VesselOpsGateway?.invalidateCache) window.VesselOpsGateway.invalidateCache();
+              this.refresh(true);
             }
           };
         }
       } catch (_) {}
 
+      window.addEventListener('chp:benchmarks-changed', (ev) => {
+        const bm = ev?.detail;
+        if (bm && this.lastSummary) {
+          this.lastSummary.benchmarks = bm;
+          if ($('hubBenchBadge')) {
+            $('hubBenchBadge').textContent = `ĐM App2: QC ${bm.qc_imp_mph}/${bm.qc_exp_mph} · TK ${bm.tk_imp_mph}/${bm.tk_exp_mph} · Xe ${bm.truck_imp_mph}/${bm.truck_exp_mph}`;
+          }
+        }
+      });
+
       window.addEventListener('message', (ev) => {
         const d = ev?.data;
-        if (!d || d.type !== 'CHP_HUB_ACTION') return;
+        if (!d || typeof d !== 'object') return;
+        if (d.type === 'CHP_BENCHMARKS_UPDATED' || d.type === 'OPS_BENCHMARKS_UPDATED' || d.type === 'BENCHMARKS_SAVED') {
+          onBenchmarksUpdated(d.benchmarks || d.payload || d.data);
+          toast('✅ Đã tự động đồng bộ Định mức mới từ App 2!', 'ok');
+          return;
+        }
+        if (d.type !== 'CHP_HUB_ACTION') return;
         const p = d.payload || {};
         if (d.action === 'OPEN_VESSEL_ANALYTICS') this.openAnalytics(p.vessel, p);
         else if (d.action === 'OPEN_DRILLDOWN') this.openDrilldown(p.vessel, p.kind, p.id || '', p.chip || 'ALL');
         else if (d.action === 'EXPORT_VESSEL_EXCEL') this.exportVesselExcel(p.vessel);
         else if (d.action === 'OPEN_VESSEL_3D') this.open3DModal(p.vessel, p.vessel);
         else if (d.action === 'EXPORT_HUB_EXCEL') this.exportHubExcel();
+        else if (d.action === 'BENCHMARKS_UPDATED') onBenchmarksUpdated(p.benchmarks || p);
+      });
+
+      // Tự kiểm tra lại định mức App 2 khi người dùng quay lại tab trình duyệt (ví dụ vừa sửa định mức ở tab App 2)
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && HubAuth.session && HubUI.currentTab === 'overview') {
+          if (window.VesselOpsGateway?.syncBenchmarks) {
+            const prevSig = window.VesselOpsGateway.getBenchmarkSignature?.() || '';
+            window.VesselOpsGateway.syncBenchmarks(true).then(() => {
+              const nextSig = window.VesselOpsGateway.getBenchmarkSignature?.() || '';
+              if (nextSig && nextSig !== prevSig) this.refresh(true);
+            }).catch(() => {});
+          }
+        }
       });
 
       const qp = new URLSearchParams(window.location.search);
@@ -11801,6 +11964,19 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       else if (open3d) setTimeout(() => this.open3DModal(open3d, open3d), 950);
     },
 
+    async syncBenchmarksNow() {
+      try {
+        if (window.VesselOpsGateway?.invalidateCache) window.VesselOpsGateway.invalidateCache();
+        const bm = window.VesselOpsGateway?.syncBenchmarks ? await window.VesselOpsGateway.syncBenchmarks(true) : null;
+        await this.refresh(true);
+        if (bm) {
+          toast(`✅ Đã đồng bộ Định mức App 2: QC ${bm.qc_imp_mph}/${bm.qc_exp_mph} · TK ${bm.tk_imp_mph}/${bm.tk_exp_mph} · Xe ${bm.truck_imp_mph}/${bm.truck_exp_mph}`, 'ok');
+        }
+      } catch (e) {
+        toast('Lỗi đồng bộ Định mức App 2: ' + (e.message || e), 'err');
+      }
+    },
+
     async refresh(manual = false) {
       if (!HubAuth.ensureValidSession()) return;
       if (this._busy && !manual) return;
@@ -11809,6 +11985,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         if (manual) {
           this._yardLiveCache.ts = 0;
           this._tideCache.date = '';
+          if (window.VesselOpsGateway?.invalidateCache) window.VesselOpsGateway.invalidateCache();
         }
         const [yardData, pvData] = await Promise.all([
           this.fetchYardKpi(),
