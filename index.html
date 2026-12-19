@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CHP Command Hub v19.19.12 TT KT&DVKH </title>
+<title>CHP Command Hub v19.12 TT KT&DVKH </title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
@@ -85,6 +85,35 @@ input:focus, select:focus, textarea:focus { border-color: var(--cyan); box-shado
   flex: none;
 }
 .q-btn:hover { background: var(--cyan) !important; color: #fff !important; }
+.hub-help-note {
+  padding: 7px 10px; border-radius: 8px; font-size: 11.5px; line-height: 1.5;
+  background: color-mix(in srgb, var(--cyan) 10%, var(--bg));
+  border-left: 3.5px solid var(--cyan); color: var(--ink);
+}
+.hub-help-tbl-wrap { overflow: auto; max-height: 58vh; border: 1px solid var(--line); border-radius: 9px; }
+.hub-help-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; line-height: 1.48; }
+.hub-help-tbl th, .hub-help-tbl td {
+  padding: 7px 9px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top;
+}
+.hub-help-tbl th {
+  position: sticky; top: 0; z-index: 2; background: var(--bg-soft); color: var(--navy);
+  font-weight: 850; font-size: 11px;
+}
+:root[data-theme="dark"] .hub-help-tbl th { color: var(--sky); }
+.hub-help-tbl tr:last-child td { border-bottom: 0; }
+.hub-help-tbl code {
+  font-family: var(--mono); font-size: 10.6px; padding: 1px 4px; border-radius: 4px;
+  background: color-mix(in srgb, var(--cyan) 13%, var(--bg)); color: var(--cyan);
+}
+.hub-chart-q {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 17px; height: 17px; min-width: 17px; min-height: 17px !important; padding: 0 !important;
+  border-radius: 50% !important; border: 1.4px solid var(--cyan) !important;
+  background: color-mix(in srgb, var(--cyan) 12%, var(--bg-elev)) !important;
+  color: var(--cyan) !important; font-size: 10px !important; font-weight: 900 !important;
+  cursor: pointer !important; pointer-events: auto !important; flex: none;
+}
+.hub-chart-q:hover { background: var(--cyan) !important; color: #fff !important; }
 
 /* ==================== SHELL LAYOUT ==================== */
 .hub-shell { display: flex; height: 100vh; height: 100dvh; width: 100vw; overflow: hidden; }
@@ -1419,7 +1448,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         <!-- TẦNG 3: BẢNG PHÂN TÍCH ĐỘI TÀU CHUYÊN SÂU (GATEWAY v2.6 — BẤM TỪNG Ô MỞ POPUP / EXCEL 7 SHEET / 3D) -->
         <div class="card">
           <div class="card-head">
-            <h3>🚢 Phân tích Đội tàu Chuyên sâu (Gateway v2.6.3 · Định mức &amp; So ĐM) <button type="button" class="q-btn" onclick="HelpModal.open('sec_fleet_tbl')" title="Giải thích các cột trong bảng Phân tích Đội tàu">?</button></h3>
+            <h3>🚢 Phân tích Đội tàu Chuyên sâu (Gateway v2.6.6 · Định mức &amp; So ĐM) <button type="button" class="q-btn" onclick="HelpModal.open('sec_fleet_tbl')" title="Giải thích các cột trong bảng Phân tích Đội tàu">?</button></h3>
             <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
               <span class="badge ok" id="hubFleetCountBadge">0 tàu đang làm</span>
               <button type="button" class="sm" id="btnToggleRecentDone" style="display:none;" onclick="HubKpiDashboard.toggleRecentDoneVessels()">🕒 Vừa xong 24h (0)</button>
@@ -2072,12 +2101,12 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
 
 <!-- ==================== MODAL: HELP POPUP (?) ==================== -->
 <div id="helpModal" class="modal-bg" onclick="if(event.target===this) HubUI.closeModal('helpModal')">
-  <div class="modal-box">
+  <div class="modal-box" style="width:min(760px,96vw);">
     <div class="modal-head">
       <h3 id="helpTitle">❓ Hướng dẫn</h3>
       <button type="button" class="sm ghost" onclick="HubUI.closeModal('helpModal')">✕ Đóng</button>
     </div>
-    <div class="modal-body" id="helpBody" style="font-size:12.5px;line-height:1.6;"></div>
+    <div class="modal-body" id="helpBody" style="font-size:12px;line-height:1.55;"></div>
   </div>
 </div>
 
@@ -2213,7 +2242,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const GATEWAY_VERSION = '2.6.3';
+  const GATEWAY_VERSION = '2.6.6';
 
   function isViewerRestrictedGw() {
     try {
@@ -4136,6 +4165,52 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     return v;
   }
 
+  // Đồng bộ chuẩn xác crane_intensity & ĐM tàu từ giờ thực làm từng cẩu đã tách Nhường QC/25m & Vị trí khó
+  function reconcileVesselProductivityWithDetailed(full, det) {
+    if (!full || !full.vessel_productivity || !det) return;
+    const vp = full.vessel_productivity;
+    const detCranes = Array.isArray(det.cranes) ? det.cranes : [];
+    const detByCid = new Map(detCranes.map(c => [OPS_BENCHMARKS.normalizeCraneId(c.craneId), c]));
+
+    // 1. Đồng bộ active_hours, net_mph, target_mph, delta_mph, bench_pct vào cranes.by_crane
+    if (full.cranes && Array.isArray(full.cranes.by_crane)) {
+      full.cranes.by_crane.forEach(bc => {
+        const dc = detByCid.get(OPS_BENCHMARKS.normalizeCraneId(bc.crane_id));
+        if (!dc) return;
+        bc.active_hours = dc.activeHr;
+        bc.gross_mph = dc.grossMph;
+        bc.net_mph = dc.netMph;
+        bc.target_mph = dc.targetMph;
+        bc.target_cycle_min = dc.targetCycleMin;
+        bc.delta_mph = dc.deltaMph;
+        bc.bench_pct = dc.benchPct;
+      });
+    }
+
+    // 2. Tính lại crane_intensity theo tổng giờ thực làm chuẩn xác (đã trừ nhường QC/25m & chuyển hầm)
+    const exactTotalCraneHr = detCranes.reduce((s, c) => s + (Number(c.activeHr) || 0), 0);
+    const activeNetHr = Number(vp.active_net_hr) || 0;
+    if (activeNetHr > 0 && exactTotalCraneHr > 0) {
+      vp.total_active_crane_hr = roundNum(exactTotalCraneHr, 2);
+      vp.crane_intensity = roundNum(exactTotalCraneHr / activeNetHr, 2);
+      vp.avg_crane_gross_mph = det.fleet?.craneNetMph ?? roundNum((Number(det.totalCompleted) || 0) / exactTotalCraneHr, 1);
+    }
+
+    // 3. Tính ĐM tàu đồng nhất: ĐM tàu = crane_intensity × ĐM bình quân đội cẩu
+    //    (đảm bảo tỷ lệ NS Net tàu / ĐM tàu khớp đại số 100% với % Đạt ĐM đội cẩu)
+    const cTarget = Number(det.fleet?.craneTargetMph) || 0;
+    const ciEff = Number(vp.crane_intensity) || detCranes.length || 0;
+    vp.vessel_target_mph = (cTarget > 0 && ciEff > 0) ? roundNum(ciEff * cTarget, 1) : null;
+    vp.vessel_bench_pct = det.fleet?.craneBenchPct ?? ((vp.vessel_target_mph > 0 && vp.final_net_mph > 0) ? roundNum(Math.min(200, (vp.final_net_mph / vp.vessel_target_mph) * 100), 1) : null);
+    vp.crane_intensity_synced = true;
+
+    if (det.fleet) {
+      det.fleet.craneIntensity = vp.crane_intensity ?? 0;
+      det.fleet.totalActiveCraneHr = vp.total_active_crane_hr ?? roundNum(exactTotalCraneHr, 2);
+      det.fleet.vesselTargetMph = vp.vessel_target_mph;
+    }
+  }
+
   function needsHydration(v) {
     if (!v || !v.session_id) return false;
     const c = v.cranes || {};
@@ -4144,8 +4219,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     const hasTruckWait = Boolean(v.truck_wait && v.truck_wait.crane_wait && v.truck_wait.tractor_cycle);
     const hasVesselRates = typeof c.vessel_gross_mph === 'number' && typeof c.vessel_net_mph === 'number';
     const hasCraneDetail = !firstCr || (typeof firstCr.gross_mph === 'number' && typeof firstCr.import_done === 'number');
-    const hasVp = Boolean(v.vessel_productivity && Array.isArray(v.vessel_productivity.cumulative_timeline) && v.vessel_productivity.cumulative_timeline.length > 0);
-    const hasEta = Boolean(v.equip_truck_analytics && v.equip_truck_analytics.fleet && v.equip_truck_analytics.hardSummary && v.equip_truck_analytics.stopSummary && v.equip_truck_analytics.fleet.craneTargetMph !== undefined && v.equip_truck_analytics.fleet.truckTargetCycleMin !== undefined);
+    const hasVp = Boolean(v.vessel_productivity && Array.isArray(v.vessel_productivity.cumulative_timeline) && v.vessel_productivity.cumulative_timeline.length > 0 && v.vessel_productivity.crane_intensity_synced);
+    const hasEta = Boolean(v.equip_truck_analytics && v.equip_truck_analytics.fleet && v.equip_truck_analytics.hardSummary && v.equip_truck_analytics.stopSummary && v.equip_truck_analytics.fleet.craneTargetMph !== undefined && v.equip_truck_analytics.fleet.truckTargetCycleMin !== undefined && v.equip_truck_analytics.fleet.vesselTargetMph !== undefined);
     const bmTs = OPS_BENCHMARKS.updatedAt ? (parseDoneAtMs(OPS_BENCHMARKS.updatedAt) || Date.parse(OPS_BENCHMARKS.updatedAt) || 0) : 0;
     const vBmTs = v.benchmarks?.updated_at ? (parseDoneAtMs(v.benchmarks.updated_at) || Date.parse(v.benchmarks.updated_at) || 0) : 0;
     const valuesMismatch = !OPS_BENCHMARKS.matchesConfig(v.benchmarks);
@@ -4178,6 +4253,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       berth: v.berth || '',
       isFinalized
     });
+    reconcileVesselProductivityWithDetailed(full, det);
     v.cranes = full.cranes;
     v.truck_wait = full.truck_wait;
     v.vessel_productivity = full.vessel_productivity;
@@ -4318,12 +4394,17 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       vessel_productivity: full.vessel_productivity,
       cranes: full.cranes,
       truck_wait: full.truck_wait,
-      equip_truck_analytics: compactAnalyticsFromReport(computeDetailedAnalyticsFromJobs(rows, {
-        sessionId: sessionRow.session_id,
-        vesselName: resolvedName,
-        berth: normalizeBerthCodeGw(sessionRow.berth || ''),
-        isFinalized
-      }))
+      equip_truck_analytics: (() => {
+        const detObj = computeDetailedAnalyticsFromJobs(rows, {
+          sessionId: sessionRow.session_id,
+          vesselName: resolvedName,
+          berth: normalizeBerthCodeGw(sessionRow.berth || ''),
+          isFinalized
+        });
+        reconcileVesselProductivityWithDetailed(full, detObj);
+        return compactAnalyticsFromReport(detObj);
+      })(),
+      benchmarks: OPS_BENCHMARKS.toConfigObject()
     };
     outObj.display_label = formatVesselLabelGw(outObj);
     return outObj;
@@ -4574,16 +4655,48 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
 
   function getGatewayHelpTopic(topicKey) {
     const bm = OPS_BENCHMARKS;
-    const mkTbl = (rows) => `<div class="vog-tbl-wrap" style="max-height:56vh;"><table class="vog-help-tbl"><thead><tr><th style="width:24%;">Cột / Chỉ số</th><th style="width:38%;">Cách tính</th><th style="width:38%;">Công dụng</th></tr></thead><tbody>${rows.map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table></div>`;
+    const hardImpEq = Number((bm.HARD_IMP_MIN / Math.max(0.5, bm.QC_IMP_CYCLE_MIN)).toFixed(2));
+    const hardExpEq = Number((bm.HARD_EXP_MIN / Math.max(0.5, bm.QC_EXP_CYCLE_MIN)).toFixed(2));
+    const mkTbl = (rows) => `<div class="vog-tbl-wrap" style="max-height:56vh;"><table class="vog-help-tbl"><thead><tr><th style="width:24%;">Cột / Chỉ số</th><th style="width:39%;">Công thức &amp; Cách tính</th><th style="width:37%;">Tác dụng điều hành</th></tr></thead><tbody>${rows.map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table></div>`;
     const topics = {
       OVERVIEW: {
-        title: '❓ Hướng dẫn đọc nhanh màn hình Phân tích Cẩu bờ & Xe kéo',
-        note: `Định mức hiện hành: <b>QC ${bm.QC_IMP_MPH}/${bm.QC_EXP_MPH} mv/h</b> · <b>TK ${bm.TK_IMP_MPH}/${bm.TK_EXP_MPH} mv/h</b> · <b>Vị trí khó N ${bm.HARD_IMP_MIN}p / X ${bm.HARD_EXP_MIN}p</b> · <b>Xe kéo N ${bm.TRUCK_IMP_MPH} (${bm.TRUCK_IMP_CYCLE_MIN}p) / X ${bm.TRUCK_EXP_MPH} (${bm.TRUCK_EXP_CYCLE_MIN}p) ch/h</b>.`,
+        title: '❓ Công thức & Hướng dẫn màn hình Phân tích Tàu · Cẩu · Xe',
+        note: `Định mức App 2 đang áp dụng: <b>QC ${bm.QC_IMP_MPH}/${bm.QC_EXP_MPH} mv/h</b> (${bm.QC_IMP_CYCLE_MIN}/${bm.QC_EXP_CYCLE_MIN}p) · <b>TK ${bm.TK_IMP_MPH}/${bm.TK_EXP_MPH} mv/h</b> (${bm.TK_IMP_CYCLE_MIN}/${bm.TK_EXP_CYCLE_MIN}p) · <b>Khó N ${bm.HARD_IMP_MIN}p (=${hardImpEq} cont thường) / X ${bm.HARD_EXP_MIN}p (=${hardExpEq} cont thường)</b> · <b>Xe N ${bm.TRUCK_IMP_MPH} (${bm.TRUCK_IMP_CYCLE_MIN}p) / X ${bm.TRUCK_EXP_MPH} (${bm.TRUCK_EXP_CYCLE_MIN}p) ch/h</b>.`,
         html: mkTbl([
-          ['6 Thẻ KPI trên cùng', 'Tổng hợp toàn đội cẩu, vị trí khó, nhịp dừng và đội đầu kéo từ 100% job đã hoàn tất (C).', 'Nhìn nhanh tàu đang chạy đạt hay chậm định mức, kẹt ở cẩu hay ở xe; bấm vào thẻ để soi chi tiết từng cont.'],
-          ['Tab Cẩu bờ (QC/TK)', 'Tách Gross, Net, Định mức theo cơ cấu N/X & cont khó, NS Chuẩn, Quy đổi và % Chờ xe.', 'So sánh công bằng giữa QC cao, QC thấp và TK; xác định máng nào chờ xe hoặc bị dừng.'],
-          ['Tab Xe đầu kéo', 'Lọc vòng hợp lệ ' + bm.TRUCK_MIN_CYCLE_MIN + '–' + bm.TRUCK_MAX_CYCLE_MIN + 'p; đo Med (P50), P90, P95, CV%, SLA & Dual-Cycle.', 'Phát hiện xe chạy chậm/kẹt bãi, đánh giá độ ổn định vòng quay đội xe.'],
-          ['Tab Chi tiết & Popup', 'Liệt kê từng vòng xe, từng nhịp cẩu, cont vị trí khó & các nhịp dừng kèm cột Định mức & So ĐM.', 'Truy vết chính xác cont nào, giờ nào làm chậm và xuất Excel 7 sheet giải trình.']
+          ['ĐM tàu (mv/h)', '<code>ĐM tàu = crane_intensity × ĐM bình quân đội cẩu</code>, với <code>crane_intensity = Σ Giờ thực làm cẩu / Giờ thực làm tàu</code> (đã tách nhường QC/25m, chuyển hầm &amp; tàu nghỉ ≥' + bm.VESSEL_REST_GAP_MIN + 'p).', 'Mốc chuẩn giải phóng toàn tàu khớp 100% với % Đạt ĐM đội cẩu; nhìn ngay tốc độ tàu đang vượt hay hụt kế hoạch.'],
+          ['6 Thẻ KPI trên cùng', 'Tổng hợp toàn đội cẩu, vị trí khó, nhịp dừng và đội đầu kéo từ 100% job hoàn tất (C).', 'Chẩn đoán nhanh trong 5 giây: chậm do cẩu, do chờ xe, do cont khó hay do nhường QC 25m; bấm vào thẻ để soi từng cont.'],
+          ['3 Biểu đồ + Đường ĐM', 'Vẽ trực quan Năng suất Tàu theo giờ, Năng suất từng Cẩu và Chu kỳ từng Xe kèm đường nét đứt đỏ Định mức.', 'Phát hiện ngay khung giờ tụt sản lượng, cẩu yếu hoặc xe kẹt bãi; bấm trực tiếp cột cẩu/xe để truy vết cont.'],
+          ['Bảng Cẩu · Xe · Chi tiết', 'Gắn sẵn cột Định mức riêng, So ĐM (±mv/h · ±p) &amp; % Đạt ĐM; hỗ trợ xuất Excel 7 sheet.', 'Làm căn cứ đánh giá ca trực công bằng và báo cáo giải trình lãnh đạo không cần rà tay.']
+        ])
+      },
+      CHART_VESSEL: {
+        title: '🚢 Công thức Biểu đồ Năng suất Tàu & Định mức Tàu (mv/h)',
+        note: `Đồng bộ định mức App 2: Tàu nghỉ <b>≥ ${bm.VESSEL_REST_GAP_MIN}p</b> · Cẩu dừng <b>&gt; ${bm.MAX_TRUCK_WAIT_GAP_MIN}p</b> · Chuyển hầm/Nắp hầm <b>≥ ${bm.HOLD_SHIFT_GAP_MIN}p</b> · Tự tách <b>Nhường QC/chân 25m</b>.`,
+        html: mkTbl([
+          ['NS Net tàu (mv/h)', '<code>Tổng cont C / Giờ thực làm tàu (activeNetHr)</code>. Giờ thực làm tàu = <code>(Cont cuối − Cont đầu) − Σ Quãng tàu nghỉ ≥' + bm.VESSEL_REST_GAP_MIN + 'p</code>.', 'Đo tốc độ giải phóng tàu thật khi đang khai thác, không bị méo khi tàu tạm nghỉ giữa ca/chờ hàng.'],
+          ['Mật độ cẩu (crane_intensity)', '<code>Σ Giờ thực làm từng cẩu / Giờ thực làm tàu</code> (giờ cẩu đã tách dừng máng, chuyển hầm &amp; nhường QC/25m).', 'Cho biết trung bình có bao nhiêu cẩu làm việc đồng thời trên tàu (VD: 2,40 cẩu đồng thời).'],
+          ['Định mức tàu (nét đứt đỏ)', '<code>ĐM tàu = crane_intensity × ĐM đội cẩu</code>. Nhờ đồng bộ cùng giờ thực làm cẩu, tỷ lệ <code>NS Net tàu / ĐM tàu</code> luôn bằng chính xác <code>% Đạt ĐM đội cẩu</code>.', 'Đường chuẩn động để so sánh công bằng tốc độ giải phóng tàu theo đúng số cẩu thực tế đang chạy và độ khó hàng.'],
+          ['Cột theo giờ &amp; Đường Lũy kế Net', 'Mỗi cột là tổng cont C hoàn tất trong khung 1 giờ (Xanh lá khi ≥ ĐM tàu, Xanh dương khi &lt; ĐM tàu); đường cam là NS Net lũy kế tính tới cuối mỗi giờ.', 'Nhận diện tức thì khung giờ bị tụt sản lượng và xu hướng cải thiện/giảm tốc xuyên suốt chuyến tàu.']
+        ])
+      },
+      CHART_CRANES: {
+        title: '🏗️ Công thức Biểu đồ Năng suất Cẩu bờ & Quy đổi Cont khó',
+        note: `Định mức App 2: <b>QC ${bm.QC_IMP_MPH}/${bm.QC_EXP_MPH} mv/h</b> (${bm.QC_IMP_CYCLE_MIN}/${bm.QC_EXP_CYCLE_MIN}p) · <b>TK ${bm.TK_IMP_MPH}/${bm.TK_EXP_MPH} mv/h</b> (${bm.TK_IMP_CYCLE_MIN}/${bm.TK_EXP_CYCLE_MIN}p) · <b>Khó N ${bm.HARD_IMP_MIN}p / X ${bm.HARD_EXP_MIN}p</b>.`,
+        html: mkTbl([
+          ['Cột Net từng cẩu (mv/h)', '<code>Tổng cont C của cẩu / Giờ thực làm cẩu</code>. Trong đó <code>Giờ thực làm = (Cuối − Đầu + Nhịp đầu) − Σ Dừng khách quan</code> (dừng &gt;' + bm.MAX_TRUCK_WAIT_GAP_MIN + 'p, chuyển hầm ≥' + bm.HOLD_SHIFT_GAP_MIN + 'p, nhường QC/25m).', 'Đo tốc độ gắp thật của từng cẩu; đảm bảo luôn <code>Net ≥ Gross</code>.'],
+          ['Vạch xanh (ĐM riêng cẩu)', '<code>ĐM riêng = (Tổng C / Tổng phút ĐM) × 60</code>, với <code>Tổng phút ĐM = N_thường×T_N + X_thường×T_X + N_khó×' + bm.HARD_IMP_MIN + ' + X_khó×' + bm.HARD_EXP_MIN + '</code>.', 'Mốc chuẩn công bằng riêng cho từng cẩu theo đúng loại thiết bị (QC/TK), tỷ lệ Nhập/Xuất và số cont khó đã gắp.'],
+          ['Quy đổi cont khó', '<code>1 khó Nhập = ' + bm.HARD_IMP_MIN + ' / ' + bm.QC_IMP_CYCLE_MIN + ' = ' + hardImpEq + ' cont thường</code> · <code>1 khó Xuất = ' + bm.HARD_EXP_MIN + ' / ' + bm.QC_EXP_CYCLE_MIN + ' = ' + hardExpEq + ' cont thường</code> (Row ≥' + bm.HARD_ROW_FROM + ' mọi QC; Boong T' + bm.HARD_DECK_TIER_MIN + '–5 cho QC cao khi có TK/QC thấp).', 'Tránh đánh giá oan cẩu phải rà hàng ngoài sông/boong cao; dùng để tính cột <code>NS Quy đổi</code> và <code>% Đạt ĐM</code>.'],
+          ['Đường nét đứt đỏ &amp; Màu cột', 'Đường đỏ = ĐM bình quân gia quyền cả đội cẩu. Màu cột: <b>Xanh</b> (Net ≥ ĐM riêng), <b>Vàng</b> (thiếu ≤ 2 mv/h), <b>Đỏ</b> (hụt &gt; 2 mv/h).', 'Khoanh vùng ngay máng yếu nhất để ưu tiên tăng đầu kéo hoặc giải phóng nút thắt bãi.']
+        ])
+      },
+      CHART_TRUCKS: {
+        title: '🚛 Công thức Biểu đồ Chu kỳ Vòng Xe đầu kéo & Đường SLA',
+        note: `Định mức App 2: <b>Nhập ${bm.TRUCK_IMP_MPH} ch/h (${bm.TRUCK_IMP_CYCLE_MIN}p/vòng)</b> · <b>Xuất ${bm.TRUCK_EXP_MPH} ch/h (${bm.TRUCK_EXP_CYCLE_MIN}p/vòng)</b> · Lọc mẫu hợp lệ <b>${bm.TRUCK_MIN_CYCLE_MIN}–${bm.TRUCK_MAX_CYCLE_MIN}p</b>.`,
+        html: mkTbl([
+          ['Cột Med (P50) — phút/vòng', 'Trung vị khoảng thời gian giữa 2 lần giao/nhận liên tiếp của cùng 1 đầu kéo (đã lọc nhiễu &lt;' + bm.TRUCK_MIN_CYCLE_MIN + 'p và nghỉ ca &gt;' + bm.TRUCK_MAX_CYCLE_MIN + 'p).', 'Thể hiện tốc độ quay vòng thật của từng xe và cột <b>TB Đội</b> (màu tím), không bị lệch bởi 1–2 vòng kẹt bất thường.'],
+          ['Chấm đỏ P90', 'Phân vị 90% thời gian vòng quay (90% vòng chạy nhanh hơn mốc này, 10% vòng chậm nhất vượt mốc này).', 'Phát hiện xe hay bị kẹt bãi/chờ RTG kéo dài dù trung vị trông vẫn ổn.'],
+          ['Đường nét đứt đỏ (ĐM SLA)', 'Chu kỳ chuẩn gia quyền theo tỷ lệ chuyến Nhập (' + bm.TRUCK_IMP_CYCLE_MIN + 'p) và Xuất (' + bm.TRUCK_EXP_CYCLE_MIN + 'p) của đội xe.', 'So sánh nhanh: <b>Xanh</b> (Med ≤ ĐM), <b>Vàng</b> (trễ ≤ 2,5p), <b>Đỏ</b> (trễ &gt; 2,5p cần soi nguyên nhân).'],
+          ['Tỷ lệ SLA (%) &amp; Dual-Cycle', '<code>SLA% = Vòng đạt ≤ ĐM hướng / Tổng vòng hợp lệ</code>; <code>Dual-Cycle</code> = ghép 2 chiều Nhập↔Xuất liên tiếp trong ≤' + bm.TRUCK_DUAL_MAX_MIN + 'p.', 'Đánh giá khả năng cấp xe đều cho cẩu bờ và mức độ tối ưu hạn chế chạy rỗng.']
         ])
       },
       KPI_CRANE_CYCLE: {
@@ -4607,11 +4720,12 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       },
       KPI_HARD_POSITIONS: {
         title: '🎯 Giải thích thẻ: Vị trí khó (Row ≥' + bm.HARD_ROW_FROM + ' · Boong T' + bm.HARD_DECK_TIER_MIN + '–5)',
-        note: `Định mức riêng: <b>Nhập ${bm.HARD_IMP_MIN}p/cont</b> (${bm.HARD_IMP_MPH} mv/h) · <b>Xuất ${bm.HARD_EXP_MIN}p/cont</b> (${bm.HARD_EXP_MPH} mv/h).`,
+        note: `Định mức App 2: <b>Nhập ${bm.HARD_IMP_MIN}p/cont</b> (${bm.HARD_IMP_MPH} mv/h · chờ &gt;${Number((bm.HARD_IMP_MIN + bm.WAIT_TOLERANCE_MIN).toFixed(1))}p) · <b>Xuất ${bm.HARD_EXP_MIN}p/cont</b> (${bm.HARD_EXP_MPH} mv/h · chờ &gt;${Number((bm.HARD_EXP_MIN + bm.WAIT_TOLERANCE_MIN).toFixed(1))}p).`,
         html: mkTbl([
-          ['Row ≥' + bm.HARD_ROW_FROM + ' ngoài sông', 'Áp dụng cho MỌI cẩu QC khi gắp các hàng sát mép ngoài phía sông (với xa, chậm tầm cần).', 'Bù định mức công bằng cho QC gắp hàng ngoài cùng, không phạt nhầm thành chờ xe.'],
-          ['Boong tầng ' + bm.HARD_DECK_TIER_MIN + '–5', 'Áp dụng cho QC cao khi tàu có TK hoặc QC thấp (' + bm.LOW_QC_IDS + ') phải đi rà hộ tầng cao.', 'Ghi nhận đúng khối lượng QC cao làm hộ tầng trên boong.'],
-          ['ĐM (phút)', 'Tổng số phút định mức được cộng bù cho toàn bộ cont vị trí khó (N×' + bm.HARD_IMP_MIN + 'p + X×' + bm.HARD_EXP_MIN + 'p).', 'Cơ sở tính NS Chuẩn, NS Quy đổi và % Đạt ĐM chính xác.']
+          ['Row ≥' + bm.HARD_ROW_FROM + ' ngoài sông', 'Áp dụng cho MỌI cẩu QC khi gắp hàng sát mép ngoài phía sông (tầm với xa).', 'Bù định mức công bằng cho QC gắp hàng ngoài cùng, không tính oan thành chờ xe.'],
+          ['Boong tầng ' + bm.HARD_DECK_TIER_MIN + '–5', 'Áp dụng cho QC cao khi tàu có TK hoặc QC thấp (' + bm.LOW_QC_IDS + ') phải rà hộ tầng cao.', 'Ghi nhận đúng khối lượng QC cao hỗ trợ tầng trên boong.'],
+          ['Hệ số quy đổi cont khó', '<code>Nhập: ' + bm.HARD_IMP_MIN + '/' + bm.QC_IMP_CYCLE_MIN + ' = ' + hardImpEq + ' cont thường</code> · <code>Xuất: ' + bm.HARD_EXP_MIN + '/' + bm.QC_EXP_CYCLE_MIN + ' = ' + hardExpEq + ' cont thường</code>.', 'Dùng tính <code>NS Quy đổi = (Cont thường + Cont khó × Hệ số) / Giờ thực</code> để so sánh công bằng giữa các cẩu.'],
+          ['Tổng phút ĐM bù', '<code>N_khó × ' + bm.HARD_IMP_MIN + 'p + X_khó × ' + bm.HARD_EXP_MIN + 'p</code> (cộng trực tiếp vào Tổng phút ĐM của cẩu &amp; tàu).', 'Cơ sở tính <code>ĐM riêng cẩu</code>, <code>ĐM tàu</code> và <code>% Đạt ĐM</code> chính xác.']
         ])
       },
       KPI_STOP_EVENTS: {
@@ -5177,8 +5291,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     const defCraneBm = roundNum((OPS_BENCHMARKS.QC_IMP_MPH + OPS_BENCHMARKS.QC_EXP_MPH) / 2, 1);
     const craneTargetMph = Number(fl.craneTargetMph ?? data.craneTargetMph ?? 0) || (cranes.length ? roundNum(cranes.reduce((s, c) => s + (Number(c.targetMph ?? c.target_mph) || defCraneBm), 0) / cranes.length, 1) : defCraneBm);
     const craneNetMph = Number(fl.craneNetMph ?? data.craneNetMph ?? 0) || (cranes.length ? roundNum(cranes.reduce((s, c) => s + (Number(c.netMph ?? c.net_mph) || 0), 0) / cranes.length, 1) : 0);
-    const craneIntensity = Number(vp?.crane_intensity) || Math.max(1, cranes.length || Number(data.activeCr) || 1);
-    const vesselTargetMph = Number(data.vesselTargetMph) || (craneTargetMph > 0 ? roundNum(craneIntensity * craneTargetMph, 1) : 0);
+    const craneIntensity = Number(vp?.crane_intensity ?? fl.craneIntensity) || Math.max(1, cranes.length || Number(data.activeCr) || 1);
+    const vesselTargetMph = Number(vp?.vessel_target_mph ?? fl.vesselTargetMph ?? data.vesselTargetMph) || (craneTargetMph > 0 ? roundNum(craneIntensity * craneTargetMph, 1) : 0);
     const vesselNetMph = Number(vp?.final_net_mph ?? data.netMph ?? 0);
     const vDelta = vesselTargetMph > 0 ? roundNum(vesselNetMph - vesselTargetMph, 1) : null;
 
@@ -5190,20 +5304,20 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     return `<div class="vog-chart-grid${large ? ' is-large' : ''}">
       <div class="vog-chart-card">
         <div class="vog-chart-head">
-          <span>🚢 Năng suất Tàu (mv/h)</span>
+          <span style="display:inline-flex;align-items:center;gap:4px;">🚢 Năng suất Tàu (mv/h) <button type="button" class="hub-chart-q" data-help="CHART_VESSEL" title="Giải thích công thức NS Net tàu, mật độ cẩu &amp; ĐM tàu">?</button></span>
           <span class="badge ${vDelta != null && vDelta >= 0 ? 'ok' : (vDelta != null && vDelta >= -5 ? 'warn' : 'err')}">Net ${vesselNetMph} · ĐM ${vesselTargetMph || '—'}</span>
         </div>
         <div class="vog-chart-legend">
           <span><i style="background:#0284c7;"></i>Theo giờ</span>
           <span><i style="background:#f97316;"></i>Lũy kế Net</span>
-          <span><i class="dash"></i>ĐM tàu (${vesselTargetMph || '—'} mv/h)</span>
+          <span><i class="dash"></i>ĐM tàu (${vesselTargetMph || '—'} mv/h · ${craneIntensity} cẩu)</span>
         </div>
         <div class="vog-chart-svg-wrap">${renderVesselHourlyBenchSvg(vp, vesselTargetMph, { large, height: h })}</div>
       </div>
 
       <div class="vog-chart-card">
         <div class="vog-chart-head">
-          <span>🏗️ Năng suất Cẩu bờ (mv/h)</span>
+          <span style="display:inline-flex;align-items:center;gap:4px;">🏗️ Năng suất Cẩu bờ (mv/h) <button type="button" class="hub-chart-q" data-help="CHART_CRANES" title="Giải thích công thức NS Cẩu, ĐM riêng &amp; quy đổi cont khó">?</button></span>
           <span class="badge ${craneNetMph >= craneTargetMph ? 'ok' : (craneNetMph >= craneTargetMph - 2 ? 'warn' : 'err')}">TB ${craneNetMph || '—'} · ĐM ${craneTargetMph || '—'}</span>
         </div>
         <div class="vog-chart-legend">
@@ -5217,7 +5331,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
 
       <div class="vog-chart-card">
         <div class="vog-chart-head">
-          <span>🚛 Chu kỳ Vòng Xe (phút)</span>
+          <span style="display:inline-flex;align-items:center;gap:4px;">🚛 Chu kỳ Vòng Xe (phút) <button type="button" class="hub-chart-q" data-help="CHART_TRUCKS" title="Giải thích công thức Med/P90, ĐM SLA &amp; Dual-Cycle">?</button></span>
           <span class="badge ${truckMed != null && truckMed <= truckTgt ? 'ok' : (truckMed != null && truckMed <= truckTgt + 2.5 ? 'warn' : 'err')}">Med ${truckMed ?? '—'}p · ĐM ≤${roundNum(truckTgt, 1)}p${truckSla != null ? ` · SLA ${truckSla}%` : ''}</span>
         </div>
         <div class="vog-chart-legend">
@@ -5478,9 +5592,10 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       report.voyage = voyage;
       report.callDate = callDate;
       report.vesselSummary = vMeta || null;
-      report.vesselProductivity = (vMeta && vMeta.vessel_productivity && Array.isArray(vMeta.vessel_productivity.cumulative_timeline) && vMeta.vessel_productivity.cumulative_timeline.length)
-        ? vMeta.vessel_productivity
-        : computeFullMetricsFromJobs(jobs.rows, { etb: vMeta?.etb || '', remaining: vMeta?.progress?.remaining || 0, isFinalized }).vessel_productivity;
+      const fullReconciled = computeFullMetricsFromJobs(jobs.rows, { etb: vMeta?.etb || '', remaining: vMeta?.progress?.remaining || 0, isFinalized });
+      reconcileVesselProductivityWithDetailed(fullReconciled, report);
+      report.vesselProductivity = fullReconciled.vessel_productivity;
+      report.vesselTargetMph = fullReconciled.vessel_productivity?.vessel_target_mph ?? report.fleet?.vesselTargetMph ?? null;
       return report;
     },
 
@@ -5711,6 +5826,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           activeNetHours: vp.active_net_hr ?? 0,
           vesselDowntimeMin: vp.vessel_downtime_min ?? 0,
           craneIntensity: vp.crane_intensity ?? 0,
+          vesselTargetMph: vp.vessel_target_mph ?? v.equip_truck_analytics?.fleet?.vesselTargetMph ?? null,
           avgCraneMph: vp.avg_crane_gross_mph ?? 0,
           peakHourMph: vp.peak_hour_mph ?? 0,
           isFinalized: Boolean(vp.is_finalized || v.bot_status === 'COMPLETED_100'),
@@ -7529,137 +7645,190 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     }
   };
 
+  function _hubHelpTbl(rows, noteHtml = '') {
+    return `${noteHtml ? `<div class="hub-help-note">${noteHtml}</div>` : ''}` +
+      `<div class="hub-help-tbl-wrap"><table class="hub-help-tbl"><thead><tr><th style="width:24%;">Chỉ số / Hạng mục</th><th style="width:41%;">Công thức &amp; Cách tính</th><th style="width:35%;">Tác dụng điều hành</th></tr></thead><tbody>` +
+      rows.map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('') +
+      `</tbody></table></div>`;
+  }
+
+  function _getLiveBmSafe() {
+    const b = window.VesselOpsGateway?.getBenchmarks?.() || {};
+    const qcImp = Number(b.qc_imp_mph) || 24, qcExp = Number(b.qc_exp_mph) || 22;
+    const tkImp = Number(b.tk_imp_mph) || 20, tkExp = Number(b.tk_exp_mph) || 18;
+    const hImp = Number(b.hard_imp_min) || 5, hExp = Number(b.hard_exp_min) || 10;
+    const trImp = Number(b.truck_imp_mph) || 6, trExp = Number(b.truck_exp_mph) || 5;
+    const qcImpMin = Number((60 / qcImp).toFixed(2)), qcExpMin = Number((60 / qcExp).toFixed(2));
+    const tkImpMin = Number((60 / tkImp).toFixed(2)), tkExpMin = Number((60 / tkExp).toFixed(2));
+    const trImpMin = Number((60 / trImp).toFixed(1)), trExpMin = Number((60 / trExp).toFixed(1));
+    return {
+      qcImp, qcExp, tkImp, tkExp, hImp, hExp, trImp, trExp,
+      qcImpMin, qcExpMin, tkImpMin, tkExpMin, trImpMin, trExpMin,
+      hImpEq: Number((hImp / qcImpMin).toFixed(2)),
+      hExpEq: Number((hExp / qcExpMin).toFixed(2)),
+      rowFrom: Number(b.hard_row_from) || 11,
+      deckMin: Number(b.hard_deck_tier_min) || 4,
+      lowQc: b.low_qc_ids || 'QC05,QC06',
+      tol: Number(b.wait_tolerance_min) || 1.5,
+      maxWait: Number(b.max_truck_wait_gap_min) || 15,
+      holdShift: Number(b.hold_shift_gap_min) || 10,
+      vRest: Number(b.vessel_rest_gap_min) || 25,
+      trMin: Number(b.truck_min_cycle_min) || 2,
+      trMax: Number(b.truck_max_cycle_min) || 45,
+      trSlow: Number(b.truck_slow_min) || 20,
+      trDual: Number(b.truck_dual_max_min) || 30
+    };
+  }
+
   Object.assign(HELP_CONTENT, {
-    kpi_port: {
-      title: '⚓ Giải thích: Toàn cảnh Cảng Hải Phòng',
-      html: `<ul>
-        <li><b>Tàu làm hàng:</b> Tổng số tàu hàng đang cập cầu khai thác tại toàn bộ các cảng khu vực Hải Phòng (lấy từ Lịch tàu App 1 &amp; Cảng vụ HP).</li>
-        <li><b>Tàu ≥300m:</b> Số tàu cỡ lớn (LOA ≥ 300m) đang có mặt trên luồng/cầu bến.</li>
-        <li><b>Đến 24h / Rời 24h / LOA:</b> Số lượt tàu dự kiến cập hoặc rời trong 24 giờ tới và tổng chiều dài tàu đang đỗ.</li>
-        <li><b>Chế độ hiển thị:</b> Thẻ thông tin tổng hợp toàn cụm cảng Hải Phòng (không bật cảnh báo Vàng/Đỏ).</li>
-      </ul>`
-    },
+    kpi_port: () => ({
+      title: '⚓ Công thức & Tác dụng: Toàn cảnh Cảng Hải Phòng',
+      html: _hubHelpTbl([
+        ['Tàu làm hàng', 'Đếm tổng số tàu có trạng thái <code>WORKING</code> (đang cập cầu khai thác) trên toàn bộ 17 cầu/cảng khu vực Hải Phòng (nguồn App 1 &amp; Cảng vụ HP).', 'Nắm nhanh mật độ khai thác toàn cụm cảng Hải Phòng theo thời gian thực.'],
+        ['Tàu ≥300m', 'Đếm số tàu có chiều dài toàn bộ <code>LOA ≥ 300m</code> đang làm hàng hoặc trong luồng.', 'Nhận diện sớm tàu cỡ lớn cần ưu tiên điều tiết luồng, hoa tiêu và cầu bến.'],
+        ['Đến 24h / Rời 24h', 'Đếm lượt tàu có <code>ETB</code> (sắp cập) hoặc <code>ETD</code> (dự kiến rời) trong khung ±24 giờ quanh hiện tại.', 'Dự báo áp lực cầu bến, nhân lực giao nhận và xe cổng trong 1 ngày tới.'],
+        ['Tổng LOA (m)', '<code>Σ LOA</code> của tất cả tàu đang cập cầu.', 'Đánh giá mức độ chiếm dụng chiều dài tuyến mép cầu toàn khu vực.']
+      ], 'Thẻ thông tin tổng hợp toàn cụm cảng (không gắn ngưỡng cảnh báo Vàng/Đỏ).')
+    }),
+
     kpi_tide: () => {
       const t = HubKpiThresholds.cfg;
       return {
-        title: '🌊 Giải thích: Thủy triều Hòn Dáu & Mớn an toàn',
-        html: `<ul>
-          <li><b>▲ Đỉnh triều (m):</b> Mực nước cao nhất trong ngày tại trạm Hòn Dáu và giờ đạt đỉnh.</li>
-          <li><b>▼ Chân triều (m):</b> Mực nước ròng thấp nhất trong ngày — quyết định khung giờ tàu mớn sâu qua luồng.</li>
-          <li><b>Luồng (min–max m):</b> Mớn nước an toàn ước tính qua luồng Lạch Huyện / Sông Cấm theo thủy triều thực tế.</li>
-          <li><b>Ngưỡng cảnh báo đang cài:</b> 🟡 Vàng khi nước ròng <b>≤ ${t.tideLowWarn}m</b> · 🔴 Đỏ khi <b>≤ ${t.tideLowRed}m</b> (cạn luồng).</li>
-        </ul>`
+        title: '🌊 Công thức & Tác dụng: Thủy triều Hòn Dáu & Mớn an toàn',
+        html: _hubHelpTbl([
+          ['▲ Đỉnh triều (m)', 'Giá trị mực nước lớn nhất <code>max(h)</code> trong ngày tại trạm Hòn Dáu kèm giờ đạt đỉnh.', 'Xác định khung giờ vàng (con nước lớn) cho tàu mớn sâu cập hoặc rời cầu.'],
+          ['▼ Chân triều (m)', 'Giá trị mực nước ròng thấp nhất <code>min(h)</code> trong ngày kèm giờ ròng.', 'Phát hiện khung giờ cạn luồng để tránh mắc cạn hoặc trễ kế hoạch tàu.'],
+          ['Mớn Luồng (min–max m)', '<code>Mớn an toàn = Độ sâu luồng chuẩn + Mực triều − Dự trữ dưới ky (UKC)</code> tính theo bảng App 1.', 'Hỗ trợ Điều độ kiểm tra nhanh tàu có đủ điều kiện qua luồng Lạch Huyện / Sông Cấm.']
+        ], `Ngưỡng cảnh báo: 🟡 Vàng khi nước ròng <b>≤ ${t.tideLowWarn}m</b> · 🔴 Đỏ khi <b>≤ ${t.tideLowRed}m</b>.`)
       };
     },
+
     kpi_vessel: () => {
       const t = HubKpiThresholds.cfg;
+      const bm = _getLiveBmSafe();
       return {
-        title: '🚢 Giải thích: Đội tàu Tân Vũ & Tiến độ',
-        html: `<ul>
-          <li><b>Số tàu (%):</b> Tổng tàu đang khai thác tại 5 cầu Tân Vũ (B1–B5) và tỷ lệ hoàn thành chung (Job trạng thái <code>C</code> / Tổng Job Nhập + Xuất).</li>
-          <li><b>Số cẩu:</b> Số cẩu bờ (QC/TK) đang thực sự có sản lượng hoạt động.</li>
-          <li><b>60p / Net (mv/h):</b> Sản lượng toàn cầu trong 60 phút gần nhất và Năng suất thực làm (đã trừ quãng nghỉ tàu theo Định mức App 2).</li>
-          <li><b>Ngưỡng cảnh báo đang cài:</b> Khi có cẩu chạy, 🟡 Vàng nếu NS 60p TB/cẩu <b>≤ ${t.craneMphWarn} mv/h</b> · 🔴 Đỏ nếu <b>≤ ${t.craneMphRed} mv/h</b>.</li>
-        </ul>`
+        title: '🚢 Công thức & Tác dụng: Đội tàu Tân Vũ & Tiến độ',
+        html: _hubHelpTbl([
+          ['Số tàu &amp; Tiến độ (%)', '<code>Tiến độ = (Σ Job trạng thái C / Σ Tổng Job Nhập + Xuất) × 100%</code> (giữ tối đa 99% nếu vẫn còn job chưa xong).', 'Theo dõi sát phần trăm hoàn thành toàn bộ đội tàu đang làm tại B1–B5.'],
+          ['Sản lượng 60p (mv/h)', '<code>Σ cont hoàn tất (C)</code> trong 60 phút gần nhất của tất cả các cẩu đang hoạt động.', 'Phản ánh nhịp khai thác tức thời (nóng) của cả tuyến cầu tàu.'],
+          ['NS Net tàu (mv/h)', '<code>Tổng cont C / Giờ thực làm tàu</code> (đã trừ quãng toàn tàu nghỉ <code>≥ ${bm.vRest}p</code> theo Định mức App 2).', 'Đo năng suất giải phóng tàu thật, loại bỏ thời gian nghỉ ca/chờ hàng.'],
+          ['ĐM tàu &amp; Mật độ cẩu', '<code>ĐM tàu = crane_intensity × ĐM đội cẩu</code> với <code>crane_intensity = Σ Giờ thực cẩu / Giờ thực tàu</code> (đã tách nhường QC/25m).', 'So sánh tốc độ thực làm toàn tàu với mục tiêu chuẩn theo đúng số cẩu đang chạy.']
+        ], `Định mức App 2: QC <b>${bm.qcImp}/${bm.qcExp}</b> · TK <b>${bm.tkImp}/${bm.tkExp} mv/h</b> · Nghỉ tàu ≥<b>${bm.vRest}p</b>.<br>Ngưỡng cảnh báo: 🟡 Vàng khi NS 60p TB/cẩu <b>≤ ${t.craneMphWarn} mv/h</b> · 🔴 Đỏ khi <b>≤ ${t.craneMphRed} mv/h</b>.`)
       };
     },
+
     kpi_analytics: () => {
       const t = HubKpiThresholds.cfg;
+      const bm = _getLiveBmSafe();
       return {
-        title: '🎯 Giải thích: Cẩu bờ · Cont khó · Xe đầu kéo',
-        html: `<ul>
-          <li><b>Thẻ tự quay vòng:</b> Tự chuyển qua từng tàu đang làm tại Tân Vũ mỗi 6,5 giây (rê chuột để dừng, bấm ◀ ▶ để chuyển nhanh).</li>
-          <li><b>Chờ xe %:</b> Tỷ lệ thời gian cẩu bờ phải chờ xe kéo (vượt nhịp chuẩn + dung sai, đã tách chuyển hầm &amp; nhường QC 25m).</li>
-          <li><b>SLA %:</b> Tỷ lệ vòng quay xe đầu kéo hoàn thành trong thời gian định mức (Nhập/Xuất).</li>
-          <li><b>Khó (R/B) &amp; Nhường:</b> Số cont vị trí khó (Row ≥11 ngoài sông hoặc Boong tầng 4–5) và số lần cẩu phải nhường chân 25m.</li>
-          <li><b>NS QĐ &amp; Đạt ĐM:</b> Năng suất quy đổi công bằng theo độ khó và % đạt định mức hệ thống.</li>
-          <li><b>Ngưỡng cảnh báo đang cài:</b> 🟡 Vàng khi Chờ xe <b>≥ ${t.waitPctWarn}%</b> hoặc SLA <b>≤ ${t.slaPctWarn}%</b> · 🔴 Đỏ khi Chờ xe <b>≥ ${t.waitPctRed}%</b> hoặc SLA <b>≤ ${t.slaPctRed}%</b>.</li>
-        </ul>`
+        title: '🎯 Công thức & Tác dụng: Cẩu bờ · Cont khó · Xe đầu kéo',
+        html: _hubHelpTbl([
+          ['Chờ xe (%)', '<code>(Σ Phút chờ dư / Σ Phút thực làm cẩu) × 100%</code>. Chờ dư chỉ tính khi nhịp <code>&gt; ĐM nhịp + ${bm.tol}p</code> (và <code>≤ ${bm.maxWait}p</code>), đã loại chuyển hầm &amp; nhường QC/25m.', 'Phát hiện máng thiếu đầu kéo hoặc nghẽn bãi mà không tính oan thời gian dừng kỹ thuật.'],
+          ['SLA xe (%)', '<code>(Số vòng đạt ≤ ĐM hướng / Tổng vòng hợp lệ ${bm.trMin}–${bm.trMax}p) × 100%</code>. Nhập <code>≤${bm.trImpMin}p</code> · Xuất <code>≤${bm.trExpMin}p</code>.', 'Đánh giá đội xe đầu kéo có quay vòng kịp nhịp cẩu bờ hay không.'],
+          ['Vị trí khó &amp; Quy đổi', 'Row <code>≥${bm.rowFrom}</code> (mọi QC) hoặc Boong <code>T${bm.deckMin}–5</code> (QC cao khi có TK/${bm.lowQc}). ĐM: Nhập <code>${bm.hImp}p (= ${bm.hImpEq} cont thường)</code>, Xuất <code>${bm.hExp}p (= ${bm.hExpEq} cont thường)</code>.', 'Tính <code>ĐM riêng cẩu</code>, <code>NS Quy đổi</code> và <code>% Đạt ĐM</code> công bằng cho cẩu rà hàng khó.'],
+          ['Nhường QC / Chân 25m', 'Tách riêng nhịp nghỉ của TK/QC thấp khi QC vào rà hầm hoặc 2 QC làm sát <code>&lt; 25m</code> (&lt; 1 bay 40\').', 'Ghi nhận 0p lỗi chờ xe và giải trình minh bạch nguyên nhân dừng an toàn chân cẩu.'],
+          ['Đạt ĐM (%)', '<code>(Tổng phút định mức / Phút thực làm) × 100%</code> (trần 200%).', 'Thước đo tổng hợp hiệu suất cẩu so với bộ định mức App 2.']
+        ], `Thẻ tự chuyển từng tàu mỗi 6,5 giây (rê chuột để tạm dừng). Ngưỡng cảnh báo: 🟡 Vàng khi Chờ xe <b>≥ ${t.waitPctWarn}%</b> hoặc SLA <b>≤ ${t.slaPctWarn}%</b> · 🔴 Đỏ khi Chờ xe <b>≥ ${t.waitPctRed}%</b> hoặc SLA <b>≤ ${t.slaPctRed}%</b>.`)
       };
     },
+
     kpi_yard_inv: () => {
       const t = HubKpiThresholds.cfg;
       return {
-        title: '📦 Giải thích: Tồn bãi & TEU Tân Vũ',
-        html: `<ul>
-          <li><b>Tổng Cont &amp; TEU:</b> Tổng số container và quy đổi TEU (20' = 1 TEU, 40'/45' = 2 TEU) đang tồn trên toàn bãi Tân Vũ (nguồn Bot Bãi PL-TOS).</li>
-          <li><b>Blk / Vùng:</b> Tách rõ lượng container đang xếp trong các block chính (RTG/RS) và các vùng rìa/vùng khác.</li>
-          <li><b>Ngưỡng cảnh báo đang cài:</b> 🟡 Vàng khi <b>≥ ${t.yardTeuWarn.toLocaleString('en-US')} TEU</b> · 🔴 Đỏ khi <b>≥ ${t.yardTeuRed.toLocaleString('en-US')} TEU</b>.</li>
-        </ul>`
+        title: '📦 Công thức & Tác dụng: Tồn bãi & TEU Tân Vũ',
+        html: _hubHelpTbl([
+          ['Tổng Cont', '<code>Cont trong Block chính + Cont tại các vùng rìa/khác</code> (đọc từ snapshot Live PL-TOS).', 'Nắm tổng quy mô hàng đang lưu trên toàn mặt bằng bãi Tân Vũ.'],
+          ['Tổng TEU', '<code>Σ (Cont 20\' × 1) + Σ (Cont 40\'/45\' × 2)</code>.', 'Chuẩn đo tải trọng tồn bãi phục vụ so sánh sức chứa và báo cáo sản lượng.'],
+          ['Blk / Vùng', 'Phân tách số cont xếp trong các block RTG/RS có tọa độ bay-row-tier với các vùng phụ.', 'Biết rõ phần tồn tập trung ở khu xếp chồng chính hay khu vực rìa.']
+        ], `Ngưỡng cảnh báo: 🟡 Vàng khi <b>≥ ${t.yardTeuWarn.toLocaleString('en-US')} TEU</b> · 🔴 Đỏ khi <b>≥ ${t.yardTeuRed.toLocaleString('en-US')} TEU</b>.`)
       };
     },
+
     kpi_yard_cap: () => {
       const t = HubKpiThresholds.cfg;
       return {
-        title: '🧱 Giải thích: Sức chứa & Chân bãi',
-        html: `<ul>
-          <li><b>Sức chứa (%):</b> Tỷ lệ lấp đầy TEU thực tế trên tổng sức chứa khai thác của các block đang mở.</li>
-          <li><b>Chân bãi (%):</b> Tỷ lệ chiếm dụng ô nền tầng 1 (ground slots) — chân bãi cao làm giảm chỗ hạ cont mới.</li>
-          <li><b>TB Tầng &amp; +Free 20':</b> Chiều cao xếp chồng trung bình và số vị trí 20' còn trống có thể tiếp nhận.</li>
-          <li><b>Blk ≥85%:</b> Số block nóng đang tiệm cận đầy, dễ phát sinh đảo chuyển.</li>
-          <li><b>Ngưỡng cảnh báo đang cài:</b> 🟡 Vàng khi Sức chứa <b>≥ ${t.yardOccWarn}%</b> · 🔴 Đỏ khi <b>≥ ${t.yardOccRed}%</b>.</li>
-        </ul>`
+        title: '🧱 Công thức & Tác dụng: Sức chứa & Chân bãi',
+        html: _hubHelpTbl([
+          ['Sức chứa (%)', '<code>(TEU tồn thực tế / Tổng sức chứa khai thác các block mở) × 100%</code> (đã áp quy tắc khóa block, RTG tối đa 26 slot/bay, RS tối đa 3 tier).', 'Đo mức độ căng tải toàn bãi để chủ động mở rộng quy hoạch hoặc giãn hàng.'],
+          ['Chân bãi (%)', '<code>(Số ô nền tầng 1 đang chiếm / Tổng số ô nền tầng 1) × 100%</code>.', 'Chân bãi cao báo hiệu sắp hết diện tích hạ mới, dễ phát sinh chồng cao và đảo chuyển.'],
+          ['TB Tầng &amp; +Free 20\'', '<code>TB Tầng = Tổng cont / Số chân bãi đang chiếm</code>; <code>+Free 20\'</code> = số vị trí 20\' còn trống khả dụng.', 'Đánh giá độ cao xếp chồng và sức tiếp nhận thêm hàng nhập/hạ bãi.'],
+          ['Blk ≥85%', 'Đếm số block có tỷ lệ lấp đầy <code>≥ 85%</code>.', 'Cảnh báo sớm các block nóng cần ưu tiên giải tỏa trước khi gây kẹt RTG/đầu kéo.']
+        ], `Ngưỡng cảnh báo: 🟡 Vàng khi Sức chứa <b>≥ ${t.yardOccWarn}%</b> · 🔴 Đỏ khi <b>≥ ${t.yardOccRed}%</b>.`)
       };
     },
+
     kpi_rehandle: () => {
       const t = HubKpiThresholds.cfg;
       return {
-        title: '🔁 Giải thích: Tỷ lệ Đảo chuyển ngày',
-        html: `<ul>
-          <li><b>Đảo chuyển (%):</b> Tỷ lệ số job <code>Đảo chuyển / Dời dọn</code> trên tổng số job nâng hạ xe nâng/RTG đã thực hiện trong ngày.</li>
-          <li><b>Ý nghĩa điều hành:</b> Phản ánh mức độ tối ưu quy hoạch xếp bãi; tỷ lệ tăng đột biến thường đi kèm block nóng hoặc chồng cao.</li>
-          <li><b>Ngưỡng cảnh báo đang cài:</b> 🟡 Vàng khi <b>≥ ${t.rehandleWarn}%</b> · 🔴 Đỏ khi <b>≥ ${t.rehandleRed}%</b>.</li>
-        </ul>`
+        title: '🔁 Công thức & Tác dụng: Tỷ lệ Đảo chuyển ngày',
+        html: _hubHelpTbl([
+          ['Tỷ lệ Đảo chuyển (%)', '<code>(Số job Đảo chuyển + Dời dọn / Tổng job nâng hạ trong ngày) × 100%</code> (nguồn <code>tos_daily_job_stats</code>).', 'Đo chi phí thao tác phụ trên bãi; càng thấp thì quy hoạch xếp bãi càng tối ưu.'],
+          ['Job ĐC / Tổng job', 'Hiển thị trực tiếp tử số (số lượt đảo chuyển) và mẫu số (tổng lượt RTG/RS đã làm trong ngày).', 'Giúp phân biệt tỷ lệ cao do mẫu nhỏ đầu ca hay do đảo chuyển thực sự tăng đột biến.']
+        ], `Ngưỡng cảnh báo: 🟡 Vàng khi <b>≥ ${t.rehandleWarn}%</b> · 🔴 Đỏ khi <b>≥ ${t.rehandleRed}%</b>.`)
       };
     },
+
     kpi_special: () => {
       const t = HubKpiThresholds.cfg;
       return {
-        title: '❄️ Giải thích: Hàng Đặc biệt & Xe bãi Live',
-        html: `<ul>
-          <li><b>RF / IMO:</b> Số container Lạnh đang cắm điện (Reefer) và container Hàng nguy hiểm (DG/IMO) trên bãi.</li>
-          <li><b>Lưu TB (n):</b> Số ngày lưu bãi trung bình của toàn bộ container đang tồn.</li>
-          <li><b>Hold / &gt;90n / Xe:</b> Số cont chưa thanh lý hải quan (Hold), số cont tồn lâu trên 90 ngày và số lượt xe đang vào bãi làm hàng.</li>
-          <li><b>Ngưỡng cảnh báo đang cài:</b> 🟡 Vàng khi &gt;90n <b>≥ ${t.over90Warn}</b> hoặc Xe bãi <b>≥ ${t.trucksActiveWarn}</b> · 🔴 Đỏ khi &gt;90n <b>≥ ${t.over90Red}</b> hoặc Xe bãi <b>≥ ${t.trucksActiveRed}</b>.</li>
-        </ul>`
+        title: '❄️ Công thức & Tác dụng: Hàng Đặc biệt & Xe bãi Live',
+        html: _hubHelpTbl([
+          ['RF · IMO', 'Đếm số cont Lạnh (Reefer) và cont Hàng nguy hiểm (DG/IMO) đang tồn thực tế trên bãi.', 'Theo dõi tải điện lạnh và yêu cầu giám sát an toàn hàng nguy hiểm.'],
+          ['Lưu TB (n)', '<code>Σ Số ngày lưu bãi của từng cont / Tổng số cont tồn</code>.', 'Đánh giá tốc độ giải phóng hàng của khách; lưu TB tăng kéo theo tồn bãi tăng.'],
+          ['Hold · &gt;90n · Xe', 'Số cont đang bị giữ (Hold), cont tồn lâu <code>&gt; 90 ngày</code> và số xe cổng/nội bộ đang mở job trên bãi.', 'Cảnh báo hàng tồn đọng lâu ngày và mật độ xe ra vào bãi tức thời.']
+        ], `Ngưỡng cảnh báo: 🟡 Vàng khi &gt;90n <b>≥ ${t.over90Warn}</b> hoặc Xe bãi <b>≥ ${t.trucksActiveWarn}</b> · 🔴 Đỏ khi &gt;90n <b>≥ ${t.over90Red}</b> hoặc Xe bãi <b>≥ ${t.trucksActiveRed}</b>.`)
       };
     },
-    sec_berth: {
-      title: '⚓ Giải thích: Cầu bến Tân Vũ (B1–B5) & Điều động 24h',
-      html: `<ul>
-        <li><b>5 ô cầu B1–B5:</b> Hiển thị tàu đang làm hàng (kèm % tiến độ) hoặc tàu sắp cập tại từng cầu Tân Vũ. Bấm <b>KPI</b> để mở bảng phân tích cẩu/xe hoặc <b>3D</b> để xem sơ đồ hầm tàu.</li>
-        <li><b>Điều động 24h:</b> Danh sách nhanh tàu <i>Đang cầu / Sắp cập / Đã rời</i> toàn cụm Hải Phòng trong 24 giờ gần nhất.</li>
-      </ul>`
+
+    sec_berth: () => {
+      const bm = _getLiveBmSafe();
+      return {
+        title: '⚓ Công thức & Tác dụng: Cầu bến Tân Vũ (B1–B5) & Biểu đồ Định mức',
+        html: _hubHelpTbl([
+          ['Thanh mini: Tàu (Net / ĐM)', '<code>Net = Tổng C / Giờ thực tàu</code> (trừ nghỉ ≥' + bm.vRest + 'p). <code>ĐM tàu = crane_intensity × ĐM đội cẩu</code> với <code>crane_intensity = Σ Giờ thực cẩu / Giờ thực tàu</code>. Vạch đứng = mốc ĐM.', 'So sánh tức thì tốc độ giải phóng từng tàu ngay trên 5 ô cầu (Xanh ≥ ĐM, Vàng ≥ 90% ĐM).'],
+          ['Thanh mini: Cẩu (TB / ĐM)', '<code>TB Net cẩu</code> vs <code>ĐM bình quân gia quyền đội cẩu</code> (QC ' + bm.qcImp + '/' + bm.qcExp + ', TK ' + bm.tkImp + '/' + bm.tkExp + ', cộng bù cont khó ' + bm.hImp + 'p/' + bm.hExp + 'p).', 'Nhận biết nhanh tàu nào có đội cẩu đạt chuẩn hay đang tụt dưới định mức.'],
+          ['Thanh mini: Xe (Med / ĐM)', '<code>Med</code> = trung vị chu kỳ vòng xe (' + bm.trMin + '–' + bm.trMax + 'p) vs <code>ĐM SLA</code> (Nhập ' + bm.trImpMin + 'p · Xuất ' + bm.trExpMin + 'p).', 'Phát hiện sớm tàu bị chậm vòng quay đầu kéo (Xanh ≤ ĐM, Đỏ trễ &gt; 2,5p).'],
+          ['Thẻ lớn xoay vòng 3 Biểu đồ', 'Tự chuyển qua các tàu đang làm mỗi 8 giây (bấm cầu hoặc nút <b>📈 Biểu đồ</b> để chọn cố định); vẽ đủ 3 biểu đồ Tàu · Cẩu · Xe kèm đường nét đứt đỏ Định mức.', 'Giúp lãnh đạo và điều độ quan sát trực quan diễn biến từng tàu ngay trên màn hình chính.'],
+          ['Điều động 24h', 'Danh sách tàu <i>Đang cầu / Sắp cập / Đã rời</i> trong 24h toàn Hải Phòng; bấm <b>KPI</b> mở Popup đầy đủ, bấm <b>3D</b> xem hầm tàu.', 'Kết nối nhanh kế hoạch cầu bến App 1 với tiến độ thực tế App 2.']
+        ], 'Bấm dấu <b>?</b> trên từng biểu đồ (Tàu / Cẩu / Xe) để xem chi tiết riêng công thức của biểu đồ đó.')
+      };
     },
-    sec_fleet_tbl: {
-      title: '🚢 Giải thích: Bảng Phân tích Đội tàu Chuyên sâu (Gateway v2.6.3)',
-      html: `<ul>
-        <li><b>Tiến độ (C/Tổng):</b> Số cont đã hoàn tất (C) trên tổng Job Nhập + Xuất; bấm để xem toàn bộ danh sách cont.</li>
-        <li><b>NS Net / 60p:</b> Năng suất thực làm toàn tàu (đã trừ nghỉ tàu theo Định mức App 2) và sản lượng 60 phút gần nhất.</li>
-        <li><b>Định mức (mv/h · p):</b> Năng suất &amp; nhịp chuẩn bình quân gia quyền theo cơ cấu Nhập/Xuất và số cont vị trí khó của tàu.</li>
-        <li><b>So ĐM · %ĐM:</b> Chênh lệch <code>Net − Định mức</code> (±mv/h: Xanh ≥0, Vàng −2..0, Đỏ &lt;−2) và tỷ lệ hoàn thành định mức (%).</li>
-        <li><b>Cẩu Med / P90 &amp; Chờ xe %:</b> Trung vị / phân vị 90% nhịp cẩu và tỷ lệ thời gian cẩu chờ xe (đã trừ chuyển hầm &amp; nhường QC/25m).</li>
-        <li><b>Cont khó · Dừng · Nhường 25m:</b> Số cont Row ≥11 / Boong T4–5 và số nhịp dừng giải trình; bấm ô số để soi chi tiết.</li>
-        <li><b>Xe Med/P90 · SLA (ĐM):</b> Trung vị/P90 vòng đầu kéo, % đạt SLA và so sánh Med thực tế với định mức vòng xe (±p).</li>
-      </ul>`
+
+    sec_fleet_tbl: () => {
+      const bm = _getLiveBmSafe();
+      return {
+        title: '🚢 Công thức & Tác dụng: Bảng Phân tích Đội tàu Chuyên sâu (Gateway v2.6.6)',
+        html: _hubHelpTbl([
+          ['Tiến độ (C / Tổng)', '<code>(Job hoàn tất C / Tổng Job Nhập + Xuất) × 100%</code>.', 'Theo dõi tiến độ thực tế từng tàu; bấm vào ô số để xem danh sách toàn bộ container.'],
+          ['NS Net / 60p', '<code>NS Net = Tổng C / Giờ thực làm tàu</code> (đã trừ nghỉ tàu ≥' + bm.vRest + 'p); <code>60p</code> = số cont C trong 60 phút cuối.', 'So sánh tốc độ hiện tại (60p) với năng suất thực làm lũy kế (Net) của cả tàu.'],
+          ['Định mức (mv/h · p)', '<code>ĐM cẩu = (Σ Cont C / Σ Phút ĐM) × 60</code>; <code>Nhịp ĐM = Σ Phút ĐM / Σ Cont C</code> (đã tính riêng QC/TK, Nhập/Xuất &amp; cont khó).', 'Mốc chuẩn công bằng riêng cho từng tàu, tự động cập nhật khi App 2 thay đổi định mức.'],
+          ['So ĐM · %ĐM', '<code>So ĐM = TB Net cẩu − ĐM cẩu</code> (±mv/h: Xanh ≥0, Vàng −2..0, Đỏ &lt;−2); <code>%ĐM = (Σ Phút ĐM / Σ Phút thực cẩu) × 100%</code>.', 'Chấm điểm nhanh tàu đạt hay hụt định mức bao nhiêu mv/h và bao nhiêu %.'],
+          ['Cẩu Med / P90 · Chờ xe %', 'Trung vị / P90 nhịp giữa 2 cont liên tiếp; <code>Chờ xe % = Σ Phút chờ vượt (ĐM + ' + bm.tol + 'p) / Σ Phút thực cẩu</code>.', 'Phát hiện máng bị đứt nhịp cấp xe; bấm ô số để soi đích danh từng nhịp chậm.'],
+          ['Cont khó · Dừng · Nhường 25m', 'Cont Row ≥' + bm.rowFrom + ' (mọi QC) / Boong T' + bm.deckMin + '–5 (QC cao khi có TK/' + bm.lowQc + ') quy đổi <code>' + bm.hImpEq + '×</code> (Nhập) / <code>' + bm.hExpEq + '×</code> (Xuất); tách riêng nhịp dừng &amp; nhường chân 25m.', 'Giải trình minh bạch nguyên nhân khách quan ảnh hưởng tốc độ cẩu; bấm để soi danh sách chi tiết.'],
+          ['Xe Med/P90 · SLA (ĐM)', 'Trung vị &amp; P90 vòng xe (' + bm.trMin + '–' + bm.trMax + 'p), <code>% SLA</code> (N≤' + bm.trImpMin + 'p / X≤' + bm.trExpMin + 'p) và chênh <code>Med − ĐM vòng</code> (±p).', 'Đánh giá chất lượng cấp xe đầu kéo cho từng tàu và xuất Excel 7 sheet giải trình.']
+        ], `Bộ định mức App 2 hiện hành: QC <b>${bm.qcImp}/${bm.qcExp}</b> · TK <b>${bm.tkImp}/${bm.tkExp}</b> · Khó <b>${bm.hImp}p/${bm.hExp}p</b> · Xe <b>${bm.trImp}/${bm.trExp} ch/h</b>.`)
+      };
     },
-    sec_archive: {
-      title: '📚 Giải thích: Kho Lịch sử Hiệu suất Tàu · Chuyến · Ngày · Tháng',
-      html: `<ul>
-        <li><b>Lưu trữ dài hạn:</b> Mỗi chuyến tàu được tách riêng theo <code>Ngày tàu + Tên tàu + Số chuyến</code> nên tàu quay lại chuyến mới không ghi đè chuyến cũ.</li>
-        <li><b>Chế độ xem:</b> Chuyển nhanh giữa <i>Theo chuyến / Gom Tháng / Gom Tàu</i> và xuất báo cáo Excel 4 sheet theo kỳ lọc.</li>
-        <li><b>Quyền Xóa &amp; Dọn trùng:</b> Cấp cho <b>SUPER_ADMIN · OPS_ADMIN · SHIFT_DISPATCHER</b> (yêu cầu mã PIN cá nhân), xóa đồng bộ cả <code>_index.json</code>, chỉ mục tháng, Storage và CSDL.</li>
-      </ul>`
-    },
-    kpi_thresholds: {
-      title: '🚦 Quy tắc Ngưỡng Cảnh báo Vàng / Đỏ',
-      html: `<ul>
-        <li><b>🟢 Bình thường:</b> Chỉ số nằm trong vùng an toàn khai thác.</li>
-        <li><b>🟡 Vàng (Cảnh báo):</b> Chạm hoặc vượt ngưỡng chú ý — thẻ KPI hiện viền/nền vàng và nhãn <code>⚠ Cảnh báo</code>.</li>
-        <li><b>🔴 Đỏ (Báo động):</b> Chạm hoặc vượt ngưỡng nghiêm trọng — thẻ KPI hiện viền/nền đỏ kèm chấm nhấp nháy <code>Báo động</code>.</li>
-        <li><b>Đồng bộ:</b> <i>Lưu máy này</i> lưu vào trình duyệt hiện tại; <i>Lưu Toàn hệ thống (PIN)</i> đẩy lên Cloud (<code>_bot_control/hub_kpi_thresholds.json</code>) để mọi PC &amp; điện thoại dùng chung.</li>
-      </ul>`
-    }
+
+    sec_archive: () => ({
+      title: '📚 Công thức & Tác dụng: Kho Lịch sử Hiệu suất Tàu · Chuyến · Ngày · Tháng',
+      html: _hubHelpTbl([
+        ['Định danh chuyến (archive_id)', 'Tách biệt theo <code>Ngày tàu + Tên tàu + Số chuyến</code>.', 'Chống ghi đè khi cùng 1 con tàu quay lại chuyến mới trong tháng/năm.'],
+        ['NS Gross / Net tổng hợp kỳ', 'Tính bình quân gia quyền theo giờ: <code>Σ Tổng Moves / Σ Giờ Gross (hoặc Net)</code> của các chuyến trong kỳ lọc.', 'Đảm bảo năng suất tổng hợp Tháng/Tàu phản ánh đúng sản lượng thực, không bị sai lệch như lấy trung bình cộng đơn thuần.'],
+        ['3 Chế độ xem &amp; Excel 4 sheet', 'Chuyển đổi giữa <i>Theo chuyến / Gom Tháng / Gom Tàu</i> và xuất Excel 4 sheet theo đúng bộ lọc.', 'Phục vụ tổng kết tháng, đánh giá hãng tàu/tuyến dịch vụ và tra cứu lịch sử dài hạn.'],
+        ['Quyền Xóa &amp; Dọn trùng (PIN)', 'Cấp cho <b>SUPER_ADMIN · OPS_ADMIN · SHIFT_DISPATCHER</b> (xác thực PIN cá nhân).', 'Giữ kho dữ liệu sạch, tự lọc bản ghi trùng/lệch ngày đồng bộ trên cả Storage &amp; CSDL.']
+      ])
+    }),
+
+    kpi_thresholds: () => ({
+      title: '🚦 Công thức & Quy tắc Ngưỡng Cảnh báo Vàng / Đỏ',
+      html: _hubHelpTbl([
+        ['🟢 Bình thường', 'Chỉ số nằm trong vùng an toàn khai thác.', 'Hoạt động ổn định, không cần can thiệp khẩn.'],
+        ['🟡 Vàng (Cảnh báo)', 'Chỉ số chạm hoặc vượt mốc chú ý (<code>≥</code> với chỉ số càng cao càng xấu; <code>≤</code> với chỉ số càng thấp càng xấu).', 'Thẻ KPI đổi viền/nền vàng và gắn nhãn <code>⚠ Cảnh báo</code> để điều độ theo dõi sát.'],
+        ['🔴 Đỏ (Báo động)', 'Chỉ số chạm hoặc vượt mốc nghiêm trọng.', 'Thẻ KPI đổi đỏ nhấp nháy <code>Báo động</code> để ưu tiên xử lý ngay.'],
+        ['Lưu máy này / Toàn hệ thống', '<i>Lưu máy này</i> lưu vào <code>localStorage</code>; <i>Lưu Toàn hệ thống (PIN)</i> ghi lên <code>_bot_control/hub_kpi_thresholds.json</code>.', 'Đồng bộ thống nhất 1 bộ ngưỡng cảnh báo cho toàn bộ PC, màn hình điều hành và điện thoại.']
+      ])
+    })
   });
 
   window.HelpModal = {
@@ -10826,10 +10995,12 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
               })) : []),
           trucksChart: Array.isArray(eta.trucks) ? eta.trucks : [],
           vesselTargetMph: (() => {
+            const synced = Number(v.vessel_productivity?.vessel_target_mph ?? fl.vesselTargetMph);
+            if (Number.isFinite(synced) && synced > 0) return Number(synced.toFixed(1));
             const bmLive = window.VesselOpsGateway?.getBenchmarks?.();
             const defQcBm = bmLive ? Number(((bmLive.qc_imp_mph + bmLive.qc_exp_mph) / 2).toFixed(1)) : 23;
             const cBm = craneTargetMph || defQcBm;
-            const ci = Number(v.vessel_productivity?.crane_intensity) || activeCr || (Array.isArray(eta.cranes) ? eta.cranes.length : 0);
+            const ci = Number(v.vessel_productivity?.crane_intensity ?? fl.craneIntensity) || activeCr || (Array.isArray(eta.cranes) ? eta.cranes.length : 0);
             return (ci > 0 && cBm > 0) ? Number((ci * cBm).toFixed(1)) : null;
           })(),
           fleetRaw: fl
@@ -11182,6 +11353,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         <div class="hub-spot-head">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <b style="font-size:11.8px;color:var(--cyan);">📈 Biểu đồ Trực quan vs Định mức · ${esc(v.berth)} · ${esc(v.vessel_name)}${metaTag ? ` (${esc(metaTag)})` : ''}</b>
+            <button type="button" class="q-btn" onclick="HelpModal.open('sec_berth')" title="Giải thích công thức 3 biểu đồ, thanh mini &amp; ĐM tàu">?</button>
             <span class="badge ok">${v.pct}% (${this.fmtNum(v.done)}/${this.fmtNum(v.tot)})</span>
           </div>
           <div class="hub-spot-pills">
@@ -11192,6 +11364,15 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         </div>
         ${chartsHtml}
       </div>`;
+      mount.querySelectorAll('[data-help]').forEach(btn => {
+        btn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (window.VesselOpsGateway?.openHelpPopup) {
+            window.VesselOpsGateway.openHelpPopup(btn.dataset.help || 'CHART_VESSEL');
+          }
+        });
+      });
     },
 
     startVesselRotator() {
