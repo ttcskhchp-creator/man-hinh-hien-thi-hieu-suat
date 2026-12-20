@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CHP Command Hub v19.12 TT KT&DVKH </title>
+<title>CHP Command Hub v19.26 · Gateway v2.20.12 </title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
@@ -1779,14 +1779,14 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
             </div>
           </div>
 
-          <!-- BOT 3: BOT CSKH & EPORT & CẢNG VỤ -->
+          <!-- BOT 3: BOT CẢNG VỤ, CSKH & THỦY TRIỀU (ĐÃ BỎ QUÉT EPORT) -->
           <div class="card" id="cardBot3">
             <div class="card-head">
-              <h3>⚓ Bot 3 · ePort / CV / CSKH (P4) <button type="button" class="q-btn" onclick="HelpModal.open('bot3_help')" title="Hướng dẫn nhanh dùng Bot 3 (ePort · Cảng vụ · Triều · CSKH)">?</button></h3>
+              <h3>⚓ Bot 3 · Cảng vụ / CSKH / Triều (P4) <button type="button" class="q-btn" onclick="HelpModal.open('bot3_help')" title="Hướng dẫn nhanh dùng Bot 3 (Cảng vụ · Triều · CSKH · đã bỏ ePort)">?</button></h3>
               <span class="badge" id="b3StateBadge">Đang tải...</span>
             </div>
             <div class="card-body">
-              <div id="b3GuardAlert" style="display:none;padding:5px 8px;border-radius:7px;background:rgba(239,68,68,0.14);border:1px solid var(--red);font-size:10.8px;font-weight:700;color:var(--red);"></div>
+              <div id="b3GuardAlert" style="display:none;"></div>
               <div id="b3ActivityBar" style="padding:5px 7px;border-radius:7px;background:rgba(56,189,248,0.09);border:1px solid var(--line);font-size:10.6px;line-height:1.38;">
                 Đang đọc <code>bot3_live_status.json</code>...
               </div>
@@ -1795,7 +1795,6 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
               <div class="bot-cmd-group">
                 <div class="bot-group-row">
                   <span class="bot-group-lbl">Quét nhanh</span>
-                  <button type="button" class="bot-btn success" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('RUN_EPORT')">⚡ ePort</button>
                   <button type="button" class="bot-btn primary" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('RUN_CANGVU')">🚢 Cảng vụ</button>
                   <button type="button" class="bot-btn" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('SYNC_HISTORY')">📦 Kho</button>
                   <button type="button" class="bot-btn" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('RUN_TIDE')">🌊 Triều</button>
@@ -1805,7 +1804,6 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
                   <button type="button" class="bot-btn success" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('RESUME')">▶ 24/7</button>
                   <button type="button" class="bot-btn warning" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('PAUSE')">⏸ Dừng</button>
                   <button type="button" class="bot-btn" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('RUN_CSKH_YESTERDAY')">🕗 CSKH qua</button>
-                  <button type="button" class="bot-btn warning" data-bot="BOT_CSKH" data-perm="RUN_BOT" data-admin-cmd="1" onclick="BotHub.sendBot3Cmd('UNLOCK_EPORT_GUARD')">🔓 ePort</button>
                 </div>
               </div>
 
@@ -1825,20 +1823,6 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
                   <div class="bot-group-row" style="border-top:1px dashed var(--line);padding-top:5px;">
                     <input id="b3CskhDate" type="date" style="flex:1;min-height:24px;height:24px;padding:0 6px;font-size:10.8px;border-radius:6px;" />
                     <button type="button" class="bot-btn primary" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('RUN_CSKH_DATE')">📊 Quét CSKH ngày</button>
-                  </div>
-                </div>
-              </details>
-
-              <details class="bot-more">
-                <summary>🔑 Cập nhật TK/MK ePort động</summary>
-                <div class="bot-more-body">
-                  <div class="bot-form-compact">
-                    <div class="field"><label>TK ePort</label><input id="b3EportUser" placeholder="05066" autocomplete="off" /></div>
-                    <div class="field"><label>MK ePort</label><input id="b3EportPass" type="password" placeholder="Mật khẩu mới" autocomplete="new-password" /></div>
-                  </div>
-                  <div class="bot-group-row">
-                    <input id="b3PortPin" type="password" inputmode="numeric" placeholder="PIN VesselCallDaily (nếu yêu cầu)" style="flex:1;min-height:24px;height:24px;padding:0 6px;font-size:10.5px;border-radius:6px;" />
-                    <button type="button" class="bot-btn primary" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.updateEportCreds()">💾 Lưu ePort</button>
                   </div>
                 </div>
               </details>
@@ -2066,7 +2050,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         <div class="chk-row" id="umBotsRow">
           <label class="chk-pill"><input type="checkbox" value="BOT_VESSEL" checked /> Bot 1 (Tàu)</label>
           <label class="chk-pill"><input type="checkbox" value="BOT_YARD" checked /> Bot 2 (Bãi)</label>
-          <label class="chk-pill"><input type="checkbox" value="BOT_CSKH" /> Bot 3 (ePort/CSKH)</label>
+          <label class="chk-pill"><input type="checkbox" value="BOT_CSKH" /> Bot 3 (Cảng vụ/CSKH/Triều)</label>
         </div>
       </div>
       <div style="display:flex;justify-content:flex-end;gap:6px;padding-top:6px;border-top:1px solid var(--line);">
@@ -7354,12 +7338,12 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         </ul>`
     },
     bot3_help: {
-      title: '⚓ Hướng dẫn Bot 3 · ePort / Cảng vụ / CSKH (P4)',
+      title: '⚓ Hướng dẫn Bot 3 · Cảng vụ / CSKH / Thủy triều (P4)',
       html: `
         <ul>
-          <li><b>Quét nhanh (chạy ngầm không đè OM):</b> <b>⚡ ePort</b> (5p), <b>🚢 Cảng vụ</b> (30p), <b>📦 Kho</b> (5 năm), <b>🌊 Triều</b> (Hòn Dáu).</li>
+          <li><b>Quét nhanh (chạy ngầm không đè OM):</b> <b>🚢 Cảng vụ</b> (30p), <b>📦 Kho</b> (5 năm), <b>🌊 Triều</b> (Hòn Dáu 5 ngày/lần).</li>
           <li><b>Cào bù &amp; CSKH:</b> Mở mục <b>📥 Cào bù Cảng vụ &amp; Quét CSKH</b> để chọn nhanh 30/60/90 ngày hoặc quét lại 1 ngày CSKH bất kỳ.</li>
-          <li><b>Đổi MK ePort:</b> Mở mục <b>🔑 Cập nhật TK/MK ePort</b> → lưu xong hệ thống tự mở khóa Guard 3 lần sai cho Bot 3 chạy tiếp.</li>
+          <li><b>ePort:</b> Đã bỏ quét ePort khỏi Bot 3 và Hub theo cấu hình vận hành.</li>
         </ul>`
     },
     coordinator: {
@@ -8736,7 +8720,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           L.vguard?.lockedAt || L.vguard?.updatedAt
         );
       }
-      if (L.epBad) {
+      if (false && L.epBad) {
         addSynth(
           'BOT_CSKH:EPORT_AUTH_LOCKED', 'BOT_CSKH', 'Bot 3 · ePort/CSKH', 'EPORT_AUTH_LOCKED', 'CRITICAL',
           `Bot 3 ePort lỗi xác thực (${L.guardFails || 3}/3 lần sai)`,
@@ -8770,8 +8754,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       }
       if (L.st3 && !L.b3Online && L.b3AgeSec > 180 && L.b3AgeSec < 90000) {
         addSynth(
-          'BOT_CSKH:OFFLINE_HEARTBEAT', 'BOT_CSKH', 'Bot 3 · ePort/CSKH', 'OFFLINE_HEARTBEAT', 'WARN',
-          `Bot 3 (ePort/CSKH) mất nhịp tim ${Math.round(L.b3AgeSec / 60)} phút`,
+          'BOT_CSKH:OFFLINE_HEARTBEAT', 'BOT_CSKH', 'Bot 3 · Cảng vụ/CSKH/Triều', 'OFFLINE_HEARTBEAT', 'WARN',
+          `Bot 3 (Cảng vụ/CSKH/Triều) mất nhịp tim ${Math.round(L.b3AgeSec / 60)} phút`,
           `Nhịp tim cuối lúc ${fmtTime(L.st3.last_heartbeat)}.`,
           'Kiểm tra worker Bot 3 trong CHP-BOT-MANAGER.bat trên máy Windows.',
           L.st3.last_heartbeat
@@ -8991,7 +8975,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     BOT_META: {
       BOT_VESSEL: { label: 'Bot 1 · Tàu Xuất OM', icon: '🚢' },
       BOT_YARD:   { label: 'Bot 2 · Bãi Tân Vũ OM', icon: '🧱' },
-      BOT_CSKH:   { label: 'Bot 3 · ePort / Cảng vụ / CSKH', icon: '⚓' }
+      BOT_CSKH:   { label: 'Bot 3 · Cảng vụ / CSKH / Triều', icon: '⚓' }
     },
 
     async refresh(manual = false) {
@@ -9469,12 +9453,10 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       const b3Online = Boolean(st3 && b3AgeSec <= 45);
       const b3Tasks = st3?.tasks || {};
 
-      // Chỉ coi là EPORT_HALTED khi bản live mới nhất báo halted, hoặc auth_status === 'AUTH_FAILED', hoặc không có st3 mà eg.halted còn true
-      const guardHalted = st3
-        ? Boolean(b3Tasks.eport?.halted)
-        : Boolean(eg && eg.halted && (!ep || ep.auth_status === 'AUTH_FAILED' || !ep.updated_at || Date.parse(eg.updatedAt || 0) >= Date.parse(ep.updated_at || 0)));
-      const guardFails = st3 ? Number(b3Tasks.eport?.fail_count || 0) : Number(eg?.failCount || 0);
-      const epBad = Boolean((ep && ep.auth_status === 'AUTH_FAILED') || guardHalted);
+      // Đã bỏ chức năng quét ePort -> không cảnh báo EPORT_HALTED / AUTH_FAILED trên Hub nữa
+      const guardHalted = false;
+      const guardFails = 0;
+      const epBad = false;
 
       const b3AlertEl = $('b3GuardAlert');
       if (b3AlertEl) {
@@ -9548,12 +9530,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       const tdInfo = b3Tasks.tide || {};
 
       $('b3MetaBox').innerHTML =
-        `<div style="${cellStyle}">
-          <div style="font-weight:850;color:${epBad ? 'var(--red)' : 'var(--green)'};">⚓ ePort Tân Vũ (5p)</div>
-          <div>TK: <b>${esc(ep?.username_masked || '—')}</b> · <b>${epBad ? `Dừng ${guardFails}/3` : (epInfo.status || ep?.auth_status || 'OK')}</b></div>
-          <div style="color:var(--muted);font-size:10px;">${epInfo.count ? `${epInfo.count} tàu/SL · ` : ''}${epInfo.last_run_at ? fmtTime(epInfo.last_run_at) : fmtTime(ep?.updated_at)} · ${fmtNextIn(epInfo.next_run_at)}</div>
-        </div>` +
-        `<div style="${cellStyle}">
+        `<div style="${cellStyle}grid-column:span 2;">
           <div style="font-weight:850;color:var(--cyan);">🚢 Cảng vụ + Kho Tháng (30p)</div>
           <div><b>${cvInfo.calls_count || cv.length} chuyến</b>${cvInfo.history_months ? ` · Tháng <b>${esc(cvInfo.history_months)}</b>` : ''}</div>
           <div style="color:var(--muted);font-size:10px;">${cvInfo.last_run_at ? fmtTime(cvInfo.last_run_at) : 'Snapshot live'} · ${fmtNextIn(cvInfo.next_run_at)}</div>
@@ -9571,13 +9548,13 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
 
       if ($('ovBot3Val')) $('ovBot3Val').textContent = st3 ? (b3Online ? rawState3 : 'OFFLINE') : (epBad ? 'Cần đổi MK ePort' : `${cv.length} lượt tàu`);
       if ($('ovBot3Sub')) $('ovBot3Sub').textContent = st3 ? (st3.current_task || `CSKH: ${cs}`).slice(0, 42) : `CSKH mới nhất: ${cs}`;
-      if ($('ovBot3Detail')) $('ovBot3Detail').innerHTML = `ePort: <b>${esc(ep?.username_masked || '—')} (${epBad ? 'HALTED' : 'OK'})</b> · Cảng vụ: <b>${cvInfo.calls_count || cv.length} chuyến</b><br>${esc(st3?.current_task || `CSKH mới nhất: ${cs}`)}`;
+      if ($('ovBot3Detail')) $('ovBot3Detail').innerHTML = `Cảng vụ: <b>${cvInfo.calls_count || cv.length} chuyến</b> · CSKH: <b>${esc(cs)}</b><br>${esc(st3?.current_task || 'Đã bỏ quét ePort')}`;
 
       if (st3 && Array.isArray(st3.recent_logs) && st3.recent_logs.length) {
         const headerLine = cmd3 && cmd3.action ? `=== LỆNH GẦN NHẤT: ${cmd3.action} [${cmd3.status || '—'}] · ${cmd3.message || ''} ===` : '=== NHẬT KÝ HOẠT ĐỘNG BOT 3 (MỚI NHẤT Ở TRÊN) ===';
         $('b3LogBox').textContent = [headerLine, ...st3.recent_logs.slice(-20).reverse()].join('\n');
       } else {
-        $('b3LogBox').textContent = `ePort updated: ${fmtTime(ep?.updated_at)}\nePort last_error: ${ep?.last_error || 'Không có lỗi'}\nGuard halted: ${guardHalted} (fails: ${guardFails}/3)\nCảng vụ snapshot: ${cv.length} lượt · CSKH latest: ${cs}\n(Chưa có bot3_live_status.json — nâng cấp Bot 3 lên v3.5 để xem log trực tiếp)`;
+        $('b3LogBox').textContent = `Cảng vụ snapshot: ${cv.length} lượt · CSKH latest: ${cs}\n(ePort đã tắt · Chưa có bot3_live_status.json — cập nhật Bot 3 lên v3.10.6 để xem log trực tiếp)`;
       }
 
       let fleetState = null;
