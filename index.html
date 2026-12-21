@@ -728,6 +728,44 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
   font-size: 10.4px !important; font-weight: 800;
 }
 .hub-spot-pill.active { background: var(--cyan) !important; border-color: var(--cyan) !important; color: #fff !important; }
+
+.hub-spot-shift-bar {
+  display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+  padding: 5px 8px; border-radius: 9px;
+  background: color-mix(in srgb, var(--cyan) 7%, var(--bg-elev));
+  border: 1px solid color-mix(in srgb, var(--cyan) 28%, var(--line));
+  font-size: 10.6px;
+}
+.hub-spot-shift-lbl {
+  font-weight: 850; color: var(--navy); white-space: nowrap; margin-right: 2px;
+}
+:root[data-theme="dark"] .hub-spot-shift-lbl { color: var(--sky); }
+.hub-spot-shift-pill {
+  min-height: 23px !important; height: 23px; padding: 0 8px !important;
+  border-radius: 99px !important; font-size: 10.4px !important; font-weight: 800;
+  border: 1px solid var(--line); background: var(--bg-elev); color: var(--muted);
+  cursor: pointer; white-space: nowrap;
+}
+.hub-spot-shift-pill:hover { border-color: var(--cyan); color: var(--cyan); }
+.hub-spot-shift-pill.active {
+  background: var(--cyan) !important; border-color: var(--cyan) !important; color: #fff !important;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--cyan) 32%, transparent);
+}
+.hub-spot-shift-pill.is-all.active {
+  background: var(--navy) !important; border-color: var(--cyan) !important; color: #fff !important;
+}
+.hub-spot-shift-meta {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap;
+  font-family: var(--mono); font-size: 10.2px; color: var(--muted);
+}
+.hub-spot-cr-chip {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 1px 6px; border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--purple) 36%, var(--line));
+  background: color-mix(in srgb, var(--purple) 10%, var(--bg-elev));
+  color: var(--ink); font-size: 9.8px; font-weight: 800; white-space: nowrap;
+}
+
 .vog-chart-grid {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 9px;
 }
@@ -1448,7 +1486,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         <!-- TẦNG 3: BẢNG PHÂN TÍCH ĐỘI TÀU CHUYÊN SÂU (GATEWAY v2.6 — BẤM TỪNG Ô MỞ POPUP / EXCEL 7 SHEET / 3D) -->
         <div class="card">
           <div class="card-head">
-            <h3>🚢 Phân tích Đội tàu Chuyên sâu (Gateway v2.6.7 · 4 Ca &amp; Xe/Cẩu/Ca) <button type="button" class="q-btn" onclick="HelpModal.open('sec_fleet_tbl')" title="Giải thích các cột trong bảng Phân tích Đội tàu">?</button></h3>
+            <h3>🚢 Phân tích Đội tàu Chuyên sâu (Gateway v2.6.8 · 4 Ca &amp; Xe/Cẩu/Ca) <button type="button" class="q-btn" onclick="HelpModal.open('sec_fleet_tbl')" title="Giải thích các cột trong bảng Phân tích Đội tàu">?</button></h3>
             <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
               <span class="badge ok" id="hubFleetCountBadge">0 tàu đang làm</span>
               <button type="button" class="sm" id="btnToggleRecentDone" style="display:none;" onclick="HubKpiDashboard.toggleRecentDoneVessels()">🕒 Vừa xong 24h (0)</button>
@@ -2226,7 +2264,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const GATEWAY_VERSION = '2.6.7';
+  const GATEWAY_VERSION = '2.6.8';
 
   function isViewerRestrictedGw() {
     try {
@@ -4482,6 +4520,91 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     };
   }
 
+
+  const _spotReportCache = new Map();
+
+  function buildSpotlightShiftsFromTimelineGw(vp) {
+    const tl = Array.isArray(vp?.cumulative_timeline) ? vp.cumulative_timeline : [];
+    if (!tl.length) return [];
+    const map = new Map();
+    tl.forEach(pt => {
+      const m = String(pt.key || '').match(/^(\d{4}-\d{2}-\d{2})\s+(\d{1,2})/);
+      if (!m) return;
+      const dateVn = m[1];
+      const hh = Math.max(0, Math.min(23, parseInt(m[2], 10) || 0));
+      const sIdx = Math.min(3, Math.floor(hh / 6));
+      const def = FIXED_4_SHIFTS_GW[sIdx];
+      const sk = `${dateVn}_${def.code}`;
+      let sr = map.get(sk);
+      if (!sr) {
+        const parts = dateVn.split('-');
+        sr = {
+          shiftKey: sk, dateVn, shortDate: `${parts[2]}/${parts[1]}`,
+          shiftCode: def.code, shiftLabel: def.label,
+          shortWindow: def.shortWin, window: def.window,
+          totalMoves: 0, impMoves: 0, expMoves: 0,
+          craneCount: 0, cranesUsed: [], cranesDetail: [],
+          truckCount: null, trucksPerCrane: null, shiftGrossMph: 0,
+          _hoursActive: 0, _fromTimeline: true
+        };
+        map.set(sk, sr);
+      }
+      const hm = Number(pt.hourly_moves) || 0;
+      if (hm > 0) {
+        sr.totalMoves += hm;
+        sr.impMoves += Number(pt.hourly_imp) || 0;
+        sr.expMoves += Number(pt.hourly_exp) || 0;
+        sr._hoursActive += 1;
+        sr.craneCount = Math.max(sr.craneCount, Number(pt.active_cranes) || 0);
+      }
+    });
+    return Array.from(map.values())
+      .filter(s => s.totalMoves > 0)
+      .sort((a, b) => a.shiftKey.localeCompare(b.shiftKey))
+      .map(s => {
+        s.shiftGrossMph = s._hoursActive > 0 ? roundNum(s.totalMoves / s._hoursActive, 1) : 0;
+        return s;
+      });
+  }
+
+  function packSpotlightSummaryFromReportGw(r, fullRep) {
+    if (!r) return null;
+    const fl = r.fleet || {};
+    const vp = r.vesselProductivity || null;
+    return {
+      sessionId: r.sessionId || fullRep?.sessionId || '',
+      activeShiftKey: r.activeShiftKey || 'ALL',
+      activeShiftLabel: r.activeShiftLabel || 'Toàn thời gian',
+      totalCompleted: Number(r.totalCompleted || 0),
+      fullVesselMoves: Number(fullRep?.totalCompleted ?? r.totalCompleted ?? 0),
+      shifts4Ca: Array.isArray(fullRep?.shifts4Ca) ? fullRep.shifts4Ca : (Array.isArray(r.shifts4Ca) ? r.shifts4Ca : []),
+      vesselProductivity: vp,
+      cranes: (r.cranes || []).map(c => ({
+        craneId: c.craneId, moves: c.moves, impMoves: c.impMoves, expMoves: c.expMoves,
+        netMph: c.netMph, grossMph: c.grossMph, targetMph: c.targetMph, targetCycleMin: c.targetCycleMin,
+        deltaMph: c.deltaMph, benchPct: c.benchPct, waitPct: c.waitPct,
+        trucksCount: c.trucksCount, avgShiftTrucks: c.avgShiftTrucks, shiftTrucksSummary: c.shiftTrucksSummary
+      })),
+      trucks: (r.trucks || []).map(t => ({
+        truckId: t.truckId, trips: t.trips,
+        med: t.cycleStats?.med ?? t.med ?? null,
+        p90: t.cycleStats?.p90 ?? t.p90 ?? null,
+        targetCycleMin: t.targetCycleMin,
+        sla15Pct: t.sla15Pct
+      })),
+      fleet: fl,
+      netMph: vp?.final_net_mph ?? fl.craneNetMph ?? 0,
+      activeCr: (r.cranes || []).length,
+      vesselTargetMph: vp?.vessel_target_mph ?? fl.vesselTargetMph ?? null,
+      craneTargetMph: fl.craneTargetMph ?? null,
+      craneNetMph: fl.craneNetMph ?? null,
+      truckTargetCycleMin: fl.truckTargetCycleMin ?? null,
+      truckMed: fl.truckCycle?.med ?? null,
+      truckP90: fl.truckCycle?.p90 ?? null,
+      slaPct: fl.truckSla15Pct ?? null
+    };
+  }
+
   function reconcileStaleTentativeProgress(v) {
     if (!v || !v.progress) return v;
     const p = v.progress;
@@ -6065,6 +6188,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     invalidateCache() {
       _gwCache.feed = null;
       _gwCache.feedAt = 0;
+      _spotReportCache.clear();
       OPS_BENCHMARKS._lastSyncAt = 0;
     },
     async syncBenchmarks(force, opts) {
@@ -6078,6 +6202,48 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     },
     renderProductivityChartSvg,
     renderBenchmarkChartsPack,
+    computeDetailedForShift: computeDetailedForShiftGw,
+    formatShiftShortPill: formatShiftShortPillGw,
+    parseShiftKeyBounds: parseShiftKeyBoundsGw,
+    buildSpotlightShiftsFromTimeline: buildSpotlightShiftsFromTimelineGw,
+    getCachedSpotlightShift(sessionId, shiftKey = 'ALL') {
+      const sid = String(sessionId || '').trim();
+      if (!sid) return null;
+      const hit = _spotReportCache.get(`${sid}|${OPS_BENCHMARKS.getSignature()}`);
+      if (!hit || (Date.now() - hit.ts) > 90000) return null;
+      const sk = String(shiftKey || 'ALL').trim();
+      const targetRep = (sk && sk !== 'ALL') ? computeDetailedForShiftGw(hit.report, sk) : hit.report;
+      return packSpotlightSummaryFromReportGw(targetRep, hit.report);
+    },
+    async fetchSpotlightShiftSummary(sessionId, shiftKey = 'ALL', opts = {}) {
+      const sid = String(sessionId || '').trim();
+      if (!sid) return null;
+      const cfg = Object.assign({}, this.config, opts || {});
+      const headers = getHeaders(cfg);
+      await syncBenchmarksFromCloud(cfg, headers, false);
+      const cacheKey = `${sid}|${OPS_BENCHMARKS.getSignature()}`;
+      const hit = !opts.force ? _spotReportCache.get(cacheKey) : null;
+      let fullRep = (hit && (Date.now() - hit.ts) < 90000) ? hit.report : null;
+      if (!fullRep) {
+        const jobs = await fetchJson(storageUrl(cfg, `${sid}/jobs.json`), headers, 12000);
+        if (!jobs || !Array.isArray(jobs.rows) || !jobs.rows.length) return null;
+        const isFin = Boolean(opts.isFinalized);
+        fullRep = computeDetailedAnalyticsFromJobs(jobs.rows, {
+          sessionId: sid,
+          vesselName: opts.vesselName || jobs.vessel_name || sid,
+          berth: opts.berth || '',
+          isFinalized: isFin
+        });
+        const fullVp = computeFullMetricsFromJobs(jobs.rows, { etb: opts.etb || '', remaining: opts.remaining || 0, isFinalized: isFin });
+        reconcileVesselProductivityWithDetailed(fullVp, fullRep);
+        fullRep.vesselProductivity = fullVp.vessel_productivity;
+        fullRep.vesselTargetMph = fullVp.vessel_productivity?.vessel_target_mph ?? fullRep.fleet?.vesselTargetMph ?? null;
+        _spotReportCache.set(cacheKey, { ts: Date.now(), report: fullRep });
+      }
+      const sk = String(shiftKey || 'ALL').trim();
+      const targetRep = (sk && sk !== 'ALL') ? computeDetailedForShiftGw(fullRep, sk) : fullRep;
+      return packSpotlightSummaryFromReportGw(targetRep, fullRep);
+    },
     formatDurationHm,
     exportAnalyticsExcel,
     renderAnalyticsWidgetInto,
@@ -11552,6 +11718,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           peakShiftTrucks: fl.peakShiftTrucks ?? fl.truckCount ?? null,
           trucksPerCrane: fl.trucksPerCrane ?? v.truck_wait?.tractor_cycle?.trucks_per_crane ?? null,
           shiftsCount: fl.shiftsCount ?? (Array.isArray(eta.shifts4Ca) ? eta.shifts4Ca.length : 0),
+          shifts4Ca: Array.isArray(eta.shifts4Ca) ? eta.shifts4Ca : [],
           slaPct,
           isActiveNow,
           isDone100,
@@ -11816,11 +11983,14 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       this.openAnalytics(v.session_id, { defaultTab: 'cranes' });
     },
 
-    // ---- v19.23: THẺ LỚN XOAY VÒNG 3 BIỂU ĐỒ TÀU · CẨU · XE (CÓ ĐƯỜNG ĐỊNH MỨC) DƯỚI B1–B5 ----
+    // ---- v19.28: THẺ LỚN XOAY VÒNG 3 BIỂU ĐỒ TÀU · CẨU · XE (TOÀN THỜI GIAN ↔ TỪNG CA 4 CA CỐ ĐỊNH) DƯỚI B1–B5 ----
     spotIdx: 0,
     spotPaused: false,
     _spotHover: false,
     spotTimer: null,
+    spotShiftBySid: {},
+    _spotShiftsBySid: {},
+    _spotLoadingSidShift: '',
 
     getBerthSpotlightList() {
       const s = this.lastSummary;
@@ -11830,10 +12000,65 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       return (s.vesselsDetailed || []).filter(v => v.done > 0);
     },
 
+    getSpotlightShiftsForVessel(v) {
+      if (!v) return [];
+      const cached = this._spotShiftsBySid[v.session_id];
+      if (Array.isArray(cached) && cached.length) return cached;
+      if (Array.isArray(v.shifts4Ca) && v.shifts4Ca.length) return v.shifts4Ca;
+      if (window.VesselOpsGateway?.buildSpotlightShiftsFromTimeline) {
+        return window.VesselOpsGateway.buildSpotlightShiftsFromTimeline(v.vesselProductivity);
+      }
+      return [];
+    },
+
+    async setBerthSpotlightShift(sessionId, shiftKey = 'ALL') {
+      const sid = String(sessionId || '').trim();
+      if (!sid) return;
+      const sk = String(shiftKey || 'ALL').trim() || 'ALL';
+      this.spotShiftBySid[sid] = sk;
+      if (sk !== 'ALL' && !this.spotPaused) {
+        this.spotPaused = true;
+      }
+      const list = this.getBerthSpotlightList();
+      const v = list.find(x => x.session_id === sid) || list[this.spotIdx] || null;
+      if (sk === 'ALL') {
+        this._spotLoadingSidShift = '';
+        this.renderBerthChartSpotlight(false);
+        return;
+      }
+      const cachedPack = window.VesselOpsGateway?.getCachedSpotlightShift?.(sid, sk);
+      if (cachedPack) {
+        if (Array.isArray(cachedPack.shifts4Ca) && cachedPack.shifts4Ca.length) {
+          this._spotShiftsBySid[sid] = cachedPack.shifts4Ca;
+        }
+        this._spotLoadingSidShift = '';
+        this.renderBerthChartSpotlight(false);
+        return;
+      }
+      this._spotLoadingSidShift = `${sid}|${sk}`;
+      this.renderBerthChartSpotlight(false);
+      try {
+        if (window.VesselOpsGateway?.fetchSpotlightShiftSummary) {
+          const pack = await window.VesselOpsGateway.fetchSpotlightShiftSummary(sid, sk, {
+            vesselName: v?.vessel_name || sid,
+            berth: v?.berth || '',
+            isFinalized: Boolean(v?.isDone100)
+          });
+          if (pack && Array.isArray(pack.shifts4Ca) && pack.shifts4Ca.length) {
+            this._spotShiftsBySid[sid] = pack.shifts4Ca;
+          }
+        }
+      } catch (_) {} finally {
+        if (this._spotLoadingSidShift === `${sid}|${sk}`) this._spotLoadingSidShift = '';
+        this.renderBerthChartSpotlight(false);
+      }
+    },
+
     onClickBerthSlot(sessionId) {
       this.selectBerthSpotlight(sessionId, false);
       if (HubAuth.canViewDetail()) {
-        this.openAnalytics(sessionId, { defaultTab: 'cranes' });
+        const sh = this.spotShiftBySid[sessionId] || 'ALL';
+        this.openAnalytics(sessionId, { defaultTab: 'cranes', shiftScope: sh });
       }
     },
 
@@ -11898,27 +12123,112 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         `<button type="button" class="hub-spot-pill${idx === this.spotIdx ? ' active' : ''}" onclick="HubKpiDashboard.selectBerthSpotlight('${escJsAttr(item.session_id)}', false)">${esc(item.berth)} · ${esc(item.vessel_name)} (${item.pct}%)</button>`
       ).join('');
 
-      const chartsHtml = window.VesselOpsGateway.renderBenchmarkChartsPack({
-        vesselProductivity: v.vesselProductivity,
-        cranes: v.cranesChart,
-        trucks: v.trucksChart,
-        fleet: v.fleetRaw || {
-          craneNetMph: v.craneNetMphFleet,
+      const shiftsList = this.getSpotlightShiftsForVessel(v);
+      let activeShiftKey = this.spotShiftBySid[v.session_id] || 'ALL';
+      if (activeShiftKey !== 'ALL' && !shiftsList.some(sh => sh.shiftKey === activeShiftKey)) {
+        activeShiftKey = 'ALL';
+        this.spotShiftBySid[v.session_id] = 'ALL';
+      }
+      const isSingleSh = activeShiftKey !== 'ALL';
+      const isLoadingSh = isSingleSh && this._spotLoadingSidShift === `${v.session_id}|${activeShiftKey}`;
+      const cachedShPack = isSingleSh ? window.VesselOpsGateway?.getCachedSpotlightShift?.(v.session_id, activeShiftKey) : null;
+      const activeShObj = isSingleSh ? (shiftsList.find(sh => sh.shiftKey === activeShiftKey) || null) : null;
+
+      let chartInput = null;
+      if (isSingleSh && cachedShPack) {
+        chartInput = cachedShPack;
+      } else if (isSingleSh) {
+        const slicedTl = Array.isArray(v.vesselProductivity?.cumulative_timeline)
+          ? v.vesselProductivity.cumulative_timeline.filter(pt => {
+              const m = String(pt.key || '').match(/^(\d{4}-\d{2}-\d{2})\s+(\d{1,2})/);
+              if (!m) return false;
+              const hh = Math.max(0, Math.min(23, parseInt(m[2], 10) || 0));
+              const code = hh < 6 ? 'CA1' : (hh < 12 ? 'CA2' : (hh < 18 ? 'CA3' : 'CA4'));
+              return `${m[1]}_${code}` === activeShiftKey;
+            })
+          : [];
+        chartInput = {
+          vesselProductivity: v.vesselProductivity ? { ...v.vesselProductivity, cumulative_timeline: slicedTl } : null,
+          cranes: v.cranesChart,
+          trucks: v.trucksChart,
+          fleet: v.fleetRaw || {
+            craneNetMph: v.craneNetMphFleet,
+            craneTargetMph: v.craneTargetMph,
+            truckTargetCycleMin: v.truckTargetCycleMin,
+            truckCycle: { med: v.truckMed, p90: v.truckP90 },
+            truckSla15Pct: v.slaPct
+          },
+          netMph: activeShObj?.shiftGrossMph ?? v.netMph,
+          activeCr: activeShObj?.craneCount || v.activeCr,
+          vesselTargetMph: v.vesselTargetMph,
           craneTargetMph: v.craneTargetMph,
+          craneNetMph: v.craneNetMphFleet,
           truckTargetCycleMin: v.truckTargetCycleMin,
-          truckCycle: { med: v.truckMed, p90: v.truckP90 },
-          truckSla15Pct: v.slaPct
-        },
-        netMph: v.netMph,
-        activeCr: v.activeCr,
-        vesselTargetMph: v.vesselTargetMph,
-        craneTargetMph: v.craneTargetMph,
-        craneNetMph: v.craneNetMphFleet,
-        truckTargetCycleMin: v.truckTargetCycleMin,
-        truckMed: v.truckMed,
-        truckP90: v.truckP90,
-        slaPct: v.slaPct
-      }, { large: false, clickable: false, height: 148 });
+          truckMed: v.truckMed,
+          truckP90: v.truckP90,
+          slaPct: v.slaPct
+        };
+      } else {
+        chartInput = {
+          vesselProductivity: v.vesselProductivity,
+          cranes: v.cranesChart,
+          trucks: v.trucksChart,
+          fleet: v.fleetRaw || {
+            craneNetMph: v.craneNetMphFleet,
+            craneTargetMph: v.craneTargetMph,
+            truckTargetCycleMin: v.truckTargetCycleMin,
+            truckCycle: { med: v.truckMed, p90: v.truckP90 },
+            truckSla15Pct: v.slaPct
+          },
+          netMph: v.netMph,
+          activeCr: v.activeCr,
+          vesselTargetMph: v.vesselTargetMph,
+          craneTargetMph: v.craneTargetMph,
+          craneNetMph: v.craneNetMphFleet,
+          truckTargetCycleMin: v.truckTargetCycleMin,
+          truckMed: v.truckMed,
+          truckP90: v.truckP90,
+          slaPct: v.slaPct
+        };
+      }
+
+      const shMetaHtml = (() => {
+        if (!isSingleSh) {
+          return v.avgShiftTrucks != null
+            ? `<span class="hub-spot-shift-meta"><span>🚚 TB <b style="color:var(--purple);">${v.avgShiftTrucks} xe/ca</b> (${v.trucksPerCrane ?? '—'}/cẩu)</span></span>`
+            : '';
+        }
+        if (isLoadingSh) {
+          return `<span class="hub-spot-shift-meta"><span class="badge warn">⏳ Đang tính chuẩn dữ liệu ca...</span></span>`;
+        }
+        const shFleet = cachedShPack?.fleet || null;
+        const tCnt = shFleet?.truckCount ?? activeShObj?.truckCount ?? null;
+        const tpc = shFleet?.trucksPerCrane ?? activeShObj?.trucksPerCrane ?? null;
+        const crListSh = (cachedShPack?.cranes && cachedShPack.cranes.length)
+          ? cachedShPack.cranes.map(c => ({ craneId: c.craneId, truckCount: c.trucksCount, moves: c.moves }))
+          : (Array.isArray(activeShObj?.cranesDetail) ? activeShObj.cranesDetail : []);
+        const crChips = crListSh.map(cd =>
+          `<span class="hub-spot-cr-chip">${esc(cd.craneId)}: ${cd.truckCount != null ? `${cd.truckCount} xe` : '—'} (${cd.moves} mv)</span>`
+        ).join('');
+        return `<span class="hub-spot-shift-meta">
+          ${tCnt != null ? `<span>🚚 Ca này: <b style="color:var(--purple);">${tCnt} xe</b>${tpc != null ? ` (${tpc}/cẩu)` : ''}</span>` : ''}
+          ${crChips}
+        </span>`;
+      })();
+
+      const shiftBarHtml = shiftsList.length ? `
+        <div class="hub-spot-shift-bar" id="hubSpotShiftBar">
+          <span class="hub-spot-shift-lbl">⏱️ Phạm vi:</span>
+          <button type="button" class="hub-spot-shift-pill is-all${!isSingleSh ? ' active' : ''}" onclick="HubKpiDashboard.setBerthSpotlightShift('${sidJs}','ALL')">🌐 Toàn thời gian (${this.fmtNum(v.done)} mv)</button>
+          ${shiftsList.map(sh => {
+            const lblShort = `${sh.shortDate || ''} · ${String(sh.shiftLabel || sh.shiftKey).replace(/\s*\(.+\)/, '')} ${sh.shortWindow || ''}`.trim();
+            return `<button type="button" class="hub-spot-shift-pill${activeShiftKey === sh.shiftKey ? ' active' : ''}" onclick="HubKpiDashboard.setBerthSpotlightShift('${sidJs}','${escJsAttr(sh.shiftKey)}')" title="${esc((sh.shortDate || '') + ' · ' + (sh.shiftLabel || '') + ' (' + (sh.window || '') + ')')}">${esc(lblShort)} (${sh.totalMoves} mv)</button>`;
+          }).join('')}
+          ${shMetaHtml}
+        </div>` : '';
+
+      const chartsHtml = window.VesselOpsGateway.renderBenchmarkChartsPack(chartInput, { large: false, clickable: false, height: 148 });
+      const activeShiftJs = escJsAttr(activeShiftKey);
 
       mount.style.display = 'block';
       mount.innerHTML = `<div class="hub-spot-wrap${animate ? ' hub-rot-anim' : ''}" onmouseenter="HubKpiDashboard._spotHover=true" onmouseleave="HubKpiDashboard._spotHover=false">
@@ -11927,13 +12237,15 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
             <b style="font-size:11.8px;color:var(--cyan);">📈 Biểu đồ Trực quan vs Định mức · ${esc(v.berth)} · ${esc(v.vessel_name)}${metaTag ? ` (${esc(metaTag)})` : ''}</b>
             <button type="button" class="q-btn" onclick="HelpModal.open('sec_berth')" title="Giải thích công thức 3 biểu đồ, thanh mini &amp; ĐM tàu">?</button>
             <span class="badge ok">${v.pct}% (${this.fmtNum(v.done)}/${this.fmtNum(v.tot)})</span>
+            ${isSingleSh && window.VesselOpsGateway?.formatShiftShortPill ? `<span class="badge purple">⏱️ ${esc(window.VesselOpsGateway.formatShiftShortPill(activeShiftKey))}</span>` : ''}
           </div>
           <div class="hub-spot-pills">
             ${list.length > 1 ? pillsHtml : ''}
             ${list.length > 1 ? `<button type="button" class="hub-spot-pill" onclick="HubKpiDashboard.stepBerthSpotlight(-1)" title="Tàu trước">◀</button><button type="button" class="hub-spot-pill" id="btnSpotPause" onclick="HubKpiDashboard.toggleSpotPause()" title="Tạm dừng / Tiếp tục xoay vòng">${this.spotPaused ? '▶' : '⏸'}</button><button type="button" class="hub-spot-pill" onclick="HubKpiDashboard.stepBerthSpotlight(1)" title="Tàu tiếp">▶</button>` : ''}
-            <button type="button" class="hub-spot-pill primary hub-detail-btn" onclick="HubKpiDashboard.openAnalytics('${sidJs}', {defaultTab:'charts'})">🔎 Popup Biểu đồ &amp; Bảng</button>
+            <button type="button" class="hub-spot-pill primary hub-detail-btn" onclick="HubKpiDashboard.openAnalytics('${sidJs}', {defaultTab:'charts', shiftScope:'${activeShiftJs}'})">🔎 Popup Biểu đồ &amp; Bảng</button>
           </div>
         </div>
+        ${shiftBarHtml}
         ${chartsHtml}
       </div>`;
       mount.querySelectorAll('[data-help]').forEach(btn => {
@@ -12738,6 +13050,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         if (manual) {
           this._yardLiveCache.ts = 0;
           this._tideCache.date = '';
+          this._spotShiftsBySid = {};
           if (window.VesselOpsGateway?.invalidateCache) window.VesselOpsGateway.invalidateCache();
         }
         const [yardData, pvData] = await Promise.all([
