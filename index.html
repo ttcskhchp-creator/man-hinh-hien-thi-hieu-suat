@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CHP Command Hub v19.21.12 </title>
+<title>CHP Command Hub v19.22.12</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
@@ -502,6 +502,23 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
   background: linear-gradient(95deg, color-mix(in srgb, var(--cyan) 9%, var(--bg-elev)), var(--bg-elev) 60%);
   border: 1px solid var(--line); border-left: 4px solid var(--cyan); box-shadow: var(--shadow);
 }
+.hub-kpi-tier {
+  display: flex; flex-direction: column; gap: 7px;
+}
+.hub-kpi-tier-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  padding: 4px 10px; border-radius: 9px;
+  background: color-mix(in srgb, var(--tier-col, var(--cyan)) 9%, var(--bg-elev));
+  border: 1px solid color-mix(in srgb, var(--tier-col, var(--cyan)) 26%, var(--line));
+  border-left: 4px solid var(--tier-col, var(--cyan));
+}
+.hub-kpi-tier-head b {
+  font-size: 11.2px; font-weight: 900; letter-spacing: .3px; text-transform: uppercase;
+  color: var(--ink); display: inline-flex; align-items: center; gap: 6px;
+}
+.hub-kpi-tier-head span {
+  font-size: 10.2px; color: var(--muted); font-family: var(--mono); font-weight: 700;
+}
 .hub-kpi-grid {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px;
 }
@@ -820,7 +837,125 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
 }
 .hub-cell-link:hover { background: color-mix(in srgb, var(--cyan) 16%, transparent); color: var(--cyan); }
 
-.hub-modal-wide { width: min(1140px, 97vw) !important; max-height: 92vh !important; }
+.hub-modal-wide { width: min(1140px, 97vw); max-height: 92vh; }
+
+/* ==================== v19.30: KÉO TO NHỎ (RESIZE) & PHÓNG TO/THU GỌN CHO MỌI POPUP CHI TIẾT ==================== */
+.modal-box.is-resizable,
+.vog-modal.is-resizable {
+  position: relative;
+  display: flex !important;
+  flex-direction: column;
+  min-width: 340px;
+  min-height: 240px;
+  max-width: 98vw !important;
+  max-height: 96vh !important;
+  overflow: hidden !important;
+}
+.modal-box.is-resizable > .modal-head,
+.vog-modal.is-resizable > .vog-modal-head {
+  flex: 0 0 auto;
+  user-select: none;
+}
+.modal-box.is-resizable > .modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+.vog-modal.is-resizable > .vog-tbl-wrap,
+.vog-modal.is-resizable > #vogMainBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+.modal-box.is-user-resized .tbl-wrap,
+.modal-box.is-user-resized .inbox-list,
+.modal-box.is-user-resized .hub-help-tbl-wrap,
+.modal-box.is-maximized .tbl-wrap,
+.modal-box.is-maximized .inbox-list,
+.modal-box.is-maximized .hub-help-tbl-wrap,
+.vog-modal.is-user-resized .vog-tbl-wrap,
+.vog-modal.is-maximized .vog-tbl-wrap {
+  max-height: none !important;
+  flex: 1 1 auto;
+}
+.modal-box.is-user-resized #hub3dMount,
+.modal-box.is-maximized #hub3dMount {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 360px;
+}
+.modal-box.is-maximized,
+.vog-modal.is-maximized {
+  width: 97vw !important;
+  height: 94vh !important;
+  max-width: 98vw !important;
+  max-height: 96vh !important;
+  border-radius: 10px !important;
+}
+.hub-rsz-grip {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 22px;
+  height: 22px;
+  cursor: nwse-resize;
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 4px;
+  border-radius: 6px 0 11px 0;
+  color: var(--cyan);
+  opacity: 0.78;
+  touch-action: none;
+  user-select: none;
+  transition: opacity .15s, background .15s;
+}
+.hub-rsz-grip:hover,
+.hub-rsz-grip.active {
+  opacity: 1;
+  background: color-mix(in srgb, var(--cyan) 16%, transparent);
+}
+.hub-rsz-edge-r {
+  position: absolute;
+  top: 42px;
+  right: 0;
+  bottom: 22px;
+  width: 7px;
+  cursor: ew-resize;
+  z-index: 35;
+  touch-action: none;
+}
+.hub-rsz-edge-l {
+  position: absolute;
+  top: 42px;
+  left: 0;
+  bottom: 22px;
+  width: 7px;
+  cursor: ew-resize;
+  z-index: 35;
+  touch-action: none;
+}
+.hub-rsz-edge-b {
+  position: absolute;
+  left: 14px;
+  right: 22px;
+  bottom: 0;
+  height: 7px;
+  cursor: ns-resize;
+  z-index: 35;
+  touch-action: none;
+}
+.hub-rsz-max-btn {
+  min-height: 26px !important;
+  padding: 2px 8px !important;
+  font-size: 11px !important;
+  border-radius: 7px !important;
+}
+body.hub-resizing-active,
+body.hub-resizing-active * {
+  user-select: none !important;
+}
 .hub-detail-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 @media (max-width: 900px) { .hub-detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .hub-detail-box {
@@ -1269,189 +1404,205 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           </div>
         </div>
 
-        <!-- TẦNG 1: 8 THẺ KPI HỢP NHẤT v19.8 (THIẾT KẾ MỚI · CẢNH BÁO VÀNG/ĐỎ · DẤU HỎI ? GIẢI THÍCH) -->
-        <div class="hub-kpi-grid" id="hubMainKpiBar">
-          <!-- 1. APP 1: TOÀN CẢNH CẢNG HP -->
-          <div class="hub-kpi-card" id="kpiCardPort" style="--kpi-accent:#0284c7;" onclick="HubKpiDashboard.openDetailModal('PORT_OVERVIEW')" title="Bấm xem chi tiết Toàn cảnh Cảng HP & Điều động 24h">
-            <div class="hub-kpi-top">
-              <div class="hub-kpi-title-wrap">
-                <span class="hub-kpi-ico">⚓</span>
-                <span class="hub-kpi-title">Toàn cảnh Cảng HP</span>
-              </div>
-              <div class="hub-kpi-top-right">
-                <button type="button" class="hub-kpi-q" onclick="event.stopPropagation(); HelpModal.open('kpi_port')" title="Giải thích chỉ số Toàn cảnh Cảng HP">?</button>
-              </div>
+        <!-- TẦNG 1: 8 THẺ KPI PHÂN 2 HÀNG KHOA HỌC (v19.30 · 4 THẺ TỔNG QUAN CẢNG HP + 4 THẺ CẢNG TÂN VŨ) -->
+        <div id="hubMainKpiBar" style="display:flex;flex-direction:column;gap:10px;">
+
+          <!-- HÀNG 1: 4 THẺ KPI TỔNG QUAN (HỆ THỐNG CẢNG HẢI PHÒNG & TOÀN KHU VỰC) -->
+          <div class="hub-kpi-tier" style="--tier-col:#0284c7;">
+            <div class="hub-kpi-tier-head">
+              <b>🌐 KPI Tổng quan · Hệ thống Cảng Hải Phòng &amp; Khu vực</b>
+              <span>HTIT · Tân Vũ · Đình Vũ · Chùa Vẽ · Hoàng Diệu</span>
             </div>
-            <div class="hub-kpi-val-row">
-              <div class="hub-kpi-val" id="hkPortWorking">—</div>
-              <span class="hub-kpi-chip" id="hkPortLarge">0 tàu ≥300m</span>
-            </div>
-            <div class="hub-kpi-sub" id="hkPortMoveSub">Đến 24h: — · Rời 24h: — · LOA —m</div>
-            <div class="hub-kpi-foot">
-              <div class="hub-kpi-hint"><span>Chi tiết cảng &amp; điều động</span><span>→</span></div>
+            <div class="hub-kpi-grid">
+              <!-- 1. TOÀN CẢNH HỆ THỐNG CẢNG HP -->
+              <div class="hub-kpi-card" id="kpiCardPort" style="--kpi-accent:#0284c7;" onclick="HubKpiDashboard.openDetailModal('PORT_OVERVIEW', 'CHP')" title="Bấm xem chi tiết tàu trong Hệ thống Cảng Hải Phòng (HTIT, Tân Vũ, Đình Vũ, Chùa Vẽ, Hoàng Diệu)">
+                <div class="hub-kpi-top">
+                  <div class="hub-kpi-title-wrap">
+                    <span class="hub-kpi-ico">⚓</span>
+                    <span class="hub-kpi-title">Toàn cảnh Cảng HP</span>
+                  </div>
+                  <div class="hub-kpi-top-right">
+                    <button type="button" class="hub-kpi-q" onclick="event.stopPropagation(); HelpModal.open('kpi_port')" title="Giải thích chỉ số Toàn cảnh Hệ thống Cảng HP">?</button>
+                  </div>
+                </div>
+                <div class="hub-kpi-val-row">
+                  <div class="hub-kpi-val" id="hkPortWorking">—</div>
+                  <span class="hub-kpi-chip" id="hkPortLarge">0 tàu ≥300m</span>
+                </div>
+                <div class="hub-kpi-sub" id="hkPortMoveSub">Đến 24h: — · Rời 24h: — · LOA —m</div>
+                <div class="hub-kpi-foot">
+                  <div class="hub-kpi-hint"><span>Hệ thống Cảng HP (5 cảng)</span><span>→</span></div>
+                </div>
+              </div>
+
+              <!-- 2. TRIỀU HÒN DÁU & MỚN AN TOÀN -->
+              <div class="hub-kpi-card" id="kpiCardTide" style="--kpi-accent:#06b6d4;" onclick="HubKpiDashboard.openDetailModal('TIDE_DRAFT')" title="Bấm xem Thủy triều Hòn Dáu &amp; Bảng Mớn/DWT an toàn">
+                <div class="hub-kpi-top">
+                  <div class="hub-kpi-title-wrap">
+                    <span class="hub-kpi-ico">🌊</span>
+                    <span class="hub-kpi-title">Triều Hòn Dáu</span>
+                  </div>
+                  <div class="hub-kpi-top-right">
+                    <span class="hub-kpi-sev-pill" id="kpiSevTide"></span>
+                    <button type="button" class="hub-kpi-q" onclick="event.stopPropagation(); HelpModal.open('kpi_tide')" title="Giải thích chỉ số Thủy triều &amp; Mớn nước">?</button>
+                  </div>
+                </div>
+                <div class="hub-kpi-val-row">
+                  <div class="hub-kpi-val" id="hkTidePeak">—</div>
+                  <span class="hub-kpi-chip" id="hkTideDate">Hôm nay</span>
+                </div>
+                <div class="hub-kpi-sub" id="hkTideDraftSub">Ròng —m · Luồng —m</div>
+                <div class="hub-kpi-foot">
+                  <div class="hub-kpi-hint"><span>Triều &amp; Mớn an toàn</span><span>→</span></div>
+                </div>
+              </div>
+
+              <!-- 3. HIỆU SUẤT BẾN (HỆ THỐNG CẢNG HẢI PHÒNG — THAY THẾ CẨU·KHÓ·XE) -->
+              <div class="hub-kpi-card" id="kpiCardBerthEff" style="--kpi-accent:#7c3aed;" onclick="HubKpiDashboard.openDetailModal('BERTH_EFFICIENCY')" title="Bấm xem bảng Hiệu suất sử dụng cầu bến chi tiết theo từng cảng">
+                <div class="hub-kpi-top">
+                  <div class="hub-kpi-title-wrap">
+                    <span class="hub-kpi-ico">📈</span>
+                    <span class="hub-kpi-title">Hiệu suất bến (CHP)</span>
+                  </div>
+                  <div class="hub-kpi-top-right">
+                    <span class="hub-kpi-sev-pill" id="kpiSevBerthEff"></span>
+                    <button type="button" class="hub-kpi-q" onclick="event.stopPropagation(); HelpModal.open('kpi_berth_eff')" title="Giải thích công thức Hiệu suất sử dụng cầu bến">?</button>
+                  </div>
+                </div>
+                <div class="hub-kpi-val-row">
+                  <div class="hub-kpi-val" id="hkBerthEffPct">—%</div>
+                  <span class="hub-kpi-chip" id="hkBerthBusyChip">0/16 cầu</span>
+                </div>
+                <div class="hub-kpi-sub" id="hkBerthEffSub">Nằm bến TB: —h · TV:—/5 · HTIT:—/2 · ĐV:—/2</div>
+                <div class="hub-kpi-meter"><i id="hkBerthEffBar" style="width:0%;background:#7c3aed;"></i></div>
+                <div class="hub-kpi-foot">
+                  <div class="hub-kpi-hint"><span>Hiệu suất từng cầu bến</span><span>→</span></div>
+                </div>
+              </div>
+
+              <!-- 4. TOÀN KHU VỰC CẢNG HẢI PHÒNG -->
+              <div class="hub-kpi-card" id="kpiCardAreaHp" style="--kpi-accent:#0d9488;" onclick="HubKpiDashboard.openDetailModal('PORT_OVERVIEW', 'ALL')" title="Bấm xem toàn bộ tàu khu vực Hải Phòng (Lạch Huyện · Đình Vũ · Sông Cấm)">
+                <div class="hub-kpi-top">
+                  <div class="hub-kpi-title-wrap">
+                    <span class="hub-kpi-ico">🌐</span>
+                    <span class="hub-kpi-title">Toàn khu vực HP</span>
+                  </div>
+                  <div class="hub-kpi-top-right">
+                    <button type="button" class="hub-kpi-q" onclick="event.stopPropagation(); HelpModal.open('kpi_area_hp')" title="Giải thích chỉ số Toàn khu vực Hải Phòng &amp; Thị phần Cảng HP">?</button>
+                  </div>
+                </div>
+                <div class="hub-kpi-val-row">
+                  <div class="hub-kpi-val" id="hkAreaWorking">—</div>
+                  <span class="hub-kpi-chip" id="hkAreaShareChip">CHP —%</span>
+                </div>
+                <div class="hub-kpi-sub" id="hkAreaZonesSub">Lạch Huyện: — · Đình Vũ: — · Sông Cấm: —</div>
+                <div class="hub-kpi-foot">
+                  <div class="hub-kpi-hint"><span>Toàn cụm cảng Hải Phòng</span><span>→</span></div>
+                </div>
+              </div>
             </div>
           </div>
 
-          <!-- 2. APP 1: THỦY TRIỀU HÒN DÁU & MỚN AN TOÀN -->
-          <div class="hub-kpi-card" id="kpiCardTide" style="--kpi-accent:#06b6d4;" onclick="HubKpiDashboard.openDetailModal('TIDE_DRAFT')" title="Bấm xem Thủy triều Hòn Dáu & Bảng Mớn/DWT an toàn Tân Vũ">
-            <div class="hub-kpi-top">
-              <div class="hub-kpi-title-wrap">
-                <span class="hub-kpi-ico">🌊</span>
-                <span class="hub-kpi-title">Triều Hòn Dáu</span>
-              </div>
-              <div class="hub-kpi-top-right">
-                <span class="hub-kpi-sev-pill" id="kpiSevTide"></span>
-                <button type="button" class="hub-kpi-q" onclick="event.stopPropagation(); HelpModal.open('kpi_tide')" title="Giải thích chỉ số Thủy triều & Mớn nước">?</button>
-              </div>
+          <!-- HÀNG 2: 4 THẺ KPI KHAI THÁC CẢNG TÂN VŨ -->
+          <div class="hub-kpi-tier" style="--tier-col:#059669;">
+            <div class="hub-kpi-tier-head">
+              <b>🏗️ KPI Khai thác · Chi nhánh Cảng Tân Vũ</b>
+              <span>Tàu &amp; Cầu B1–B5 · Tồn bãi &amp; Sức chứa · Đảo chuyển · Đặc biệt &amp; Xe bãi</span>
             </div>
-            <div class="hub-kpi-val-row">
-              <div class="hub-kpi-val" id="hkTidePeak">—</div>
-              <span class="hub-kpi-chip" id="hkTideDate">Hôm nay</span>
-            </div>
-            <div class="hub-kpi-sub" id="hkTideDraftSub">Ròng —m · Mớn TV: —</div>
-            <div class="hub-kpi-foot">
-              <div class="hub-kpi-hint"><span>Triều &amp; Mớn an toàn</span><span>→</span></div>
+            <div class="hub-kpi-grid">
+              <!-- 5. TÀU & CẦU TÂN VŨ (APP 1 + APP 2) -->
+              <div class="hub-kpi-card" id="kpiCardVessel" style="--kpi-accent:#2563eb;" onclick="HubKpiDashboard.openFirstVesselAnalytics('cranes')" title="Bấm mở phân tích Cẩu bờ &amp; Xe đầu kéo Tân Vũ (Gateway v2.6 · Excel)">
+                <div class="hub-kpi-top">
+                  <div class="hub-kpi-title-wrap">
+                    <span class="hub-kpi-ico">🚢</span>
+                    <span class="hub-kpi-title">Tàu &amp; Cầu Tân Vũ</span>
+                  </div>
+                  <div class="hub-kpi-top-right">
+                    <span class="hub-kpi-sev-pill" id="kpiSevVessel"></span>
+                    <button type="button" class="hub-kpi-q" onclick="event.stopPropagation(); HelpModal.open('kpi_vessel')" title="Giải thích chỉ số Tàu &amp; Cầu Tân Vũ">?</button>
+                  </div>
+                </div>
+                <div class="hub-kpi-val-row">
+                  <div class="hub-kpi-val" id="hkVesselProg">—</div>
+                  <span class="hub-kpi-chip" id="hkCraneActive">0/5 cầu · 0 cẩu</span>
+                </div>
+                <div class="hub-kpi-sub" id="hkVesselSub">0/0 mv · 60p: 0 · Net: 0</div>
+                <div class="hub-kpi-meter"><i id="hkVesselBar" style="width:0%;background:#2563eb;"></i></div>
+                <div class="hub-kpi-foot">
+                  <div class="hub-kpi-hint"><span id="hkVesselFootTxt">Phân tích Cẩu/Xe Tân Vũ</span><span>→</span></div>
+                </div>
+              </div>
+
+              <!-- 6. TỒN BÃI & SỨC CHỨA TÂN VŨ (APP 3) -->
+              <div class="hub-kpi-card" id="kpiCardYardCap" style="--kpi-accent:#10b981;" onclick="HubKpiDashboard.openDetailModal('YARD_CAPACITY')" title="Bấm xem chi tiết Tồn bãi, TEU, Sức chứa, Chân bãi &amp; Block nóng ≥85%">
+                <div class="hub-kpi-top">
+                  <div class="hub-kpi-title-wrap">
+                    <span class="hub-kpi-ico">📦</span>
+                    <span class="hub-kpi-title">Tồn bãi &amp; Sức chứa</span>
+                  </div>
+                  <div class="hub-kpi-top-right">
+                    <span class="hub-kpi-sev-pill" id="kpiSevYardCap"></span>
+                    <button type="button" class="hub-kpi-q" onclick="event.stopPropagation(); HelpModal.open('kpi_yard_cap')" title="Giải thích chỉ số Tồn bãi &amp; Sức chứa Tân Vũ">?</button>
+                  </div>
+                </div>
+                <div class="hub-kpi-val-row">
+                  <div class="hub-kpi-val" id="hkYardUtil">—%</div>
+                  <span class="hub-kpi-chip" id="hkHotBlk">— TEU</span>
+                </div>
+                <div class="hub-kpi-sub" id="hkYardUtilSub">Tồn — cont · Chân —% · TB —T · 0 blk ≥85%</div>
+                <div class="hub-kpi-meter"><i id="hkYardUtilBar" style="width:0%;background:#10b981;"></i></div>
+                <div class="hub-kpi-foot">
+                  <div class="hub-kpi-hint"><span>Tồn bãi, Sức chứa &amp; 2D/3D</span><span>→</span></div>
+                </div>
+              </div>
+
+              <!-- 7. ĐẢO CHUYỂN NGÀY TÂN VŨ (APP 3) -->
+              <div class="hub-kpi-card" id="kpiCardRehandle" style="--kpi-accent:#f97316;" onclick="HubKpiDashboard.openDetailModal('YARD_REHANDLE')" title="Bấm xem phân tích Tỷ lệ Đảo chuyển ngày &amp; Job Bãi Tân Vũ">
+                <div class="hub-kpi-top">
+                  <div class="hub-kpi-title-wrap">
+                    <span class="hub-kpi-ico">🔁</span>
+                    <span class="hub-kpi-title">Đảo chuyển ngày</span>
+                  </div>
+                  <div class="hub-kpi-top-right">
+                    <span class="hub-kpi-sev-pill" id="kpiSevRehandle"></span>
+                    <button type="button" class="hub-kpi-q" onclick="event.stopPropagation(); HelpModal.open('kpi_rehandle')" title="Giải thích chỉ số Tỷ lệ Đảo chuyển ngày">?</button>
+                  </div>
+                </div>
+                <div class="hub-kpi-val-row">
+                  <div class="hub-kpi-val" id="hkRehandleRate">—%</div>
+                  <span class="hub-kpi-chip" id="hkJobDate">—</span>
+                </div>
+                <div class="hub-kpi-sub" id="hkRehandleSub">0 / 0 job</div>
+                <div class="hub-kpi-meter"><i id="hkRehandleBar" style="width:0%;background:#10b981;"></i></div>
+                <div class="hub-kpi-foot">
+                  <div class="hub-kpi-hint"><span>Phân tích đảo chuyển bãi</span><span>→</span></div>
+                </div>
+              </div>
+
+              <!-- 8. HÀNG ĐẶC BIỆT & XE BÃI TÂN VŨ (APP 3) -->
+              <div class="hub-kpi-card" id="kpiCardSpecial" style="--kpi-accent:#eab308;" onclick="HubKpiDashboard.openDetailModal('SPECIAL_TRUCKS')" title="Bấm xem chi tiết Container Lạnh RF, IMO, Hold, Lưu &gt;90n &amp; Xe bãi Tân Vũ">
+                <div class="hub-kpi-top">
+                  <div class="hub-kpi-title-wrap">
+                    <span class="hub-kpi-ico">❄️</span>
+                    <span class="hub-kpi-title">Đặc biệt · Xe bãi</span>
+                  </div>
+                  <div class="hub-kpi-top-right">
+                    <span class="hub-kpi-sev-pill" id="kpiSevSpecial"></span>
+                    <button type="button" class="hub-kpi-q" onclick="event.stopPropagation(); HelpModal.open('kpi_special')" title="Giải thích chỉ số Hàng Đặc biệt &amp; Xe bãi Tân Vũ">?</button>
+                  </div>
+                </div>
+                <div class="hub-kpi-val-row">
+                  <div class="hub-kpi-val" id="hkRfDg">—</div>
+                  <span class="hub-kpi-chip" id="hkDwellBadge">Lưu —n</span>
+                </div>
+                <div class="hub-kpi-sub" id="hkHoldSub">Hold: — · &gt;90n: — · Xe: —</div>
+                <div class="hub-kpi-foot">
+                  <div class="hub-kpi-hint"><span>Hàng ĐB &amp; Xe bãi Live</span><span>→</span></div>
+                </div>
+              </div>
             </div>
           </div>
 
-          <!-- 3. APP 1 + APP 2: ĐỘI TÀU TÂN VŨ & TIẾN ĐỘ -->
-          <div class="hub-kpi-card" id="kpiCardVessel" style="--kpi-accent:#2563eb;" onclick="HubKpiDashboard.openFirstVesselAnalytics('cranes')" title="Bấm mở phân tích Cẩu bờ & Xe đầu kéo (4 tab · Excel 7 sheet)">
-            <div class="hub-kpi-top">
-              <div class="hub-kpi-title-wrap">
-                <span class="hub-kpi-ico">🚢</span>
-                <span class="hub-kpi-title">Đội tàu Tân Vũ</span>
-              </div>
-              <div class="hub-kpi-top-right">
-                <span class="hub-kpi-sev-pill" id="kpiSevVessel"></span>
-                <button type="button" class="hub-kpi-q" onclick="event.stopPropagation(); HelpModal.open('kpi_vessel')" title="Giải thích chỉ số Đội tàu Tân Vũ">?</button>
-              </div>
-            </div>
-            <div class="hub-kpi-val-row">
-              <div class="hub-kpi-val" id="hkVesselProg">—</div>
-              <span class="hub-kpi-chip" id="hkCraneActive">0 cẩu</span>
-            </div>
-            <div class="hub-kpi-sub" id="hkVesselSub">0/0 mv · 60p: 0 · Net: 0</div>
-            <div class="hub-kpi-meter"><i id="hkVesselBar" style="width:0%;background:#2563eb;"></i></div>
-            <div class="hub-kpi-foot">
-              <div class="hub-kpi-hint"><span>Phân tích Cẩu/Xe v2.6</span><span>→</span></div>
-            </div>
-          </div>
-
-          <!-- 4. APP 2 v2.6: CẨU · CONT KHÓ · NHƯỜNG 25M · XE SLA (TỰ NHẢY LIÊN TỤC THEO TỪNG TÀU) -->
-          <div class="hub-kpi-card" id="hkRotateVesselCard" style="--kpi-accent:#7c3aed;" onclick="HubKpiDashboard.openActiveRotatedVessel()" onmouseenter="HubKpiDashboard.pauseRotator(true)" onmouseleave="HubKpiDashboard.pauseRotator(false)" title="Tự động chuyển từng tàu mỗi 6,5 giây (rê chuột để tạm dừng · bấm để xem chi tiết tàu đang hiển thị)">
-            <div class="hub-kpi-top">
-              <div class="hub-kpi-title-wrap">
-                <span class="hub-kpi-ico">🎯</span>
-                <span class="hub-kpi-title">Cẩu · Khó · Xe</span>
-              </div>
-              <div class="hub-kpi-top-right">
-                <span class="hub-kpi-sev-pill" id="kpiSevAnalytics"></span>
-                <button type="button" class="hub-kpi-q" onclick="event.stopPropagation(); HelpModal.open('kpi_analytics')" title="Giải thích chỉ số Cẩu chờ xe, Cont khó & SLA Xe kéo">?</button>
-              </div>
-            </div>
-            <div class="hub-kpi-val-row">
-              <div class="hub-kpi-val" id="hkFleetAnalytics">—</div>
-              <span class="hub-rot-pill" id="hkRotVesselTag">Đang nạp tàu...</span>
-            </div>
-            <div class="hub-kpi-sub" id="hkFleetAnalyticsSub">Cẩu Med/P90 · Khó R11/B4-5 · Nhường 25m</div>
-            <div class="hub-kpi-foot keep-for-viewer">
-              <span id="hkCraneWaitBadge" style="font-size:10px;font-weight:850;color:var(--cyan);">Chờ —% · ĐM —%</span>
-              <span class="hub-rot-nav" onclick="event.stopPropagation()">
-                <button type="button" onclick="HubKpiDashboard.stepRotatedVessel(-1)" title="Tàu trước">◀</button>
-                <button type="button" onclick="HubKpiDashboard.stepRotatedVessel(1)" title="Tàu tiếp">▶</button>
-              </span>
-            </div>
-          </div>
-
-          <!-- 5. APP 3: TỒN BÃI & TEU -->
-          <div class="hub-kpi-card" id="kpiCardYardInv" style="--kpi-accent:#0ea5e9;" onclick="HubKpiDashboard.openDetailModal('YARD_INVENTORY')" title="Bấm xem chi tiết Tồn bãi, TEU & mở Bản đồ Bãi 2D/3D">
-            <div class="hub-kpi-top">
-              <div class="hub-kpi-title-wrap">
-                <span class="hub-kpi-ico">📦</span>
-                <span class="hub-kpi-title">Tồn bãi &amp; TEU</span>
-              </div>
-              <div class="hub-kpi-top-right">
-                <span class="hub-kpi-sev-pill" id="kpiSevYardInv"></span>
-                <button type="button" class="hub-kpi-q" onclick="event.stopPropagation(); HelpModal.open('kpi_yard_inv')" title="Giải thích chỉ số Tồn bãi & TEU">?</button>
-              </div>
-            </div>
-            <div class="hub-kpi-val-row">
-              <div class="hub-kpi-val" id="hkTotalCont">—</div>
-              <span class="hub-kpi-chip" id="hkYardDate">—</span>
-            </div>
-            <div class="hub-kpi-sub" id="hkTotalTeu">TEU · Block / Vùng</div>
-            <div class="hub-kpi-foot">
-              <div class="hub-kpi-hint"><span>Chi tiết tồn &amp; Bãi 2D/3D</span><span>→</span></div>
-            </div>
-          </div>
-
-          <!-- 6. APP 3: SỨC CHỨA & CHÂN BÃI -->
-          <div class="hub-kpi-card" id="kpiCardYardCap" style="--kpi-accent:#10b981;" onclick="HubKpiDashboard.openDetailModal('YARD_CAPACITY')" title="Bấm xem chi tiết Sức chứa, Chân bãi, Block ≥85% & Free 20'/40'">
-            <div class="hub-kpi-top">
-              <div class="hub-kpi-title-wrap">
-                <span class="hub-kpi-ico">🧱</span>
-                <span class="hub-kpi-title">Sức chứa &amp; Chân bãi</span>
-              </div>
-              <div class="hub-kpi-top-right">
-                <span class="hub-kpi-sev-pill" id="kpiSevYardCap"></span>
-                <button type="button" class="hub-kpi-q" onclick="event.stopPropagation(); HelpModal.open('kpi_yard_cap')" title="Giải thích chỉ số Sức chứa & Chân bãi">?</button>
-              </div>
-            </div>
-            <div class="hub-kpi-val-row">
-              <div class="hub-kpi-val" id="hkYardUtil">—%</div>
-              <span class="hub-kpi-chip" id="hkHotBlk">0 blk ≥85%</span>
-            </div>
-            <div class="hub-kpi-sub" id="hkYardUtilSub">Chân —% · TB —T · Free 20'/40'</div>
-            <div class="hub-kpi-meter"><i id="hkYardUtilBar" style="width:0%;background:#10b981;"></i></div>
-            <div class="hub-kpi-foot">
-              <div class="hub-kpi-hint"><span>Sức chứa &amp; Block nóng</span><span>→</span></div>
-            </div>
-          </div>
-
-          <!-- 7. APP 3: TỶ LỆ ĐẢO CHUYỂN NGÀY -->
-          <div class="hub-kpi-card" id="kpiCardRehandle" style="--kpi-accent:#f97316;" onclick="HubKpiDashboard.openDetailModal('YARD_REHANDLE')" title="Bấm xem phân tích Tỷ lệ Đảo chuyển ngày & danh sách Job Bãi">
-            <div class="hub-kpi-top">
-              <div class="hub-kpi-title-wrap">
-                <span class="hub-kpi-ico">🔁</span>
-                <span class="hub-kpi-title">Đảo chuyển ngày</span>
-              </div>
-              <div class="hub-kpi-top-right">
-                <span class="hub-kpi-sev-pill" id="kpiSevRehandle"></span>
-                <button type="button" class="hub-kpi-q" onclick="event.stopPropagation(); HelpModal.open('kpi_rehandle')" title="Giải thích chỉ số Tỷ lệ Đảo chuyển ngày">?</button>
-              </div>
-            </div>
-            <div class="hub-kpi-val-row">
-              <div class="hub-kpi-val" id="hkRehandleRate">—%</div>
-              <span class="hub-kpi-chip" id="hkJobDate">—</span>
-            </div>
-            <div class="hub-kpi-sub" id="hkRehandleSub">0 / 0 job</div>
-            <div class="hub-kpi-meter"><i id="hkRehandleBar" style="width:0%;background:#10b981;"></i></div>
-            <div class="hub-kpi-foot">
-              <div class="hub-kpi-hint"><span>Phân tích đảo chuyển</span><span>→</span></div>
-            </div>
-          </div>
-
-          <!-- 8. APP 3: HÀNG ĐẶC BIỆT (LẠNH / IMO / HOLD / >90N) & XE BÃI -->
-          <div class="hub-kpi-card" id="kpiCardSpecial" style="--kpi-accent:#eab308;" onclick="HubKpiDashboard.openDetailModal('SPECIAL_TRUCKS')" title="Bấm xem chi tiết Container Lạnh RF, IMO, Hold, Lưu >90n & Xe bãi">
-            <div class="hub-kpi-top">
-              <div class="hub-kpi-title-wrap">
-                <span class="hub-kpi-ico">❄️</span>
-                <span class="hub-kpi-title">Đặc biệt · Xe bãi</span>
-              </div>
-              <div class="hub-kpi-top-right">
-                <span class="hub-kpi-sev-pill" id="kpiSevSpecial"></span>
-                <button type="button" class="hub-kpi-q" onclick="event.stopPropagation(); HelpModal.open('kpi_special')" title="Giải thích chỉ số Hàng Đặc biệt & Xe bãi">?</button>
-              </div>
-            </div>
-            <div class="hub-kpi-val-row">
-              <div class="hub-kpi-val" id="hkRfDg">—</div>
-              <span class="hub-kpi-chip" id="hkDwellBadge">Lưu —n</span>
-            </div>
-            <div class="hub-kpi-sub" id="hkHoldSub">Hold: — · &gt;90n: — · Xe: —</div>
-            <div class="hub-kpi-foot">
-              <div class="hub-kpi-hint"><span>Hàng ĐB &amp; Xe bãi Live</span><span>→</span></div>
-            </div>
-          </div>
         </div>
 
         <!-- TẦNG 2: CẦU BẾN TÂN VŨ (B1–B5) & ĐIỀU ĐỘNG TÀU 24H (APP 1 LIVE) -->
@@ -1820,7 +1971,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           <!-- BOT 3: BOT CẢNG VỤ, CSKH & THỦY TRIỀU (ĐÃ BỎ QUÉT EPORT) -->
           <div class="card" id="cardBot3">
             <div class="card-head">
-              <h3>⚓ Bot 3 · Cảng vụ / CSKH / Triều (P4) <button type="button" class="q-btn" onclick="HelpModal.open('bot3_help')" title="Hướng dẫn nhanh dùng Bot 3 (Cảng vụ · Triều · CSKH · đã bỏ ePort)">?</button></h3>
+              <h3>⚓ Bot 3 · Cảng vụ / CSKH / Triều (P4) <button type="button" class="q-btn" onclick="HelpModal.open('bot3_help')" title="Hướng dẫn nhanh dùng Bot 3 (Cảng vụ · Triều · CSKH)">?</button></h3>
               <span class="badge" id="b3StateBadge">Đang tải...</span>
             </div>
             <div class="card-body">
@@ -2214,7 +2365,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         <div style="text-align:center;padding:24px;color:var(--muted);">Đang kiểm tra trạng thái 3 Bot...</div>
       </div>
       <div style="font-size:10.8px;color:var(--muted);border-top:1px dashed var(--line);padding-top:6px;">
-        Tự động tổng hợp từ <code>_bot_control/bot_alerts.json</code> (Bot Suite v5.2) và Telemetry trực tiếp của 3 Bot (Login Guard, ePort Guard, Offline, Thiếu cửa sổ, Lệch tọa độ, Trùng tàu).
+        Tự động tổng hợp từ <code>_bot_control/bot_alerts.json</code> (Bot Suite v5.2) và Telemetry trực tiếp của 3 Bot (Login Guard, Offline, Thiếu cửa sổ, Lệch tọa độ, Trùng tàu).
       </div>
     </div>
   </div>
@@ -8040,7 +8191,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       html: `
         <ul>
           <li><b>Cấp 1 · SUPER_ADMIN (Yard: ADMIN):</b> Toàn quyền tài khoản, cấp/reset PIN, Audit Log, toàn quyền 3 Bot (gồm <code>KILL_OM</code>, <code>START_LOGIN</code>, <code>STOP_OM</code>, <code>UNLOCK_LOGIN_GUARD</code>).</li>
-          <li><b>Cấp 2 · OPS_ADMIN (Yard: MANAGER):</b> Lưu định mức, xóa tàu, đổi cầu, quản lý ePort, chạy/dừng/Restart Bot Tàu &amp; Bot Bãi.</li>
+          <li><b>Cấp 2 · OPS_ADMIN (Yard: MANAGER):</b> Lưu định mức, xóa tàu, đổi cầu, chạy/dừng/Restart Bot Tàu &amp; Bot Bãi.</li>
           <li><b>Cấp 3 · SHIFT_DISPATCHER (Yard: OPERATOR):</b> Đổi cầu nhanh, cập nhật lịch, xếp hàng đợi Bot Tàu, <code>RUN_ONCE/PAUSE/RESUME/ARCHIVE_NOW</code> Bot Bãi.</li>
           <li><b>Cấp 4 · FIELD_OPERATOR (Yard: VIEWER):</b> Xem tiến độ, nhận lệnh gọi xe, nhắn Messenger; khóa toàn bộ nút sửa/xóa/Bot.</li>
           <li><b>Cấp 5 · VIEWER (Yard: VIEWER):</b> Chỉ xem KPI tổng quan &amp; trực quan 2D/3D; <b>không được xem Popup chi tiết và không được tải Excel</b>.</li>
@@ -8062,14 +8213,14 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           <li><b>Không cần nhập PIN lại:</b> Đăng nhập Hub bằng tài khoản có quyền <b>Bot</b> (<code>SUPER_ADMIN</code> / <code>OPS_ADMIN</code> / <code>SHIFT_DISPATCHER</code>) là ra lệnh trực tiếp cho cả 3 Bot, Cụm máy &amp; Yard App 3.</li>
           <li><b>2 tầng điều khiển:</b> <b>Tầng 1 (Cụm Máy)</b> dùng để bật/tắt tiến trình Bot trên từng máy Windows, xem log file và chuyển máy; <b>Tầng 2 (3 thẻ Bot)</b> dùng để ra lệnh nghiệp vụ bên trong từng Bot.</li>
           <li><b>Thứ tự ưu tiên chống đè màn hình OM:</b> <code>P1 Lệnh khẩn</code> → <code>P2 Bot Tàu</code> → <code>P3 Bot Bãi</code> → <code>P4 Bot CSKH</code>.</li>
-          <li><b>Chuông đỏ góc trên:</b> Tự báo ngay khi máy mất nhịp tim &gt;90s hoặc tài khoản OM/ePort bị khóa 3 lần sai.</li>
+          <li><b>Chuông đỏ góc trên:</b> Tự báo ngay khi máy mất nhịp tim &gt;90s hoặc tài khoản PL-TOS OM bị khóa 3 lần sai.</li>
         </ul>`
     },
     fleet: {
       title: '🖥️ Hướng dẫn Cụm Máy Đa máy & Bàn phím Từ xa',
       html: `
         <ul>
-          <li><b>Máy nào vào lệnh trước làm Máy Chính:</b> Mỗi Bot chỉ có 1 máy giữ <b>Lease</b> (👑) để không đá phiên OM/ePort.</li>
+          <li><b>Máy nào vào lệnh trước làm Máy Chính:</b> Mỗi Bot chỉ có 1 máy giữ <b>Lease</b> (👑) để không đá phiên PL-TOS OM.</li>
           <li><b>Mất nhịp tim &gt;90s:</b> Thẻ máy chuyển đỏ, chuông Hub báo động và máy online khác tự tiếp quản khi <b>Failover = BẬT</b>.</li>
           <li><b>Cách đẩy phím:</b> Chọn <b>🌐 AUTO</b> hoặc bấm vào thẻ máy đích → bấm phím tương ứng (<code>10</code> chạy ngầm, <code>B1/B2/B3</code> chạy lẻ, <code>14</code> dừng &amp; nhả Lease, <code>13</code> xem 45 dòng log, <code>3</code> test Cloud).</li>
           <li><b>Chuyển máy (⇄):</b> Dừng êm trên máy cũ và bật ngay trên máy đích đang chọn. Phím đo tọa độ <code>4/5/6</code> chỉ thao tác tại máy.</li>
@@ -8099,7 +8250,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         <ul>
           <li><b>Quét nhanh (chạy ngầm không đè OM):</b> <b>🚢 Cảng vụ</b> (30p), <b>📦 Kho</b> (5 năm), <b>🌊 Triều</b> (Hòn Dáu 5 ngày/lần).</li>
           <li><b>Cào bù &amp; CSKH:</b> Mở mục <b>📥 Cào bù Cảng vụ &amp; Quét CSKH</b> để chọn nhanh 30/60/90 ngày hoặc quét lại 1 ngày CSKH bất kỳ.</li>
-          <li><b>ePort:</b> Đã bỏ quét ePort khỏi Bot 3 và Hub theo cấu hình vận hành.</li>
+          <li><b>Nguồn dữ liệu Live:</b> Sử dụng đồng bộ trực tiếp qua DailyOps Gateway &amp; Cảng vụ (không dùng ePort).</li>
         </ul>`
     },
     coordinator: {
@@ -8107,7 +8258,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       html: `
         <ul>
           <li>Cả 3 Bot trên máy Windows dùng chung khóa độc quyền <code>%TEMP%\\chp_bot_coordinator\\desktop_om.lock</code> theo ưu tiên: <b>P1 (Lệnh Web khẩn) → P2 (Bot Tàu) → P3 (Bot Bãi) → P4 (Bot CSKH GUI)</b>.</li>
-          <li>Các tác vụ Headless (ePort 5p, Cảng vụ 30p, Thủy triều 5n) chạy song song không bị chặn.</li>
+          <li>Các tác vụ Headless (Cảng vụ 30p, Thủy triều 5n, CSKH) chạy song song không bị chặn.</li>
           <li><b>Bảo vệ tài khoản:</b> Khi <code>login_guard.json</code> khóa sau 3 lần sai, hệ thống chặn lệnh <code>RESTART_OM</code> cho tới khi Admin mở khóa (<code>UNLOCK_LOGIN_GUARD</code>).</li>
         </ul>`
     },
@@ -8129,6 +8280,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
   const KPI_TH_CLOUD_FILE = 'hub_kpi_thresholds.json';
   const KPI_TH_DEFAULTS = {
     tideLowWarn: 1.0,    tideLowRed: 0.6,
+    berthUtilWarn: 75,   berthUtilRed: 90,
     craneMphWarn: 22,    craneMphRed: 18,
     waitPctWarn: 15,     waitPctRed: 25,
     slaPctWarn: 70,      slaPctRed: 55,
@@ -8140,15 +8292,16 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
   };
 
   const KPI_TH_FIELDS = [
-    { group: 'Thẻ 2 · Triều Hòn Dáu (Chân triều)', sub: 'Mực nước ròng thấp (≤)', dir: 'low', unit: 'm', step: '0.1', wKey: 'tideLowWarn', rKey: 'tideLowRed' },
-    { group: 'Thẻ 3 · Đội tàu Tân Vũ', sub: 'NS 60p TB mỗi cẩu (≤)', dir: 'low', unit: 'mv/h', step: '1', wKey: 'craneMphWarn', rKey: 'craneMphRed' },
-    { group: 'Thẻ 4A · Cẩu bờ chờ xe', sub: 'Tỷ lệ thời gian chờ xe (≥)', dir: 'high', unit: '%', step: '1', wKey: 'waitPctWarn', rKey: 'waitPctRed' },
-    { group: 'Thẻ 4B · SLA Xe đầu kéo', sub: 'Tỷ lệ vòng xe đạt chuẩn (≤)', dir: 'low', unit: '%', step: '1', wKey: 'slaPctWarn', rKey: 'slaPctRed' },
-    { group: 'Thẻ 5 · Tồn bãi & TEU', sub: 'Tổng lượng TEU tồn bãi (≥)', dir: 'high', unit: 'TEU', step: '100', wKey: 'yardTeuWarn', rKey: 'yardTeuRed' },
-    { group: 'Thẻ 6 · Sức chứa bãi', sub: 'Tỷ lệ lấp đầy sức chứa (≥)', dir: 'high', unit: '%', step: '1', wKey: 'yardOccWarn', rKey: 'yardOccRed' },
-    { group: 'Thẻ 7 · Đảo chuyển ngày', sub: 'Tỷ lệ đảo chuyển / tổng job (≥)', dir: 'high', unit: '%', step: '1', wKey: 'rehandleWarn', rKey: 'rehandleRed' },
-    { group: 'Thẻ 8A · Cont lưu >90 ngày', sub: 'Số cont lưu bãi lâu ngày (≥)', dir: 'high', unit: 'cont', step: '5', wKey: 'over90Warn', rKey: 'over90Red' },
-    { group: 'Thẻ 8B · Xe đang trong bãi', sub: 'Mật độ xe tác nghiệp bãi (≥)', dir: 'high', unit: 'xe', step: '5', wKey: 'trucksActiveWarn', rKey: 'trucksActiveRed' }
+    { group: 'Hàng 1 · Triều Hòn Dáu (Chân triều)', sub: 'Mực nước ròng thấp (≤)', dir: 'low', unit: 'm', step: '0.1', wKey: 'tideLowWarn', rKey: 'tideLowRed' },
+    { group: 'Hàng 1 · Hiệu suất bến (Cảng HP)', sub: 'Tỷ lệ sử dụng cầu bến 24h (≥)', dir: 'high', unit: '%', step: '1', wKey: 'berthUtilWarn', rKey: 'berthUtilRed' },
+    { group: 'Tân Vũ · Tàu & Cầu (NS cẩu)', sub: 'NS 60p TB mỗi cẩu (≤)', dir: 'low', unit: 'mv/h', step: '1', wKey: 'craneMphWarn', rKey: 'craneMphRed' },
+    { group: 'Tân Vũ · Cẩu bờ chờ xe', sub: 'Tỷ lệ thời gian chờ xe (≥)', dir: 'high', unit: '%', step: '1', wKey: 'waitPctWarn', rKey: 'waitPctRed' },
+    { group: 'Tân Vũ · SLA Xe đầu kéo', sub: 'Tỷ lệ vòng xe đạt chuẩn (≤)', dir: 'low', unit: '%', step: '1', wKey: 'slaPctWarn', rKey: 'slaPctRed' },
+    { group: 'Tân Vũ · Tồn bãi (TEU)', sub: 'Tổng lượng TEU tồn bãi (≥)', dir: 'high', unit: 'TEU', step: '100', wKey: 'yardTeuWarn', rKey: 'yardTeuRed' },
+    { group: 'Tân Vũ · Sức chứa bãi', sub: 'Tỷ lệ lấp đầy sức chứa (≥)', dir: 'high', unit: '%', step: '1', wKey: 'yardOccWarn', rKey: 'yardOccRed' },
+    { group: 'Tân Vũ · Đảo chuyển ngày', sub: 'Tỷ lệ đảo chuyển / tổng job (≥)', dir: 'high', unit: '%', step: '1', wKey: 'rehandleWarn', rKey: 'rehandleRed' },
+    { group: 'Tân Vũ · Cont lưu >90 ngày', sub: 'Số cont lưu bãi lâu ngày (≥)', dir: 'high', unit: 'cont', step: '5', wKey: 'over90Warn', rKey: 'over90Red' },
+    { group: 'Tân Vũ · Xe đang trong bãi', sub: 'Mật độ xe tác nghiệp bãi (≥)', dir: 'high', unit: 'xe', step: '5', wKey: 'trucksActiveWarn', rKey: 'trucksActiveRed' }
   ];
 
   window.HubKpiThresholds = {
@@ -8422,13 +8575,33 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
 
   Object.assign(HELP_CONTENT, {
     kpi_port: () => ({
-      title: '⚓ Công thức & Tác dụng: Toàn cảnh Cảng Hải Phòng',
+      title: '⚓ Công thức & Tác dụng: Toàn cảnh Hệ thống Cảng Hải Phòng',
       html: _hubHelpTbl([
-        ['Tàu làm hàng', 'Đếm tổng số tàu có trạng thái <code>WORKING</code> (đang cập cầu khai thác) trên toàn bộ 17 cầu/cảng khu vực Hải Phòng (nguồn App 1 &amp; Cảng vụ HP).', 'Nắm nhanh mật độ khai thác toàn cụm cảng Hải Phòng theo thời gian thực.'],
-        ['Tàu ≥300m', 'Đếm số tàu có chiều dài toàn bộ <code>LOA ≥ 300m</code> đang làm hàng hoặc trong luồng.', 'Nhận diện sớm tàu cỡ lớn cần ưu tiên điều tiết luồng, hoa tiêu và cầu bến.'],
-        ['Đến 24h / Rời 24h', 'Đếm lượt tàu có <code>ETB</code> (sắp cập) hoặc <code>ETD</code> (dự kiến rời) trong khung ±24 giờ quanh hiện tại.', 'Dự báo áp lực cầu bến, nhân lực giao nhận và xe cổng trong 1 ngày tới.'],
-        ['Tổng LOA (m)', '<code>Σ LOA</code> của tất cả tàu đang cập cầu.', 'Đánh giá mức độ chiếm dụng chiều dài tuyến mép cầu toàn khu vực.']
-      ], 'Thẻ thông tin tổng hợp toàn cụm cảng (không gắn ngưỡng cảnh báo Vàng/Đỏ).')
+        ['Phạm vi 5 cảng CHP', 'Tính riêng cho 5 đơn vị thuộc hệ thống <b>Công ty CP Cảng Hải Phòng</b>: <code>HTIT · Tân Vũ · Đình Vũ · Chùa Vẽ · Hoàng Diệu</code> (đồng bộ 100% với App 1).', 'Theo dõi chính xác quy mô khai thác nội bộ hệ thống Cảng Hải Phòng.'],
+        ['Tàu làm hàng &amp; ≥300m', 'Đếm số tàu đang ở cầu (<code>WORKING</code>) và số tàu cỡ lớn <code>LOA ≥ 300m</code> trong hệ thống Cảng HP.', 'Nắm mật độ khai thác trực tiếp và tàu mẹ cần ưu tiên luồng/cầu.'],
+        ['Đến 24h / Rời 24h · LOA', 'Số lượt tàu cập (ETB) / rời (ETD) trong 24h tới và tổng chiều dài <code>Σ LOA</code> tàu đang cập cầu trong hệ thống CHP.', 'Dự báo áp lực cầu bến và bố trí hoa tiêu, công nhân, thiết bị.']
+      ], 'Thẻ tổng quan hệ thống Cảng Hải Phòng (bấm để xem danh sách tàu chi tiết).')
+    }),
+
+    kpi_berth_eff: () => {
+      const t = HubKpiThresholds.cfg;
+      return {
+        title: '📈 Công thức & Tác dụng: Hiệu suất bến (Hệ thống Cảng Hải Phòng)',
+        html: _hubHelpTbl([
+          ['Hiệu suất bến 24h (%)', '<code>(Σ Giờ tàu chiếm cầu trong 24h hôm nay / (Tổng số cầu × 24h)) × 100%</code> tính trên <b>16 cầu chuẩn</b> của Hệ thống Cảng HP (HTIT: 2 · Tân Vũ: 5 · Đình Vũ: 2 · Chùa Vẽ: 5 · Hoàng Diệu: 2).', 'Đo mức độ khai thác thực tế năng lực cầu bến toàn hệ thống Cảng Hải Phòng.'],
+          ['Cầu đang có tàu (X/16)', 'Số cầu bến đang có tàu <code>WORKING</code> tại thời điểm hiện tại trên tổng 16 cầu.', 'Phản ánh độ đầy tuyến mép cầu tức thời để điều phối tàu sắp cập.'],
+          ['Nằm bến TB (h/tàu)', '<code>Σ Giờ nằm bến / Tổng lượt tàu</code> của các chuyến có đủ ETB–ETD trong ngày.', 'Đánh giá tốc độ giải phóng tàu trung bình trên toàn hệ thống.']
+        ], `Ngưỡng cảnh báo quá tải cầu bến: 🟡 Vàng khi <b>≥ ${t.berthUtilWarn}%</b> · 🔴 Đỏ khi <b>≥ ${t.berthUtilRed}%</b>.`)
+      };
+    },
+
+    kpi_area_hp: () => ({
+      title: '🌐 Công thức & Tác dụng: Toàn khu vực Cảng Hải Phòng',
+      html: _hubHelpTbl([
+        ['Tàu toàn khu vực HP', 'Đếm tổng số tàu đang làm hàng (<code>WORKING</code>) trên toàn bộ cụm cảng Hải Phòng (cả hệ thống CHP lẫn các cảng ngoài: HICT, HHIT, Nam Đình Vũ, VIP Green, MIPEC...).', 'Đánh giá bức tranh tổng thể lưu lượng hàng hải toàn khu vực Hải Phòng.'],
+        ['Thị phần CHP (%)', '<code>(Số tàu đang cầu tại 5 cảng CHP / Tổng tàu đang cầu toàn khu vực HP) × 100%</code>.', 'Theo dõi nhanh tỷ trọng tiếp nhận tàu của Cảng Hải Phòng so với toàn khu vực.'],
+        ['Phân vùng địa lý', 'Tách nhanh theo 3 cụm lớn: <code>Lạch Huyện</code> (nước sâu), <code>Đình Vũ</code> (bán đảo) và <code>Sông Cấm</code> (trung/thượng lưu).', 'Nắm nhanh khu vực nào đang đông tàu để chủ động điều tiết luồng.']
+      ], 'Bấm vào thẻ để mở danh sách tàu toàn khu vực Hải Phòng.')
     }),
 
     kpi_tide: () => {
@@ -8487,13 +8660,12 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     kpi_yard_cap: () => {
       const t = HubKpiThresholds.cfg;
       return {
-        title: '🧱 Công thức & Tác dụng: Sức chứa & Chân bãi',
+        title: '📦 Công thức & Tác dụng: Tồn bãi & Sức chứa Tân Vũ',
         html: _hubHelpTbl([
-          ['Sức chứa (%)', '<code>(TEU tồn thực tế / Tổng sức chứa khai thác các block mở) × 100%</code> (đã áp quy tắc khóa block, RTG tối đa 26 slot/bay, RS tối đa 3 tier).', 'Đo mức độ căng tải toàn bãi để chủ động mở rộng quy hoạch hoặc giãn hàng.'],
-          ['Chân bãi (%)', '<code>(Số ô nền tầng 1 đang chiếm / Tổng số ô nền tầng 1) × 100%</code>.', 'Chân bãi cao báo hiệu sắp hết diện tích hạ mới, dễ phát sinh chồng cao và đảo chuyển.'],
-          ['TB Tầng &amp; +Free 20\'', '<code>TB Tầng = Tổng cont / Số chân bãi đang chiếm</code>; <code>+Free 20\'</code> = số vị trí 20\' còn trống khả dụng.', 'Đánh giá độ cao xếp chồng và sức tiếp nhận thêm hàng nhập/hạ bãi.'],
-          ['Blk ≥85%', 'Đếm số block có tỷ lệ lấp đầy <code>≥ 85%</code>.', 'Cảnh báo sớm các block nóng cần ưu tiên giải tỏa trước khi gây kẹt RTG/đầu kéo.']
-        ], `Ngưỡng cảnh báo: 🟡 Vàng khi Sức chứa <b>≥ ${t.yardOccWarn}%</b> · 🔴 Đỏ khi <b>≥ ${t.yardOccRed}%</b>.`)
+          ['Sức chứa (%) &amp; Tồn Cont/TEU', '<code>Sức chứa = (TEU tồn thực tế / Tổng sức chứa khai thác các block mở) × 100%</code>; <code>TEU = Cont 20\'×1 + Cont 40\'/45\'×2</code>.', 'Nắm trọn trong 1 thẻ cả quy mô tồn bãi (Cont/TEU) lẫn mức độ căng tải sức chứa bãi Tân Vũ.'],
+          ['Chân bãi (%) &amp; TB Tầng', '<code>Chân bãi = Ô nền tầng 1 đang chiếm / Tổng ô nền</code>; <code>TB Tầng = Tổng cont / Chân bãi chiếm</code>.', 'Phát hiện sớm nguy cơ hết mặt bằng hạ mới hoặc xếp chồng quá cao gây đảo chuyển.'],
+          ['Blk ≥85% &amp; +Free 20\'', 'Số block nóng có tỷ lệ lấp đầy <code>≥ 85%</code> và số vị trí 20\' còn trống khả dụng.', 'Khoanh vùng block nóng cần ưu tiên giải tỏa trước khi kẹt RTG/đầu kéo.']
+        ], `Ngưỡng cảnh báo: 🟡 Vàng khi Sức chứa <b>≥ ${t.yardOccWarn}%</b> hoặc Tồn <b>≥ ${t.yardTeuWarn.toLocaleString('en-US')} TEU</b> · 🔴 Đỏ khi Sức chứa <b>≥ ${t.yardOccRed}%</b> hoặc Tồn <b>≥ ${t.yardTeuRed.toLocaleString('en-US')} TEU</b>.`)
       };
     },
 
@@ -9373,7 +9545,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           if (!HubAuth.session) throw new Error('Chưa đăng nhập Hub.');
           const reqPerm = String(d.required_perm || '').toUpperCase();
           const reqAct  = String(d.action || '').toUpperCase();
-          const isBotReq = reqPerm === 'RUN_BOT' || /^(BOT_|RUN_BOT|START_BOT|STOP_BOT|RESTART_OM|KILL_OM|RUN_ONCE|PAUSE|RESUME|ARCHIVE_NOW|START_LOGIN|STOP_OM|RUN_EPORT|RUN_CANGVU|FLEET_)/.test(reqAct);
+          const isBotReq = reqPerm === 'RUN_BOT' || /^(BOT_|RUN_BOT|START_BOT|STOP_BOT|RESTART_OM|KILL_OM|RUN_ONCE|PAUSE|RESUME|ARCHIVE_NOW|START_LOGIN|STOP_OM|RUN_CANGVU|FLEET_)/.test(reqAct);
           if (isBotReq && !HubAuth.isViewer() && (HubAuth.hasPerm('*') || HubAuth.hasPerm('RUN_BOT'))) {
             ev.source.postMessage({
               type: 'CHP_PIN_VERIFY_RES',
@@ -9476,15 +9648,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           L.vguard?.lockedAt || L.vguard?.updatedAt
         );
       }
-      if (false && L.epBad) {
-        addSynth(
-          'BOT_CSKH:EPORT_AUTH_LOCKED', 'BOT_CSKH', 'Bot 3 · ePort/CSKH', 'EPORT_AUTH_LOCKED', 'CRITICAL',
-          `Bot 3 ePort lỗi xác thực (${L.guardFails || 3}/3 lần sai)`,
-          L.ep?.last_error || 'ePort đang tạm dừng quét do sai tài khoản/mật khẩu.',
-          'Vào Tab [3 Bot] -> Bot 3 mở [🔑 Cập nhật TK/MK ePort động] để lưu mật khẩu mới và bấm [🔓 Mở khóa ePort 3 lần].',
-          L.ep?.updated_at
-        );
-      }
+
       if (L.yst) {
         const yNow = L.yst.server_now ? Date.parse(L.yst.server_now) : Date.now();
         const yHb = L.yst.last_heartbeat ? Date.parse(L.yst.last_heartbeat) : (L.yst.updated_at ? Date.parse(L.yst.updated_at) : 0);
@@ -10126,8 +10290,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         this.safeFetchBucketJson(vesselCtrlSet, 'live_log.json', `${CFG.VESSEL_URL}/storage/v1/object/tos-vessel-plans/_bot_control/live_log.json?t=${ts}`, vHeaders),
         this.safeFetchBucketJson(vesselCtrlSet, 'login_guard.json', `${CFG.VESSEL_URL}/storage/v1/object/tos-vessel-plans/_bot_control/login_guard.json?t=${ts}`, vHeaders),
         this.fetchYardTelemetry(),
-        sbPort.rpc('get_eport_credentials_meta').then(r => r.data || null),
-        this.safeFetchBucketJson(portDocsSet, 'eport_auth_guard.json', `${CFG.PORT_URL}/storage/v1/object/public/port-documents/eport_auth_guard.json?t=${ts}`),
+        Promise.resolve(null),
+        Promise.resolve(null),
         this.safeFetchBucketJson(portDocsSet, 'cangvu_calls.json', `${CFG.PORT_URL}/storage/v1/object/public/port-documents/cangvu_calls.json?t=${ts}`),
         sbCskh.from('cskh_reports').select('report_date').order('report_date', { ascending: false }).limit(1).maybeSingle(),
         this.safeFetchBucketJson(portDocsSet, 'bot3_live_status.json', `${CFG.PORT_URL}/storage/v1/object/public/port-documents/bot3_live_status.json?t=${ts}`),
@@ -10218,7 +10382,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       if (b3AlertEl) {
         if (epBad) {
           b3AlertEl.style.display = 'block';
-          b3AlertEl.textContent = `🛑 ePort đang tạm dừng (${guardFails}/3 lần sai${ep?.last_error ? ` · ${ep.last_error}` : ''}). Các phần Cảng vụ/CSKH/Triều vẫn chạy — bấm "🔓 Mở khóa ePort 3 lần" hoặc cập nhật MK mới.`;
+          b3AlertEl.textContent = '';
         } else {
           b3AlertEl.style.display = 'none';
         }
@@ -10280,7 +10444,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       }
 
       const cellStyle = 'padding:6px 8px;border-radius:8px;background:rgba(15,23,42,0.32);border:1px solid var(--line);';
-      const epInfo = b3Tasks.eport || {};
+      const epInfo = {};
       const cvInfo = b3Tasks.cangvu || {};
       const csInfo = b3Tasks.cskh || {};
       const tdInfo = b3Tasks.tide || {};
@@ -10304,13 +10468,13 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
 
       if ($('ovBot3Val')) $('ovBot3Val').textContent = st3 ? (b3Online ? rawState3 : 'OFFLINE') : (epBad ? 'Cần đổi MK ePort' : `${cv.length} lượt tàu`);
       if ($('ovBot3Sub')) $('ovBot3Sub').textContent = st3 ? (st3.current_task || `CSKH: ${cs}`).slice(0, 42) : `CSKH mới nhất: ${cs}`;
-      if ($('ovBot3Detail')) $('ovBot3Detail').innerHTML = `Cảng vụ: <b>${cvInfo.calls_count || cv.length} chuyến</b> · CSKH: <b>${esc(cs)}</b><br>${esc(st3?.current_task || 'Đã bỏ quét ePort')}`;
+      if ($('ovBot3Detail')) $('ovBot3Detail').innerHTML = `Cảng vụ: <b>${cvInfo.calls_count || cv.length} chuyến</b> · CSKH: <b>${esc(cs)}</b><br>${esc(st3?.current_task || 'Sẵn sàng quét Cảng vụ / Triều / CSKH')}`;
 
       if (st3 && Array.isArray(st3.recent_logs) && st3.recent_logs.length) {
         const headerLine = cmd3 && cmd3.action ? `=== LỆNH GẦN NHẤT: ${cmd3.action} [${cmd3.status || '—'}] · ${cmd3.message || ''} ===` : '=== NHẬT KÝ HOẠT ĐỘNG BOT 3 (MỚI NHẤT Ở TRÊN) ===';
         $('b3LogBox').textContent = [headerLine, ...st3.recent_logs.slice(-20).reverse()].join('\n');
       } else {
-        $('b3LogBox').textContent = `Cảng vụ snapshot: ${cv.length} lượt · CSKH latest: ${cs}\n(ePort đã tắt · Chưa có bot3_live_status.json — cập nhật Bot 3 lên v3.10.6 để xem log trực tiếp)`;
+        $('b3LogBox').textContent = `Cảng vụ snapshot: ${cv.length} lượt · CSKH latest: ${cs}\n(Chưa có bot3_live_status.json — cập nhật Bot 3 lên v3.10.6 để xem log trực tiếp)`;
       }
 
       let fleetState = null;
@@ -10511,60 +10675,6 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       }
     },
 
-    async updateEportCreds() {
-      const u = $('b3EportUser').value.trim();
-      const p = $('b3EportPass').value;
-      if (!u || !p) { toast('Vui lòng nhập đủ Tài khoản & Mật khẩu ePort mới!', 'err'); return; }
-      try {
-        const auth = await HubAuth.verifyPinForBot('BOT_CSKH', 'UPDATE_EPORT_CREDS', `Đổi TK ePort -> ${u}`);
-        if (!auth) return;
-        let portPin = $('b3PortPin').value.trim() || auth.pin || '';
-        let res;
-        if (portPin) {
-          res = await sbPort.rpc('update_eport_credentials', { p_pin: portPin, p_username: u, p_password: p });
-          if (res.error && /Could not find the function/i.test(res.error.message || '')) {
-            res = await sbPort.rpc('update_eport_credentials', { p_username: u, p_password: p });
-          }
-        } else {
-          res = await sbPort.rpc('update_eport_credentials', { p_username: u, p_password: p });
-          if (res.error && /Could not find the function/i.test(res.error.message || '')) {
-            const pAsk = await PinPrompt.ask('🔑 PIN Quản trị VesselCallDaily', 'RPC update_eport_credentials trên VesselCallDaily yêu cầu mã PIN quản trị (mặc định 6868):');
-            if (!pAsk) return;
-            res = await sbPort.rpc('update_eport_credentials', { p_pin: pAsk, p_username: u, p_password: p });
-          }
-        }
-        if (res.error || (res.data && res.data.ok === false)) {
-          throw new Error((res.data && res.data.message) || (res.error && res.error.message) || 'Cập nhật ePort thất bại.');
-        }
-        // Tự xóa cờ eport_auth_guard.json cũ trên Storage & phát lệnh mở khóa cho Bot 3 ngay lập tức
-        try {
-          await sbPort.storage.from('port-documents').upload(
-            'eport_auth_guard.json',
-            new Blob([JSON.stringify({ halted: false, failCount: 0, maxFails: 3, haltedAt: null, reason: '', updatedAt: new Date().toISOString() })], { type: 'application/json' }),
-            { upsert: true, cacheControl: '0' }
-          );
-          await sbPort.storage.from('port-documents').upload(
-            'bot3_command.json',
-            new Blob([JSON.stringify({
-              request_id: `hub_b3_unlock_${Date.now()}`,
-              action: 'UNLOCK_EPORT_GUARD',
-              requested_by: `HUB:${auth.actor}`,
-              requested_at: new Date().toISOString(),
-              status: 'PENDING',
-              message: `Tự mở khóa sau khi đổi TK ePort -> ${u}`
-            })], { type: 'application/json' }),
-            { upsert: true, cacheControl: '0' }
-          );
-        } catch (_) {}
-        this._bucketCache.portDocs.ts = 0;
-        $('b3EportPass').value = '';
-        toast('Đã cập nhật TK/MK ePort mới & tự mở khóa Guard trên Cloud!', 'ok');
-        this.refreshAll(true);
-      } catch (e) {
-        toast('Lỗi cập nhật ePort: ' + e.message, 'err');
-      }
-    },
-
     setBot3CvPreset(daysBack = 90) {
       const now = new Date(Date.now() + 7 * 3600000);
       const toIso = now.toISOString().slice(0, 10);
@@ -10622,13 +10732,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         );
         if (error) throw error;
 
-        if (action === 'UNLOCK_EPORT_GUARD') {
-          await sbPort.storage.from('port-documents').upload(
-            'eport_auth_guard.json',
-            new Blob([JSON.stringify({ halted: false, failCount: 0, maxFails: 3, haltedAt: null, reason: '', updatedAt: nowIso })], { type: 'application/json' }),
-            { upsert: true, cacheControl: '0' }
-          ).catch(() => {});
-        }
+
 
         this._bucketCache.portDocs.ts = 0;
         toast(`Đã gửi lệnh [${action}] tới Bot 3 (thực thi trong ~10s)!`, 'ok');
@@ -11508,7 +11612,64 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         if (!prev || t1 > prev.t1) newestSlotEtb.set(sk, { t1, core });
       });
 
+      // Phân loại chuẩn 5 cảng thuộc Hệ thống Cảng Hải Phòng (đồng bộ 100% với App 1)
+      const PHP_BERTH_COUNTS = { 'HTIT': 2, 'TÂN VŨ': 5, 'ĐÌNH VŨ': 2, 'CHÙA VẼ': 5, 'HOÀNG DIỆU': 2 };
+      const PHP_TOTAL_BERTHS = 16;
+      const ALL_BERTH_COUNTS = {
+        ...PHP_BERTH_COUNTS,
+        'HICT': 2, 'HHIT': 2, 'NAM ĐÌNH VŨ': 7, 'VIP GREENPORT': 2, 'NAM HẢI ĐÌNH VŨ': 2,
+        'MIPEC': 2, 'GREENPORT': 2, 'PTS ĐÌNH VŨ': 1, 'EURO ĐÌNH VŨ': 3, 'XĂNG DẦU NAM ĐÌNH VŨ': 3,
+        'ĐOẠN XÁ': 1, 'HẢI AN': 1, 'TÂN CẢNG 189': 1, 'NAM HẢI': 1, 'VIMC': 1, 'CẢNG 128': 3
+      };
+      const normPortKeyHub = (raw) => {
+        const up = String(raw || '').trim().toUpperCase();
+        const na = up.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/Đ/g, 'D');
+        if ((na.includes('HTIT') || /\bTIL\b/.test(na)) && !na.includes('HHIT') && !na.includes('HICT')) return 'HTIT';
+        if (na.includes('HHIT')) return 'HHIT';
+        if (na.includes('HICT')) return 'HICT';
+        if (na.includes('TAN VU')) return 'TÂN VŨ';
+        if (na.includes('CHUA VE')) return 'CHÙA VẼ';
+        if (na.includes('HOANG DIEU')) return 'HOÀNG DIỆU';
+        if (na.includes('XANG DAU')) return 'XĂNG DẦU NAM ĐÌNH VŨ';
+        if (na.includes('NAM DINH VU') || na.includes('NDV')) return 'NAM ĐÌNH VŨ';
+        if (na.includes('NAM HAI DINH VU') || na.includes('NHDV')) return 'NAM HẢI ĐÌNH VŨ';
+        if (na.includes('EURO')) return 'EURO ĐÌNH VŨ';
+        if (na.includes('VIP GREEN') || na.includes('VGP')) return 'VIP GREENPORT';
+        if (na.includes('GREEN PORT') || na.includes('GREENPORT')) return 'GREENPORT';
+        if (na.includes('MIPEC') || /\bMPC\b/.test(na)) return 'MIPEC';
+        if (na.includes('PTS')) return 'PTS ĐÌNH VŨ';
+        if (na.includes('HAI AN')) return 'HẢI AN';
+        if (na.includes('189')) return 'TÂN CẢNG 189';
+        if (na.includes('DOAN XA')) return 'ĐOẠN XÁ';
+        if (na.includes('NAM HAI')) return 'NAM HẢI';
+        if (na.includes('VIMC')) return 'VIMC';
+        if (na.includes('128')) return 'CẢNG 128';
+        if (na.includes('DINH VU') || /\bDVP\b/.test(na)) return 'ĐÌNH VŨ';
+        return up || 'KHÁC';
+      };
+      const isPhpTerminal = (pk) => Object.prototype.hasOwnProperty.call(PHP_BERTH_COUNTS, pk);
+      const getZoneGroupHub = (pk) => {
+        if (pk === 'HTIT' || pk === 'HICT' || pk === 'HHIT') return 'LACH_HUYEN';
+        if (['TÂN VŨ', 'ĐÌNH VŨ', 'NAM ĐÌNH VŨ', 'VIP GREENPORT', 'NAM HẢI ĐÌNH VŨ', 'MIPEC', 'PTS ĐÌNH VŨ', 'EURO ĐÌNH VŨ', 'XĂNG DẦU NAM ĐÌNH VŨ', 'HẢI AN', 'TÂN CẢNG 189', 'VIMC'].includes(pk)) return 'DINH_VU';
+        return 'SONG_CAM';
+      };
+
+      const todayIsoHub = this.todayIsoVn();
+      const dayStartMs = Date.parse(`${todayIsoHub}T00:00:00+07:00`) || (nowMs - 12 * 3600000);
+      const dayEndMs = dayStartMs + 24 * 3600000;
+
+      const berthEffMap = new Map();
+      Object.entries(PHP_BERTH_COUNTS).forEach(([pk, bc]) => {
+        berthEffMap.set(pk, {
+          port: pk, isPhp: true, berthCount: bc,
+          workingVessels: 0, busyBerthsSet: new Set(),
+          calls24h: 0, occHours24h: 0, sumStayHrs: 0, stayCnt: 0
+        });
+      });
+
       let portWorking = 0, portArr24 = 0, portDep24 = 0, portTotalLoa = 0, portLarge300 = 0;
+      let areaWorking = 0, areaArr24 = 0, areaDep24 = 0, areaTotalLoa = 0, areaLarge300 = 0;
+      const areaZoneCounts = { LACH_HUYEN: 0, DINH_VU: 0, SONG_CAM: 0 };
       const portMovementsAll = [];
       allPortVessels.forEach(v => {
         const st = String(v.status || '').toUpperCase();
@@ -11522,7 +11683,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         const loa = Number(v.loa || v.length_m || 0) || 0;
         const vTypeStr = String(v.vessel_type || 'Container');
         const ops = v.ops_progress || null;
-        const hasFreshOps = Boolean(ops && !ops.is_finalized && Number(ops.pct || 0) < 100 && (ops.source === 'DAILYOPS' || ops.source === 'EPORT'));
+        const hasFreshOps = Boolean(ops && !ops.is_finalized && Number(ops.pct || 0) < 100 && (ops.source === 'DAILYOPS'));
         const staleLimit = hasFreshOps ? (96 * 3600000) : (/CONT|RO-?RO|FEEDER|VEHICLE/i.test(vTypeStr) ? (36 * 3600000) : (72 * 3600000));
         const slotTop = (term && berth) ? newestSlotEtb.get(`${term.toUpperCase()}|${berth.toUpperCase()}`) : null;
         const replacedAtBerth = Boolean(!etdMs && etbMs > 0 && slotTop && slotTop.core !== vCore && slotTop.t1 >= etbMs + 6 * 3600000);
@@ -11537,16 +11698,61 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         const isBeforeEtb = Boolean(etbMs > 0 && nowMs < etbMs && livePctVal <= 0);
         const isWorking = !isDeparted && !isBeforeEtb && (st === 'WORKING' || st === 'CARGO_DONE' || (etbMs > 0 && etbMs <= nowMs));
 
+        const portKey = normPortKeyHub(term);
+        const inPhp = isPhpTerminal(portKey);
+        const zGrp = getZoneGroupHub(portKey);
+
         if (isWorking) {
-          portWorking++;
-          portTotalLoa += loa;
-          if (loa >= 300) portLarge300++;
+          areaWorking++;
+          areaTotalLoa += loa;
+          if (loa >= 300) areaLarge300++;
+          areaZoneCounts[zGrp] = (areaZoneCounts[zGrp] || 0) + 1;
         }
-        if (etbMs > nowMs - 3600000 && etbMs <= nowMs + 24 * 3600000 && !isDeparted) portArr24++;
-        if (etdMs >= nowMs && etdMs <= nowMs + 24 * 3600000) portDep24++;
+        if (etbMs > nowMs - 3600000 && etbMs <= nowMs + 24 * 3600000 && !isDeparted) areaArr24++;
+        if (etdMs >= nowMs && etdMs <= nowMs + 24 * 3600000) areaDep24++;
+
+        if (inPhp) {
+          if (isWorking) {
+            portWorking++;
+            portTotalLoa += loa;
+            if (loa >= 300) portLarge300++;
+          }
+          if (etbMs > nowMs - 3600000 && etbMs <= nowMs + 24 * 3600000 && !isDeparted) portArr24++;
+          if (etdMs >= nowMs && etdMs <= nowMs + 24 * 3600000) portDep24++;
+        }
+
+        if (!berthEffMap.has(portKey)) {
+          berthEffMap.set(portKey, {
+            port: portKey, isPhp: inPhp, berthCount: ALL_BERTH_COUNTS[portKey] || 1,
+            workingVessels: 0, busyBerthsSet: new Set(),
+            calls24h: 0, occHours24h: 0, sumStayHrs: 0, stayCnt: 0
+          });
+        }
+        const bRec = berthEffMap.get(portKey);
+        if (isWorking) {
+          bRec.workingVessels++;
+          bRec.busyBerthsSet.add(berth ? berth.toUpperCase() : `W_${bRec.workingVessels}`);
+        }
+        const effStart = etbMs > 0 ? etbMs : (isWorking ? dayStartMs : 0);
+        const effEnd = etdMs > 0 ? etdMs : (effStart > 0 ? Math.min(effStart + 18 * 3600000, Math.max(nowMs + 4 * 3600000, effStart + 12 * 3600000)) : 0);
+        if (effStart > 0 && effEnd > effStart) {
+          const ovStart = Math.max(effStart, dayStartMs);
+          const ovEnd = Math.min(effEnd, dayEndMs);
+          if (ovEnd > ovStart) {
+            bRec.calls24h++;
+            bRec.occHours24h += (ovEnd - ovStart) / 3600000;
+          }
+          if (etdMs > 0 && etbMs > 0 && etdMs > etbMs) {
+            bRec.sumStayHrs += (etdMs - etbMs) / 3600000;
+            bRec.stayCnt++;
+          }
+        }
+
         portMovementsAll.push({
           vessel_name: vName,
           terminal: term,
+          port_key: portKey,
+          is_php: inPhp,
           berth,
           status: isDeparted ? 'DEPARTED' : (isWorking ? 'WORKING' : 'UPCOMING'),
           hide_departed: hideDeparted,
@@ -11771,9 +11977,46 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       const hubWaitPct = wWaitDen > 0 ? Number((wWaitNum / wWaitDen).toFixed(1)) : null;
       const hubSlaPct = wSlaDen > 0 ? Number((wSlaNum / wSlaDen).toFixed(1)) : null;
 
+      // Tính bảng Hiệu suất sử dụng cầu bến (Hệ thống Cảng Hải Phòng & Toàn khu vực)
+      const berthEffList = Array.from(berthEffMap.values()).map(b => {
+        const busyNow = Math.min(b.berthCount, Math.max(b.busyBerthsSet.size, b.workingVessels > 0 ? Math.min(b.berthCount, b.workingVessels) : 0));
+        const capHrs24 = b.berthCount * 24;
+        const clampedOccHrs = Math.min(capHrs24, b.occHours24h);
+        const util24hPct = capHrs24 > 0 ? Number(((clampedOccHrs / capHrs24) * 100).toFixed(1)) : 0;
+        const instantOccPct = b.berthCount > 0 ? Number(((busyNow / b.berthCount) * 100).toFixed(1)) : 0;
+        const avgStayHrs = b.stayCnt > 0 ? Number((b.sumStayHrs / b.stayCnt).toFixed(1)) : 0;
+        return {
+          port: b.port, isPhp: b.isPhp, berthCount: b.berthCount,
+          workingVessels: b.workingVessels, busyNow,
+          calls24h: b.calls24h, occHours24h: Number(clampedOccHrs.toFixed(1)),
+          capHrs24, util24hPct, instantOccPct, avgStayHrs
+        };
+      });
+      const phpOrder = ['HTIT', 'TÂN VŨ', 'ĐÌNH VŨ', 'CHÙA VẼ', 'HOÀNG DIỆU'];
+      const phpBerthRows = phpOrder.map(pk => berthEffList.find(x => x.port === pk)).filter(Boolean);
+      const otherBerthRows = berthEffList.filter(x => !x.isPhp && (x.calls24h > 0 || x.workingVessels > 0))
+        .sort((a, b) => (b.util24hPct - a.util24hPct) || (b.workingVessels - a.workingVessels));
+
+      const phpBusyBerths = phpBerthRows.reduce((a, r) => a + r.busyNow, 0);
+      const phpOccHours24h = phpBerthRows.reduce((a, r) => a + r.occHours24h, 0);
+      const phpBerthUtilPct = Number(Math.min(100, (phpOccHours24h / (PHP_TOTAL_BERTHS * 24)) * 100).toFixed(1));
+      const phpStaySum = phpBerthRows.reduce((a, r) => a + (r.avgStayHrs > 0 ? r.avgStayHrs * Math.max(1, r.calls24h) : 0), 0);
+      const phpStayDen = phpBerthRows.reduce((a, r) => a + (r.avgStayHrs > 0 ? Math.max(1, r.calls24h) : 0), 0);
+      const phpAvgStayHrs = phpStayDen > 0 ? Number((phpStaySum / phpStayDen).toFixed(1)) : 0;
+      const phpSharePct = areaWorking > 0 ? Number(((portWorking / areaWorking) * 100).toFixed(1)) : 0;
+
       return {
-        // App 1
+        // App 1 · Hệ thống Cảng HP & Toàn khu vực HP
         portWorking, portArr24, portDep24, portTotalLoa: Math.round(portTotalLoa), portLarge300,
+        areaWorking, areaArr24, areaDep24, areaTotalLoa: Math.round(areaTotalLoa), areaLarge300,
+        areaZoneCounts, phpSharePct,
+        phpTotalBerths: PHP_TOTAL_BERTHS,
+        phpBusyBerths,
+        phpOccHours24h: Number(phpOccHours24h.toFixed(1)),
+        phpBerthUtilPct,
+        phpAvgStayHrs,
+        phpBerthRows,
+        otherBerthRows,
         portTotalCalls: portMovements.length,
         portMovements,
         portMovementsAll,
@@ -11913,75 +12156,10 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     },
 
     // Render động Thẻ 4 theo từng tàu đang quay vòng
-    renderRotatedVesselCard(animate = false) {
-      const s = this.lastSummary;
-      const list = s?.vesselsDetailed || [];
-      const tagEl = $('hkRotVesselTag');
-      const valEl = $('hkFleetAnalytics');
-      const subEl = $('hkFleetAnalyticsSub');
-      const waitEl = $('hkCraneWaitBadge');
-      if (!tagEl || !valEl || !subEl || !waitEl) return;
-
-      if (!list.length) {
-        const recCnt = s?.vesselsRecentDone?.length || 0;
-        this.setCardText(tagEl, '0 tàu đang làm');
-        this.setCardText(valEl, 'Trống máng');
-        this.setCardText(subEl, recCnt ? `${recCnt} tàu vừa xong (24h) · Xem bảng dưới` : 'Hiện chưa có tàu đang làm hàng tại Tân Vũ');
-        this.setCardText(waitEl, 'Chờ tàu cập cầu');
-        waitEl.style.color = 'var(--muted)';
-        this.applyCardSeverity('hkRotateVesselCard', 'kpiSevAnalytics', { sev: 'ok', reason: '' });
-        this.updateAlertSummaryBadge();
-        this.scheduleMarqueeSync();
-        return;
-      }
-      this.rotIdx = ((this.rotIdx % list.length) + list.length) % list.length;
-      const v = list[this.rotIdx];
-
-      const th = HubKpiThresholds.cfg;
-      const sev4 = HubKpiThresholds.combine(
-        HubKpiThresholds.evalHigh(v.waitPct, th.waitPctWarn, th.waitPctRed, 'Chờ xe', '%'),
-        HubKpiThresholds.evalLow(v.slaPct, th.slaPctWarn, th.slaPctRed, 'SLA xe', '%')
-      );
-      this.applyCardSeverity('hkRotateVesselCard', 'kpiSevAnalytics', sev4);
-
-      const metaV4 = [v.voyage, v.short_date].filter(Boolean).join(' · ');
-      this.setCardText(tagEl, `${this.rotIdx + 1}/${list.length} · ${v.vessel_name}${metaV4 ? ' (' + metaV4 + ')' : ''} - ${v.berth}`);
-      this.setCardText(valEl, `Chờ ${v.waitPct != null ? v.waitPct + '%' : '—'} · SLA ${v.slaPct != null ? v.slaPct + '%' : '—'}`);
-      this.setCardText(subEl, `Cẩu ${v.craneMed ?? '—'}/${v.craneP90 ?? '—'}p · Khó:${v.hardCnt} (R:${v.hardRow}/B:${v.hardDeck}) · Nhường:${v.nhuongCnt}${v.nhuongMin ? '(' + v.nhuongMin + 'p)' : ''}`);
-      const dMphTxt = v.craneDeltaMph != null ? `${v.craneDeltaMph > 0 ? '+' : ''}${v.craneDeltaMph}` : '—';
-      const shTruckTxt = v.avgShiftTrucks != null ? ` · Xe: ${v.avgShiftTrucks}/ca (${v.trucksPerCrane ?? '—'}/cẩu)` : '';
-      this.setCardText(waitEl, `ĐM cẩu: ${v.craneTargetMph ?? '—'} (${dMphTxt}) · Đạt ${v.benchPct != null ? v.benchPct + '%' : '—'}${shTruckTxt}`);
-      waitEl.style.color = sev4.sev === 'red' ? 'var(--red)' : (sev4.sev === 'warn' ? 'var(--amber)' : 'var(--cyan)');
-      this.updateAlertSummaryBadge();
-
-      if (animate) {
-        [valEl, subEl, tagEl].forEach(el => {
-          el.classList.remove('hub-rot-anim');
-          void el.offsetWidth;
-          el.classList.add('hub-rot-anim');
-        });
-      }
-      this.scheduleMarqueeSync();
-    },
-
-    stepRotatedVessel(delta) {
-      const list = this.lastSummary?.vesselsDetailed || [];
-      if (!list.length) return;
-      this.rotIdx = (this.rotIdx + delta + list.length) % list.length;
-      this.renderRotatedVesselCard(true);
-    },
-
-    pauseRotator(flag) {
-      this.rotPaused = Boolean(flag);
-    },
-
-    openActiveRotatedVessel() {
-      if (!HubAuth.canViewDetail()) return;
-      const list = this.lastSummary?.vesselsDetailed || [];
-      if (!list.length) { HubUI.openAppSection('app-export'); return; }
-      const v = list[this.rotIdx % list.length] || list[0];
-      this.openAnalytics(v.session_id, { defaultTab: 'cranes' });
-    },
+    renderRotatedVesselCard() { /* Đã thay thế bằng thẻ Hiệu suất bến (v19.30) */ },
+    stepRotatedVessel() {},
+    pauseRotator() {},
+    openActiveRotatedVessel() { this.openFirstVesselAnalytics('cranes'); },
 
     // ---- v19.28: THẺ LỚN XOAY VÒNG 3 BIỂU ĐỒ TÀU · CẨU · XE (TOÀN THỜI GIAN ↔ TỪNG CA 4 CA CỐ ĐỊNH) DƯỚI B1–B5 ----
     spotIdx: 0,
@@ -12301,7 +12479,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       } else {
         badge.style.display = 'inline-flex';
         badge.className = 'badge ok';
-        badge.textContent = '🟢 7/7 KPI Giám sát An toàn';
+        badge.textContent = '🟢 6/6 KPI Giám sát An toàn';
       }
     },
 
@@ -12309,13 +12487,14 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       if (!s) return;
       const th = HubKpiThresholds.cfg;
 
-      // 1. App 1 Toàn cảnh Cảng HP (Thẻ thông tin tổng hợp — không cảnh báo Vàng/Đỏ)
+      // ==================== HÀNG 1: 4 THẺ KPI TỔNG QUAN (CẢNG HẢI PHÒNG & KHU VỰC) ====================
+      // 1. Toàn cảnh Hệ thống Cảng Hải Phòng (5 cảng: HTIT, Tân Vũ, Đình Vũ, Chùa Vẽ, Hoàng Diệu)
       this.setCardText('hkPortWorking', `${this.fmtNum(s.portWorking)} tàu làm hàng`);
       this.setCardText('hkPortLarge', `${s.portLarge300} tàu ≥300m`);
       this.setCardText('hkPortMoveSub', `Đến 24h: ${s.portArr24} · Rời 24h: ${s.portDep24} · LOA ${this.fmtNum(s.portTotalLoa)}m`);
       this.applyCardSeverity('kpiCardPort', 'kpiSevPort', { sev: 'ok', reason: '' });
 
-      // 2. App 1 Triều Hòn Dáu & Mớn an toàn
+      // 2. Triều Hòn Dáu & Mớn an toàn
       if (s.tide) {
         this.setCardText('hkTideDate', this.fmtShortDate(s.tide.date));
         this.setCardText('hkTidePeak', `▲ ${s.tide.highVal.toFixed(2)}m (${s.tide.highTime || '—'})`);
@@ -12327,54 +12506,84 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         this.applyCardSeverity('kpiCardTide', 'kpiSevTide', { sev: 'ok', reason: '' });
       }
 
-      // 3. App 1 + App 2 Đội tàu Tân Vũ
+      // 3. Hiệu suất bến — Hệ thống Cảng Hải Phòng (16 cầu: HTIT, Tân Vũ, Đình Vũ, Chùa Vẽ, Hoàng Diệu)
+      const sevBerth = HubKpiThresholds.evalHigh(s.phpBerthUtilPct, th.berthUtilWarn, th.berthUtilRed, 'Hiệu suất bến', '%');
+      const berthCol = sevBerth.sev === 'red' ? 'var(--red)' : (sevBerth.sev === 'warn' ? 'var(--amber)' : '#7c3aed');
+      this.applyCardSeverity('kpiCardBerthEff', 'kpiSevBerthEff', sevBerth);
+      this.setCardText('hkBerthEffPct', `${s.phpBerthUtilPct.toFixed(1)}%`);
+      if ($('hkBerthEffPct')) $('hkBerthEffPct').style.color = berthCol;
+      this.setCardText('hkBerthBusyChip', `${s.phpBusyBerths}/${s.phpTotalBerths} cầu`);
+      if ($('hkBerthEffBar')) {
+        $('hkBerthEffBar').style.width = `${Math.min(100, s.phpBerthUtilPct)}%`;
+        $('hkBerthEffBar').style.background = berthCol;
+      }
+      const bRowBy = (pk) => (s.phpBerthRows || []).find(r => r.port === pk);
+      const rTv = bRowBy('TÂN VŨ'), rHt = bRowBy('HTIT'), rDv = bRowBy('ĐÌNH VŨ'), rCv = bRowBy('CHÙA VẼ');
+      const stayLabel = s.phpAvgStayHrs > 0 ? `TB ${s.phpAvgStayHrs}h · ` : '';
+      this.setCardText('hkBerthEffSub', `${stayLabel}TV:${rTv?.busyNow || 0}/5 · HTIT:${rHt?.busyNow || 0}/2 · ĐV:${rDv?.busyNow || 0}/2 · CV:${rCv?.busyNow || 0}/5`);
+
+      // 4. Toàn khu vực Cảng Hải Phòng (Lạch Huyện · Đình Vũ · Sông Cấm + Thị phần CHP)
+      this.setCardText('hkAreaWorking', `${this.fmtNum(s.areaWorking)} tàu làm hàng`);
+      this.setCardText('hkAreaShareChip', `CHP ${s.phpSharePct.toFixed(0)}%`);
+      const az = s.areaZoneCounts || {};
+      this.setCardText('hkAreaZonesSub', `Lạch Huyện:${az.LACH_HUYEN || 0} · Đình Vũ:${az.DINH_VU || 0} · Sông Cấm:${az.SONG_CAM || 0} · Đến/Rời:${s.areaArr24}/${s.areaDep24}`);
+      this.applyCardSeverity('kpiCardAreaHp', 'kpiSevAreaHp', { sev: 'ok', reason: '' });
+
+      // ==================== HÀNG 2: 4 THẺ KPI KHAI THÁC CẢNG TÂN VŨ ====================
+      // 5. Tàu & Cầu Tân Vũ (App 1 + App 2 Gateway v2.6)
+      const busyBerthsTv = (s.berthSlots || []).filter(b => b.vessel).length;
       const upNames = (s.tvUpcomingSlots || []).map(x => `${x.vessel}(${x.code})`).slice(0, 2).join(', ');
-      this.setCardText('hkCraneActive', `${s.workingCranes} cẩu`);
+      this.setCardText('hkCraneActive', `${busyBerthsTv}/5 cầu · ${s.workingCranes} cẩu`);
       this.setCardText('hkVesselProg', s.vesselPct !== null ? `${s.vesselsCount} tàu (${s.vesselPct}%)` : (s.vesselsCount ? `${s.vesselsCount} tàu cầu` : '0 tàu đang làm'));
       const avgMphPerCrane = (s.workingCranes > 0 && s.sum60mMph > 0) ? Number((s.sum60mMph / s.workingCranes).toFixed(1)) : null;
-      const sev3 = avgMphPerCrane !== null
-        ? HubKpiThresholds.evalLow(avgMphPerCrane, th.craneMphWarn, th.craneMphRed, 'NS 60p/cẩu', ' mv/h')
-        : { sev: 'ok', reason: '' };
-      this.applyCardSeverity('kpiCardVessel', 'kpiSevVessel', sev3);
-      $('hkVesselBar').style.width = `${s.vesselPct || 0}%`;
-      $('hkVesselBar').style.background = sev3.sev === 'red' ? 'var(--red)' : (sev3.sev === 'warn' ? 'var(--amber)' : '#2563eb');
+      const sev5 = HubKpiThresholds.combine(
+        avgMphPerCrane !== null ? HubKpiThresholds.evalLow(avgMphPerCrane, th.craneMphWarn, th.craneMphRed, 'NS 60p/cẩu', ' mv/h') : { sev: 'ok', reason: '' },
+        s.hubWaitPct != null ? HubKpiThresholds.evalHigh(s.hubWaitPct, th.waitPctWarn, th.waitPctRed, 'Chờ xe', '%') : { sev: 'ok', reason: '' },
+        s.hubSlaPct != null ? HubKpiThresholds.evalLow(s.hubSlaPct, th.slaPctWarn, th.slaPctRed, 'SLA xe', '%') : { sev: 'ok', reason: '' }
+      );
+      this.applyCardSeverity('kpiCardVessel', 'kpiSevVessel', sev5);
+      if ($('hkVesselBar')) {
+        $('hkVesselBar').style.width = `${s.vesselPct || 0}%`;
+        $('hkVesselBar').style.background = sev5.sev === 'red' ? 'var(--red)' : (sev5.sev === 'warn' ? 'var(--amber)' : '#2563eb');
+      }
+      const waitSlaTxt = (s.hubWaitPct != null || s.hubSlaPct != null)
+        ? ` · Chờ ${s.hubWaitPct != null ? s.hubWaitPct + '%' : '—'} · SLA ${s.hubSlaPct != null ? s.hubSlaPct + '%' : '—'}`
+        : '';
       this.setCardText('hkVesselSub', s.sumTotal
-        ? `${this.fmtNum(s.sumDone)}/${this.fmtNum(s.sumTotal)} mv · 60p: ${s.sum60mMph} · Net: ${s.sumNetMph}`
+        ? `${this.fmtNum(s.sumDone)}/${this.fmtNum(s.sumTotal)} mv · 60p:${s.sum60mMph} · Net:${s.sumNetMph}${waitSlaTxt}`
         : (upNames ? `Sắp cập: ${upNames}` : 'Hiện chưa có tàu làm hàng tại Tân Vũ'));
 
-      // 4. App 2 v2.6 Thẻ tự nhảy theo từng tàu
-      this.renderRotatedVesselCard(false);
-
-      // 5. App 3 Tồn bãi & TEU
-      this.setCardText('hkYardDate', s.yardDate);
-      this.setCardText('hkTotalCont', s.totalCont ? `${this.fmtNum(s.totalCont)} cont` : '—');
-      this.setCardText('hkTotalTeu', s.totalTeu ? `${this.fmtNum(s.totalTeu)} TEU · ${this.fmtNum(s.slotCont)} blk / ${this.fmtNum(s.zoneCont)} vùng` : 'Đang đồng bộ snapshot Bãi...');
-      this.applyCardSeverity('kpiCardYardInv', 'kpiSevYardInv', HubKpiThresholds.evalHigh(s.totalTeu || null, th.yardTeuWarn, th.yardTeuRed, 'Tồn bãi', ' TEU'));
-
-      // 6. App 3 Sức chứa & Chân bãi
-      const sev6 = HubKpiThresholds.evalHigh(s.yardOccPct || null, th.yardOccWarn, th.yardOccRed, 'Sức chứa', '%');
+      // 6. Tồn bãi & Sức chứa Tân Vũ (Gộp Tồn Cont/TEU + Sức chứa % + Chân bãi + Block nóng)
+      const sev6 = HubKpiThresholds.combine(
+        HubKpiThresholds.evalHigh(s.yardOccPct || null, th.yardOccWarn, th.yardOccRed, 'Sức chứa', '%'),
+        HubKpiThresholds.evalHigh(s.totalTeu || null, th.yardTeuWarn, th.yardTeuRed, 'Tồn bãi', ' TEU')
+      );
       const utilCol = sev6.sev === 'red' ? 'var(--red)' : (sev6.sev === 'warn' ? 'var(--amber)' : 'var(--green)');
       this.applyCardSeverity('kpiCardYardCap', 'kpiSevYardCap', sev6);
-      this.setCardText('hkYardUtil', s.yardOccPct ? `${s.yardOccPct.toFixed(1)}%` : '—%');
-      $('hkYardUtil').style.color = utilCol;
-      $('hkYardUtilBar').style.width = `${Math.min(100, s.yardOccPct)}%`;
-      $('hkYardUtilBar').style.background = utilCol;
-      this.setCardText('hkHotBlk', `${s.over85Cnt} blk ≥85%`);
-      $('hkHotBlk').style.color = s.over85Cnt > 0 ? 'var(--red)' : 'var(--green)';
-      this.setCardText('hkYardUtilSub', `Chân ${s.groundOccPct.toFixed(1)}% · TB ${s.avgTier.toFixed(2)}T · +${this.fmtNum(s.free20)}/20'`);
+      this.setCardText('hkYardUtil', s.yardOccPct ? `${s.yardOccPct.toFixed(1)}% · ${this.fmtNum(s.totalCont)}c` : (s.totalCont ? `${this.fmtNum(s.totalCont)} cont` : '—'));
+      if ($('hkYardUtil')) $('hkYardUtil').style.color = utilCol;
+      if ($('hkYardUtilBar')) {
+        $('hkYardUtilBar').style.width = `${Math.min(100, s.yardOccPct)}%`;
+        $('hkYardUtilBar').style.background = utilCol;
+      }
+      this.setCardText('hkHotBlk', s.totalTeu ? `${this.fmtNum(s.totalTeu)} TEU` : `${s.over85Cnt} blk ≥85%`);
+      if ($('hkHotBlk')) $('hkHotBlk').style.color = s.over85Cnt > 0 ? 'var(--red)' : 'var(--ink)';
+      this.setCardText('hkYardUtilSub', `Chân ${s.groundOccPct.toFixed(1)}% · TB ${s.avgTier.toFixed(2)}T · ${s.over85Cnt} blk ≥85% · +${this.fmtNum(s.free20)}/20'`);
 
-      // 7. App 3 Đảo chuyển ngày
+      // 7. Đảo chuyển ngày Tân Vũ
       this.setCardText('hkJobDate', s.jobDate);
       const sev7 = s.jobsTotal ? HubKpiThresholds.evalHigh(s.rehandlePct, th.rehandleWarn, th.rehandleRed, 'Đảo chuyển', '%') : { sev: 'ok', reason: '' };
       const rhCol = sev7.sev === 'red' ? 'var(--red)' : (sev7.sev === 'warn' ? 'var(--amber)' : 'var(--green)');
       this.applyCardSeverity('kpiCardRehandle', 'kpiSevRehandle', sev7);
       this.setCardText('hkRehandleRate', s.jobsTotal ? `${s.rehandlePct.toFixed(2)}%` : '—%');
-      $('hkRehandleRate').style.color = rhCol;
-      $('hkRehandleBar').style.width = `${Math.min(100, s.rehandlePct)}%`;
-      $('hkRehandleBar').style.background = rhCol;
+      if ($('hkRehandleRate')) $('hkRehandleRate').style.color = rhCol;
+      if ($('hkRehandleBar')) {
+        $('hkRehandleBar').style.width = `${Math.min(100, s.rehandlePct)}%`;
+        $('hkRehandleBar').style.background = rhCol;
+      }
       this.setCardText('hkRehandleSub', `${this.fmtNum(s.rehandleAll)} / ${this.fmtNum(s.jobsTotal)} job`);
 
-      // 8. App 3 Hàng Đặc biệt & Xe bãi
+      // 8. Hàng Đặc biệt & Xe bãi Tân Vũ
       this.setCardText('hkDwellBadge', s.avgDwell ? `Lưu ${s.avgDwell.toFixed(1)}n` : 'Live');
       this.setCardText('hkRfDg', `${this.fmtNum(s.rfCont)} RF · ${this.fmtNum(s.dgCont)} IMO`);
       this.setCardText('hkHoldSub', `Hold:${this.fmtNum(s.holdCont)} · >90n:${this.fmtNum(s.over90Cont)} · Xe:${this.fmtNum(s.trucksActive)}`);
@@ -12667,7 +12876,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       if (!s || !tb) return;
       const showDep = Boolean(this._portModalFilter.showDeparted);
       const q = String(this._portModalFilter.q || '').trim().toUpperCase();
-      const base = showDep ? (s.portMovementsAll || s.portMovements || []) : (s.portMovements || []).filter(m => m.status !== 'DEPARTED');
+      const rawBase = showDep ? (s.portMovementsAll || s.portMovements || []) : (s.portMovements || []).filter(m => m.status !== 'DEPARTED');
+      const base = this._portModalFilter.scope === 'CHP' ? rawBase.filter(m => m.is_php) : rawBase;
       const filtered = q ? base.filter(m => `${m.vessel_name} ${m.terminal} ${m.berth} ${m.status}`.toUpperCase().includes(q)) : base;
       if (cntEl) cntEl.textContent = `${filtered.length} tàu`;
       tb.innerHTML = filtered.slice(0, 80).map((m, i) => `<tr>
@@ -12690,7 +12900,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       this.renderPortOverviewTable();
     },
 
-    openDetailModal(section) {
+    openDetailModal(section, scopeArg) {
       if (!HubAuth.canViewDetail()) return; // Im lặng bỏ qua khi VIEWER chạm nhầm thẻ trên điện thoại
       const s = this.lastSummary;
       if (!s) { toast('Đang tải dữ liệu KPI...', 'info'); return; }
@@ -12699,23 +12909,28 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       const goBtn = $('hubDetailGoAppBtn');
 
       if (section === 'PORT_OVERVIEW') {
-        titleEl.textContent = '⚓ Toàn cảnh Cảng Hải Phòng & Điều động 24h (App 1)';
+        const isPhpOnly = scopeArg === 'CHP';
+        this._portModalFilter.scope = isPhpOnly ? 'CHP' : 'ALL';
+        titleEl.textContent = isPhpOnly
+          ? '⚓ Hệ thống Cảng Hải Phòng (HTIT · Tân Vũ · Đình Vũ · Chùa Vẽ · Hoàng Diệu)'
+          : '🌐 Toàn cảnh Cụm Cảng Hải Phòng & Điều động 24h (App 1)';
         goBtn.textContent = '↗ Mở App 1 · Lịch tàu & Cầu bến';
         goBtn.onclick = () => HubUI.openAppSection('app-berth', 'overview');
         this._portModalFilter.q = '';
-        const depCnt = (s.portMovementsAll || []).filter(m => m.status === 'DEPARTED').length;
+        const depCnt = (s.portMovementsAll || []).filter(m => (!isPhpOnly || m.is_php) && m.status === 'DEPARTED').length;
         const showDep = Boolean(this._portModalFilter.showDeparted);
         bodyEl.innerHTML = `
           <div class="hub-detail-grid">
-            <div class="hub-detail-box"><small>Đang làm hàng</small><strong>${s.portWorking} tàu</strong><span>Toàn khu vực Cảng HP</span></div>
-            <div class="hub-detail-box" style="border-left-color:var(--amber);"><small>Đến / Rời 24h</small><strong>${s.portArr24} / ${s.portDep24}</strong><span>Theo ETB / ETD</span></div>
-            <div class="hub-detail-box" style="border-left-color:var(--green);"><small>Tổng LOA đang cầu</small><strong>${this.fmtNum(s.portTotalLoa)} m</strong><span>Cỡ lớn ≥300m: ${s.portLarge300} tàu</span></div>
-            <div class="hub-detail-box" style="border-left-color:var(--purple);"><small>Đang theo dõi</small><strong>${this.fmtNum(s.portTotalCalls)} lượt</strong><span>Đã ẩn ${depCnt} tàu rời bến</span></div>
+            <div class="hub-detail-box"><small>${isPhpOnly ? 'Đang làm hàng (CHP)' : 'Đang làm hàng (Toàn KV)'}</small><strong>${isPhpOnly ? s.portWorking : s.areaWorking} tàu</strong><span>${isPhpOnly ? 'HTIT · Tân Vũ · Đình Vũ · Chùa Vẽ · Hoàng Diệu' : `Hệ thống CHP: ${s.portWorking} tàu (${s.phpSharePct}%)`}</span></div>
+            <div class="hub-detail-box" style="border-left-color:var(--amber);"><small>Đến / Rời 24h</small><strong>${isPhpOnly ? s.portArr24 : s.areaArr24} / ${isPhpOnly ? s.portDep24 : s.areaDep24}</strong><span>Theo ETB / ETD</span></div>
+            <div class="hub-detail-box" style="border-left-color:var(--green);"><small>Tổng LOA đang cầu</small><strong>${this.fmtNum(isPhpOnly ? s.portTotalLoa : s.areaTotalLoa)} m</strong><span>Cỡ lớn ≥300m: ${isPhpOnly ? s.portLarge300 : s.areaLarge300} tàu</span></div>
+            <div class="hub-detail-box" style="border-left-color:var(--purple);"><small>Hiệu suất bến CHP</small><strong>${s.phpBerthUtilPct.toFixed(1)}%</strong><span>Đang chiếm: ${s.phpBusyBerths}/${s.phpTotalBerths} cầu</span></div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <button type="button" class="sm ${isPhpOnly ? 'primary' : ''}" onclick="HubKpiDashboard.openDetailModal('PORT_OVERVIEW', 'CHP')">⚓ Hệ thống Cảng HP</button>
+            <button type="button" class="sm ${!isPhpOnly ? 'primary' : ''}" onclick="HubKpiDashboard.openDetailModal('PORT_OVERVIEW', 'ALL')">🌐 Toàn khu vực HP</button>
             <button type="button" class="sm ${!showDep ? 'primary' : ''}" id="btnPortShowActive" onclick="HubKpiDashboard.togglePortDeparted(false)">🚢 Đang cầu &amp; Sắp cập</button>
             <button type="button" class="sm ${showDep ? 'primary' : ''}" id="btnPortShowAll" onclick="HubKpiDashboard.togglePortDeparted(true)">📋 Hiện cả tàu đã rời (${depCnt})</button>
-            <button type="button" class="sm" onclick="HubUI.openAppSection('app-berth','planning')">🗺️ Kế hoạch cầu B1–B5</button>
             <span class="badge" id="hubPortOvCount">0 tàu</span>
             <input type="search" placeholder="🔎 Lọc tên tàu, cảng..." oninput="HubKpiDashboard._portModalFilter.q=this.value;HubKpiDashboard.renderPortOverviewTable();" style="margin-left:auto;min-height:27px;padding:3px 8px;font-size:11.5px;width:170px;" />
           </div>
@@ -12723,6 +12938,43 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
             <table class="data-tbl"><thead><tr><th>#</th><th>Tên tàu</th><th>Cảng / Cầu</th><th>Trạng thái</th><th>LOA</th><th>ETB</th><th>ETD</th><th style="text-align:right;">Tiến độ</th></tr></thead><tbody id="hubPortOvTbody"></tbody></table>
           </div>`;
         this.renderPortOverviewTable();
+      } else if (section === 'BERTH_EFFICIENCY') {
+        titleEl.textContent = '📈 Hiệu suất Sử dụng Cầu bến — Hệ thống Cảng Hải Phòng & Khu vực';
+        goBtn.textContent = '↗ Mở App 1 · Thống kê & Lịch tàu';
+        goBtn.onclick = () => HubUI.openAppSection('app-berth', 'search');
+        const renderEffRows = (rows) => rows.map(r => {
+          const col = r.util24hPct >= 90 ? 'var(--red)' : (r.util24hPct >= 75 ? 'var(--amber)' : 'var(--green)');
+          return `<tr>
+            <td><b>${esc(r.port)}</b>${r.isPhp ? ' <span class="badge ok" style="font-size:9px;">CHP</span>' : ''}</td>
+            <td style="text-align:right;font-family:var(--mono);">${r.berthCount}</td>
+            <td style="text-align:right;font-family:var(--mono);"><b>${r.busyNow}/${r.berthCount}</b> (${r.instantOccPct}%)</td>
+            <td style="text-align:right;font-family:var(--mono);">${r.calls24h} lượt</td>
+            <td style="text-align:right;font-family:var(--mono);">${r.occHours24h}h / ${r.capHrs24}h</td>
+            <td style="text-align:right;font-family:var(--mono);">${r.avgStayHrs > 0 ? r.avgStayHrs + 'h' : '—'}</td>
+            <td style="min-width:130px;">
+              <div style="display:flex;align-items:center;gap:6px;">
+                <div style="flex:1;height:7px;background:var(--line);border-radius:99px;overflow:hidden;"><div style="width:${Math.min(100, r.util24hPct)}%;height:100%;background:${col};border-radius:99px;"></div></div>
+                <b style="font-family:var(--mono);color:${col};min-width:42px;text-align:right;">${r.util24hPct}%</b>
+              </div>
+            </td>
+          </tr>`;
+        }).join('');
+        bodyEl.innerHTML = `
+          <div class="hub-detail-grid">
+            <div class="hub-detail-box" style="border-left-color:#7c3aed;"><small>Hiệu suất bến CHP (24h)</small><strong>${s.phpBerthUtilPct.toFixed(1)}%</strong><span>${s.phpOccHours24h}h / ${s.phpTotalBerths * 24}h (${s.phpTotalBerths} cầu)</span></div>
+            <div class="hub-detail-box" style="border-left-color:var(--cyan);"><small>Cầu đang có tàu (CHP)</small><strong>${s.phpBusyBerths} / ${s.phpTotalBerths} cầu</strong><span>Chiếm cầu tức thời: ${((s.phpBusyBerths / Math.max(1, s.phpTotalBerths)) * 100).toFixed(1)}%</span></div>
+            <div class="hub-detail-box" style="border-left-color:var(--amber);"><small>Thời gian nằm bến TB</small><strong>${s.phpAvgStayHrs > 0 ? s.phpAvgStayHrs + ' h/tàu' : '—'}</strong><span>Tính trên các chuyến có ETB–ETD</span></div>
+            <div class="hub-detail-box" style="border-left-color:var(--green);"><small>Thị phần tàu CHP / KV</small><strong>${s.phpSharePct.toFixed(1)}%</strong><span>${s.portWorking} / ${s.areaWorking} tàu đang cầu toàn HP</span></div>
+          </div>
+          <div style="font-size:11.5px;font-weight:850;color:var(--cyan);">1. Hệ thống Cảng Hải Phòng (5 đơn vị · 16 cầu chuẩn)</div>
+          <div class="tbl-wrap" style="max-height:240px;">
+            <table class="data-tbl"><thead><tr><th>Cảng / Chi nhánh</th><th style="text-align:right;">Số cầu</th><th style="text-align:right;">Đang có tàu</th><th style="text-align:right;">Lượt 24h</th><th style="text-align:right;">Giờ bến / 24h</th><th style="text-align:right;">Nằm bến TB</th><th>Hiệu suất 24h (%)</th></tr></thead><tbody>${renderEffRows(s.phpBerthRows || [])}</tbody></table>
+          </div>
+          ${(s.otherBerthRows && s.otherBerthRows.length) ? `
+            <div style="font-size:11.5px;font-weight:850;color:var(--muted);margin-top:4px;">2. Các cảng khác khu vực Hải Phòng (${s.otherBerthRows.length} cảng đang hoạt động)</div>
+            <div class="tbl-wrap" style="max-height:220px;">
+              <table class="data-tbl"><thead><tr><th>Cảng khu vực</th><th style="text-align:right;">Số cầu</th><th style="text-align:right;">Đang có tàu</th><th style="text-align:right;">Lượt 24h</th><th style="text-align:right;">Giờ bến / 24h</th><th style="text-align:right;">Nằm bến TB</th><th>Hiệu suất 24h (%)</th></tr></thead><tbody>${renderEffRows(s.otherBerthRows)}</tbody></table>
+            </div>` : ''}`;
       } else if (section === 'TIDE_DRAFT') {
         titleEl.textContent = '🌊 Thủy triều Trạm Hòn Dáu & Mớn An toàn Tân Vũ (App 1)';
         goBtn.textContent = '↗ Mở App 1 · Cấu hình Mớn & UKC';
@@ -12870,12 +13122,12 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       };
       const wb = XLSX.utils.book_new();
       const rows1 = [
-        { 'Phân hệ': 'App 1 · Toàn cảnh Cảng HP', 'Chỉ số KPI': 'Tàu làm hàng / Đến 24h / Rời 24h / LOA', 'Giá trị': `${s.portWorking} làm hàng · ${s.portArr24} đến · ${s.portDep24} rời · ${s.portTotalLoa}m` },
-        { 'Phân hệ': 'App 1 · Triều Hòn Dáu', 'Chỉ số KPI': 'Đỉnh / Ròng · Mớn Luồng TV', 'Giá trị': s.tide ? `${s.tide.highVal}m (${s.tide.highTime}) / ${s.tide.lowVal}m (${s.tide.lowTime}) · ${s.tide.chMin}-${s.tide.chMax}m` : '—' },
-        { 'Phân hệ': 'App 2 · Đội tàu Tân Vũ', 'Chỉ số KPI': 'Tàu hoạt động / Tiến độ / NS 60p / Net', 'Giá trị': `${s.vesselsCount} tàu · ${s.vesselPct ?? 0}% (${s.sumDone}/${s.sumTotal}) · 60p:${s.sum60mMph} · Net:${s.sumNetMph}` },
-        { 'Phân hệ': 'App 2 · Phân tích v2.6', 'Chỉ số KPI': 'Chờ xe % / SLA xe % / Cont khó / Nhường 25m', 'Giá trị': `${s.hubWaitPct ?? '—'}% / ${s.hubSlaPct ?? '—'}% / ${s.totalHardMoves} / ${s.totalNhuong25m}` },
-        { 'Phân hệ': 'App 3 · Tồn bãi & TEU', 'Chỉ số KPI': 'Tổng Cont / TEU / Block / Vùng', 'Giá trị': `${s.totalCont} cont / ${s.totalTeu} TEU (${s.slotCont} blk / ${s.zoneCont} vùng)` },
-        { 'Phân hệ': 'App 3 · Sức chứa & Chân bãi', 'Chỉ số KPI': 'Sức chứa % / Chân bãi % / TB tầng / Blk ≥85%', 'Giá trị': `${s.yardOccPct}% / ${s.groundOccPct}% / ${s.avgTier}T / ${s.over85Cnt} blk` },
+        { 'Phân hệ': 'Tổng quan · Toàn cảnh Cảng HP (5 cảng)', 'Chỉ số KPI': 'Tàu làm hàng / Đến 24h / Rời 24h / LOA', 'Giá trị': `${s.portWorking} làm hàng · ${s.portArr24} đến · ${s.portDep24} rời · ${s.portTotalLoa}m` },
+        { 'Phân hệ': 'Tổng quan · Triều Hòn Dáu', 'Chỉ số KPI': 'Đỉnh / Ròng · Mớn Luồng TV', 'Giá trị': s.tide ? `${s.tide.highVal}m (${s.tide.highTime}) / ${s.tide.lowVal}m (${s.tide.lowTime}) · ${s.tide.chMin}-${s.tide.chMax}m` : '—' },
+        { 'Phân hệ': 'Tổng quan · Hiệu suất bến (CHP)', 'Chỉ số KPI': 'Hiệu suất 24h % / Cầu chiếm / Nằm bến TB', 'Giá trị': `${s.phpBerthUtilPct}% · ${s.phpBusyBerths}/${s.phpTotalBerths} cầu · TB ${s.phpAvgStayHrs}h/tàu` },
+        { 'Phân hệ': 'Tổng quan · Toàn khu vực HP', 'Chỉ số KPI': 'Tàu toàn KV / Thị phần CHP / Phân vùng', 'Giá trị': `${s.areaWorking} tàu · Thị phần CHP ${s.phpSharePct}% (LH:${s.areaZoneCounts?.LACH_HUYEN || 0} · ĐV:${s.areaZoneCounts?.DINH_VU || 0} · SC:${s.areaZoneCounts?.SONG_CAM || 0})` },
+        { 'Phân hệ': 'Tân Vũ · Tàu & Cầu B1–B5', 'Chỉ số KPI': 'Tàu / Tiến độ / NS 60p / Net / Chờ xe / SLA', 'Giá trị': `${s.vesselsCount} tàu · ${s.vesselPct ?? 0}% (${s.sumDone}/${s.sumTotal}) · 60p:${s.sum60mMph} · Net:${s.sumNetMph} · Chờ:${s.hubWaitPct ?? '—'}% · SLA:${s.hubSlaPct ?? '—'}%` },
+        { 'Phân hệ': 'Tân Vũ · Tồn bãi & Sức chứa', 'Chỉ số KPI': 'Sức chứa % / Cont / TEU / Chân bãi / Blk ≥85%', 'Giá trị': `${s.yardOccPct}% · ${s.totalCont} cont (${s.totalTeu} TEU) · Chân ${s.groundOccPct}% · ${s.over85Cnt} blk ≥85%` },
         { 'Phân hệ': 'App 3 · Đảo chuyển ngày', 'Chỉ số KPI': 'Tỷ lệ ĐC / Số job ĐC / Tổng job', 'Giá trị': `${s.rehandlePct}% (${s.rehandleAll}/${s.jobsTotal})` },
         { 'Phân hệ': 'App 3 · Hàng ĐB & Xe bãi', 'Chỉ số KPI': 'RF / IMO / Hold / >90n / Xe bãi / Lưu TB', 'Giá trị': `${s.rfCont} RF · ${s.dgCont} IMO · ${s.holdCont} Hold · ${s.over90Cont} >90n · ${s.trucksActive} xe · Lưu ${s.avgDwell}n` }
       ];
@@ -13332,6 +13584,198 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     }
   });
   B.startPolling();
+})();
+</script>
+<script id="chp-hub-modal-resizer-v1930">
+(function initHubModalResizer() {
+  'use strict';
+
+  const EXCLUDED_MODAL_IDS = new Set(['pinModal', 'changePinModal', 'internalLaunchModal', 'yardTokenModal']);
+
+  function isEligibleModal(box) {
+    if (!box || !(box instanceof HTMLElement)) return false;
+    const parent = box.closest('.modal-bg, .vog-shade');
+    if (parent && parent.id && EXCLUDED_MODAL_IDS.has(parent.id)) return false;
+    return box.classList.contains('modal-box') || box.classList.contains('vog-modal');
+  }
+
+  function saveShadeState(box) {
+    const shade = box.closest('.modal-bg, .vog-shade');
+    if (!shade) return;
+    shade.dataset.rszMax = box.classList.contains('is-maximized') ? '1' : '';
+    shade.dataset.rszUser = box.classList.contains('is-user-resized') ? '1' : '';
+    shade.dataset.rszW = box.style.width || '';
+    shade.dataset.rszH = box.style.height || '';
+  }
+
+  function restoreShadeState(box) {
+    const shade = box.closest('.modal-bg, .vog-shade');
+    if (!shade) return;
+    if (shade.dataset.rszMax === '1') {
+      box.classList.add('is-maximized');
+    } else if (shade.dataset.rszUser === '1') {
+      box.classList.add('is-user-resized');
+      if (shade.dataset.rszW) box.style.width = shade.dataset.rszW;
+      if (shade.dataset.rszH) box.style.height = shade.dataset.rszH;
+    }
+  }
+
+  function toggleMaximize(box, btn) {
+    const isMax = box.classList.toggle('is-maximized');
+    if (isMax) {
+      box.dataset.prevW = box.style.width || '';
+      box.dataset.prevH = box.style.height || '';
+    } else {
+      box.style.width = box.dataset.prevW || '';
+      box.style.height = box.dataset.prevH || '';
+    }
+    if (btn) {
+      btn.textContent = isMax ? '🗗 Thu gọn' : '⛶ Phóng to';
+      btn.title = isMax ? 'Thu gọn về kích thước trước đó' : 'Phóng to cửa sổ đầy màn hình';
+    }
+    saveShadeState(box);
+    setTimeout(() => window.dispatchEvent(new Event('resize')), 40);
+  }
+
+  function resetSize(box) {
+    box.classList.remove('is-maximized', 'is-user-resized');
+    box.style.width = '';
+    box.style.height = '';
+    const maxBtn = box.querySelector('.hub-rsz-max-btn');
+    if (maxBtn) maxBtn.textContent = '⛶ Phóng to';
+    saveShadeState(box);
+    setTimeout(() => window.dispatchEvent(new Event('resize')), 40);
+  }
+
+  function startPointerResize(e, box, mode) {
+    if (e.button !== undefined && e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    const rect = box.getBoundingClientRect();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const startW = rect.width;
+    const startH = rect.height;
+
+    box.classList.remove('is-maximized');
+    box.classList.add('is-user-resized');
+    const maxBtn = box.querySelector('.hub-rsz-max-btn');
+    if (maxBtn) maxBtn.textContent = '⛶ Phóng to';
+
+    box.style.width = `${Math.round(startW)}px`;
+    box.style.height = `${Math.round(startH)}px`;
+
+    const grip = box.querySelector('.hub-rsz-grip');
+    if (grip) grip.classList.add('active');
+    document.body.classList.add('hub-resizing-active');
+
+    const minW = Math.min(340, window.innerWidth - 20);
+    const minH = Math.min(240, window.innerHeight - 20);
+    const maxW = Math.round(window.innerWidth * 0.98);
+    const maxH = Math.round(window.innerHeight * 0.96);
+
+    const onMove = (ev) => {
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      if (mode === 'se' || mode === 'e') {
+        const nw = Math.max(minW, Math.min(maxW, Math.round(startW + dx * 2)));
+        box.style.width = `${nw}px`;
+      } else if (mode === 'w') {
+        const nw = Math.max(minW, Math.min(maxW, Math.round(startW - dx * 2)));
+        box.style.width = `${nw}px`;
+      }
+      if (mode === 'se' || mode === 's') {
+        const nh = Math.max(minH, Math.min(maxH, Math.round(startH + dy * 2)));
+        box.style.height = `${nh}px`;
+      }
+    };
+
+    const onUp = () => {
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', onUp);
+      document.removeEventListener('pointercancel', onUp);
+      if (grip) grip.classList.remove('active');
+      document.body.classList.remove('hub-resizing-active');
+      saveShadeState(box);
+      window.dispatchEvent(new Event('resize'));
+    };
+
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', onUp);
+    document.addEventListener('pointercancel', onUp);
+  }
+
+  function enhanceModalBox(box) {
+    if (!isEligibleModal(box)) return;
+    box.classList.add('is-resizable');
+    restoreShadeState(box);
+
+    if (!box.querySelector(':scope > .hub-rsz-grip')) {
+      const grip = document.createElement('div');
+      grip.className = 'hub-rsz-grip';
+      grip.title = 'Kéo để phóng to / thu nhỏ cửa sổ (nhấp đúp để về mặc định)';
+      grip.innerHTML = '<svg width="13" height="13" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M11 3L3 11M11 7L7 11M11 10.5L10.5 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+      grip.addEventListener('pointerdown', (e) => startPointerResize(e, box, 'se'));
+      grip.addEventListener('dblclick', (e) => { e.stopPropagation(); resetSize(box); });
+      box.appendChild(grip);
+
+      const edgeR = document.createElement('div');
+      edgeR.className = 'hub-rsz-edge-r';
+      edgeR.title = 'Kéo ngang để mở rộng / thu hẹp';
+      edgeR.addEventListener('pointerdown', (e) => startPointerResize(e, box, 'e'));
+      box.appendChild(edgeR);
+
+      const edgeL = document.createElement('div');
+      edgeL.className = 'hub-rsz-edge-l';
+      edgeL.title = 'Kéo ngang để mở rộng / thu hẹp';
+      edgeL.addEventListener('pointerdown', (e) => startPointerResize(e, box, 'w'));
+      box.appendChild(edgeL);
+
+      const edgeB = document.createElement('div');
+      edgeB.className = 'hub-rsz-edge-b';
+      edgeB.title = 'Kéo dọc để tăng / giảm chiều cao';
+      edgeB.addEventListener('pointerdown', (e) => startPointerResize(e, box, 's'));
+      box.appendChild(edgeB);
+    }
+
+    const head = box.querySelector(':scope > .modal-head, :scope > .vog-modal-head');
+    if (head && !head.querySelector('.hub-rsz-max-btn')) {
+      const maxBtn = document.createElement('button');
+      maxBtn.type = 'button';
+      maxBtn.className = box.classList.contains('vog-modal') ? 'vog-btn hub-rsz-max-btn' : 'sm ghost hub-rsz-max-btn';
+      maxBtn.textContent = box.classList.contains('is-maximized') ? '🗗 Thu gọn' : '⛶ Phóng to';
+      maxBtn.title = 'Phóng to / Thu gọn cửa sổ (hoặc kéo góc dưới phải / các cạnh)';
+      maxBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleMaximize(box, maxBtn);
+      });
+
+      const closeBtn = Array.from(head.querySelectorAll('button')).reverse().find(b => /đóng|✕/i.test(b.textContent || ''));
+      if (closeBtn && closeBtn.parentElement) {
+        closeBtn.parentElement.insertBefore(maxBtn, closeBtn);
+      } else {
+        head.appendChild(maxBtn);
+      }
+
+      if (!head.dataset.rszDblBound) {
+        head.dataset.rszDblBound = '1';
+        head.addEventListener('dblclick', (e) => {
+          if (e.target.closest('button, input, select, a')) return;
+          toggleMaximize(box, maxBtn);
+        });
+      }
+    }
+  }
+
+  function scanAll() {
+    document.querySelectorAll('.modal-box, .vog-modal').forEach(enhanceModalBox);
+  }
+
+  scanAll();
+  const obs = new MutationObserver(() => scanAll());
+  obs.observe(document.body, { childList: true, subtree: true });
+  window.HubModalResizer = { scanAll, enhanceModalBox, resetSize, toggleMaximize };
 })();
 </script>
 </body>
