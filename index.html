@@ -1172,7 +1172,11 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
 #view-bots .card-head { padding: 6px 10px; }
 #view-bots .card-head h3 { font-size: 12.2px; gap: 5px; }
 #view-bots .card-body { padding: 8px 10px; gap: 7px; }
-#view-bots .grid-3 { gap: 9px; }
+#view-bots .grid-3 { gap: 10px; align-items: stretch; }
+#view-bots .grid-3 > .card { display: flex; flex-direction: column; height: 100%; }
+#view-bots .grid-3 > .card > .card-head { min-height: 36px; flex-shrink: 0; }
+#view-bots .grid-3 > .card > .card-body { display: flex; flex-direction: column; flex: 1; gap: 7px; }
+.bot-top-zone { min-height: 112px; display: flex; flex-direction: column; justify-content: flex-start; gap: 5px; }
 
 .bot-topbar {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
@@ -1218,7 +1222,9 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
 .bot-more[open] > summary::after { content: "▴"; }
 .bot-more-body { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; }
 .bot-log-compact {
-  max-height: 118px !important; padding: 6px 8px !important;
+  margin-top: auto;
+  height: 145px !important; min-height: 145px !important; max-height: 145px !important;
+  padding: 6px 8px !important;
   font-size: 10.2px !important; line-height: 1.38 !important; border-radius: 7px !important;
 }
 .bot-meta-strip {
@@ -1868,7 +1874,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           </div>
         </div>
 
-        <!-- TẦNG 2: 3 THẺ ĐIỀU KHIỂN CHUYÊN SÂU TỪNG BOT -->
+        <!-- TẦNG 2: 3 THẺ ĐIỀU KHIỂN CHUYÊN SÂU TỪNG BOT (CHIỀU CAO BẰNG NHAU · ĐỒNG BỘ NÚT CHỨC NĂNG) -->
         <div class="grid-3">
           <!-- BOT 1: BOT TÀU XUẤT -->
           <div class="card" id="cardBot1">
@@ -1877,44 +1883,48 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
               <span class="badge" id="b1StateBadge">Đang tải...</span>
             </div>
             <div class="card-body">
-              <div id="b1GuardAlert" style="display:none;padding:5px 8px;border-radius:7px;background:rgba(239,68,68,0.14);border:1px solid var(--red);font-size:10.8px;font-weight:700;color:var(--red);"></div>
-
-              <div class="bot-form-compact">
-                <div class="field"><label>Session ID</label><input id="b1SessionId" placeholder="SITC_HP_2612" /></div>
-                <div class="field"><label>Mã tàu OM</label><input id="b1VesselCode" placeholder="SIHP" /></div>
-                <div class="field"><label>Năm / Chuyến</label><input id="b1VesselSeq" value="AUTO_LATEST" placeholder="AUTO_LATEST" /></div>
-                <div class="field"><label>Trích xuất</label>
-                  <select id="b1ExtractMode">
-                    <option value="EXCEL_ALL">EXCEL_ALL (3 màn)</option>
-                    <option value="EXCEL">EXCEL (Job+Tent)</option>
-                    <option value="EXCEL_EXPORT_ONLY">EXCEL_EXPORT</option>
-                    <option value="CLIPBOARD">CLIPBOARD</option>
-                  </select>
+              <div class="bot-top-zone">
+                <div id="b1GuardAlert" style="display:none;padding:5px 8px;border-radius:7px;background:rgba(239,68,68,0.14);border:1px solid var(--red);font-size:10.8px;font-weight:700;color:var(--red);"></div>
+                <div class="bot-form-compact">
+                  <div class="field"><label>Session ID</label><input id="b1SessionId" placeholder="SITC_HP_2612" /></div>
+                  <div class="field"><label>Mã tàu OM</label><input id="b1VesselCode" placeholder="SIHP" /></div>
+                  <div class="field"><label>Năm / Chuyến</label><input id="b1VesselSeq" value="AUTO_LATEST" placeholder="AUTO_LATEST" /></div>
+                  <div class="field"><label>Trích xuất</label>
+                    <select id="b1ExtractMode">
+                      <option value="EXCEL_ALL">EXCEL_ALL (3 màn)</option>
+                      <option value="EXCEL">EXCEL (Job+Tent)</option>
+                      <option value="EXCEL_EXPORT_ONLY">EXCEL_EXPORT</option>
+                      <option value="CLIPBOARD">CLIPBOARD</option>
+                    </select>
+                  </div>
                 </div>
               </div>
 
               <div class="bot-cmd-group">
                 <div class="bot-group-row">
-                  <span class="bot-group-lbl">Hàng đợi</span>
-                  <button type="button" class="bot-btn success" data-bot="BOT_VESSEL" data-perm="RUN_BOT" onclick="BotHub.sendVesselQueue('START')">▶ START</button>
-                  <button type="button" class="bot-btn danger" data-bot="BOT_VESSEL" data-perm="RUN_BOT" onclick="BotHub.sendVesselQueue('STOPPED')">⏹ Dừng tàu</button>
+                  <span class="bot-group-lbl">Vận hành</span>
+                  <button type="button" class="bot-btn success" data-bot="BOT_VESSEL" data-perm="RUN_BOT" onclick="BotHub.sendVesselQueue('START')">▶ Chạy tàu</button>
+                  <button type="button" class="bot-btn warning" data-bot="BOT_VESSEL" data-perm="RUN_BOT" onclick="BotHub.sendVesselQueue('STOPPED')">⏸ Dừng</button>
+                  <button type="button" class="bot-btn" data-bot="BOT_VESSEL" data-perm="RUN_BOT" data-admin-cmd="1" onclick="BotHub.sendVesselProcess('UNLOCK_LOGIN_GUARD')">🔓 Guard</button>
                 </div>
                 <div class="bot-group-row">
-                  <span class="bot-group-lbl">Tiến trình</span>
-                  <button type="button" class="bot-btn warning" data-bot="BOT_VESSEL" data-perm="RUN_BOT" onclick="BotHub.sendVesselProcess('RESTART_OM')">🔄 OM</button>
-                  <button type="button" class="bot-btn" data-bot="BOT_VESSEL" data-perm="RUN_BOT" onclick="BotHub.sendVesselProcess('RESTART_BOT')">🔁 Bot</button>
-                  <button type="button" class="bot-btn primary" data-bot="BOT_VESSEL" data-perm="RUN_BOT" onclick="BotHub.sendVesselProcess('RESTART_BOTH')">⚡ Cả 2</button>
-                  <button type="button" class="bot-btn danger" data-bot="BOT_VESSEL" data-perm="RUN_BOT" data-admin-cmd="1" onclick="BotHub.sendVesselProcess('KILL_OM')">🔪 Kill OM</button>
-                  <button type="button" class="bot-btn warning" data-bot="BOT_VESSEL" data-perm="RUN_BOT" data-admin-cmd="1" onclick="BotHub.sendVesselProcess('UNLOCK_LOGIN_GUARD')">🔓 Guard</button>
+                  <span class="bot-group-lbl">Hệ thống</span>
+                  <button type="button" class="bot-btn primary" data-bot="BOT_VESSEL" data-perm="RUN_BOT" data-admin-cmd="1" onclick="BotHub.sendVesselProcess('START_LOGIN')">🔑 Đăng nhập</button>
+                  <button type="button" class="bot-btn warning" data-bot="BOT_VESSEL" data-perm="RUN_BOT" onclick="BotHub.sendVesselProcess('RESTART_OM')">🔄 Reset OM</button>
+                  <button type="button" class="bot-btn" data-bot="BOT_VESSEL" data-perm="RUN_BOT" onclick="BotHub.sendVesselProcess('RESTART_BOT')">🔁 Reset Bot</button>
+                  <button type="button" class="bot-btn danger" data-bot="BOT_VESSEL" data-perm="RUN_BOT" data-admin-cmd="1" onclick="BotHub.sendVesselProcess('KILL_OM')">🛑 Đóng OM</button>
                 </div>
               </div>
 
               <details class="bot-more">
-                <summary>🔑 Tài khoản OM (trống = giữ mặc định trên máy Bot)</summary>
+                <summary>🔑 Tài khoản OM &amp; Mở rộng (trống = giữ mặc định .env)</summary>
                 <div class="bot-more-body">
                   <div class="bot-form-compact">
-                    <div class="field"><label>User OM</label><input id="b1TosUser" placeholder="Tùy chọn" autocomplete="off" /></div>
-                    <div class="field"><label>Pass OM (tự xóa)</label><input id="b1TosPass" type="password" placeholder="Tùy chọn" autocomplete="new-password" /></div>
+                    <div class="field"><label>User OM</label><input id="b1TosUser" placeholder="Tài khoản PL-TOS" autocomplete="off" /></div>
+                    <div class="field"><label>Pass OM (tự xóa)</label><input id="b1TosPass" type="password" placeholder="Mật khẩu PL-TOS" autocomplete="new-password" /></div>
+                  </div>
+                  <div class="bot-group-row">
+                    <button type="button" class="bot-btn primary" data-bot="BOT_VESSEL" data-perm="RUN_BOT" onclick="BotHub.sendVesselProcess('RESTART_BOTH')">⚡ Reset cả OM + Bot</button>
                   </div>
                 </div>
               </details>
@@ -1930,36 +1940,44 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
               <span class="badge" id="b2StateBadge">Đang tải...</span>
             </div>
             <div class="card-body">
-              <div class="bot-meta-strip">
-                <span id="b2SyncMeta">Chưa có dữ liệu đồng bộ</span>
-                <button type="button" class="bot-btn ghost" id="btnYardTokenOpt" onclick="BotHub.openYardTokenModal()" title="Dự phòng: chỉ cần nếu Supabase Bãi chưa chạy SQL 08_YARD_BOT_HUB_SSO_NO_PIN.sql">🔑 Dự phòng</button>
+              <div class="bot-top-zone">
+                <div class="bot-meta-strip">
+                  <span id="b2SyncMeta">Chưa có dữ liệu đồng bộ</span>
+                  <button type="button" class="bot-btn ghost" id="btnYardTokenOpt" onclick="BotHub.openYardTokenModal()" title="Dự phòng: chỉ cần nếu Supabase Bãi chưa chạy SQL 08_YARD_BOT_HUB_SSO_NO_PIN.sql">🔑 Dự phòng</button>
+                </div>
+                <div class="bot-form-compact">
+                  <div class="field"><label>Quét bù Bãi · Từ ngày</label><input id="b2YjFromDate" type="date" /></div>
+                  <div class="field"><label>Đến ngày</label><input id="b2YjToDate" type="date" /></div>
+                </div>
               </div>
 
               <div class="bot-cmd-group">
                 <div class="bot-group-row">
                   <span class="bot-group-lbl">Vận hành</span>
-                  <button type="button" class="bot-btn success" data-bot="BOT_YARD" data-perm="RUN_BOT" onclick="BotHub.sendYardCmd('RUN_ONCE')">⚡ 1 chu kỳ</button>
-                  <button type="button" class="bot-btn primary" data-bot="BOT_YARD" data-perm="RUN_BOT" onclick="BotHub.sendYardCmd('RESUME')">▶ 24/7</button>
+                  <button type="button" class="bot-btn success" data-bot="BOT_YARD" data-perm="RUN_BOT" onclick="BotHub.sendYardCmd('RESUME')">▶ 24/7</button>
                   <button type="button" class="bot-btn warning" data-bot="BOT_YARD" data-perm="RUN_BOT" onclick="BotHub.sendYardCmd('PAUSE')">⏸ Dừng</button>
+                  <button type="button" class="bot-btn primary" data-bot="BOT_YARD" data-perm="RUN_BOT" onclick="BotHub.sendYardCmd('RUN_ONCE')">⚡ 1 chu kỳ</button>
                   <button type="button" class="bot-btn" data-bot="BOT_YARD" data-perm="RUN_BOT" onclick="BotHub.sendYardCmd('ARCHIVE_NOW')">📦 Chốt sổ</button>
                 </div>
                 <div class="bot-group-row">
-                  <span class="bot-group-lbl">PL-TOS OM</span>
-                  <button type="button" class="bot-btn warning" data-bot="BOT_YARD" data-perm="RUN_BOT" data-admin-cmd="1" onclick="BotHub.sendYardCmd('RESTART_OM')">🔄 Restart OM</button>
+                  <span class="bot-group-lbl">Hệ thống</span>
+                  <button type="button" class="bot-btn primary" data-bot="BOT_YARD" data-perm="RUN_BOT" data-admin-cmd="1" onclick="BotHub.sendYardCmd('START_LOGIN')">🔑 Đăng nhập</button>
+                  <button type="button" class="bot-btn warning" data-bot="BOT_YARD" data-perm="RUN_BOT" data-admin-cmd="1" onclick="BotHub.sendYardCmd('RESTART_OM')">🔄 Reset OM</button>
+                  <button type="button" class="bot-btn" data-bot="BOT_YARD" data-perm="RUN_BOT" data-admin-cmd="1" onclick="BotHub.sendYardCmd('RESTART_BOT')">🔁 Reset Bot</button>
                   <button type="button" class="bot-btn danger" data-bot="BOT_YARD" data-perm="RUN_BOT" data-admin-cmd="1" onclick="BotHub.sendYardCmd('STOP_OM')">🛑 Đóng OM</button>
-                  <button type="button" class="bot-btn" data-bot="BOT_YARD" data-perm="RUN_BOT" data-admin-cmd="1" onclick="BotHub.sendYardConfig()" title="Áp chu kỳ Cổng 90s · Bãi 180s · Xe nâng 300s">⚙️ 90/180/300s</button>
                 </div>
               </div>
 
               <details class="bot-more">
-                <summary>🚀 Mở &amp; Đăng nhập OM từ xa (START_LOGIN)</summary>
+                <summary>🔑 Tài khoản OM, Quét bù &amp; Chu kỳ (90/180/300s)</summary>
                 <div class="bot-more-body">
                   <div class="bot-form-compact">
-                    <div class="field"><label>User OM</label><input id="b2OmUser" placeholder="Tài khoản PL-TOS" autocomplete="off" /></div>
+                    <div class="field"><label>User OM</label><input id="b2OmUser" placeholder="Tài khoản PL-TOS (trống=.env)" autocomplete="off" /></div>
                     <div class="field"><label>Pass OM (tự xóa)</label><input id="b2OmPass" type="password" placeholder="Mật khẩu PL-TOS" autocomplete="new-password" /></div>
                   </div>
                   <div class="bot-group-row">
-                    <button type="button" class="bot-btn primary" data-bot="BOT_YARD" data-perm="RUN_BOT" data-admin-cmd="1" onclick="BotHub.sendYardCmd('START_LOGIN')">🚀 Mở &amp; Đăng nhập OM</button>
+                    <button type="button" class="bot-btn primary" data-bot="BOT_YARD" data-perm="RUN_BOT" onclick="BotHub.sendYardRangeBackfill()">📅 Quét bù CV Bãi</button>
+                    <button type="button" class="bot-btn" data-bot="BOT_YARD" data-perm="RUN_BOT" data-admin-cmd="1" onclick="BotHub.sendYardConfig()" title="Áp chu kỳ Cổng 90s · Bãi 180s · Xe nâng 300s">⚙️ 90/180/300s</button>
                   </div>
                 </div>
               </details>
@@ -1975,30 +1993,39 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
               <span class="badge" id="b3StateBadge">Đang tải...</span>
             </div>
             <div class="card-body">
-              <div id="b3GuardAlert" style="display:none;"></div>
-              <div id="b3ActivityBar" style="padding:5px 7px;border-radius:7px;background:rgba(56,189,248,0.09);border:1px solid var(--line);font-size:10.6px;line-height:1.38;">
-                Đang đọc <code>bot3_live_status.json</code>...
+              <div class="bot-top-zone">
+                <div id="b3GuardAlert" style="display:none;"></div>
+                <div id="b3ActivityBar" style="padding:5px 7px;border-radius:7px;background:rgba(56,189,248,0.09);border:1px solid var(--line);font-size:10.6px;line-height:1.35;">
+                  Đang đọc <code>bot3_live_status.json</code>...
+                </div>
+                <div id="b3MetaBox" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;font-size:10.2px;line-height:1.28;"></div>
               </div>
-              <div id="b3MetaBox" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;font-size:10.4px;line-height:1.32;"></div>
 
               <div class="bot-cmd-group">
                 <div class="bot-group-row">
-                  <span class="bot-group-lbl">Quét nhanh</span>
-                  <button type="button" class="bot-btn primary" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('RUN_CANGVU')">🚢 Cảng vụ</button>
-                  <button type="button" class="bot-btn" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('SYNC_HISTORY')">📦 Kho</button>
-                  <button type="button" class="bot-btn" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('RUN_TIDE')">🌊 Triều</button>
-                </div>
-                <div class="bot-group-row">
-                  <span class="bot-group-lbl">Điều khiển</span>
+                  <span class="bot-group-lbl">Vận hành</span>
                   <button type="button" class="bot-btn success" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('RESUME')">▶ 24/7</button>
                   <button type="button" class="bot-btn warning" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('PAUSE')">⏸ Dừng</button>
-                  <button type="button" class="bot-btn" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('RUN_CSKH_YESTERDAY')">🕗 CSKH qua</button>
+                  <button type="button" class="bot-btn primary" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('RUN_CANGVU')">🚢 CV</button>
+                  <button type="button" class="bot-btn" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('RUN_TIDE')">🌊 Triều</button>
+                  <button type="button" class="bot-btn" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('RUN_CSKH_YESTERDAY')">🕗 CSKH</button>
+                </div>
+                <div class="bot-group-row">
+                  <span class="bot-group-lbl">Hệ thống</span>
+                  <button type="button" class="bot-btn primary" data-bot="BOT_CSKH" data-perm="RUN_BOT" data-admin-cmd="1" onclick="BotHub.sendBot3Cmd('START_LOGIN')">🔑 Đăng nhập</button>
+                  <button type="button" class="bot-btn warning" data-bot="BOT_CSKH" data-perm="RUN_BOT" data-admin-cmd="1" onclick="BotHub.sendBot3Cmd('RESTART_OM')">🔄 Reset OM</button>
+                  <button type="button" class="bot-btn" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('RESTART_BOT')">🔁 Reset Bot</button>
+                  <button type="button" class="bot-btn danger" data-bot="BOT_CSKH" data-perm="RUN_BOT" data-admin-cmd="1" onclick="BotHub.sendBot3Cmd('STOP_OM')">🛑 Đóng OM</button>
                 </div>
               </div>
 
               <details class="bot-more">
-                <summary>📥 Cào bù Cảng vụ &amp; Quét CSKH theo ngày chọn</summary>
+                <summary>🔑 Tài khoản OM, Cào bù Cảng vụ &amp; Quét CSKH</summary>
                 <div class="bot-more-body">
+                  <div class="bot-form-compact">
+                    <div class="field"><label>User OM</label><input id="b3OmUser" placeholder="Tài khoản PL-TOS (trống=.env)" autocomplete="off" /></div>
+                    <div class="field"><label>Pass OM (tự xóa)</label><input id="b3OmPass" type="password" placeholder="Mật khẩu PL-TOS" autocomplete="new-password" /></div>
+                  </div>
                   <div class="bot-form-compact">
                     <div class="field"><label>Cảng vụ · Từ ngày</label><input id="b3CvFromDate" type="date" /></div>
                     <div class="field"><label>Đến ngày</label><input id="b3CvToDate" type="date" /></div>
@@ -2007,6 +2034,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
                     <button type="button" class="bot-btn" onclick="BotHub.setBot3CvPreset(30)">30n</button>
                     <button type="button" class="bot-btn" onclick="BotHub.setBot3CvPreset(60)">60n</button>
                     <button type="button" class="bot-btn" onclick="BotHub.setBot3CvPreset(90)">90n</button>
+                    <button type="button" class="bot-btn" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('SYNC_HISTORY')">📦 Kho</button>
                     <button type="button" class="bot-btn primary" data-bot="BOT_CSKH" data-perm="RUN_BOT" onclick="BotHub.sendBot3Cmd('BACKFILL_CANGVU')">📥 Cào bù CV</button>
                   </div>
                   <div class="bot-group-row" style="border-top:1px dashed var(--line);padding-top:5px;">
@@ -10338,12 +10366,17 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       const yst = yardStatus.status === 'fulfilled' ? yardStatus.value : null;
       if (yst) {
         const nowMs = yst.server_now ? Date.parse(yst.server_now) : Date.now();
-        const hbMs = yst.last_heartbeat ? Date.parse(yst.last_heartbeat) : (yst.updated_at ? Date.parse(yst.updated_at) : 0);
-        const ageSec = hbMs ? Math.max(0, Math.round((nowMs - hbMs) / 1000)) : 99999;
-        const online = ageSec <= 35;
-        $('b2StateBadge').textContent = online ? `ONLINE · ${yst.bot_status || 'OK'}` : `OFFLINE (${ageSec > 9000 ? '—' : ageSec + 's'})`;
+        const _pTs = v => { const t = v ? Date.parse(v) : 0; return Number.isFinite(t) ? t : 0; };
+        const hbMs = Math.max(_pTs(yst.last_heartbeat), _pTs(yst.updated_at));
+        const syncMs = Math.max(_pTs(yst.last_yard_sync), _pTs(yst.last_forklift_sync), _pTs(yst.last_gate_sync));
+        const aliveMs = Math.max(hbMs, syncMs);
+        const ageSec = aliveMs ? Math.max(0, Math.round((nowMs - aliveMs) / 1000)) : 99999;
+        const working = Boolean(yst.om_running || yst.bot_status === 'RUNNING' || yst.command_status === 'EXECUTING');
+        const online = ageSec <= 90;
+        const busy = !online && working && ageSec <= 300;
+        $('b2StateBadge').textContent = online ? `ONLINE · ${yst.bot_status || 'OK'}` : (busy ? `BẬN · CÀO DỮ LIỆU (${Math.floor(ageSec/60)}p${String(ageSec%60).padStart(2,'0')}s)` : `OFFLINE (${ageSec > 9000 ? '—' : ageSec + 's'})`);
         $('b2StateBadge').className = online ? 'badge ok' : 'badge warn';
-        if ($('ovBot2Val')) $('ovBot2Val').textContent = online ? (yst.bot_status || 'ONLINE') : 'OFFLINE';
+        if ($('ovBot2Val')) $('ovBot2Val').textContent = online ? (yst.bot_status || 'ONLINE') : (busy ? 'ĐANG BẬN' : 'OFFLINE');
         if ($('ovBot2Sub')) $('ovBot2Sub').textContent = `OM: ${yst.om_running ? 'Đang chạy' : 'Chưa rõ'} · Lệnh: ${yst.command_status || 'IDLE'}`;
         $('b2SyncMeta').textContent = `Bãi: ${fmtTime(yst.last_yard_sync)} · Cổng: ${fmtTime(yst.last_gate_sync)}`;
         if ($('ovBot2Detail')) $('ovBot2Detail').innerHTML = `Trạng thái: <b>${esc(yst.bot_status || '—')}</b> · Lệnh: <b>${esc(yst.command || 'IDLE')} (${esc(yst.command_status || '—')})</b><br>${esc(yst.command_message || '—')}`;
@@ -10582,10 +10615,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         if (!auth) return;
         const omUser = $('b2OmUser').value.trim() || null;
         const omPass = $('b2OmPass').value || null;
-        if (command === 'START_LOGIN' && (!omUser || !omPass)) {
-          toast('Vui lòng nhập User OM & Pass OM cho lệnh START_LOGIN!', 'err');
-          return;
-        }
+        // Nếu bỏ trống User/Pass OM trên Hub, Bot 2 sẽ tự dùng PLTOS_USER / PLTOS_PASS trong tệp .env trên máy trạm
         let activeToken = HubAuth.getYardBotToken();
         if (!activeToken && auth.pin) {
           activeToken = await HubAuth.acquireYardTokenSmart(HubAuth.session?.username, auth.pin);
@@ -10632,7 +10662,20 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     },
 
     sendYardConfig() {
-      this.sendYardCmd('UPDATE_CONFIG', { gate: 90, yard: 180, forklift: 300, retentionDays: 548 });
+      this.sendYardCmd('UPDATE_CONFIG', { gate: 90, yard: 180, forklift: 300, retentionDays: 1095 });
+    },
+
+    sendYardRangeBackfill() {
+      const fIso = ($('b2YjFromDate')?.value || '').trim();
+      const tIso = ($('b2YjToDate')?.value || fIso).trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fIso) || !/^\d{4}-\d{2}-\d{2}$/.test(tIso)) {
+        toast('Vui lòng chọn đầy đủ Từ ngày → Đến ngày cho Bot 2!', 'err');
+        return;
+      }
+      const isoToVn = s => { const p = s.split('-'); return `${p[2]}/${p[1]}/${p[0]}`; };
+      const lo = fIso <= tIso ? fIso : tIso;
+      const hi = fIso <= tIso ? tIso : fIso;
+      this.sendYardCmd('SCRAPE_YARD_JOBS_RANGE', { yardJobsFrom: isoToVn(lo), yardJobsTo: isoToVn(hi) });
     },
 
     openYardTokenModal() {
@@ -10719,6 +10762,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           date: action === 'RUN_CSKH_DATE' ? cskhDate : null,
           from_date: action === 'BACKFILL_CANGVU' ? cvFrom : null,
           to_date: action === 'BACKFILL_CANGVU' ? cvTo : null,
+          tos_user: (action === 'START_LOGIN' || action === 'RESTART_OM') ? (($('b3OmUser')?.value || '').trim() || null) : null,
+          tos_pass: (action === 'START_LOGIN' || action === 'RESTART_OM') ? ($('b3OmPass')?.value || null) : null,
           requested_by: `HUB:${auth.actor}`,
           requested_at: nowIso,
           status: 'PENDING',
@@ -10734,6 +10779,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
 
 
 
+        if ($('b3OmPass')) $('b3OmPass').value = '';
         this._bucketCache.portDocs.ts = 0;
         toast(`Đã gửi lệnh [${action}] tới Bot 3 (thực thi trong ~10s)!`, 'ok');
         this.refreshAll(true);
@@ -10744,6 +10790,12 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
 
     startPolling() {
       if ($('b3CvFromDate') && !$('b3CvFromDate').value) this.setBot3CvPreset(90);
+      if ($('b2YjFromDate') && !$('b2YjFromDate').value) {
+        const nowVn = new Date(Date.now() + 7 * 3600000);
+        const yestVn = new Date(nowVn.getTime() - 86400000);
+        $('b2YjFromDate').value = yestVn.toISOString().slice(0, 10);
+        if ($('b2YjToDate')) $('b2YjToDate').value = nowVn.toISOString().slice(0, 10);
+      }
       if (this.timer) clearInterval(this.timer);
       this.timer = setInterval(() => {
         if (HubAuth.session && !document.hidden) this.refreshAll(false);
