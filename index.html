@@ -1477,7 +1477,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
                 </div>
                 <div class="hub-kpi-val-row">
                   <div class="hub-kpi-val" id="hkBerthEffPct">—%</div>
-                  <span class="hub-kpi-chip" id="hkBerthBusyChip">0/16 cầu</span>
+                  <span class="hub-kpi-chip" id="hkBerthBusyChip">0/14 cầu</span>
                 </div>
                 <div class="hub-kpi-sub" id="hkBerthEffSub">Nằm bến TB: —h · TV:—/5 · HTIT:—/2 · ĐV:—/2</div>
                 <div class="hub-kpi-meter"><i id="hkBerthEffBar" style="width:0%;background:#7c3aed;"></i></div>
@@ -1513,7 +1513,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           <div class="hub-kpi-tier" style="--tier-col:#059669;">
             <div class="hub-kpi-tier-head">
               <b>🏗️ KPI Khai thác · Chi nhánh Cảng Tân Vũ</b>
-              <span>Tàu &amp; Cầu B1–B5 · Tồn bãi &amp; Sức chứa · Đảo chuyển · Đặc biệt &amp; Xe bãi</span>
+              <span>Tàu &amp; Cầu B1–B5 · Tồn bãi &amp; Sức chứa · Đảo chuyển · TB Chờ TB nâng/hạ</span>
             </div>
             <div class="hub-kpi-grid">
               <!-- 5. TÀU & CẦU TÂN VŨ (APP 1 + APP 2) -->
@@ -1585,25 +1585,25 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
                 </div>
               </div>
 
-              <!-- 8. HÀNG ĐẶC BIỆT & XE BÃI TÂN VŨ (APP 3) -->
-              <div class="hub-kpi-card" id="kpiCardSpecial" style="--kpi-accent:#eab308;" onclick="HubKpiDashboard.openDetailModal('SPECIAL_TRUCKS')" title="Bấm xem chi tiết Container Lạnh RF, IMO, Hold, Lưu &gt;90n &amp; Xe bãi Tân Vũ">
+              <!-- 8. TB CHỜ THIẾT BỊ NÂNG/HẠ (APP 3 — PHÂN TÁCH HÀNG F / VỎ E) -->
+              <div class="hub-kpi-card" id="kpiCardSpecial" style="--kpi-accent:#0ea5e9;" onclick="HubKpiDashboard.openDetailModal('WAIT_EQUIP')" title="Bấm xem chi tiết Thời gian TB Chờ thiết bị nâng/hạ (Hàng / Vỏ) tại Bãi chính Tân Vũ">
                 <div class="hub-kpi-top">
                   <div class="hub-kpi-title-wrap">
-                    <span class="hub-kpi-ico">❄️</span>
-                    <span class="hub-kpi-title">Đặc biệt · Xe bãi</span>
+                    <span class="hub-kpi-ico">⏱️</span>
+                    <span class="hub-kpi-title">TB Chờ TB nâng/hạ</span>
                   </div>
                   <div class="hub-kpi-top-right">
                     <span class="hub-kpi-sev-pill" id="kpiSevSpecial"></span>
-                    <button type="button" class="hub-kpi-q" onclick="event.stopPropagation(); HelpModal.open('kpi_special')" title="Giải thích chỉ số Hàng Đặc biệt &amp; Xe bãi Tân Vũ">?</button>
+                    <button type="button" class="hub-kpi-q" onclick="event.stopPropagation(); HelpModal.open('kpi_special')" title="Giải thích chỉ số TB Chờ thiết bị nâng/hạ (App 3)">?</button>
                   </div>
                 </div>
                 <div class="hub-kpi-val-row">
                   <div class="hub-kpi-val" id="hkRfDg">—</div>
-                  <span class="hub-kpi-chip" id="hkDwellBadge">Lưu —n</span>
+                  <span class="hub-kpi-chip" id="hkDwellBadge">0 lượt</span>
                 </div>
-                <div class="hub-kpi-sub" id="hkHoldSub">Hold: — · &gt;90n: — · Xe: —</div>
+                <div class="hub-kpi-sub" id="hkHoldSub">Hàng (F): — (0) · Vỏ (E): — (0)</div>
                 <div class="hub-kpi-foot">
-                  <div class="hub-kpi-hint"><span>Hàng ĐB &amp; Xe bãi Live</span><span>→</span></div>
+                  <div class="hub-kpi-hint"><span>TB Chờ thiết bị nâng/hạ (App 3)</span><span>→</span></div>
                 </div>
               </div>
             </div>
@@ -8316,7 +8316,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     yardOccWarn: 70,     yardOccRed: 85,
     rehandleWarn: 35,    rehandleRed: 50,
     over90Warn: 30,      over90Red: 60,
-    trucksActiveWarn: 60, trucksActiveRed: 90
+    trucksActiveWarn: 60, trucksActiveRed: 90,
+    waitEquipWarn: 20,   waitEquipRed: 35
   };
 
   const KPI_TH_FIELDS = [
@@ -8329,7 +8330,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     { group: 'Tân Vũ · Sức chứa bãi', sub: 'Tỷ lệ lấp đầy sức chứa (≥)', dir: 'high', unit: '%', step: '1', wKey: 'yardOccWarn', rKey: 'yardOccRed' },
     { group: 'Tân Vũ · Đảo chuyển ngày', sub: 'Tỷ lệ đảo chuyển / tổng job (≥)', dir: 'high', unit: '%', step: '1', wKey: 'rehandleWarn', rKey: 'rehandleRed' },
     { group: 'Tân Vũ · Cont lưu >90 ngày', sub: 'Số cont lưu bãi lâu ngày (≥)', dir: 'high', unit: 'cont', step: '5', wKey: 'over90Warn', rKey: 'over90Red' },
-    { group: 'Tân Vũ · Xe đang trong bãi', sub: 'Mật độ xe tác nghiệp bãi (≥)', dir: 'high', unit: 'xe', step: '5', wKey: 'trucksActiveWarn', rKey: 'trucksActiveRed' }
+    { group: 'Tân Vũ · Xe đang trong bãi', sub: 'Mật độ xe tác nghiệp bãi (≥)', dir: 'high', unit: 'xe', step: '5', wKey: 'trucksActiveWarn', rKey: 'trucksActiveRed' },
+    { group: 'Tân Vũ · TB Chờ TB nâng/hạ', sub: 'Thời gian chờ thiết bị nâng/hạ (≥)', dir: 'high', unit: 'phút', step: '1', wKey: 'waitEquipWarn', rKey: 'waitEquipRed' }
   ];
 
   window.HubKpiThresholds = {
@@ -8616,8 +8618,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       return {
         title: '📈 Công thức & Tác dụng: Hiệu suất bến (Hệ thống Cảng Hải Phòng)',
         html: _hubHelpTbl([
-          ['Hiệu suất bến 24h (%)', '<code>(Σ Giờ tàu chiếm cầu trong 24h hôm nay / (Tổng số cầu × 24h)) × 100%</code> tính trên <b>16 cầu chuẩn</b> của Hệ thống Cảng HP (HTIT: 2 · Tân Vũ: 5 · Đình Vũ: 2 · Chùa Vẽ: 5 · Hoàng Diệu: 2).', 'Đo mức độ khai thác thực tế năng lực cầu bến toàn hệ thống Cảng Hải Phòng.'],
-          ['Cầu đang có tàu (X/16)', 'Số cầu bến đang có tàu <code>WORKING</code> tại thời điểm hiện tại trên tổng 16 cầu.', 'Phản ánh độ đầy tuyến mép cầu tức thời để điều phối tàu sắp cập.'],
+          ['Hiệu suất bến 24h (%)', '<code>(Σ Giờ tàu chiếm cầu trong 24h hôm nay / (Tổng số cầu × 24h)) × 100%</code> tính trên <b>14 cầu chuẩn</b> của Hệ thống Cảng HP (HTIT: 2 · Tân Vũ: 5 · Đình Vũ: 2 · Chùa Vẽ: 5 — không tính Hoàng Diệu).', 'Đo mức độ khai thác thực tế năng lực cầu bến toàn hệ thống Cảng Hải Phòng.'],
+          ['Cầu đang có tàu (X/14)', 'Số cầu bến đang có tàu <code>WORKING</code> tại thời điểm hiện tại trên tổng 14 cầu (không tính Hoàng Diệu).', 'Phản ánh độ đầy tuyến mép cầu tức thời để điều phối tàu sắp cập.'],
           ['Nằm bến TB (h/tàu)', '<code>Σ Giờ nằm bến / Tổng lượt tàu</code> của các chuyến có đủ ETB–ETD trong ngày.', 'Đánh giá tốc độ giải phóng tàu trung bình trên toàn hệ thống.']
         ], `Ngưỡng cảnh báo quá tải cầu bến: 🟡 Vàng khi <b>≥ ${t.berthUtilWarn}%</b> · 🔴 Đỏ khi <b>≥ ${t.berthUtilRed}%</b>.`)
       };
@@ -8711,12 +8713,12 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     kpi_special: () => {
       const t = HubKpiThresholds.cfg;
       return {
-        title: '❄️ Công thức & Tác dụng: Hàng Đặc biệt & Xe bãi Live',
+        title: '⏱️ Công thức & Tác dụng: TB Chờ thiết bị nâng/hạ (App 3)',
         html: _hubHelpTbl([
-          ['RF · IMO', 'Đếm số cont Lạnh (Reefer) và cont Hàng nguy hiểm (DG/IMO) đang tồn thực tế trên bãi.', 'Theo dõi tải điện lạnh và yêu cầu giám sát an toàn hàng nguy hiểm.'],
-          ['Lưu TB (n)', '<code>Σ Số ngày lưu bãi của từng cont / Tổng số cont tồn</code>.', 'Đánh giá tốc độ giải phóng hàng của khách; lưu TB tăng kéo theo tồn bãi tăng.'],
-          ['Hold · &gt;90n · Xe', 'Số cont đang bị giữ (Hold), cont tồn lâu <code>&gt; 90 ngày</code> và số xe cổng/nội bộ đang mở job trên bãi.', 'Cảnh báo hàng tồn đọng lâu ngày và mật độ xe ra vào bãi tức thời.']
-        ], `Ngưỡng cảnh báo: 🟡 Vàng khi &gt;90n <b>≥ ${t.over90Warn}</b> hoặc Xe bãi <b>≥ ${t.trucksActiveWarn}</b> · 🔴 Đỏ khi &gt;90n <b>≥ ${t.over90Red}</b> hoặc Xe bãi <b>≥ ${t.trucksActiveRed}</b>.`)
+          ['TB Chờ TB nâng/hạ (phút)', '<code>Trung bình (Giờ thiết bị hoàn tất nâng/hạ − Giờ xe qua cổng)</code> trên các lượt hợp lệ tại Bãi chính Tân Vũ (đồng bộ trực tiếp từ App 3).', 'Đo trực tiếp tốc độ đáp ứng của dàn thiết bị RTG / RS với xe đầu kéo ra vào cổng.'],
+          ['Phân tách Hàng (F) · Vỏ (E)', 'Tách riêng thời gian chờ và số lượt của Container Hàng (Full) và Container Vỏ (Empty).', 'Nhận diện nhanh điểm nghẽn đang nằm ở khu bãi Hàng hay khu bãi Vỏ.'],
+          ['Nguồn dữ liệu', 'Tệp realtime <code>snapshots/latest_gate_turnaround.json.gz</code> (Bot Bãi 24/7 đồng bộ Màn hình 2–3–4 PL-TOS).', 'Khớp 100% với thẻ TB Chờ thiết bị nâng/hạ trên trang Tổng quan App 3.']
+        ], `Ngưỡng cảnh báo: 🟡 Vàng khi <b>≥ ${t.waitEquipWarn} phút</b> · 🔴 Đỏ khi <b>≥ ${t.waitEquipRed} phút</b>.`)
       };
     },
 
@@ -11497,19 +11499,63 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         if (sameFiles) {
           kpi = cache.metrics;
         } else if (yMeta || gMeta) {
-          const [dlY, dlG] = await Promise.allSettled([
+          const [dlY, dlG, dlGT] = await Promise.allSettled([
             yMeta ? sbYard.storage.from('tos-snapshots').download(yMeta.storage_path) : Promise.resolve(null),
-            gMeta ? sbYard.storage.from('tos-snapshots').download(gMeta.storage_path) : Promise.resolve(null)
+            gMeta ? sbYard.storage.from('tos-snapshots').download(gMeta.storage_path) : Promise.resolve(null),
+            sbYard.storage.from('tos-snapshots').download('snapshots/latest_gate_turnaround.json.gz')
           ]);
           const yObj = (dlY.status === 'fulfilled' && dlY.value && !dlY.value.error && dlY.value.data) ? await this.ungzipBlobJson(dlY.value.data) : null;
           const gObj = (dlG.status === 'fulfilled' && dlG.value && !dlG.value.error && dlG.value.data) ? await this.ungzipBlobJson(dlG.value.data) : null;
-          if (yObj || gObj) {
-            kpi = this.computeLiveYardMetricsFromSnapshot(yObj, gObj);
+          const gtObj = (dlGT.status === 'fulfilled' && dlGT.value && !dlGT.value.error && dlGT.value.data) ? await this.ungzipBlobJson(dlGT.value.data) : null;
+          if (yObj || gObj || gtObj) {
+            kpi = this.computeLiveYardMetricsFromSnapshot(yObj, gObj) || {};
+            kpi.waitEquip = this.computeWaitEquipFromGateTurnaround(gtObj);
             this._yardLiveCache = { ts: Date.now(), yardPath: yMeta?.storage_path || '', gatePath: gMeta?.storage_path || '', metrics: kpi };
           }
         }
       }
       return { kpi, job, snaps };
+    },
+
+    computeWaitEquipFromGateTurnaround(gtObj) {
+      const emptyRes = { avgAll: null, avgF: null, avgE: null, cntAll: 0, cntF: 0, cntE: 0, avgLiftAll: null, avgDropAll: null, dateKey: '', liftCnt: 0, dropCnt: 0 };
+      if (!gtObj || !gtObj.byDate || typeof gtObj.byDate !== 'object') return emptyRes;
+      const todayKey = this.todayIsoVn();
+      const dateKeys = Object.keys(gtObj.byDate).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort();
+      if (!dateKeys.length) return emptyRes;
+      const targetKey = gtObj.byDate[todayKey] && gtObj.byDate[todayKey].length ? todayKey : dateKeys[dateKeys.length - 1];
+      const arr = Array.isArray(gtObj.byDate[targetKey]) ? gtObj.byDate[targetKey] : [];
+      const isDepotRec = (r) => {
+        const eq = String(r.equip || '').toUpperCase();
+        const area = String(r.yardArea || r.yardBlk || r.yardPos || '').toUpperCase();
+        return /^(RS00|RSHPH|RSSIT)/i.test(eq) || /\b(TV1|TV2|TV3|CV\/TV|SITCDV5|DEPOT)\b/.test(area);
+      };
+      const isEmp = (fe) => {
+        const s = String(fe || '').trim().toUpperCase();
+        return s === 'E' || s === 'EMPTY' || s === 'MT' || s.startsWith('E');
+      };
+      const wF = [], wE = [], tLift = [], tDrop = [];
+      for (let i = 0; i < arr.length; i++) {
+        const r = arr[i];
+        if (!r || isDepotRec(r)) continue;
+        const w = r.waitLiftMin != null ? Number(r.waitLiftMin) : null;
+        if (w != null && Number.isFinite(w) && w >= 0 && w <= 360) {
+          if (isEmp(r.fe)) wE.push(w); else wF.push(w);
+        }
+        const tot = r.totalMin != null ? Number(r.totalMin) : null;
+        if (tot != null && Number.isFinite(tot) && tot >= 0.5 && tot <= 360) {
+          if (r.isLift) tLift.push(tot); else tDrop.push(tot);
+        }
+      }
+      const mean = a => a.length ? Number((a.reduce((s, v) => s + v, 0) / a.length).toFixed(1)) : null;
+      const allW = [...wF, ...wE];
+      return {
+        avgAll: mean(allW), avgF: mean(wF), avgE: mean(wE),
+        cntAll: allW.length, cntF: wF.length, cntE: wE.length,
+        avgLiftAll: mean(tLift), avgDropAll: mean(tDrop),
+        liftCnt: tLift.length, dropCnt: tDrop.length,
+        dateKey: targetKey
+      };
     },
 
     async fetchJsonTimeout(url, timeoutMs = 9000) {
@@ -11664,9 +11710,10 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         if (!prev || t1 > prev.t1) newestSlotEtb.set(sk, { t1, core });
       });
 
-      // Phân loại chuẩn 5 cảng thuộc Hệ thống Cảng Hải Phòng (đồng bộ 100% với App 1)
+      // Phân loại Hệ thống Cảng Hải Phòng tính Hiệu suất bến: 4 cảng (14 cầu — bỏ Hoàng Diệu 2 cầu)
       const PHP_BERTH_COUNTS = { 'HTIT': 2, 'TÂN VŨ': 5, 'ĐÌNH VŨ': 2, 'CHÙA VẼ': 5, 'HOÀNG DIỆU': 2 };
-      const PHP_TOTAL_BERTHS = 16;
+      const PHP_EFF_BERTH_COUNTS = { 'HTIT': 2, 'TÂN VŨ': 5, 'ĐÌNH VŨ': 2, 'CHÙA VẼ': 5 };
+      const PHP_TOTAL_BERTHS = 14;
       const ALL_BERTH_COUNTS = {
         ...PHP_BERTH_COUNTS,
         'HICT': 2, 'HHIT': 2, 'NAM ĐÌNH VŨ': 7, 'VIP GREENPORT': 2, 'NAM HẢI ĐÌNH VŨ': 2,
@@ -12044,9 +12091,9 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           capHrs24, util24hPct, instantOccPct, avgStayHrs
         };
       });
-      const phpOrder = ['HTIT', 'TÂN VŨ', 'ĐÌNH VŨ', 'CHÙA VẼ', 'HOÀNG DIỆU'];
+      const phpOrder = ['HTIT', 'TÂN VŨ', 'ĐÌNH VŨ', 'CHÙA VẼ'];
       const phpBerthRows = phpOrder.map(pk => berthEffList.find(x => x.port === pk)).filter(Boolean);
-      const otherBerthRows = berthEffList.filter(x => !x.isPhp && (x.calls24h > 0 || x.workingVessels > 0))
+      const otherBerthRows = berthEffList.filter(x => (!Object.prototype.hasOwnProperty.call(PHP_EFF_BERTH_COUNTS, x.port)) && (x.calls24h > 0 || x.workingVessels > 0))
         .sort((a, b) => (b.util24hPct - a.util24hPct) || (b.workingVessels - a.workingVessels));
 
       const phpBusyBerths = phpBerthRows.reduce((a, r) => a + r.busyNow, 0);
@@ -12092,6 +12139,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         jobByType: j.by_type || null,
         rfCont, rfAlert, dgCont, holdCont, over30Cont, over90Cont,
         trucksActive, trucksIn, trucksOut, trucksDrop,
+        waitEquip: k.waitEquip || { avgAll: null, avgF: null, avgE: null, cntAll: 0, cntF: 0, cntE: 0, avgLiftAll: null, avgDropAll: null, liftCnt: 0, dropCnt: 0, dateKey: '' },
         cangVuCount: pvData.cangVu.length,
         sourcesOk: [
           pvData.berthsAll || pvData.tanVuRes || pvData.cangVu.length ? 'App1 Cầu/CV' : null,
@@ -12635,14 +12683,18 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       }
       this.setCardText('hkRehandleSub', `${this.fmtNum(s.rehandleAll)} / ${this.fmtNum(s.jobsTotal)} job`);
 
-      // 8. Hàng Đặc biệt & Xe bãi Tân Vũ
-      this.setCardText('hkDwellBadge', s.avgDwell ? `Lưu ${s.avgDwell.toFixed(1)}n` : 'Live');
-      this.setCardText('hkRfDg', `${this.fmtNum(s.rfCont)} RF · ${this.fmtNum(s.dgCont)} IMO`);
-      this.setCardText('hkHoldSub', `Hold:${this.fmtNum(s.holdCont)} · >90n:${this.fmtNum(s.over90Cont)} · Xe:${this.fmtNum(s.trucksActive)}`);
-      const sev8 = HubKpiThresholds.combine(
-        HubKpiThresholds.evalHigh(s.over90Cont, th.over90Warn, th.over90Red, 'Cont >90n', ' cont'),
-        HubKpiThresholds.evalHigh(s.trucksActive, th.trucksActiveWarn, th.trucksActiveRed, 'Xe bãi', ' xe')
-      );
+      // 8. TB Chờ thiết bị nâng/hạ (App 3 — Phân tách Hàng F / Vỏ E)
+      const we = s.waitEquip || {};
+      const fmtM = v => (v != null && Number.isFinite(Number(v))) ? `${Number(v).toFixed(1)}p` : '—';
+      this.setCardText('hkRfDg', fmtM(we.avgAll));
+      this.setCardText('hkDwellBadge', `${this.fmtNum(we.cntAll || 0)} lượt`);
+      this.setCardText('hkHoldSub', `Hàng (F): ${fmtM(we.avgF)} (${this.fmtNum(we.cntF || 0)}) · Vỏ (E): ${fmtM(we.avgE)} (${this.fmtNum(we.cntE || 0)})`);
+      const sev8 = (we.avgAll != null && Number.isFinite(Number(we.avgAll)))
+        ? HubKpiThresholds.evalHigh(we.avgAll, th.waitEquipWarn ?? 20, th.waitEquipRed ?? 35, 'TB Chờ TB nâng/hạ', 'p')
+        : { sev: 'ok', reason: '' };
+      if ($('hkRfDg')) {
+        $('hkRfDg').style.color = sev8.sev === 'red' ? 'var(--red)' : (sev8.sev === 'warn' ? 'var(--amber)' : '#0284c7');
+      }
       this.applyCardSeverity('kpiCardSpecial', 'kpiSevSpecial', sev8);
       this.updateAlertSummaryBadge();
 
@@ -13018,7 +13070,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
             <div class="hub-detail-box" style="border-left-color:var(--amber);"><small>Thời gian nằm bến TB</small><strong>${s.phpAvgStayHrs > 0 ? s.phpAvgStayHrs + ' h/tàu' : '—'}</strong><span>Tính trên các chuyến có ETB–ETD</span></div>
             <div class="hub-detail-box" style="border-left-color:var(--green);"><small>Thị phần tàu CHP / KV</small><strong>${s.phpSharePct.toFixed(1)}%</strong><span>${s.portWorking} / ${s.areaWorking} tàu đang cầu toàn HP</span></div>
           </div>
-          <div style="font-size:11.5px;font-weight:850;color:var(--cyan);">1. Hệ thống Cảng Hải Phòng (5 đơn vị · 16 cầu chuẩn)</div>
+          <div style="font-size:11.5px;font-weight:850;color:var(--cyan);">1. Hệ thống Cảng Hải Phòng (4 đơn vị · 14 cầu chuẩn — bỏ Hoàng Diệu)</div>
           <div class="tbl-wrap" style="max-height:240px;">
             <table class="data-tbl"><thead><tr><th>Cảng / Chi nhánh</th><th style="text-align:right;">Số cầu</th><th style="text-align:right;">Đang có tàu</th><th style="text-align:right;">Lượt 24h</th><th style="text-align:right;">Giờ bến / 24h</th><th style="text-align:right;">Nằm bến TB</th><th>Hiệu suất 24h (%)</th></tr></thead><tbody>${renderEffRows(s.phpBerthRows || [])}</tbody></table>
           </div>
@@ -13092,19 +13144,20 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           </div>
           ${byTypeRows ? `<div class="tbl-wrap"><table class="data-tbl"><thead><tr><th>Loại Job</th><th style="text-align:right;">Số lượng</th><th style="text-align:right;">Tỷ trọng</th></tr></thead><tbody>${byTypeRows}</tbody></table></div>` : ''}`;
       } else {
-        titleEl.textContent = '❄️ Container Đặc biệt (Lạnh / IMO / Hold) & 🚚 Xe bãi Tân Vũ';
-        goBtn.textContent = '↗ Mở App 3 · Giám sát Xe bãi & Cổng';
+        titleEl.textContent = '⏱️ Thời gian TB Chờ thiết bị nâng/hạ — Bãi chính Tân Vũ (App 3)';
+        goBtn.textContent = '↗ Mở App 3 · Job Cổng & Xe bãi';
         goBtn.onclick = () => HubUI.openAppSection('app-yard', 'tabTrucks');
+        const we = s.waitEquip || {};
+        const fmtM = v => (v != null && Number.isFinite(Number(v))) ? `${Number(v).toFixed(1)} phút` : '—';
         bodyEl.innerHTML = `
           <div class="hub-detail-grid">
-            <div class="hub-detail-box"><small>Container Lạnh (RF)</small><strong>${this.fmtNum(s.rfCont)} cont</strong><span>Cảnh báo chênh nhiệt &gt;3°C: <b style="color:${s.rfAlert ? 'var(--red)' : 'var(--green)'};">${s.rfAlert}</b></span></div>
-            <div class="hub-detail-box" style="border-left-color:var(--amber);"><small>Hàng Nguy hiểm (IMO/DG)</small><strong>${this.fmtNum(s.dgCont)} cont</strong><span>Đang giữ Hải quan (Hold): <b>${this.fmtNum(s.holdCont)}</b></span></div>
-            <div class="hub-detail-box" style="border-left-color:var(--red);"><small>Lưu bãi dài ngày (&gt;90n)</small><strong>${this.fmtNum(s.over90Cont)} cont</strong><span>Cont &gt;30n: <b>${this.fmtNum(s.over30Cont)}</b> · Lưu TB: <b>${s.avgDwell ? s.avgDwell.toFixed(1) + ' ngày' : '—'}</b></span></div>
-            <div class="hub-detail-box" style="border-left-color:var(--purple);"><small>Xe bãi đang hoạt động</small><strong>${this.fmtNum(s.trucksActive)} xe</strong><span>${s.trucksIn} nâng vào · ${s.trucksOut} ra cổng · ${s.trucksDrop} hạ bãi</span></div>
+            <div class="hub-detail-box" style="border-left-color:#0ea5e9;"><small>TB Chờ TB nâng/hạ (Tổng)</small><strong>${fmtM(we.avgAll)}</strong><span>${this.fmtNum(we.cntAll || 0)} lượt khớp TB${we.dateKey ? ` · Ngày ${esc(this.fmtShortDate(we.dateKey))}` : ''}</span></div>
+            <div class="hub-detail-box" style="border-left-color:var(--cyan);"><small>Container Hàng (Full / F)</small><strong>${fmtM(we.avgF)}</strong><span>${this.fmtNum(we.cntF || 0)} lượt tại Bãi chính Tân Vũ</span></div>
+            <div class="hub-detail-box" style="border-left-color:var(--amber);"><small>Container Vỏ (Empty / E)</small><strong>${fmtM(we.avgE)}</strong><span>${this.fmtNum(we.cntE || 0)} lượt tại Bãi chính Tân Vũ</span></div>
+            <div class="hub-detail-box" style="border-left-color:var(--green);"><small>Toàn trình Cổng (Nâng / Hạ)</small><strong>${we.avgLiftAll != null ? we.avgLiftAll + 'p' : '—'} / ${we.avgDropAll != null ? we.avgDropAll + 'p' : '—'}</strong><span>Nâng: ${this.fmtNum(we.liftCnt || 0)} lượt · Hạ: ${this.fmtNum(we.dropCnt || 0)} lượt</span></div>
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="sm" onclick="HubUI.openAppSection('app-yard','tabTrucks')">🚚 Xem xe cổng &amp; lộ trình</button>
-            <button type="button" class="sm" onclick="HubUI.openAppSection('app-yard','tab2d')">🗺️ Soi Lạnh / IMO trên Bãi 2D</button>
+          <div style="font-size:11.5px;color:var(--muted);padding:6px 2px;">
+            Thông tin bổ sung bãi Tân Vũ: <b>${this.fmtNum(s.trucksActive)} xe</b> đang hoạt động (Nâng: ${this.fmtNum(s.trucksIn)} · Ra: ${this.fmtNum(s.trucksOut)} · Hạ: ${this.fmtNum(s.trucksDrop)}) · <b>${this.fmtNum(s.rfCont)} RF</b> (lỗi nhiệt: ${s.rfAlert}) · <b>${this.fmtNum(s.dgCont)} IMO</b> · Hold: <b>${this.fmtNum(s.holdCont)}</b> · &gt;90n: <b>${this.fmtNum(s.over90Cont)}</b>.
           </div>`;
       }
       $('hubDetailModal').classList.add('open');
