@@ -1282,6 +1282,19 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
 }
 
 
+
+/* ==================== v19.35: QUẢN LÝ SỨC KHỎE LƯU TRỮ TOÀN HỆ SINH THÁI (3 APP) ==================== */
+.hub-sh-grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:8px 0}
+.hub-sh-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}
+@media(max-width:1100px){.hub-sh-grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.hub-sh-grid3{grid-template-columns:1fr}}
+@media(max-width:560px){.hub-sh-grid4{grid-template-columns:1fr}}
+.hub-sh-card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:5px}
+.hub-sh-lbl{font-size:10.5px;font-weight:800;color:var(--muted);text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;gap:4px}
+.hub-sh-val{font-size:16.5px;font-weight:900;font-family:var(--mono);color:var(--ink)}
+.hub-sh-sub{font-size:10.5px;color:var(--muted);line-height:1.38}
+.hub-sh-bar{height:7px;border-radius:99px;background:rgba(148,163,184,.25);overflow:hidden}
+.hub-sh-fill{height:100%;border-radius:99px;transition:width .25s ease}
+.hub-sh-appbox{background:var(--bg);border:1px solid var(--line);border-top:3.5px solid var(--cyan);border-radius:11px;padding:11px 12px;display:flex;flex-direction:column;gap:8px}
 </style>
 </head>
 <body>
@@ -2167,6 +2180,33 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
                 <button type="button" class="sm primary" id="btnSaveUrls" onclick="HubFrames.saveUrls()">💾 Lưu URL &amp; Áp dụng</button>
               </div>
             </div>
+          </div>
+        </div>
+
+        <!-- QUẢN LÝ SỨC KHỎE BỘ NHỚ LƯU TRỮ CHUNG TOÀN HỆ SINH THÁI (APP 1 + APP 2 + APP 3) -->
+        <div class="card" id="cardHubStorageHealthAll">
+          <div class="card-head">
+            <h3 style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+              <span>🗄️ Quản lý Sức khỏe Bộ nhớ Lưu trữ Toàn Hệ sinh thái (App 1 · App 2 · App 3)</span>
+              <span class="badge ok" id="hubShOverallBadge">⏳ Đang kiểm tra...</span>
+            </h3>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <span id="hubShCheckedAt" style="font-size:11px;color:var(--muted);">—</span>
+              <button type="button" class="sm primary" onclick="HubStorageHealth.refresh(true)">🔄 Đo lại cả 3 App</button>
+              <button type="button" class="sm" style="background:#475569;border-color:#475569;color:#fff;" onclick="HubStorageHealth.clearHubCache()">🧼 Xóa cache Hub</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div style="font-size:11.5px;color:var(--muted);">
+              Giám sát đồng thời <b>3 dự án Supabase Free Tier</b> (tổng giới hạn <b>1,50 GB Database Postgres</b> · <b>3,00 GB Storage Bucket</b>), phân tầng <b>Hot (≤90 ngày) → Warm (3–5 năm)</b> và trạng thái <b>Backup tự động 3 Bot</b>.
+            </div>
+            <div class="hub-sh-grid4" id="hubShSummaryGrid">
+              <div class="hub-sh-card"><div class="hub-sh-lbl"><span>☁️ Tổng Storage (3 Bucket)</span><span>—</span></div><div class="hub-sh-val">—</div><div class="hub-sh-bar"><div class="hub-sh-fill" style="width:0%;background:#10b981;"></div></div><div class="hub-sh-sub">Đang đo App 1, App 2, App 3...</div></div>
+              <div class="hub-sh-card"><div class="hub-sh-lbl"><span>🛢️ Tổng Database (3 Postgres)</span><span>—</span></div><div class="hub-sh-val">—</div><div class="hub-sh-bar"><div class="hub-sh-fill" style="width:0%;background:#10b981;"></div></div><div class="hub-sh-sub">Đang đo pg_database_size()...</div></div>
+              <div class="hub-sh-card"><div class="hub-sh-lbl"><span>📦 Phân tầng Hot / Warm</span><span>3 App</span></div><div class="hub-sh-val">—</div><div class="hub-sh-bar"><div class="hub-sh-fill" style="width:0%;background:#0284c7;"></div></div><div class="hub-sh-sub">Đang thống kê tháng...</div></div>
+              <div class="hub-sh-card"><div class="hub-sh-lbl"><span>💾 Backup Tự động (3 Bot)</span><span>0/3</span></div><div class="hub-sh-val">—</div><div class="hub-sh-bar"><div class="hub-sh-fill" style="width:0%;background:#7c3aed;"></div></div><div class="hub-sh-sub">App 1 · App 2 · App 3</div></div>
+            </div>
+            <div class="hub-sh-grid3" id="hubShAppsGrid"></div>
           </div>
         </div>
 
@@ -8627,6 +8667,255 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     { group: 'Tân Vũ · TB Chờ TB nâng/hạ', sub: 'Thời gian chờ thiết bị nâng/hạ (≥)', dir: 'high', unit: 'phút', step: '1', wKey: 'waitEquipWarn', rKey: 'waitEquipRed' }
   ];
 
+  // =========================================================================
+  // 10C. QUẢN LÝ SỨC KHỎE BỘ NHỚ LƯU TRỮ TOÀN HỆ SINH THÁI (APP 1 · APP 2 · APP 3)
+  // =========================================================================
+  const HubStorageHealth = {
+    _cache: null,
+    _loading: false,
+
+    fmtBytes(b) {
+      const n = Number(b) || 0;
+      if (n < 1024) return `${n} B`;
+      if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+      if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+      return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+    },
+
+    barCol(pct) { return pct >= 85 ? '#dc2626' : (pct >= 70 ? '#d97706' : '#10b981'); },
+
+    async fetchJsonSafe(url, timeoutMs = 8000) {
+      try {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), timeoutMs);
+        const r = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+        clearTimeout(tid);
+        if (!r.ok) return null;
+        return await r.json();
+      } catch (_) { return null; }
+    },
+
+    async measureApp1() {
+      const [rpc, bk] = await Promise.all([
+        sbPort.rpc('app1_storage_health_3y').then(r => (!r.error && r.data ? r.data : null)).catch(() => null),
+        this.fetchJsonSafe(`${CFG.PORT_URL}/storage/v1/object/public/port-documents/_backup_status.json?t=${Date.now()}`)
+      ]);
+      const stoBytes = Number(rpc?.storage?.used_bytes) || 0;
+      const dbBytes = Number(rpc?.db?.used_bytes) || 0;
+      const rol = rpc?.rollup || {};
+      return {
+        key: 'app1', title: '🚢 App 1 · Lịch tàu & Cầu bến', accent: '#0284c7', bucket: 'port-documents',
+        ok: Boolean(rpc && rpc.ok),
+        stoBytes, stoLimit: 1024 * 1024 * 1024,
+        dbBytes, dbLimit: 500 * 1024 * 1024,
+        hotWarmText: `${rol.hot_months || 0} Hot · ${rol.warm_months || 0} Warm (${rol.months_count || 0} tháng · 5 năm)`,
+        subDetail: `${rpc?.storage?.file_count || 0} tệp · ${Number(rol.total_calls || 0).toLocaleString('vi-VN')} lượt tàu`,
+        backup: bk,
+        backupCmd: 'node bot-cskh-eport.js --backup-now',
+        botName: 'Bot 3 → CHP_APP1_Backup',
+        tables: rpc?.db?.tables ? Object.entries(rpc.db.tables).map(([k, v]) => ({ name: k, rows: `${Number(v?.count || 0).toLocaleString('vi-VN')} dòng`, size: this.fmtBytes(v?.bytes || 0) })) : [],
+        appTab: 'app-berth'
+      };
+    },
+
+    async measureApp2() {
+      const [rpc, bk] = await Promise.all([
+        sbVessel.rpc('app2_storage_health_3y').then(r => (!r.error && r.data ? r.data : null)).catch(() => null),
+        this.fetchJsonSafe(`${CFG.VESSEL_URL}/storage/v1/object/public/tos-vessel-plans/_backup_status.json?t=${Date.now()}`)
+      ]);
+      const stoBytes = Math.round((Number(rpc?.est_storage_mb) || 0) * 1048576);
+      const dbBytes = Math.round((Number(rpc?.db_size_mb) || 0) * 1048576);
+      return {
+        key: 'app2', title: '📦 App 2 · Điều độ Hàng Xuất', accent: '#7c3aed', bucket: 'tos-vessel-plans',
+        ok: Boolean(rpc),
+        stoBytes, stoLimit: 1024 * 1024 * 1024,
+        dbBytes, dbLimit: 500 * 1024 * 1024,
+        hotWarmText: `${rpc?.calls_hot || 0} Hot · ${rpc?.calls_warm || 0} Warm (${rpc?.months_compacted || 0}/${rpc?.months_total || 0} tháng · 3 năm)`,
+        subDetail: `${rpc?.calls_total || 0} chuyến tàu · ${rpc?.active_sessions || 0} phiên live`,
+        backup: bk,
+        backupCmd: 'node om-bot.js --backup-now',
+        botName: 'Bot 1 → CHP_APP2_Backup',
+        tables: rpc ? [
+          { name: 'vessel_performance_archives', rows: `${Number(rpc.calls_total || 0).toLocaleString('vi-VN')} chuyến`, size: `${rpc.calls_hot || 0}H / ${rpc.calls_warm || 0}W` },
+          { name: 'vessel_monthly_rollup', rows: `${rpc.months_total || 0} tháng`, size: `${rpc.months_compacted || 0} Warm` },
+          { name: 'vessel_sessions', rows: `${rpc.active_sessions || 0} phiên`, size: 'Live' },
+          { name: 'dispatch_logs', rows: `${Number(rpc.dispatch_logs_rows || 0).toLocaleString('vi-VN')} dòng`, size: 'Giữ 60n' }
+        ] : [],
+        appTab: 'app-export'
+      };
+    },
+
+    async measureApp3() {
+      const [rpc, bk] = await Promise.all([
+        sbYard.rpc('tos_storage_health_3y').then(r => (!r.error && r.data ? r.data : null)).catch(() => null),
+        this.fetchJsonSafe(`${CFG.YARD_URL}/storage/v1/object/public/tos-snapshots/_backup_status.json?t=${Date.now()}`)
+      ]);
+      const stoBytes = Math.round((Number(rpc?.est_storage_mb) || 0) * 1048576);
+      const dbBytes = Math.round((Number(rpc?.db_size_mb) || 0) * 1048576);
+      return {
+        key: 'app3', title: '🧱 App 3 · Giám sát Bãi 2D/3D', accent: '#10b981', bucket: 'tos-snapshots',
+        ok: Boolean(rpc),
+        stoBytes, stoLimit: 1024 * 1024 * 1024,
+        dbBytes, dbLimit: 500 * 1024 * 1024,
+        hotWarmText: `${rpc?.hot_days || 0} Hot · ${rpc?.warm_days || 0} Warm (${rpc?.months_compacted || 0}/${rpc?.months_total || 0} tháng · 3 năm)`,
+        subDetail: `${rpc?.total_days || 0} ngày sổ · ${rpc?.oldest_date || '—'} → ${rpc?.newest_date || '—'}`,
+        backup: bk,
+        backupCmd: 'node bot-yard-om-secure.js --backup-now',
+        botName: 'Bot 2 → CHP_TOS_Backup',
+        tables: rpc ? [
+          { name: 'tos_daily_ops_summary', rows: `${Number(rpc.total_days || 0).toLocaleString('vi-VN')} ngày`, size: `${rpc.hot_days || 0}H / ${rpc.warm_days || 0}W` },
+          { name: 'tos_monthly_rollup', rows: `${rpc.months_total || 0} tháng`, size: `${rpc.months_compacted || 0} Warm` },
+          { name: 'tos_daily_vessel_stats', rows: `${Number(rpc.vessel_rows || 0).toLocaleString('vi-VN')} dòng`, size: '3 năm' }
+        ] : [],
+        appTab: 'app-yard'
+      };
+    },
+
+    render(res) {
+      const badge = $('hubShOverallBadge');
+      const chkEl = $('hubShCheckedAt');
+      const sumGrid = $('hubShSummaryGrid');
+      const appsGrid = $('hubShAppsGrid');
+      if (!sumGrid || !appsGrid) return;
+
+      const apps = [res.app1, res.app2, res.app3];
+      const totSto = apps.reduce((s, a) => s + a.stoBytes, 0);
+      const totStoLim = apps.reduce((s, a) => s + a.stoLimit, 0);
+      const totDb = apps.reduce((s, a) => s + a.dbBytes, 0);
+      const totDbLim = apps.reduce((s, a) => s + a.dbLimit, 0);
+      const stoPct = Math.min(100, (totSto / totStoLim) * 100);
+      const dbPct = Math.min(100, (totDb / totDbLim) * 100);
+      const maxSinglePct = Math.max(...apps.map(a => Math.max((a.stoBytes / a.stoLimit) * 100, (a.dbBytes / a.dbLimit) * 100)));
+      const okCount = apps.filter(a => a.ok).length;
+      const bkOkCount = apps.filter(a => a.backup && a.backup.backup_at).length;
+      const bkSumBytes = apps.reduce((s, a) => s + (Number(a.backup?.total_gz_bytes || a.backup?.db_gz_bytes) || 0), 0);
+
+      if (badge) {
+        const cls = maxSinglePct >= 85 ? 'err' : (maxSinglePct >= 70 || okCount < 3 ? 'warn' : 'ok');
+        badge.className = `badge ${cls}`;
+        badge.textContent = maxSinglePct >= 85 ? `🔴 Cảnh báo ≥85% (${okCount}/3 App)`
+          : (maxSinglePct >= 70 ? `🟡 Cần lưu ý (${okCount}/3 App)` : `🟢 Khỏe mạnh toàn hệ sinh thái (${okCount}/3 App)`);
+      }
+      if (chkEl) chkEl.textContent = `Cập nhật: ${res.checkedLocal}`;
+
+      sumGrid.innerHTML = `
+        <div class="hub-sh-card">
+          <div class="hub-sh-lbl"><span>☁️ Tổng Storage (3 Bucket)</span><span>${stoPct.toFixed(2)}%</span></div>
+          <div class="hub-sh-val">${this.fmtBytes(totSto)} <span style="font-size:11px;font-weight:600;color:var(--muted);">/ 3.00 GB</span></div>
+          <div class="hub-sh-bar"><div class="hub-sh-fill" style="width:${Math.max(2, stoPct)}%;background:${this.barCol(stoPct)};"></div></div>
+          <div class="hub-sh-sub">App1: <b>${this.fmtBytes(res.app1.stoBytes)}</b> · App2: <b>${this.fmtBytes(res.app2.stoBytes)}</b> · App3: <b>${this.fmtBytes(res.app3.stoBytes)}</b></div>
+        </div>
+        <div class="hub-sh-card">
+          <div class="hub-sh-lbl"><span>🛢️ Tổng Database (3 Postgres)</span><span>${dbPct.toFixed(2)}%</span></div>
+          <div class="hub-sh-val">${this.fmtBytes(totDb)} <span style="font-size:11px;font-weight:600;color:var(--muted);">/ 1.50 GB</span></div>
+          <div class="hub-sh-bar"><div class="hub-sh-fill" style="width:${Math.max(2, dbPct)}%;background:${this.barCol(dbPct)};"></div></div>
+          <div class="hub-sh-sub">App1: <b>${this.fmtBytes(res.app1.dbBytes)}</b> · App2: <b>${this.fmtBytes(res.app2.dbBytes)}</b> · App3: <b>${this.fmtBytes(res.app3.dbBytes)}</b></div>
+        </div>
+        <div class="hub-sh-card">
+          <div class="hub-sh-lbl"><span>📦 Phân tầng Hot / Warm</span><span>${okCount}/3 App</span></div>
+          <div class="hub-sh-val">${okCount === 3 ? '3/3 Đạt chuẩn' : `${okCount}/3 Sẵn sàng`}</div>
+          <div class="hub-sh-bar"><div class="hub-sh-fill" style="width:${Math.round((okCount / 3) * 100)}%;background:#0284c7;"></div></div>
+          <div class="hub-sh-sub">Hot ≤90 ngày · Warm nén Gzip (App 1: 5 năm · App 2 &amp; 3: 3 năm)</div>
+        </div>
+        <div class="hub-sh-card">
+          <div class="hub-sh-lbl"><span>💾 Backup Tự động (3 Bot)</span><span>${bkOkCount}/3 App</span></div>
+          <div class="hub-sh-val">${bkOkCount}/3 Đã ghi nhận</div>
+          <div class="hub-sh-bar"><div class="hub-sh-fill" style="width:${Math.max(4, Math.round((bkOkCount / 3) * 100))}%;background:${bkOkCount === 3 ? '#10b981' : '#f59e0b'};"></div></div>
+          <div class="hub-sh-sub">Tổng nén Gzip: <b>${this.fmtBytes(bkSumBytes)}</b> · 0 đồng (Google Drive / PC)</div>
+        </div>`;
+
+      appsGrid.innerHTML = apps.map(a => {
+        const sP = Math.min(100, (a.stoBytes / a.stoLimit) * 100);
+        const dP = Math.min(100, (a.dbBytes / a.dbLimit) * 100);
+        const mx = Math.max(sP, dP);
+        const stB = !a.ok ? '<span class="badge warn">⚠️ Chưa có RPC</span>'
+          : (mx >= 85 ? '<span class="badge err">🔴 ≥85%</span>' : (mx >= 70 ? '<span class="badge warn">🟡 70–84%</span>' : '<span class="badge ok">🟢 Khỏe</span>'));
+        const bkLine = a.backup && a.backup.backup_at
+          ? `<div style="padding:5px 8px;border-radius:7px;background:rgba(16,185,129,.10);border:1px solid rgba(16,185,129,.35);font-size:10.5px;">💾 <b>${esc(a.botName)}:</b> ${new Date(a.backup.backup_at).toLocaleString('vi-VN', { hour12: false })} (${this.fmtBytes(a.backup.total_gz_bytes || a.backup.db_gz_bytes || 0)}) ✅</div>`
+          : `<div style="padding:5px 8px;border-radius:7px;background:rgba(245,158,11,.10);border:1px solid rgba(245,158,11,.35);font-size:10.5px;">💾 <b>${esc(a.botName)}:</b> Chưa ghi nhận — chạy <code>${esc(a.backupCmd)}</code></div>`;
+        const tblHtml = a.tables.length
+          ? `<details style="font-size:11px;"><summary style="cursor:pointer;font-weight:700;color:var(--cyan);">📊 Bảng CSDL (${a.tables.length})</summary><table class="data-tbl" style="margin-top:5px;"><tbody>${a.tables.map(t => `<tr><td><code>${esc(t.name)}</code></td><td style="text-align:right;font-family:var(--mono);">${esc(t.rows)}</td><td style="text-align:right;font-family:var(--mono);font-weight:700;">${esc(t.size)}</td></tr>`).join('')}</tbody></table></details>`
+          : '';
+        return `<div class="hub-sh-appbox" style="border-top-color:${a.accent};">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+            <b style="font-size:12.5px;">${a.title}</b>
+            ${stB}
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span>☁️ Storage (<code>${esc(a.bucket)}</code>)</span><b style="font-family:var(--mono);">${this.fmtBytes(a.stoBytes)} / 1 GB (${sP.toFixed(2)}%)</b></div>
+            <div class="hub-sh-bar"><div class="hub-sh-fill" style="width:${Math.max(2, sP)}%;background:${this.barCol(sP)};"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span>🛢️ Database Postgres</span><b style="font-family:var(--mono);">${this.fmtBytes(a.dbBytes)} / 500 MB (${dP.toFixed(2)}%)</b></div>
+            <div class="hub-sh-bar"><div class="hub-sh-fill" style="width:${Math.max(2, dP)}%;background:${this.barCol(dP)};"></div></div>
+          </div>
+          <div style="font-size:11px;color:var(--muted);">📦 <b>Hot/Warm:</b> ${esc(a.hotWarmText)}<br>📈 ${esc(a.subDetail)}</div>
+          ${bkLine}
+          ${tblHtml}
+          <div style="display:flex;gap:6px;margin-top:auto;padding-top:4px;flex-wrap:wrap;">
+            <button type="button" class="sm admin-edit-only" style="background:#0f766e;border-color:#0f766e;color:#fff;flex:1;" onclick="HubStorageHealth.pruneApp('${a.key}')">🧹 Dọn DB</button>
+            <button type="button" class="sm" style="flex:1;" onclick="HubUI.switchTab('${a.appTab}')">↗ Mở App</button>
+          </div>
+        </div>`;
+      }).join('');
+    },
+
+    async refresh(force = false) {
+      if (this._loading) return;
+      if (this._cache && !force && (Date.now() - this._cache._ts) < 45000) {
+        this.render(this._cache);
+        return;
+      }
+      this._loading = true;
+      try {
+        const [app1, app2, app3] = await Promise.all([this.measureApp1(), this.measureApp2(), this.measureApp3()]);
+        this._cache = { app1, app2, app3, checkedLocal: new Date().toLocaleTimeString('vi-VN', { hour12: false }), _ts: Date.now() };
+        this.render(this._cache);
+      } finally {
+        this._loading = false;
+      }
+    },
+
+    async pruneApp(appKey) {
+      if (!HubAuth.canEditAdminAudit()) {
+        toast('🔒 Chỉ tài khoản Quản trị (Admin) mới được dọn Database từ Hub.', 'err');
+        return;
+      }
+      const names = { app1: 'App 1 (dọn tạm >90 ngày, giữ Kho tháng 5 năm)', app2: 'App 2 (dọn dispatch_logs >60 ngày & quá 3 năm)', app3: 'App 3 (dọn dữ liệu quá 36 tháng)' };
+      if (!confirm(`Xác nhận dọn gọn Database ${names[appKey] || appKey}?`)) return;
+      try {
+        if (appKey === 'app1') {
+          const r = await sbPort.rpc('app1_prune_retention_36m', { p_hot_days: 90, p_keep_days: 1825 });
+          if (r.error) throw new Error(r.error.message);
+        } else if (appKey === 'app2') {
+          const r = await sbVessel.rpc('app2_prune_retention_36m', { p_keep_days: 1095, p_dispatch_keep_days: 60 });
+          if (r.error) throw new Error(r.error.message);
+        } else if (appKey === 'app3') {
+          const r = await sbYard.rpc('tos_prune_retention_36m', { p_keep_days: 1095 });
+          if (r.error) throw new Error(r.error.message);
+        }
+        toast(`✅ Đã dọn gọn Database ${appKey.toUpperCase()} thành công!`, 'ok');
+        await this.refresh(true);
+      } catch (e) {
+        toast(`❌ Lỗi dọn DB ${appKey.toUpperCase()}: ${e.message}`, 'err');
+      }
+    },
+
+    clearHubCache() {
+      if (!confirm('Xóa bộ nhớ đệm (cache) trình duyệt của Trang Hub? (Giữ nguyên phiên đăng nhập)')) return;
+      try {
+        const keep = new Set(['chp_central_auth_session_v1', 'chp_hub_theme', 'chp_hub_side_autohide', 'chp_hub_app_urls_v1', 'chp_hub_kpi_thresholds_v1']);
+        const rm = [];
+        for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && !keep.has(k)) rm.push(k); }
+        rm.forEach(k => localStorage.removeItem(k));
+      } catch (_) {}
+      toast('✅ Đã xóa cache Hub. Đang tải lại...', 'ok');
+      setTimeout(() => location.reload(), 600);
+    }
+  };
+  window.HubStorageHealth = HubStorageHealth;
+
+
   window.HubKpiThresholds = {
     cfg: { ...KPI_TH_DEFAULTS },
     source: 'Mặc định',
@@ -11555,6 +11844,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       else if (safeTab === 'app-export') HubFrames.ensureLoaded('export');
       else if (safeTab === 'app-yard') HubFrames.ensureLoaded('yard');
       else if (safeTab === 'bots') BotHub.refreshAll(false);
+      else if (safeTab === 'admin') { if (window.HubStorageHealth) HubStorageHealth.refresh(false); }
       else if (safeTab === 'overview') { BotHub.refreshAll(false); if (window.HubKpiDashboard) { const fromExport = (prevTab === 'app-export'); if (fromExport && window.VesselOpsGateway?.invalidateCache) window.VesselOpsGateway.invalidateCache(); HubKpiDashboard.refresh(fromExport); setTimeout(() => HubKpiDashboard.scheduleMarqueeSync(), 120); } }
     }
   };
