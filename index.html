@@ -7593,17 +7593,30 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     const commVoy = String(raw.commercial_voyage || raw.metadata?.commercial_voyage || (!/^\d{1,5}$/.test(voy) ? voy : '')).trim().toUpperCase();
     const normVoy = /^\d{3,5}$/.test(omSeq) ? omSeq : voy;
     const atbAt = raw.atb_at || raw.berth_readiness?.atb_at || raw.metadata?.atb_at || raw.metadata?.berth_readiness?.atb_at || raw.metadata?.berth_plan_ref?.atb || null;
+    const etbAt = raw.etb_at || raw.etb || raw.berth_readiness?.etb_at || raw.metadata?.etb_at || raw.metadata?.etb || raw.metadata?.berth_plan_ref?.etb || null;
+    let rdSource = String(raw.readiness_source || raw.berth_readiness?.source || raw.metadata?.readiness_source || '').trim().toUpperCase();
     let rdMin = raw.readiness_wait_min ?? raw.berth_readiness?.wait_min ?? raw.metadata?.readiness_wait_min ?? raw.metadata?.berth_readiness?.wait_min ?? raw.metadata?.berth_plan_ref?.readiness_wait_min ?? null;
+    const fMs = Date.parse(raw.first_move_at || '') || 0;
     if (rdMin != null && Number.isFinite(Number(rdMin))) {
       rdMin = Number(Number(rdMin).toFixed(1));
-    } else if (atbAt && raw.first_move_at) {
-      const aMs = Date.parse(atbAt) || 0, fMs = Date.parse(raw.first_move_at) || 0;
-      if (aMs > 0 && fMs > 0) {
-        const dm = (fMs - aMs) / 60000;
-        if (dm >= -60 && dm <= 72 * 60) rdMin = Number(Math.max(0, dm).toFixed(1));
-      }
+      if (!rdSource || rdSource === 'PLTOS_BERTH_PLANNING') rdSource = atbAt ? 'ATB' : (etbAt ? 'ETB_FALLBACK' : 'ATB');
+    } else if (atbAt && fMs > 0) {
+      const aMs = Date.parse(atbAt) || 0;
+      const dm = aMs > 0 ? ((fMs - aMs) / 60000) : NaN;
+      if (Number.isFinite(dm) && dm >= -60 && dm <= 72 * 60) {
+        rdMin = Number(Math.max(0, dm).toFixed(1));
+        rdSource = 'ATB';
+      } else { rdMin = null; rdSource = 'MISSING'; }
+    } else if (etbAt && fMs > 0) {
+      const eMs = Date.parse(etbAt) || 0;
+      const dm = eMs > 0 ? ((fMs - eMs) / 60000) : NaN;
+      if (Number.isFinite(dm) && dm >= -60 && dm <= 72 * 60) {
+        rdMin = Number(Math.max(0, dm).toFixed(1));
+        rdSource = 'ETB_FALLBACK';
+      } else { rdMin = null; rdSource = 'MISSING'; }
     } else {
       rdMin = null;
+      rdSource = 'MISSING';
     }
     const rdHr = rdMin != null ? Number((rdMin / 60).toFixed(2)) : null;
     return {
@@ -7615,6 +7628,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       om_voyage_seq: omSeq,
       commercial_voyage: commVoy !== normVoy ? commVoy : '',
       atb_at: atbAt,
+      etb_at: etbAt,
+      readiness_source: rdSource,
       readiness_wait_min: rdMin,
       readiness_wait_hr: rdHr,
       call_date: callDate,
@@ -8171,9 +8186,10 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     for (let i = 0; i < idxArr.length; i++) {
       const ar = idxArr[i];
       if (!ar || !ar.first_move_at) continue;
-      const hasAtb = Boolean(ar.atb_at && ar.readiness_wait_min != null && Number.isFinite(Number(ar.readiness_wait_min)));
+      const hasAtb = Boolean(ar.atb_at && ar.readiness_wait_min != null && Number.isFinite(Number(ar.readiness_wait_min)) && ar.readiness_source !== 'ETB_FALLBACK');
       const voyNeedsNorm = Boolean(ar.voyage && !/^\d{3,5}$/.test(String(ar.voyage).trim()));
-      if (hasAtb && !voyNeedsNorm) continue;
+      const commNeedsFill = !String(ar.commercial_voyage || '').trim();
+      if (hasAtb && !voyNeedsNorm && !commNeedsFill) continue;
 
       const cmd = cmdBySid.get(ar.session_id);
       const vCore = normCore(ar.vessel_name);
@@ -8214,8 +8230,11 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       if (!bp) continue;
 
       let finalAtb = hasAtb ? ar.atb_at : null;
-      let wMin = hasAtb ? ar.readiness_wait_min : null;
-      let wHr = hasAtb ? ar.readiness_wait_hr : null;
+      let finalEtb = ar.etb_at || bp.etb_iso || null;
+      let wMin = hasAtb ? ar.readiness_wait_min : (ar.readiness_wait_min ?? null);
+      let wHr = hasAtb ? ar.readiness_wait_hr : (ar.readiness_wait_hr ?? null);
+      let rdSrc = hasAtb ? 'ATB' : (ar.readiness_source || 'MISSING');
+      let changedRd = false;
       if (!hasAtb && bp.atb_iso && fmMs > 0) {
         const aMs = Date.parse(bp.atb_iso) || 0;
         if (aMs > 0) {
@@ -8224,23 +8243,39 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
             wMin = Number(Math.max(0, dm).toFixed(1));
             wHr = Number((wMin / 60).toFixed(2));
             finalAtb = bp.atb_iso;
+            rdSrc = 'ATB';
+            changedRd = true;
+          }
+        }
+      } else if (!hasAtb && wMin == null && finalEtb && fmMs > 0) {
+        const eMs = Date.parse(finalEtb) || 0;
+        if (eMs > 0) {
+          const dm = (fmMs - eMs) / 60000;
+          if (dm >= -60 && dm <= 72 * 60) {
+            wMin = Number(Math.max(0, dm).toFixed(1));
+            wHr = Number((wMin / 60).toFixed(2));
+            rdSrc = 'ETB_FALLBACK';
+            changedRd = true;
           }
         }
       }
       const seqNormBp = normSeq4(bp.vessel_seq || ar.om_voyage_seq);
-      const commVoyBp = String(bp.voyage || ar.commercial_voyage || (!/^\d{1,5}$/.test(String(ar.voyage || '').trim()) ? ar.voyage : '')).trim().toUpperCase();
-      const changedAtb = Boolean(!hasAtb && finalAtb && wMin != null);
+      const commVoyBp = String(bp.commercial_voyage || bp.voyage || ar.commercial_voyage || (!/^\d{1,5}$/.test(String(ar.voyage || '').trim()) ? ar.voyage : '')).trim().toUpperCase();
+      const nextComm = (commVoyBp && commVoyBp !== (seqNormBp || ar.voyage)) ? commVoyBp : (ar.commercial_voyage || '');
       const changedVoy = Boolean(seqNormBp && String(ar.voyage || '').trim() !== seqNormBp);
-      if (!changedAtb && !changedVoy) continue;
+      const changedComm = Boolean(nextComm && nextComm !== String(ar.commercial_voyage || '').trim().toUpperCase());
+      if (!changedRd && !changedVoy && !changedComm) continue;
 
       idxArr[i] = {
         ...ar,
         voyage: seqNormBp || ar.voyage || '',
         om_voyage_seq: seqNormBp || ar.om_voyage_seq || '',
-        commercial_voyage: (commVoyBp && commVoyBp !== (seqNormBp || ar.voyage)) ? commVoyBp : (ar.commercial_voyage || ''),
+        commercial_voyage: nextComm,
         vessel_code: bp.vessel_code || ar.vessel_code || '',
         berth: bp.berth || ar.berth || '',
         atb_at: finalAtb,
+        etb_at: finalEtb,
+        readiness_source: rdSrc,
         readiness_wait_min: wMin,
         readiness_wait_hr: wHr,
         updated_at: nowIso
@@ -8289,19 +8324,26 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       const dupCount = dupPlan.removals.length;
 
       let tblHtml = '';
-      const fmtRdCell = (wm, atbIso) => {
-        if (wm == null || !Number.isFinite(Number(wm))) return '<span style="color:var(--muted);">—</span>';
+      const fmtRdCell = (wm, atbIso, etbIso, rdSource) => {
+        if (wm == null || !Number.isFinite(Number(wm))) {
+          return '<span style="color:var(--muted);font-weight:700;font-size:10.5px;">Chưa có</span><div style="font-size:9px;color:var(--muted);">Cào không thấy ATB/ETB</div>';
+        }
         const n = Number(wm);
+        const isProv = String(rdSource || '').toUpperCase() === 'ETB_FALLBACK' || (!atbIso && Boolean(etbIso));
         const col = n >= 90 ? 'var(--red)' : (n >= 45 ? 'var(--amber)' : 'var(--green)');
         const txt = n >= 60 ? `${Math.floor(n/60)}h ${Math.round(n%60)}p` : `${n.toFixed(0)}p`;
-        let atbShort = '';
-        if (atbIso) {
-          const d = new Date(atbIso);
+        const refIso = isProv ? (etbIso || atbIso) : (atbIso || etbIso);
+        let refShort = '';
+        if (refIso) {
+          const d = new Date(refIso);
           if (!isNaN(d.getTime())) {
-            atbShort = d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', hour12: false, timeZone: 'Asia/Ho_Chi_Minh' });
+            refShort = d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', hour12: false, timeZone: 'Asia/Ho_Chi_Minh' });
           }
         }
-        return `<b style="color:${col};">${txt}</b>${atbShort ? `<div style="font-size:9.5px;color:var(--muted);">ATB ${atbShort}</div>` : ''}`;
+        const subTag = isProv
+          ? `<div style="font-size:9.5px;color:var(--amber);">ETB ${refShort || '—'} (tạm)</div>`
+          : (refShort ? `<div style="font-size:9.5px;color:var(--muted);">ATB ${refShort}</div>` : '');
+        return `<b style="color:${col};">${txt}</b>${subTag}`;
       };
 
       if (fState.viewMode === 'MONTH') {
@@ -8333,7 +8375,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
             <td class="chp-num">${r.vessel_gross_mph || 0} / <b style="color:var(--cyan);">${r.vessel_net_mph || 0}</b></td>
             <td class="chp-num">${shCell}</td>
             <td class="chp-num">${r.wait_truck_pct ? `${r.wait_truck_pct}%` : `${r.wait_total_mins || 0}p`}</td>
-            <td class="chp-num">${fmtRdCell(r.readiness_wait_min, r.atb_at)}</td>
+            <td class="chp-num">${fmtRdCell(r.readiness_wait_min, r.atb_at, r.etb_at, r.readiness_source)}</td>
             ${isViewer ? '' : `<td style="text-align:center;white-space:nowrap;">
               <button type="button" class="chp-btn pri hub-detail-btn" data-arc-open="${idx}">📊 Popup</button>
               <button type="button" class="chp-btn ok hub-excel-btn" data-arc-vxls="${idx}">📥 Excel</button>
@@ -12643,28 +12685,58 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       // --- App 2 Gateway v2.6 KPIs (v19.5: tách riêng trạng thái TÂN VŨ vs Cảng khác như HHIT/HICT, chặn triệt để tàu đã rời/100% hiện ma trên B1–B5) ---
       const normVesselCore = (s) => String(s || '').toUpperCase().replace(/\(\s*SB\s*\)/g, '').replace(/^(?:M\/V|MV|M\.V\.|MT|MS)\s+/i, '').replace(/[^A-Z0-9]/g, '');
       const portStatusByCore = new Map();
-      portMovementsAll.forEach(pm => {
-        const core = normVesselCore(pm.vessel_name);
+      const absorbPortCore = (pm, forceTv = false) => {
+        const core = normVesselCore(pm?.vessel_name || pm?.vessel);
         if (!core) return;
-        const isTv = /TÂN VŨ|TAN VU/i.test(String(pm.terminal || ''));
+        const isTv = forceTv || /TÂN VŨ|TAN VU/i.test(String(pm.terminal || ''));
         const rec = portStatusByCore.get(core) || {
-          tvWorking: false, tvUpcoming: false, tvDeparted: false, tvBerth: '', tvEtdMs: 0,
+          tvWorking: false, tvUpcoming: false, tvDeparted: false, tvBerth: '', tvEtb: '', tvEtd: '', tvEtdMs: 0, tvVoyage: '',
           otherWorking: false, otherUpcoming: false, otherTerm: ''
         };
+        const st = String(pm.status || '').toUpperCase();
         if (isTv) {
-          if (pm.status === 'WORKING') { rec.tvWorking = true; if (pm.berth) rec.tvBerth = pm.berth; }
-          else if (pm.status === 'UPCOMING') { rec.tvUpcoming = true; if (pm.berth && !rec.tvBerth) rec.tvBerth = pm.berth; }
-          else if (pm.status === 'DEPARTED') {
+          if (pm.etb && !rec.tvEtb) rec.tvEtb = pm.etb;
+          if (pm.etd && !rec.tvEtd) rec.tvEtd = pm.etd;
+          if (pm.voyage && !rec.tvVoyage) rec.tvVoyage = String(pm.voyage).trim().toUpperCase();
+          if (st === 'WORKING' || st === 'CARGO_DONE') {
+            rec.tvWorking = true;
+            if (pm.berth) rec.tvBerth = pm.berth;
+            if (pm.etb) rec.tvEtb = pm.etb;
+            if (pm.etd) { rec.tvEtd = pm.etd; const dMs = this.parseTimeMs(pm.etd); if (dMs > rec.tvEtdMs) rec.tvEtdMs = dMs; }
+          } else if (st === 'UPCOMING') {
+            rec.tvUpcoming = true;
+            if (pm.berth && !rec.tvBerth) rec.tvBerth = pm.berth;
+            if (pm.etb && !rec.tvEtb) rec.tvEtb = pm.etb;
+          } else if (st === 'DEPARTED') {
             rec.tvDeparted = true;
             const dMs = this.parseTimeMs(pm.etd);
             if (dMs > rec.tvEtdMs) rec.tvEtdMs = dMs;
           }
         } else {
-          if (pm.status === 'WORKING') { rec.otherWorking = true; rec.otherTerm = pm.terminal || rec.otherTerm; }
-          else if (pm.status === 'UPCOMING') { rec.otherUpcoming = true; if (!rec.otherTerm) rec.otherTerm = pm.terminal || ''; }
+          if (st === 'WORKING') { rec.otherWorking = true; rec.otherTerm = pm.terminal || rec.otherTerm; }
+          else if (st === 'UPCOMING') { rec.otherUpcoming = true; if (!rec.otherTerm) rec.otherTerm = pm.terminal || ''; }
         }
         portStatusByCore.set(core, rec);
-      });
+      };
+      portMovementsAll.forEach(pm => absorbPortCore(pm, false));
+      const tvByBerthRaw = (pvData.tanVuRes || pvData.berthsAll)?.tan_vu_by_berth;
+      if (tvByBerthRaw && typeof tvByBerthRaw === 'object') {
+        Object.entries(tvByBerthRaw).forEach(([bCode, list]) => {
+          if (!Array.isArray(list)) return;
+          list.forEach(item => {
+            if (!item || !(item.vessel || item.vessel_name)) return;
+            const dMs = this.parseTimeMs(item.etd || item.atd);
+            const t1 = this.parseTimeMs(item.etb || item.ata);
+            const pct0 = Number(item.display_pct ?? item.ops_progress?.pct ?? 0) || 0;
+            let effSt = String(item.status || 'WORKING').toUpperCase();
+            if (effSt !== 'DEPARTED' && !item.is_departed && !item.hide_from_spotlight && !(dMs > 0 && nowMs >= dMs)) {
+              if (t1 > 0 && nowMs < t1 && pct0 <= 0) effSt = 'UPCOMING';
+              else effSt = 'WORKING';
+            }
+            absorbPortCore({ ...item, berth: bCode, status: effSt }, true);
+          });
+        });
+      }
 
       const feedVessels = Array.isArray(pvData.opsFeed?.vessels) ? pvData.opsFeed.vessels : [];
       const mappedFeed = feedVessels.map(v => {
@@ -12698,7 +12770,9 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         const isStaleSession = (!isTvWorking && !isTvUpcoming && ageSinceMoveMs > 2 * 3600000)
           || (botSt === 'STOPPED' && !isTvWorking && ageSinceMoveMs > 90 * 60000)
           || (!isTvWorking && done === 0 && !isTvUpcoming);
-        const isActiveNow = !isDone100 && !isDepartedByFeedEtd && !isTvDeparted && !isAtOtherPort && !isStaleSession;
+        // Khi App 1 xác nhận tàu vẫn đang cầu tại Tân Vũ (isTvWorking) -> không để etd cũ trong opsFeed làm rớt tàu khỏi B1-B5!
+        const effFeedDeparted = isDepartedByFeedEtd && !isTvWorking;
+        const isActiveNow = !isDone100 && !effFeedDeparted && !isTvDeparted && !isAtOtherPort && !isStaleSession;
 
         const activeCr = isActiveNow ? (Number(cr.active_crane_count) || (Array.isArray(cr.by_crane) ? cr.by_crane.length : 0)) : 0;
         const netMph = Number(cr.vessel_net_mph) || 0;
@@ -12726,10 +12800,12 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           voy = vm ? vm[1] : '';
         }
 
+        const commVoy = String(v.commercial_voyage || (portRec && portRec.tvVoyage && !/^\d{1,5}$/.test(portRec.tvVoyage) ? portRec.tvVoyage : '') || '').trim().toUpperCase();
         return {
           session_id: v.session_id || vName,
           vessel_name: vName,
           voyage: voy,
+          commercial_voyage: (commVoy && commVoy !== voy) ? commVoy : '',
           short_date: v.short_date || '',
           call_date: v.call_date || '',
           display_label: v.display_label || '',
@@ -12805,7 +12881,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         if (v.slaPct != null && v.done > 0) { wSlaNum += v.slaPct * v.done; wSlaDen += v.done; }
       });
 
-      const berthSlots = this.extractTanVuBerths(pvData.tanVuRes || pvData.berthsAll, vesselsDetailed);
+      const berthSlots = this.extractTanVuBerths(pvData.tanVuRes || pvData.berthsAll, vesselsDetailed, mappedFeed, pvData.archiveIndex || []);
       const tvWorkingBerths = berthSlots.filter(b => b.vessel && (b.status === 'WORKING' || b.status === 'CARGO_DONE')).length;
       const tvUpcomingSlots = berthSlots.filter(b => b.vessel && b.status === 'UPCOMING');
       const vesselsCount = vesselsDetailed.length || tvWorkingBerths;
@@ -12842,90 +12918,120 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       const phpAvgStayHrs = phpStayDen > 0 ? Number((phpStaySum / phpStayDen).toFixed(1)) : 0;
       const phpSharePct = areaWorking > 0 ? Number(((portWorking / areaWorking) * 100).toFixed(1)) : 0;
 
-      // Tổng hợp Thời gian sẵn sàng làm hàng (ATB thực tế từ Berth Planning -> Container C đầu tiên) từ cả Kho App 2 & Tàu live
+      // Tổng hợp Thời gian sẵn sàng làm hàng 3 mức: ATB (chính thức) -> ETB (tạm tính) -> Chưa có (cào không thấy ATB/ETB)
       const readinessItemsMap = new Map();
-      const calcWaitMinSafe = (atbRaw, fmRaw, storedMin) => {
-        if (storedMin != null && Number.isFinite(Number(storedMin)) && Number(storedMin) >= 0 && Number(storedMin) <= 72 * 60) {
-          return Number(Number(storedMin).toFixed(1));
-        }
-        const aMs = this.parseTimeMs(atbRaw);
+      const resolveReadinessSafe = (atbRaw, etbRaw, fmRaw, storedMin, storedSrc = '') => {
+        const cleanAtb = atbRaw || '';
+        const cleanEtb = etbRaw || '';
+        const aMs = this.parseTimeMs(cleanAtb);
+        const eMs = this.parseTimeMs(cleanEtb);
         const fMs = this.parseTimeMs(fmRaw);
+        const sSrc = String(storedSrc || '').toUpperCase();
+        if (storedMin != null && Number.isFinite(Number(storedMin)) && Number(storedMin) >= 0 && Number(storedMin) <= 72 * 60) {
+          const isProv = sSrc === 'ETB_FALLBACK' || (!aMs && eMs > 0);
+          return { wait_min: Number(Number(storedMin).toFixed(1)), source: isProv ? 'ETB_FALLBACK' : 'ATB', ref_at: isProv ? (cleanEtb || cleanAtb) : (cleanAtb || cleanEtb) };
+        }
         if (aMs > 0 && fMs > 0) {
           const dm = (fMs - aMs) / 60000;
-          if (dm >= -15 && dm <= 72 * 60) return Number(Math.max(0, dm).toFixed(1));
+          if (dm >= -60 && dm <= 72 * 60) return { wait_min: Number(Math.max(0, dm).toFixed(1)), source: 'ATB', ref_at: cleanAtb };
         }
-        return null;
+        if (eMs > 0 && fMs > 0) {
+          const dm = (fMs - eMs) / 60000;
+          if (dm >= -60 && dm <= 72 * 60) return { wait_min: Number(Math.max(0, dm).toFixed(1)), source: 'ETB_FALLBACK', ref_at: cleanEtb };
+        }
+        return { wait_min: null, source: 'MISSING', ref_at: '' };
       };
+      const rankRdSrc = (s) => s === 'ATB' ? 3 : (s === 'ETB_FALLBACK' ? 2 : 1);
       const putReadinessItem = (rec) => {
         if (!rec || !rec.vessel_name) return;
         const fmMs = this.parseTimeMs(rec.first_move_at);
         const key = `${normVesselCore(rec.vessel_name)}|${fmMs ? Math.round(fmMs / (6 * 3600000)) : (rec.call_date || rec.session_id)}`;
         const prev = readinessItemsMap.get(key);
-        if (!prev || (rec.wait_min != null && prev.wait_min == null) || (rec.is_live && !prev.is_live && rec.wait_min != null)) {
+        const better = !prev
+          || rankRdSrc(rec.readiness_source) > rankRdSrc(prev.readiness_source)
+          || (rankRdSrc(rec.readiness_source) === rankRdSrc(prev.readiness_source) && rec.is_live && !prev.is_live);
+        if (better) {
           readinessItemsMap.set(key, {
             ...(prev || {}),
             ...rec,
             wait_min: rec.wait_min != null ? rec.wait_min : (prev?.wait_min ?? null),
             wait_hr: rec.wait_min != null ? Number((rec.wait_min / 60).toFixed(2)) : (prev?.wait_hr ?? null),
+            readiness_source: rec.wait_min != null ? rec.readiness_source : (prev?.readiness_source || 'MISSING'),
             atb_at: rec.atb_at || prev?.atb_at || '',
+            etb_at: rec.etb_at || prev?.etb_at || '',
+            commercial_voyage: rec.commercial_voyage || prev?.commercial_voyage || '',
             first_move_at: rec.first_move_at || prev?.first_move_at || ''
           });
         }
       };
       (Array.isArray(pvData.archiveIndex) ? pvData.archiveIndex : []).forEach(ar => {
         if (!ar || !ar.vessel_name) return;
+        const core = normVesselCore(ar.vessel_name);
+        const pRec = portStatusByCore.get(core);
         const atbIso = ar.atb_at || ar.metadata?.atb_at || ar.metadata?.berth_plan_ref?.atb || '';
+        const etbIso = ar.etb_at || ar.etb || ar.metadata?.etb_at || ar.metadata?.etb || (!ar.is_finalized && pRec?.tvEtb ? pRec.tvEtb : '');
         const fmIso = ar.first_move_at || '';
-        const wMin = calcWaitMinSafe(atbIso, fmIso, ar.readiness_wait_min ?? ar.metadata?.readiness_wait_min);
-        if (wMin == null) return;
+        const rd = resolveReadinessSafe(atbIso, etbIso, fmIso, ar.readiness_wait_min ?? ar.metadata?.readiness_wait_min, ar.readiness_source || ar.metadata?.readiness_source);
         putReadinessItem({
           session_id: ar.session_id || ar.archive_id || '',
           vessel_name: String(ar.vessel_name).trim().toUpperCase(),
           voyage: ar.voyage || '',
+          commercial_voyage: ar.commercial_voyage || '',
           berth: ar.berth || '',
           call_date: ar.call_date || (fmIso ? fmIso.slice(0, 10) : ''),
           atb_at: atbIso,
+          etb_at: etbIso,
+          readiness_source: rd.source,
           first_move_at: fmIso,
-          wait_min: wMin,
+          wait_min: rd.wait_min,
           total_moves: Number(ar.total_moves) || 0,
           is_finalized: Boolean(ar.is_finalized),
-          is_live: false
+          is_live: !ar.is_finalized
         });
       });
       let readinessPendingLive = 0;
       (Array.isArray(pvData.opsFeed?.vessels) ? pvData.opsFeed.vessels : []).forEach(fv => {
         if (!fv) return;
         const vName = String(fv.vessel_name || fv.session_id || '').trim().toUpperCase();
+        const core = normVesselCore(vName);
+        const pRec = portStatusByCore.get(core);
         const fmIso = fv.vessel_productivity?.first_move_at || fv.cranes?.first_move_at || '';
         const atbIso = fv.berth_readiness?.atb_at || fv.berth_plan_ref?.atb || fv.vessel_productivity?.atb_at || '';
-        const wMin = calcWaitMinSafe(atbIso, fmIso, fv.berth_readiness?.wait_min ?? fv.vessel_productivity?.readiness_wait_min);
+        const etbIso = fv.etb || fv.berth_readiness?.etb_at || pRec?.tvEtb || '';
+        const rd = resolveReadinessSafe(atbIso, etbIso, fmIso, fv.berth_readiness?.wait_min ?? fv.vessel_productivity?.readiness_wait_min, fv.berth_readiness?.source);
         const doneC = Number(fv.progress?.done_c || 0);
-        if (doneC > 0 && wMin == null) readinessPendingLive++;
-        if (wMin == null) return;
+        if (doneC > 0 && rd.source !== 'ATB') readinessPendingLive++;
         putReadinessItem({
           session_id: fv.session_id || '',
           vessel_name: vName,
           voyage: fv.voyage || '',
+          commercial_voyage: fv.commercial_voyage || '',
           berth: fv.berth || '',
           call_date: fv.call_date || (fmIso ? fmIso.slice(0, 10) : this.todayIsoVn()),
           atb_at: atbIso,
+          etb_at: etbIso,
+          readiness_source: rd.source,
           first_move_at: fmIso,
-          wait_min: wMin,
+          wait_min: rd.wait_min,
           total_moves: doneC,
           is_finalized: fv.bot_status === 'COMPLETED_100',
           is_live: fv.bot_status !== 'COMPLETED_100'
         });
       });
       const readinessAllItems = Array.from(readinessItemsMap.values())
-        .filter(x => x.wait_min != null)
         .sort((a, b) => (this.parseTimeMs(b.first_move_at || b.call_date) || 0) - (this.parseTimeMs(a.first_move_at || a.call_date) || 0));
       const cut30Ms = nowMs - 30 * 86400000;
-      const readiness30Items = readinessAllItems.filter(x => (this.parseTimeMs(x.first_move_at || x.call_date) || 0) >= cut30Ms);
-      const rdActivePool = readiness30Items.length ? readiness30Items : readinessAllItems;
-      const rdMins = rdActivePool.map(x => Number(x.wait_min)).sort((a, b) => a - b);
+      const readiness30All = readinessAllItems.filter(x => (this.parseTimeMs(x.first_move_at || x.call_date) || 0) >= cut30Ms);
+      const rdScopePool = readiness30All.length ? readiness30All : readinessAllItems;
+      const rdValidPool = rdScopePool.filter(x => x.wait_min != null);
+      const rdMins = rdValidPool.map(x => Number(x.wait_min)).sort((a, b) => a - b);
+      const rdEtbProvCount = rdValidPool.filter(x => x.readiness_source === 'ETB_FALLBACK').length;
+      const rdMissingCount = rdScopePool.filter(x => x.wait_min == null).length;
       const berthReadiness = {
-        scopeLabel: readiness30Items.length ? '30 ngày' : 'Toàn kho',
+        scopeLabel: readiness30All.length ? '30 ngày' : 'Toàn kho',
         sampleCount: rdMins.length,
+        etbProvCount: rdEtbProvCount,
+        missingCount: rdMissingCount,
         totalAllCount: readinessAllItems.length,
         pendingLiveCount: readinessPendingLive,
         avgMin: rdMins.length ? Number((rdMins.reduce((a, b) => a + b, 0) / rdMins.length).toFixed(1)) : null,
@@ -12988,7 +13094,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       };
     },
 
-    extractTanVuBerths(berthPayload, vesselsDetailed) {
+    extractTanVuBerths(berthPayload, vesselsDetailed, mappedFeed = [], archiveIndex = []) {
       const nowMs = Date.now();
       const slots = ['B1', 'B2', 'B3', 'B4', 'B5'].map(code => ({ code, vessel: '', session_id: '', meta: 'Trống cầu', pct: null, status: 'EMPTY' }));
       const map = new Map(slots.map(s => [s.code, s]));
@@ -13063,8 +13169,9 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         slot.vessel = slot.vessel || v.vessel_name;
         slot.session_id = v.session_id;
         slot.vesselObj = v;
+        if (v.voyage) slot.voyage = v.voyage;
+        if (v.commercial_voyage) slot.commercial_voyage = v.commercial_voyage;
         if (slot.status === 'UPCOMING' && v.done <= 0) {
-          // Tàu sắp cập chưa làm container nào -> giữ nguyên trạng thái Sắp cập & giờ ETB (không ép thành Đang cầu 0%)
           slot.pct = 0;
           if (v.tot > 0 && !String(slot.meta || '').includes('cont')) {
             slot.meta = `${slot.meta} · KH ${v.tot} cont`;
@@ -13073,6 +13180,63 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           slot.status = 'WORKING';
           slot.pct = v.pct;
           slot.meta = `${v.pct}% · 60p:${v.m60} · Net:${v.netMph}`;
+        }
+      });
+
+      // Fallback thông minh cho tàu ĐANG LÀM trên App 1 (VD: MAERSK NOTODDEN ở B2) nhưng chưa khớp vesselsDetailed:
+      // Tìm trong mappedFeed -> Kho Lịch sử archiveIndex (ưu tiên bản ghi !is_finalized hoặc trong 48h có moves > 0)
+      slots.forEach(slot => {
+        if (!slot.vessel || slot.session_id || slot.status === 'UPCOMING') return;
+        const sNorm = normName(slot.vessel);
+        let fb = (Array.isArray(mappedFeed) ? mappedFeed : []).find(v => v && normName(v.vessel_name) === sNorm && !v.isDone100 && v.done > 0)
+          || (Array.isArray(mappedFeed) ? mappedFeed : []).find(v => v && normName(v.vessel_name) === sNorm && v.done > 0);
+        if (!fb && Array.isArray(archiveIndex) && archiveIndex.length) {
+          const arcCands = archiveIndex
+            .filter(ar => ar && normName(ar.vessel_name) === sNorm && Number(ar.total_moves || 0) > 0)
+            .sort((a, b) => ((a.is_finalized ? 1 : 0) - (b.is_finalized ? 1 : 0)) || ((this.parseTimeMs(b.last_move_at || b.updated_at || b.call_date) || 0) - (this.parseTimeMs(a.last_move_at || a.updated_at || a.call_date) || 0)));
+          const ar = arcCands.find(x => !x.is_finalized) || arcCands.find(x => {
+            const ms = this.parseTimeMs(x.last_move_at || x.updated_at || x.call_date);
+            return ms > 0 && (nowMs - ms) <= 48 * 3600000;
+          });
+          if (ar) {
+            const done = Number(ar.total_moves || 0);
+            const tot = Math.max(done, Number((Number(ar.import_total || 0) + Number(ar.export_total || 0)) || 0));
+            const pct = ar.completion_pct != null ? Math.round(Number(ar.completion_pct)) : (tot > 0 ? Math.round((done * 100) / tot) : (slot.pct || 0));
+            fb = {
+              session_id: ar.session_id || ar.archive_id,
+              vessel_name: String(ar.vessel_name || slot.vessel).trim().toUpperCase(),
+              voyage: String(ar.voyage || ar.om_voyage_seq || '').trim().toUpperCase(),
+              commercial_voyage: String(ar.commercial_voyage || '').trim().toUpperCase(),
+              short_date: ar.call_date ? `${ar.call_date.slice(8, 10)}/${ar.call_date.slice(5, 7)}` : '',
+              call_date: ar.call_date || '',
+              berth: slot.code,
+              done, tot, rem: Math.max(0, tot - done), pct,
+              activeCr: Number(ar.cranes_count || 0),
+              netMph: Number(ar.vessel_net_mph || ar.vessel_gross_mph || 0),
+              m60: Number(ar.vessel_net_mph || ar.vessel_gross_mph || 0),
+              waitPct: ar.wait_truck_pct != null ? Number(ar.wait_truck_pct) : null,
+              avgShiftTrucks: ar.avg_shift_trucks ?? null,
+              trucksPerCrane: ar.trucks_per_crane ?? null,
+              shiftsCount: Number(ar.shifts_count || 0),
+              shifts4Ca: Array.isArray(ar.shifts_4ca) ? ar.shifts_4ca : [],
+              isActiveNow: true,
+              isDone100: Boolean(ar.is_finalized),
+              _fromArchiveFallback: true,
+              vesselProductivity: null,
+              cranesChart: [],
+              trucksChart: [],
+              fleetRaw: null
+            };
+          }
+        }
+        if (fb) {
+          slot.session_id = fb.session_id;
+          slot.vesselObj = fb;
+          if (fb.voyage) slot.voyage = fb.voyage;
+          if (fb.commercial_voyage) slot.commercial_voyage = fb.commercial_voyage;
+          slot.status = 'WORKING';
+          slot.pct = fb.pct ?? slot.pct;
+          slot.meta = `${slot.pct ?? 0}% · Net:${fb.netMph || '—'}`;
         }
       });
       return slots;
@@ -13233,7 +13397,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       this.spotIdx = ((this.spotIdx % list.length) + list.length) % list.length;
       const v = list[this.spotIdx];
       const sidJs = escJsAttr(v.session_id);
-      const metaTag = [v.voyage, v.short_date].filter(Boolean).join(' · ');
+      const metaTag = [v.voyage, v.commercial_voyage, v.short_date].filter(Boolean).join(' · ');
       const pillsHtml = list.map((item, idx) =>
         `<button type="button" class="hub-spot-pill${idx === this.spotIdx ? ' active' : ''}" onclick="HubKpiDashboard.selectBerthSpotlight('${escJsAttr(item.session_id)}', false)">${esc(item.berth)} · ${esc(item.vessel_name)} (${item.pct}%)</button>`
       ).join('');
@@ -13247,6 +13411,31 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       const isSingleSh = activeShiftKey !== 'ALL';
       const isLoadingSh = isSingleSh && this._spotLoadingSidShift === `${v.session_id}|${activeShiftKey}`;
       const cachedShPack = isSingleSh ? window.VesselOpsGateway?.getCachedSpotlightShift?.(v.session_id, activeShiftKey) : null;
+      const cachedAllPack = !isSingleSh ? window.VesselOpsGateway?.getCachedSpotlightShift?.(v.session_id, 'ALL') : null;
+      if (!isSingleSh && !cachedAllPack && (!v.vesselProductivity || !(v.cranesChart && v.cranesChart.length)) && v.session_id && window.VesselOpsGateway?.fetchSpotlightShiftSummary) {
+        if (!this._spotHydratingSids) this._spotHydratingSids = new Set();
+        if (!this._spotHydratingSids.has(v.session_id)) {
+          this._spotHydratingSids.add(v.session_id);
+          window.VesselOpsGateway.fetchSpotlightShiftSummary(v.session_id, 'ALL', {
+            vesselName: v.vessel_name, berth: v.berth || '', isFinalized: Boolean(v.isDone100)
+          }).then(pack => {
+            if (pack) {
+              v.vesselProductivity = pack.vesselProductivity || v.vesselProductivity;
+              v.cranesChart = Array.isArray(pack.cranes) ? pack.cranes : v.cranesChart;
+              v.trucksChart = Array.isArray(pack.trucks) ? pack.trucks : v.trucksChart;
+              v.fleetRaw = pack.fleet || v.fleetRaw;
+              v.craneNetMphFleet = pack.craneNetMph ?? pack.fleet?.craneNetMph ?? v.craneNetMphFleet;
+              v.craneTargetMph = pack.craneTargetMph ?? pack.fleet?.craneTargetMph ?? v.craneTargetMph;
+              v.truckMed = pack.truckMed ?? pack.fleet?.truckCycle?.med ?? v.truckMed;
+              v.truckTargetCycleMin = pack.truckTargetCycleMin ?? pack.fleet?.truckTargetCycleMin ?? v.truckTargetCycleMin;
+              v.vesselTargetMph = pack.vesselTargetMph ?? v.vesselTargetMph;
+              v.netMph = pack.netMph ?? v.netMph;
+              if (Array.isArray(pack.shifts4Ca) && pack.shifts4Ca.length) this._spotShiftsBySid[v.session_id] = pack.shifts4Ca;
+              this.renderBerthChartSpotlight(false);
+            }
+          }).catch(() => {}).finally(() => { setTimeout(() => this._spotHydratingSids?.delete(v.session_id), 30000); });
+        }
+      }
       const activeShObj = isSingleSh ? (shiftsList.find(sh => sh.shiftKey === activeShiftKey) || null) : null;
 
       let chartInput = null;
@@ -13283,6 +13472,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           truckP90: v.truckP90,
           slaPct: v.slaPct
         };
+      } else if (cachedAllPack) {
+        chartInput = cachedAllPack;
       } else {
         chartInput = {
           vesselProductivity: v.vesselProductivity,
@@ -13511,8 +13702,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         $('hkReadinessBar').style.background = rdCol;
       }
       this.setCardText('hkReadinessSub', br.sampleCount
-        ? `TB ${br.avgMin.toFixed(1)}p · Nhanh ${br.minMin}p · Chậm ${br.maxMin}p${br.pendingLiveCount ? ` · Chờ BP:${br.pendingLiveCount}` : ''}`
-        : (br.pendingLiveCount ? `${br.pendingLiveCount} tàu đang làm chờ ATB từ Berth Planning` : 'ATB (Berth Planning) → Cont 1 đầu tiên'));
+        ? `TB ${br.avgMin.toFixed(1)}p · Nhanh ${br.minMin}p · Chậm ${br.maxMin}p${br.etbProvCount ? ` · Tạm ETB:${br.etbProvCount}` : ''}${br.missingCount ? ` · Chưa có:${br.missingCount}` : ''}`
+        : (br.missingCount ? `Chưa có (${br.missingCount} chuyến cào không thấy ATB/ETB)` : 'ATB / ETB (tạm) → Cont 1 đầu tiên'));
 
       // 6. Tồn bãi & Sức chứa Tân Vũ (Gộp Tồn Cont/TEU + Sức chứa % + Chân bãi + Block nóng)
       const sev6 = HubKpiThresholds.combine(
@@ -13650,7 +13841,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
               ? '<span style="font-size:10px;font-weight:850;color:var(--amber);">Sắp cập</span>'
               : (b.pct != null ? `<span style="font-size:10.5px;font-weight:900;color:var(--cyan);font-family:var(--mono);">${b.pct}%</span>` : '')) : ''}
           </div>
-          <b title="${vSafe}">${vSafe || 'Trống cầu'}</b>
+          <b title="${vSafe}">${vSafe || 'Trống cầu'}${b.commercial_voyage ? ` <span style="font-size:9.5px;font-weight:700;color:var(--purple);">(${esc(b.commercial_voyage)})</span>` : ''}</b>
           <span class="meta">${esc(b.meta)}</span>
           ${miniBarsHtml}
           ${b.vessel ? `<div class="hub-berth-acts" onclick="event.stopPropagation()">
@@ -13707,7 +13898,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         const wCol = (v.waitPct || 0) >= thW.waitPctRed ? 'var(--red)' : ((v.waitPct || 0) >= thW.waitPctWarn ? 'var(--amber)' : 'var(--green)');
         const subLbl = v.isActiveNow ? `${v.activeCr} cẩu đang làm` : 'Đã hoàn tất / Rời bến';
         return `<tr style="${v.isActiveNow ? '' : 'opacity:0.78;'}">
-          <td><b>${vName}</b> ${v.voyage ? `<span class="badge purple">${esc(v.voyage)}</span>` : ''} ${v.short_date ? `<span class="badge" style="font-size:9.5px;">${esc(v.short_date)}</span>` : ''} <span class="badge ${v.isActiveNow ? 'ok' : ''}">${esc(v.berth)}</span><div style="font-size:10px;color:var(--muted);">${subLbl}</div></td>
+          <td><b>${vName}</b> ${v.voyage ? `<span class="badge purple">${esc(v.voyage)}</span>` : ''}${v.commercial_voyage ? ` <small style="color:var(--muted);font-weight:700;" title="Chuyến thương mại">(${esc(v.commercial_voyage)})</small>` : ''} ${v.short_date ? `<span class="badge" style="font-size:9.5px;">${esc(v.short_date)}</span>` : ''} <span class="badge ${v.isActiveNow ? 'ok' : ''}">${esc(v.berth)}</span><div style="font-size:10px;color:var(--muted);">${subLbl}</div></td>
           <td style="text-align:right;"><span class="hub-cell-link" onclick="HubKpiDashboard.openDrilldown('${sid}','KPI_FLEET_JOBS','','ALL')">${v.pct}% (${v.done}/${v.tot})</span></td>
           <td style="text-align:right;"><span class="hub-cell-link" onclick="HubKpiDashboard.openDrilldown('${sid}','KPI_CRANE_CYCLE','','ACTIVE')">${v.netMph} / <b>${v.m60}</b></span></td>
           <td style="text-align:right;font-family:var(--mono);color:var(--cyan);font-weight:800;">${v.craneTargetMph != null ? `${v.craneTargetMph} <small style="color:var(--muted);font-weight:600;">(${v.craneTargetCycleMin ?? '—'}p)</small>` : '—'}</td>
@@ -14028,29 +14219,39 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           const days = rng === '7D' ? 7 : 30;
           return (this.parseTimeMs(it.first_move_at || it.call_date) || 0) >= (nowM - days * 86400000);
         });
-        const mins = list.map(x => Number(x.wait_min)).sort((a, b) => a - b);
+        const mins = list.filter(x => x.wait_min != null && Number.isFinite(Number(x.wait_min))).map(x => Number(x.wait_min)).sort((a, b) => a - b);
         const avgM = mins.length ? (mins.reduce((a, b) => a + b, 0) / mins.length) : null;
         const medM = mins.length ? mins[Math.floor((mins.length - 1) * 0.5)] : null;
         const minM = mins.length ? mins[0] : null;
         const maxM = mins.length ? mins[mins.length - 1] : null;
         const fmtDur = (m) => {
-          if (m == null || !Number.isFinite(Number(m))) return '—';
+          if (m == null || !Number.isFinite(Number(m))) return 'Chưa có';
           const n = Number(m);
           return n >= 60 ? `${Math.floor(n/60)}h ${Math.round(n%60)}p (${(n/60).toFixed(2)}h)` : `${n.toFixed(1)} phút`;
         };
         const thR = HubKpiThresholds.cfg;
         const rowsHtml = list.map((it, idx) => {
-          const col = it.wait_min >= (thR.readinessRed ?? 90) ? 'var(--red)' : (it.wait_min >= (thR.readinessWarn ?? 45) ? 'var(--amber)' : 'var(--green)');
+          const isMissing = it.wait_min == null || !Number.isFinite(Number(it.wait_min));
+          const isEtbProv = !isMissing && (it.readiness_source === 'ETB_FALLBACK' || (!it.atb_at && Boolean(it.etb_at)));
+          const col = isMissing ? 'var(--muted)' : (it.wait_min >= (thR.readinessRed ?? 90) ? 'var(--red)' : (it.wait_min >= (thR.readinessWarn ?? 45) ? 'var(--amber)' : 'var(--green)'));
+          const refCell = isMissing
+            ? '<span style="color:var(--muted);">Chưa có (cào không thấy)</span>'
+            : (isEtbProv
+              ? `<span style="color:var(--amber);">ETB ${esc(this.fmtDateTimeShort(it.etb_at))} <small>(tạm)</small></span>`
+              : `<span>ATB ${esc(this.fmtDateTimeShort(it.atb_at))}</span>`);
+          const durCell = isMissing
+            ? '<span style="color:var(--muted);font-weight:700;">Chưa có</span><div style="font-size:9.5px;color:var(--muted);">Cào không thấy ATB/ETB</div>'
+            : `<b style="color:${col};">${fmtDur(it.wait_min)}</b>${isEtbProv ? '<div style="font-size:9.5px;color:var(--amber);">Tạm theo ETB</div>' : ''}`;
           return `<tr>
             <td>${idx + 1}</td>
-            <td><b>${esc(it.vessel_name)}</b>${it.voyage ? ` <span class="badge purple">${esc(it.voyage)}</span>` : ''}${it.is_live ? ' <span class="badge ok">Đang làm</span>' : ''}</td>
+            <td><b>${esc(it.vessel_name)}</b>${it.voyage ? ` <span class="badge purple">${esc(it.voyage)}</span>` : ''}${it.commercial_voyage ? ` <small style="color:var(--muted);">(${esc(it.commercial_voyage)})</small>` : ''}${it.is_live ? ' <span class="badge ok">Đang làm</span>' : ''}</td>
             <td><span class="badge">${esc(it.berth || 'TV')}</span></td>
-            <td style="font-family:var(--mono);">${esc(this.fmtDateTimeShort(it.atb_at))}</td>
+            <td style="font-family:var(--mono);">${refCell}</td>
             <td style="font-family:var(--mono);">${esc(this.fmtDateTimeShort(it.first_move_at))}</td>
-            <td style="text-align:right;font-family:var(--mono);"><b style="color:${col};">${fmtDur(it.wait_min)}</b></td>
+            <td style="text-align:right;font-family:var(--mono);">${durCell}</td>
             <td style="text-align:right;font-family:var(--mono);">${this.fmtNum(it.total_moves)}</td>
           </tr>`;
-        }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:16px;">Chưa có chuyến tàu nào có đủ mốc ATB (Berth Planning) &amp; Container 1 trong kỳ này. Bot 1 sẽ tự động lấy lại Berth Planning cho tàu đang làm chưa có ATB.</td></tr>';
+        }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:16px;">Chưa có dữ liệu chuyến tàu trong kỳ này.</td></tr>';
         bodyEl.innerHTML = `
           <div class="hub-detail-grid">
             <div class="hub-detail-box" style="border-left-color:#14b8a6;"><small>TB Sẵn sàng làm hàng</small><strong>${fmtDur(avgM)}</strong><span>${mins.length} chuyến có ATB + Cont 1</span></div>

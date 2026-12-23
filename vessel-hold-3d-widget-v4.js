@@ -653,9 +653,11 @@
     if (!v) return '';
     const name = String(v.vessel_name || v.session_id || 'VESSEL').trim().toUpperCase();
     const voy = normalizeDropdownVoyage(v.voyage || '');
+    const commVoy = normalizeDropdownVoyage(v.commercial_voyage || '');
     const shortDate = v.short_date || formatShortVnDate(v.date_ref || v.scheduled_etb || v.etd_at || v.last_sync_at || v.updated_at || '');
     const metaParts = [];
     if (voy) metaParts.push(voy);
+    if (commVoy && commVoy !== voy) metaParts.push(commVoy);
     if (shortDate) metaParts.push(shortDate);
     const metaTag = metaParts.length ? ` (${metaParts.join(' · ')})` : '';
     const berth = normalizeBerthCode(v.berth || '');
@@ -1094,10 +1096,12 @@
         ? (raw.cranes || raw.crane_config)
         : (Array.isArray(stats.cranes) ? stats.cranes : []);
 
+      const commVoy = normalizeDropdownVoyage(raw.commercial_voyage || stats.scheduleVoyage || '');
       const vObj = {
         session_id: sid,
         vessel_name: dispName,
         voyage,
+        commercial_voyage: (commVoy && commVoy !== voyage) ? commVoy : '',
         short_date: shortDate,
         date_ref: dateRef,
         scheduled_etb: scheduledEtb,
@@ -2561,7 +2565,7 @@
           : `${m.holdUnits[0].hold.label} (Bay ${m.bays.join(', ')})`;
         elStatsBadge.textContent = `${m.holdUnits.length} Hầm · ${m.blocks.length} khối 3D`;
         const cLbl = st.cargoMode === 'IMPORT_ONLY' ? '📥 Chỉ Nhập' : (st.cargoMode === 'EXPORT_ONLY' ? '📤 Chỉ Xuất' : '🔄 Hỗn hợp');
-        const hudMeta = [st.currentVessel.voyage, st.currentVessel.short_date].filter(Boolean).join(' · ');
+        const hudMeta = [st.currentVessel.voyage, st.currentVessel.commercial_voyage, st.currentVessel.short_date].filter(Boolean).join(' · ');
         elHudLeft.textContent = `${st.currentVessel.vessel_name}${hudMeta ? ` (${hudMeta})` : ''}${st.currentVessel.berth ? ' · ' + st.currentVessel.berth : ''} · ${holdsTxt} · ${cLbl}`;
         if (elHudWarn) {
           if (st.invalidPosCount > 0) {
