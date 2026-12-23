@@ -2364,6 +2364,7 @@
     },
 
     async openAnalyticsModal(sessionIdOrVesselName, opts) {
+      
       ensureGatewayUiStyles();
       let shade = document.getElementById('vog-main-analytics-shade');
       if (!shade) {
@@ -2373,16 +2374,83 @@
         shade.onclick = (e) => { if (e.target === shade) shade.classList.remove('open'); };
         document.body.appendChild(shade);
       }
+      const hubSum = (typeof window !== 'undefined' && window.HubKpiDashboard && window.HubKpiDashboard.lastSummary) || null;
+      const rawPool = (opts && Array.isArray(opts.vesselsList) && opts.vesselsList.length)
+        ? opts.vesselsList
+        : [...(hubSum?.vesselsDetailed || []), ...(hubSum?.vesselsRecentDone || []).slice(0, 6)];
+      const seenSw = new Set();
+      const switcherList = [];
+      rawPool.forEach(v => {
+        const sid = String(v?.session_id || v?.sessionId || v?.vessel_name || '').trim();
+        if (!sid || seenSw.has(sid)) return;
+        seenSw.add(sid);
+        switcherList.push({
+          session_id: sid,
+          vessel_name: v.vessel_name || v.vesselName || sid,
+          berth: v.berth || '',
+          pct: v.pct ?? null,
+          isActive: Boolean(v.isActiveNow !== undefined ? v.isActiveNow : true),
+          voyage: v.voyage || '',
+          callDate: v.call_date || v.callDate || ''
+        });
+      });
+      const curKey = String(sessionIdOrVesselName || '').trim();
+      if (curKey && !seenSw.has(curKey)) {
+        switcherList.unshift({
+          session_id: curKey,
+          vessel_name: opts?.vesselName || curKey,
+          berth: opts?.berth || '',
+          pct: null,
+          isActive: true,
+          voyage: opts?.voyage || '',
+          callDate: opts?.callDate || ''
+        });
+      }
+      const initTitle = String(opts?.vesselName || sessionIdOrVesselName || '');
+      const activeSw = switcherList.filter(x => x.isActive);
+      const switcherHtml = switcherList.length >= 2 ? `
+        <div id="vogVesselSwitcherBar" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%;padding-top:6px;border-top:1px dashed rgba(148,163,184,0.38);">
+          <span style="font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase;white-space:nowrap;">Chuyển tàu (${activeSw.length} đang làm):</span>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;flex:1 1 auto;">
+            ${activeSw.map(x => `<button type="button" class="vog-btn" data-vog-sw="${escHtml(x.session_id)}" style="${x.session_id === curKey ? 'background:#0284c7;color:#fff;border-color:#0284c7;font-weight:800;' : ''}">🚢 ${escHtml(x.vessel_name)}${x.berth ? ' · ' + escHtml(x.berth) : ''}${x.pct != null ? ` (${x.pct}%)` : ''}</button>`).join('')}
+          </div>
+          <select id="vogVesselSelect" class="vog-btn" style="max-width:250px;font-weight:700;">
+            ${switcherList.map(x => `<option value="${escHtml(x.session_id)}" ${x.session_id === curKey ? 'selected' : ''}>${x.isActive ? '🟢 ' : '⏱ '}${escHtml(x.vessel_name)}${x.berth ? ' (' + escHtml(x.berth) + ')' : ''}${x.pct != null ? ' · ' + x.pct + '%' : ''}</option>`).join('')}
+          </select>
+        </div>` : '';
+      const reqSeq = (this._openModalSeq = (this._openModalSeq || 0) + 1);
       shade.innerHTML = `<div class="vog-modal vog-wrap">
-        <div class="vog-modal-head">
-          <h3 style="margin:0;font-size:15px;">📈 Phân tích Cẩu bờ &amp; Xe vận chuyển — ${escHtml(sessionIdOrVesselName)}</h3>
-          <button type="button" class="vog-btn" id="vogMainClose">✕ Đóng</button>
+        <div class="vog-modal-head" style="flex-wrap:wrap;">
+          <h3 id="vogMainTitle" style="margin:0;font-size:15px;">📈 Phân tích Cẩu bờ &amp; Xe vận chuyển — ${escHtml(initTitle)}</h3>
+          <div style="display:flex;gap:6px;align-items:center;">
+            
+            <button type="button" class="vog-btn" id="vogMainClose">✕ Đóng</button>
+          </div>
+          ${switcherHtml}
         </div>
         <div id="vogMainBody"><div style="padding:18px;text-align:center;color:#64748b;">⏳ Đang tải số liệu chi tiết từ Cloud...</div></div>
       </div>`;
       shade.querySelector('#vogMainClose').onclick = () => shade.classList.remove('open');
+      
+      const switchTo = (nextSid) => {
+        if (!nextSid || nextSid === curKey) return;
+        const hit = switcherList.find(x => x.session_id === nextSid);
+        this.openAnalyticsModal(nextSid, Object.assign({}, opts || {}, {
+          vesselName: hit?.vessel_name || nextSid,
+          berth: hit?.berth || '',
+          voyage: hit?.voyage || '',
+          callDate: hit?.callDate || '',
+          vesselsList: rawPool
+        }));
+      };
+      shade.querySelectorAll('[data-vog-sw]').forEach(btn => { btn.onclick = () => switchTo(btn.getAttribute('data-vog-sw')); });
+      const selEl = shade.querySelector('#vogVesselSelect');
+      if (selEl) selEl.onchange = () => switchTo(selEl.value);
       shade.classList.add('open');
-      return await this.mountAnalyticsPanel(shade.querySelector('#vogMainBody'), sessionIdOrVesselName, opts);
+      const report = await this.mountAnalyticsPanel(shade.querySelector('#vogMainBody'), sessionIdOrVesselName, opts);
+      if (reqSeq !== this._openModalSeq) return report;
+      
+      return report;
     },
 
     async fetchFeed(opts) {
