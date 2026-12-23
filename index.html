@@ -12178,7 +12178,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         const etbDateVn = etbMs > 0 ? new Date(etbMs + 7 * 3600000).toISOString().slice(0, 10) : '';
         const effEndTodayMs = etdMs > 0 ? etdMs : (etbMs > 0 ? etbMs + staleLimit : 0);
         const etdDateVn = effEndTodayMs > 0 ? new Date(effEndTodayMs + 7 * 3600000).toISOString().slice(0, 10) : etbDateVn;
-        const isInTodayVn = Boolean(etbDateVn && etbDateVn <= todayIso && etdDateVn >= todayIso);
+        const isInTodayVn = Boolean(etbDateVn && etbDateVn <= todayIsoHub && etdDateVn >= todayIsoHub);
 
         if (isWorking) {
           areaWorking++;
