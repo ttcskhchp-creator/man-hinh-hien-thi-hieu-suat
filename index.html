@@ -967,6 +967,20 @@ body.hub-resizing-active * {
   background: var(--bg); border: 1px solid var(--line); border-left: 3.5px solid var(--cyan);
   border-radius: 9px; padding: 8px 10px;
 }
+.hub-detail-box.clickable {
+  cursor: pointer;
+  transition: transform .14s ease, border-color .14s ease, box-shadow .14s ease;
+}
+.hub-detail-box.clickable:hover {
+  transform: translateY(-1px);
+  border-color: var(--cyan);
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.16);
+}
+.hub-heavy-specs {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 8px; margin-top: 4px; font-size: 10.2px; color: var(--muted); line-height: 1.35;
+}
+.hub-heavy-specs b { color: var(--ink); font-family: var(--mono); font-weight: 800; }
 .hub-detail-box small { display: block; font-size: 10px; font-weight: 800; color: var(--muted); text-transform: uppercase; }
 .hub-detail-box strong { display: block; font-size: 15px; font-weight: 900; font-family: var(--mono); margin-top: 2px; }
 .hub-detail-box span { font-size: 10.5px; color: var(--muted); }
@@ -11326,6 +11340,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     _portModalFilter: { showDeparted: false, q: '' },
     _readinessModalRange: '30D',
     _archiveIndexCache: { ts: 0, list: [] },
+    _cangVuCache: { ts: 0, list: [] },
     _showRecentDoneVessels: false,
     ENDPOINTS: {
       tanVuApi: 'https://vesselcalldaily.vercel.app/api/tanvu',
@@ -11635,7 +11650,16 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         (async () => {
           const bAll = await this.fetchJsonTimeout(`${this.ENDPOINTS.berthsApi}?t=${Date.now()}`, 9500);
           if (bAll && Array.isArray(bAll.vessels)) {
-            return { berthsAll: bAll, tanVuRes: bAll, cangVu: [] };
+            const hasDraftField = bAll.vessels.some(v => Number(v.draft || v.draft_in || v.draft_out || v.dr || v.di || v.do) > 0);
+            let cvExtra = this._cangVuCache.list || [];
+            if (!hasDraftField && (force || !this._cangVuCache.ts || (Date.now() - this._cangVuCache.ts) > 60000)) {
+              const cvRaw = await this.fetchBucketJsonSafe(sbPort, 'port-documents', '', 'cangvu_calls.json', this.ENDPOINTS.cangVuCalls);
+              if (Array.isArray(cvRaw) && cvRaw.length) {
+                this._cangVuCache = { ts: Date.now(), list: cvRaw };
+                cvExtra = cvRaw;
+              }
+            }
+            return { berthsAll: bAll, tanVuRes: bAll, cangVu: cvExtra };
           }
           // Dự phòng khi /api/berths tạm nghẽn: thử berth_allocation_live.json, /api/tanvu & cangvu_calls.json song song
           const [fb, tv, cv] = await Promise.all([
@@ -11822,6 +11846,39 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         });
       });
 
+      const parseDwtMtHub = (rawDwt, loaFb = 0) => {
+        if (rawDwt === undefined || rawDwt === null || String(rawDwt).trim() === '') {
+          if (loaFb >= 250) return 48000;
+          if (loaFb >= 200) return 36000;
+          if (loaFb >= 170) return 24500;
+          if (loaFb >= 140) return 15000;
+          if (loaFb > 0) return 8000;
+          return 0;
+        }
+        const s = String(rawDwt).trim().replace(/\s+/g, '');
+        if (/^\d{1,3}[.,]\d{3}$/.test(s)) return parseInt(s.replace(/[.,]/g, ''), 10) || 0;
+        const num = parseFloat(s.replace(/,/g, '.'));
+        if (!Number.isFinite(num) || num <= 0) return 0;
+        return num < 500 ? Math.round(num * 1000) : Math.round(num);
+      };
+      const cangVuExtraByCore = new Map();
+      (Array.isArray(pvData.cangVu) ? pvData.cangVu : []).forEach(cv => {
+        const nm = String(cv.vessel || cv.v || '').trim().toUpperCase();
+        const ck = nm.replace(/\(\s*SB\s*\)/g, '').replace(/[^A-Z0-9]/g, '');
+        if (!ck) return;
+        const di = Number(cv.draft_in ?? cv.di) || 0;
+        const dOut = Number(cv.draft_out ?? cv.do) || 0;
+        const dr = Math.max(di, dOut, Number(cv.draft ?? cv.dr) || 0);
+        const bm = Number(cv.beam ?? cv.bm) || 0;
+        const dw = cv.dwt ?? cv.dw ?? '';
+        const prev = cangVuExtraByCore.get(ck) || { draft: 0, beam: 0, dwt: '' };
+        cangVuExtraByCore.set(ck, {
+          draft: Math.max(prev.draft, dr),
+          beam: Math.max(prev.beam, bm),
+          dwt: prev.dwt || dw
+        });
+      });
+
       let portWorking = 0, portArr24 = 0, portDep24 = 0, portTotalLoa = 0, portLarge300 = 0;
       let areaWorking = 0, areaArr24 = 0, areaDep24 = 0, areaTotalLoa = 0, areaLarge300 = 0;
       const areaZoneCounts = { LACH_HUYEN: 0, DINH_VU: 0, SONG_CAM: 0 };
@@ -11903,6 +11960,18 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           }
         }
 
+        const cvKey = vName.toUpperCase().replace(/\(\s*SB\s*\)/g, '').replace(/[^A-Z0-9]/g, '');
+        const cvEx = cangVuExtraByCore.get(cvKey) || {};
+        const rawBeam = Number(v.beam ?? v.bm ?? cvEx.beam) || 0;
+        const beamVal = rawBeam > 0 ? Number(rawBeam.toFixed(1)) : (loa >= 200 ? 32.2 : (loa >= 170 ? 27.6 : (loa > 0 ? 25.0 : 0)));
+        const dwtMt = parseDwtMtHub(v.dwt ?? v.dw ?? cvEx.dwt, loa);
+        const draftVal = Number(Math.max(
+          Number(v.draft ?? v.dr) || 0,
+          Number(v.draft_in ?? v.di) || 0,
+          Number(v.draft_out ?? v.do) || 0,
+          Number(cvEx.draft) || 0
+        ).toFixed(2));
+
         portMovementsAll.push({
           vessel_name: vName,
           terminal: term,
@@ -11914,6 +11983,9 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           etb: v.etb || v.arrival_time || '',
           etd: etdMs ? (v.etd || v.departure_time || '') : '',
           loa,
+          beam: beamVal,
+          dwt_mt: dwtMt,
+          draft: draftVal,
           pct: isDeparted ? 100 : (v.display_pct ?? v.ops_progress?.pct ?? null)
         });
       });
@@ -11955,6 +12027,47 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       });
       // Mặc định chỉ hiển thị tàu đang cầu, sắp cập & mới rời < 2h trên dải Điều động
       const portMovements = portMovementsAll.filter(m => !m.hide_departed);
+      const calcHeavyVesselStats = (list) => {
+        const seen = new Map();
+        (Array.isArray(list) ? list : []).forEach(m => {
+          if (!m || !m.vessel_name) return;
+          const ck = pmCoreOf(m.vessel_name);
+          if (!ck) return;
+          const prev = seen.get(ck);
+          if (!prev) {
+            seen.set(ck, { ...m });
+          } else {
+            prev.loa = Math.max(prev.loa || 0, m.loa || 0);
+            prev.dwt_mt = Math.max(prev.dwt_mt || 0, m.dwt_mt || 0);
+            prev.beam = Math.max(prev.beam || 0, m.beam || 0);
+            prev.draft = Math.max(prev.draft || 0, m.draft || 0);
+            if (m.status === 'WORKING') prev.status = 'WORKING';
+          }
+        });
+        const uniq = Array.from(seen.values());
+        const res = {
+          totalUnique: uniq.length,
+          over25kCount: 0,
+          over25kWorking: 0,
+          maxLoa: 0, maxLoaVessel: '',
+          maxDwt: 0, maxDwtVessel: '',
+          maxBeam: 0, maxBeamVessel: '',
+          maxDraft: 0, maxDraftVessel: ''
+        };
+        uniq.forEach(m => {
+          if ((m.dwt_mt || 0) > 25000) {
+            res.over25kCount++;
+            if (m.status === 'WORKING') res.over25kWorking++;
+          }
+          if ((m.loa || 0) > res.maxLoa) { res.maxLoa = m.loa; res.maxLoaVessel = `${m.vessel_name} (${m.terminal})`; }
+          if ((m.dwt_mt || 0) > res.maxDwt) { res.maxDwt = m.dwt_mt; res.maxDwtVessel = `${m.vessel_name} (${m.terminal})`; }
+          if ((m.beam || 0) > res.maxBeam) { res.maxBeam = m.beam; res.maxBeamVessel = `${m.vessel_name} (${m.terminal})`; }
+          if ((m.draft || 0) > res.maxDraft) { res.maxDraft = m.draft; res.maxDraftVessel = `${m.vessel_name} (${m.terminal})`; }
+        });
+        return res;
+      };
+      const portHeavyStats = calcHeavyVesselStats(portMovementsAll.filter(m => m.is_php));
+      const areaHeavyStats = calcHeavyVesselStats(portMovementsAll);
       const tide = pvData.cachedTide || this.extractTodayTide(pvData.tideDb, pvData.tideJson);
       if (tide) this._tideCache = { date: this.todayIsoVn(), data: tide };
 
@@ -12266,6 +12379,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         phpAvgStayHrs,
         phpBerthRows,
         otherBerthRows,
+        portHeavyStats,
+        areaHeavyStats,
         portTotalCalls: portMovements.length,
         portMovements,
         portMovementsAll,
@@ -13207,8 +13322,27 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           <div class="hub-detail-grid">
             <div class="hub-detail-box"><small>${isPhpOnly ? 'Đang làm hàng (CHP)' : 'Đang làm hàng (Toàn KV)'}</small><strong>${isPhpOnly ? s.portWorking : s.areaWorking} tàu</strong><span>${isPhpOnly ? 'HTIT · Tân Vũ · Đình Vũ · Chùa Vẽ · Hoàng Diệu' : `Hệ thống CHP: ${s.portWorking} tàu (${s.phpSharePct}%)`}</span></div>
             <div class="hub-detail-box" style="border-left-color:var(--amber);"><small>Đến / Rời 24h</small><strong>${isPhpOnly ? s.portArr24 : s.areaArr24} / ${isPhpOnly ? s.portDep24 : s.areaDep24}</strong><span>Theo ETB / ETD</span></div>
-            <div class="hub-detail-box" style="border-left-color:var(--green);"><small>Tổng LOA đang cầu</small><strong>${this.fmtNum(isPhpOnly ? s.portTotalLoa : s.areaTotalLoa)} m</strong><span>Cỡ lớn ≥300m: ${isPhpOnly ? s.portLarge300 : s.areaLarge300} tàu</span></div>
-            <div class="hub-detail-box" style="border-left-color:var(--purple);"><small>Hiệu suất bến CHP</small><strong>${s.phpBerthUtilPct.toFixed(1)}%</strong><span>Đang chiếm: ${s.phpBusyBerths}/${s.phpTotalBerths} cầu</span></div>
+            <div class="hub-detail-box" style="border-left-color:var(--green);"><small>Tổng LOA đang ở cầu</small><strong>${this.fmtNum(isPhpOnly ? s.portTotalLoa : s.areaTotalLoa)} m</strong><span>Cỡ lớn ≥300m: ${isPhpOnly ? s.portLarge300 : s.areaLarge300} tàu</span></div>
+            ${(() => {
+              const hs = (isPhpOnly ? s.portHeavyStats : s.areaHeavyStats) || { over25kCount: 0, maxLoa: 0, maxDwt: 0, maxBeam: 0, maxDraft: 0 };
+              const tipLines = [
+                'Bấm mở chi tiết Thống kê & Lịch tàu trên App 1',
+                hs.maxLoa > 0 ? `• LOA lớn nhất: ${hs.maxLoa.toFixed(1)} m — ${hs.maxLoaVessel}` : '',
+                hs.maxDwt > 0 ? `• DWT lớn nhất: ${this.fmtNum(hs.maxDwt)} MT — ${hs.maxDwtVessel}` : '',
+                hs.maxBeam > 0 ? `• Beam lớn nhất: ${hs.maxBeam.toFixed(1)} m — ${hs.maxBeamVessel}` : '',
+                hs.maxDraft > 0 ? `• Mớn cao nhất: ${hs.maxDraft.toFixed(1)} m — ${hs.maxDraftVessel}` : ''
+              ].filter(Boolean).join('&#10;');
+              return `<div class="hub-detail-box clickable" style="border-left-color:var(--purple);" onclick="HubUI.openAppSection('app-berth', 'search')" title="${esc(tipLines)}">
+                <small style="display:flex;justify-content:space-between;align-items:center;gap:4px;"><span>Tàu lớn &gt; 25.000 DWT</span><span style="color:var(--cyan);font-size:9.5px;text-transform:none;">App 1 ↗</span></small>
+                <strong>${hs.over25kCount} tàu</strong>
+                <div class="hub-heavy-specs">
+                  <span>LOA max: <b>${hs.maxLoa > 0 ? hs.maxLoa.toFixed(1) + ' m' : '—'}</b></span>
+                  <span>DWT max: <b>${hs.maxDwt > 0 ? this.fmtNum(hs.maxDwt) + ' MT' : '—'}</b></span>
+                  <span>Beam max: <b>${hs.maxBeam > 0 ? hs.maxBeam.toFixed(1) + ' m' : '—'}</b></span>
+                  <span>Mớn max: <b>${hs.maxDraft > 0 ? hs.maxDraft.toFixed(1) + ' m' : '—'}</b></span>
+                </div>
+              </div>`;
+            })()}
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
             <button type="button" class="sm ${isPhpOnly ? 'primary' : ''}" onclick="HubKpiDashboard.openDetailModal('PORT_OVERVIEW', 'CHP')">⚓ Hệ thống Cảng HP</button>
