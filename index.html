@@ -522,7 +522,12 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
 .hub-kpi-grid {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px;
 }
+.hub-kpi-grid.cols-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px;
+}
+@media (max-width: 1360px) { .hub-kpi-grid.cols-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; } }
 @media (max-width: 1220px) { .hub-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; } }
+@media (max-width: 860px)  { .hub-kpi-grid.cols-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
 @media (max-width: 640px)  { .hub-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; } }
 @media (max-width: 360px)  { .hub-kpi-grid { grid-template-columns: 1fr; gap: 7px; } }
 
@@ -1509,13 +1514,13 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
             </div>
           </div>
 
-          <!-- HÀNG 2: 4 THẺ KPI KHAI THÁC CẢNG TÂN VŨ -->
+          <!-- HÀNG 2: 5 THẺ KPI KHAI THÁC CẢNG TÂN VŨ -->
           <div class="hub-kpi-tier" style="--tier-col:#059669;">
             <div class="hub-kpi-tier-head">
               <b>🏗️ KPI Khai thác · Chi nhánh Cảng Tân Vũ</b>
-              <span>Tàu &amp; Cầu B1–B5 · Tồn bãi &amp; Sức chứa · Đảo chuyển · TB Chờ TB nâng/hạ</span>
+              <span>Tàu &amp; Cầu B1–B5 · Sẵn sàng làm hàng · Tồn bãi &amp; Sức chứa · Đảo chuyển · TB Chờ TB nâng/hạ</span>
             </div>
-            <div class="hub-kpi-grid">
+            <div class="hub-kpi-grid cols-5">
               <!-- 5. TÀU & CẦU TÂN VŨ (APP 1 + APP 2) -->
               <div class="hub-kpi-card" id="kpiCardVessel" style="--kpi-accent:#2563eb;" onclick="HubKpiDashboard.openFirstVesselAnalytics('cranes')" title="Bấm mở phân tích Cẩu bờ &amp; Xe đầu kéo Tân Vũ (Gateway v2.6 · Excel)">
                 <div class="hub-kpi-top">
@@ -1536,6 +1541,29 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
                 <div class="hub-kpi-meter"><i id="hkVesselBar" style="width:0%;background:#2563eb;"></i></div>
                 <div class="hub-kpi-foot">
                   <div class="hub-kpi-hint"><span id="hkVesselFootTxt">Phân tích Cẩu/Xe Tân Vũ</span><span>→</span></div>
+                </div>
+              </div>
+
+              <!-- 5B. THỜI GIAN SẴN SÀNG LÀM HÀNG TB (BERTH PLANNING ATB -> CONT 1) -->
+              <div class="hub-kpi-card" id="kpiCardReadiness" style="--kpi-accent:#14b8a6;" onclick="HubKpiDashboard.openDetailModal('BERTH_READINESS')" title="Bấm xem chi tiết giờ chờ từ khi tàu cập thực tế (ATB Berth Planning) đến container đầu tiên từng tàu">
+                <div class="hub-kpi-top">
+                  <div class="hub-kpi-title-wrap">
+                    <span class="hub-kpi-ico">⏳</span>
+                    <span class="hub-kpi-title">Sẵn sàng làm hàng TB</span>
+                  </div>
+                  <div class="hub-kpi-top-right">
+                    <span class="hub-kpi-sev-pill" id="kpiSevReadiness"></span>
+                    <button type="button" class="hub-kpi-q" onclick="event.stopPropagation(); HelpModal.open('kpi_readiness')" title="Giải thích công thức Thời gian sẵn sàng làm hàng TB (ATB → Cont 1)">?</button>
+                  </div>
+                </div>
+                <div class="hub-kpi-val-row">
+                  <div class="hub-kpi-val" id="hkReadinessAvg">—</div>
+                  <span class="hub-kpi-chip" id="hkReadinessCnt">0 tàu</span>
+                </div>
+                <div class="hub-kpi-sub" id="hkReadinessSub">ATB (BP) → Cont 1 · Chờ dữ liệu ATB</div>
+                <div class="hub-kpi-meter"><i id="hkReadinessBar" style="width:0%;background:#14b8a6;"></i></div>
+                <div class="hub-kpi-foot">
+                  <div class="hub-kpi-hint"><span>Chi tiết ATB → Cont 1 từng tàu</span><span>→</span></div>
                 </div>
               </div>
 
@@ -8317,13 +8345,15 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     rehandleWarn: 35,    rehandleRed: 50,
     over90Warn: 30,      over90Red: 60,
     trucksActiveWarn: 60, trucksActiveRed: 90,
-    waitEquipWarn: 20,   waitEquipRed: 35
+    waitEquipWarn: 20,   waitEquipRed: 35,
+    readinessWarn: 45,   readinessRed: 90
   };
 
   const KPI_TH_FIELDS = [
     { group: 'Hàng 1 · Triều Hòn Dáu (Chân triều)', sub: 'Mực nước ròng thấp (≤)', dir: 'low', unit: 'm', step: '0.1', wKey: 'tideLowWarn', rKey: 'tideLowRed' },
     { group: 'Hàng 1 · Hiệu suất bến (Cảng HP)', sub: 'Tỷ lệ sử dụng cầu bến 24h (≥)', dir: 'high', unit: '%', step: '1', wKey: 'berthUtilWarn', rKey: 'berthUtilRed' },
     { group: 'Tân Vũ · Tàu & Cầu (NS cẩu)', sub: 'NS 60p TB mỗi cẩu (≤)', dir: 'low', unit: 'mv/h', step: '1', wKey: 'craneMphWarn', rKey: 'craneMphRed' },
+    { group: 'Tân Vũ · Sẵn sàng làm hàng TB', sub: 'Giờ chờ ATB (BP) → Cont 1 TB (≥)', dir: 'high', unit: 'phút', step: '5', wKey: 'readinessWarn', rKey: 'readinessRed' },
     { group: 'Tân Vũ · Cẩu bờ chờ xe', sub: 'Tỷ lệ thời gian chờ xe (≥)', dir: 'high', unit: '%', step: '1', wKey: 'waitPctWarn', rKey: 'waitPctRed' },
     { group: 'Tân Vũ · SLA Xe đầu kéo', sub: 'Tỷ lệ vòng xe đạt chuẩn (≤)', dir: 'low', unit: '%', step: '1', wKey: 'slaPctWarn', rKey: 'slaPctRed' },
     { group: 'Tân Vũ · Tồn bãi (TEU)', sub: 'Tổng lượng TEU tồn bãi (≥)', dir: 'high', unit: 'TEU', step: '100', wKey: 'yardTeuWarn', rKey: 'yardTeuRed' },
@@ -8696,6 +8726,18 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           ['Chân bãi (%) &amp; TB Tầng', '<code>Chân bãi = Ô nền tầng 1 đang chiếm / Tổng ô nền</code>; <code>TB Tầng = Tổng cont / Chân bãi chiếm</code>.', 'Phát hiện sớm nguy cơ hết mặt bằng hạ mới hoặc xếp chồng quá cao gây đảo chuyển.'],
           ['Blk ≥85% &amp; +Free 20\'', 'Số block nóng có tỷ lệ lấp đầy <code>≥ 85%</code> và số vị trí 20\' còn trống khả dụng.', 'Khoanh vùng block nóng cần ưu tiên giải tỏa trước khi kẹt RTG/đầu kéo.']
         ], `Ngưỡng cảnh báo: 🟡 Vàng khi Sức chứa <b>≥ ${t.yardOccWarn}%</b> hoặc Tồn <b>≥ ${t.yardTeuWarn.toLocaleString('en-US')} TEU</b> · 🔴 Đỏ khi Sức chứa <b>≥ ${t.yardOccRed}%</b> hoặc Tồn <b>≥ ${t.yardTeuRed.toLocaleString('en-US')} TEU</b>.`)
+      };
+    },
+
+    kpi_readiness: () => {
+      const t = HubKpiThresholds.cfg;
+      return {
+        title: '⏳ Công thức & Tác dụng: Thời gian Sẵn sàng Làm hàng TB (ATB → Cont 1)',
+        html: _hubHelpTbl([
+          ['Giờ chờ từng tàu', '<code>Mốc hoàn tất Container C đầu tiên (PL-TOS OM) − Giờ cập cầu thực tế ATB (Berth Planning)</code>.', 'Đo thời gian chuẩn bị làm thủ tục, lắp cẩu, kiểm tra sơ đồ từ lúc tàu cặp cầu thực tế đến khi nhấc cont đầu tiên.'],
+          ['Trung bình các tàu', 'Trung bình cộng các chuyến Tân Vũ đã có đủ mốc ATB &amp; Cont 1 trong 30 ngày gần nhất (lưu trong Kho từng tàu App 2).', 'Đánh giá mức độ sẵn sàng điều hành cầu bến &amp; thiết bị toàn Chi nhánh Tân Vũ.'],
+          ['Cơ chế lấy dữ liệu BP', 'Nếu tàu đã cập &amp; làm hàng nhưng chưa lấy được ATB từ Berth Planning, Bot 1 tự lấy lại định kỳ; khi đã lấy đủ dữ liệu BP rồi sẽ khóa hẳn không mở lại thừa.', 'Đảm bảo 100% tàu có dữ liệu ATB mà không chiếm màn hình PL-TOS khi đã đủ thông tin.']
+        ], `Ngưỡng cảnh báo: 🟡 Vàng khi <b>≥ ${t.readinessWarn ?? 45} phút</b> · 🔴 Đỏ khi <b>≥ ${t.readinessRed ?? 90} phút</b>.`)
       };
     },
 
@@ -11282,12 +11324,16 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     _yardLiveCache: { ts: 0, yardPath: '', gatePath: '', metrics: null },
     _tideCache: { date: '', data: null },
     _portModalFilter: { showDeparted: false, q: '' },
+    _readinessModalRange: '30D',
+    _archiveIndexCache: { ts: 0, list: [] },
     _showRecentDoneVessels: false,
     ENDPOINTS: {
       tanVuApi: 'https://vesselcalldaily.vercel.app/api/tanvu',
       berthsApi: 'https://vesselcalldaily.vercel.app/api/berths',
       berthFallback: `${CFG.PORT_URL}/storage/v1/object/public/port-documents/berth_allocation_live.json`,
       vesselOpsFeed: `${CFG.VESSEL_URL}/storage/v1/object/tos-vessel-plans/_integration/vessel_ops_feed.json`,
+      vesselArchiveIndex: `${CFG.VESSEL_URL}/storage/v1/object/tos-vessel-plans/_archive/_index.json`,
+      tanVuBerthPlan: `${CFG.VESSEL_URL}/storage/v1/object/tos-vessel-plans/_integration/tanvu_berth_plan.json`,
       cangVuCalls: `${CFG.PORT_URL}/storage/v1/object/public/port-documents/cangvu_calls.json`,
       honDauTideJson: `${CFG.PORT_URL}/storage/v1/object/public/port-documents/hon_dau_tide_full.json`
     },
@@ -11578,7 +11624,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       const todayIso = this.todayIsoVn();
       const useCachedTide = !force && this._tideCache.date === todayIso && this._tideCache.data;
 
-      const [opsFeed, berthPack, tidePack] = await Promise.allSettled([
+      const useCachedArchive = !force && this._archiveIndexCache.ts > 0 && (Date.now() - this._archiveIndexCache.ts) < 60000;
+      const [opsFeed, berthPack, tidePack, archiveIndexPack] = await Promise.allSettled([
         (async () => {
           if (window.VesselOpsGateway && typeof window.VesselOpsGateway.fetchFeed === 'function') {
             try { return await window.VesselOpsGateway.fetchFeed(force ? { force: true } : undefined); } catch (_) {}
@@ -11608,6 +11655,14 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
               } catch (_) {}
               const tideJson = tideDb ? null : await this.fetchBucketJsonSafe(sbPort, 'port-documents', '', 'hon_dau_tide_full.json', this.ENDPOINTS.honDauTideJson);
               return { tideDb, tideJson };
+            })(),
+        useCachedArchive
+          ? Promise.resolve(this._archiveIndexCache.list)
+          : (async () => {
+              const raw = await this.fetchBucketJsonSafe(sbVessel, 'tos-vessel-plans', '_archive', '_index.json', this.ENDPOINTS.vesselArchiveIndex, vHeaders);
+              const arr = Array.isArray(raw) ? raw : [];
+              this._archiveIndexCache = { ts: Date.now(), list: arr };
+              return arr;
             })()
       ]);
 
@@ -11620,7 +11675,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         cangVu: bp.cangVu,
         cachedTide: tp.cachedTide || null,
         tideDb: tp.tideDb || null,
-        tideJson: tp.tideJson || null
+        tideJson: tp.tideJson || null,
+        archiveIndex: archiveIndexPack.status === 'fulfilled' && Array.isArray(archiveIndexPack.value) ? archiveIndexPack.value : (this._archiveIndexCache.list || [])
       };
     },
 
@@ -12104,6 +12160,100 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       const phpAvgStayHrs = phpStayDen > 0 ? Number((phpStaySum / phpStayDen).toFixed(1)) : 0;
       const phpSharePct = areaWorking > 0 ? Number(((portWorking / areaWorking) * 100).toFixed(1)) : 0;
 
+      // Tổng hợp Thời gian sẵn sàng làm hàng (ATB thực tế từ Berth Planning -> Container C đầu tiên) từ cả Kho App 2 & Tàu live
+      const readinessItemsMap = new Map();
+      const calcWaitMinSafe = (atbRaw, fmRaw, storedMin) => {
+        if (storedMin != null && Number.isFinite(Number(storedMin)) && Number(storedMin) >= 0 && Number(storedMin) <= 72 * 60) {
+          return Number(Number(storedMin).toFixed(1));
+        }
+        const aMs = this.parseTimeMs(atbRaw);
+        const fMs = this.parseTimeMs(fmRaw);
+        if (aMs > 0 && fMs > 0) {
+          const dm = (fMs - aMs) / 60000;
+          if (dm >= -15 && dm <= 72 * 60) return Number(Math.max(0, dm).toFixed(1));
+        }
+        return null;
+      };
+      const putReadinessItem = (rec) => {
+        if (!rec || !rec.vessel_name) return;
+        const fmMs = this.parseTimeMs(rec.first_move_at);
+        const key = `${normVesselCore(rec.vessel_name)}|${fmMs ? Math.round(fmMs / (6 * 3600000)) : (rec.call_date || rec.session_id)}`;
+        const prev = readinessItemsMap.get(key);
+        if (!prev || (rec.wait_min != null && prev.wait_min == null) || (rec.is_live && !prev.is_live && rec.wait_min != null)) {
+          readinessItemsMap.set(key, {
+            ...(prev || {}),
+            ...rec,
+            wait_min: rec.wait_min != null ? rec.wait_min : (prev?.wait_min ?? null),
+            wait_hr: rec.wait_min != null ? Number((rec.wait_min / 60).toFixed(2)) : (prev?.wait_hr ?? null),
+            atb_at: rec.atb_at || prev?.atb_at || '',
+            first_move_at: rec.first_move_at || prev?.first_move_at || ''
+          });
+        }
+      };
+      (Array.isArray(pvData.archiveIndex) ? pvData.archiveIndex : []).forEach(ar => {
+        if (!ar || !ar.vessel_name) return;
+        const atbIso = ar.atb_at || ar.metadata?.atb_at || ar.metadata?.berth_plan_ref?.atb || '';
+        const fmIso = ar.first_move_at || '';
+        const wMin = calcWaitMinSafe(atbIso, fmIso, ar.readiness_wait_min ?? ar.metadata?.readiness_wait_min);
+        if (wMin == null) return;
+        putReadinessItem({
+          session_id: ar.session_id || ar.archive_id || '',
+          vessel_name: String(ar.vessel_name).trim().toUpperCase(),
+          voyage: ar.voyage || '',
+          berth: ar.berth || '',
+          call_date: ar.call_date || (fmIso ? fmIso.slice(0, 10) : ''),
+          atb_at: atbIso,
+          first_move_at: fmIso,
+          wait_min: wMin,
+          total_moves: Number(ar.total_moves) || 0,
+          is_finalized: Boolean(ar.is_finalized),
+          is_live: false
+        });
+      });
+      let readinessPendingLive = 0;
+      (Array.isArray(pvData.opsFeed?.vessels) ? pvData.opsFeed.vessels : []).forEach(fv => {
+        if (!fv) return;
+        const vName = String(fv.vessel_name || fv.session_id || '').trim().toUpperCase();
+        const fmIso = fv.vessel_productivity?.first_move_at || fv.cranes?.first_move_at || '';
+        const atbIso = fv.berth_readiness?.atb_at || fv.berth_plan_ref?.atb || fv.vessel_productivity?.atb_at || '';
+        const wMin = calcWaitMinSafe(atbIso, fmIso, fv.berth_readiness?.wait_min ?? fv.vessel_productivity?.readiness_wait_min);
+        const doneC = Number(fv.progress?.done_c || 0);
+        if (doneC > 0 && wMin == null) readinessPendingLive++;
+        if (wMin == null) return;
+        putReadinessItem({
+          session_id: fv.session_id || '',
+          vessel_name: vName,
+          voyage: fv.voyage || '',
+          berth: fv.berth || '',
+          call_date: fv.call_date || (fmIso ? fmIso.slice(0, 10) : this.todayIsoVn()),
+          atb_at: atbIso,
+          first_move_at: fmIso,
+          wait_min: wMin,
+          total_moves: doneC,
+          is_finalized: fv.bot_status === 'COMPLETED_100',
+          is_live: fv.bot_status !== 'COMPLETED_100'
+        });
+      });
+      const readinessAllItems = Array.from(readinessItemsMap.values())
+        .filter(x => x.wait_min != null)
+        .sort((a, b) => (this.parseTimeMs(b.first_move_at || b.call_date) || 0) - (this.parseTimeMs(a.first_move_at || a.call_date) || 0));
+      const cut30Ms = nowMs - 30 * 86400000;
+      const readiness30Items = readinessAllItems.filter(x => (this.parseTimeMs(x.first_move_at || x.call_date) || 0) >= cut30Ms);
+      const rdActivePool = readiness30Items.length ? readiness30Items : readinessAllItems;
+      const rdMins = rdActivePool.map(x => Number(x.wait_min)).sort((a, b) => a - b);
+      const berthReadiness = {
+        scopeLabel: readiness30Items.length ? '30 ngày' : 'Toàn kho',
+        sampleCount: rdMins.length,
+        totalAllCount: readinessAllItems.length,
+        pendingLiveCount: readinessPendingLive,
+        avgMin: rdMins.length ? Number((rdMins.reduce((a, b) => a + b, 0) / rdMins.length).toFixed(1)) : null,
+        avgHr: rdMins.length ? Number(((rdMins.reduce((a, b) => a + b, 0) / rdMins.length) / 60).toFixed(2)) : null,
+        medianMin: rdMins.length ? Number(rdMins[Math.floor((rdMins.length - 1) * 0.5)].toFixed(1)) : null,
+        minMin: rdMins.length ? Number(rdMins[0].toFixed(1)) : null,
+        maxMin: rdMins.length ? Number(rdMins[rdMins.length - 1].toFixed(1)) : null,
+        items: readinessAllItems
+      };
+
       return {
         // App 1 · Hệ thống Cảng HP & Toàn khu vực HP
         portWorking, portArr24, portDep24, portTotalLoa: Math.round(portTotalLoa), portLarge300,
@@ -12129,6 +12279,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         hubWaitPct, hubSlaPct, totalHardMoves, totalNhuong25m, totalStops,
         vesselsDetailed,
         vesselsRecentDone,
+        berthReadiness,
         benchmarks: window.VesselOpsGateway?.getBenchmarks?.() || null,
         // App 3
         yardDate: k._liveComputed ? 'Live' : (k.stat_date ? `${this.fmtShortDate(k.stat_date)} ${k.slot_code || ''}`.trim() : 'Live'),
@@ -12579,7 +12730,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       } else {
         badge.style.display = 'inline-flex';
         badge.className = 'badge ok';
-        badge.textContent = '🟢 6/6 KPI Giám sát An toàn';
+        badge.textContent = '🟢 7/7 KPI Giám sát An toàn';
       }
     },
 
@@ -12652,6 +12803,30 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       this.setCardText('hkVesselSub', s.sumTotal
         ? `${this.fmtNum(s.sumDone)}/${this.fmtNum(s.sumTotal)} mv · 60p:${s.sum60mMph} · Net:${s.sumNetMph}${waitSlaTxt}`
         : (upNames ? `Sắp cập: ${upNames}` : 'Hiện chưa có tàu làm hàng tại Tân Vũ'));
+
+      // 5B. Thời gian sẵn sàng làm hàng TB (ATB thực tế Berth Planning -> Container đầu tiên)
+      const br = s.berthReadiness || {};
+      const fmtRdVal = (m) => {
+        if (m == null || !Number.isFinite(Number(m))) return '—';
+        const n = Number(m);
+        return n >= 60 ? `${(n / 60).toFixed(2)} giờ` : `${n.toFixed(1)} phút`;
+      };
+      const sevRd = (br.avgMin != null && Number.isFinite(Number(br.avgMin)))
+        ? HubKpiThresholds.evalHigh(br.avgMin, th.readinessWarn ?? 45, th.readinessRed ?? 90, 'Sẵn sàng làm hàng TB', 'p')
+        : { sev: 'ok', reason: '' };
+      const rdCol = sevRd.sev === 'red' ? 'var(--red)' : (sevRd.sev === 'warn' ? 'var(--amber)' : '#0f766e');
+      this.applyCardSeverity('kpiCardReadiness', 'kpiSevReadiness', sevRd);
+      this.setCardText('hkReadinessAvg', fmtRdVal(br.avgMin));
+      if ($('hkReadinessAvg')) $('hkReadinessAvg').style.color = rdCol;
+      this.setCardText('hkReadinessCnt', br.sampleCount ? `${br.sampleCount} tàu · ${br.scopeLabel}` : (br.pendingLiveCount ? `Chờ BP (${br.pendingLiveCount})` : '0 tàu'));
+      if ($('hkReadinessBar')) {
+        const pctBar = br.avgMin != null ? Math.min(100, (br.avgMin / Math.max(30, th.readinessRed ?? 90)) * 100) : 0;
+        $('hkReadinessBar').style.width = `${pctBar.toFixed(1)}%`;
+        $('hkReadinessBar').style.background = rdCol;
+      }
+      this.setCardText('hkReadinessSub', br.sampleCount
+        ? `TB ${br.avgMin.toFixed(1)}p · Nhanh ${br.minMin}p · Chậm ${br.maxMin}p${br.pendingLiveCount ? ` · Chờ BP:${br.pendingLiveCount}` : ''}`
+        : (br.pendingLiveCount ? `${br.pendingLiveCount} tàu đang làm chờ ATB từ Berth Planning` : 'ATB (Berth Planning) → Cont 1 đầu tiên'));
 
       // 6. Tồn bãi & Sức chứa Tân Vũ (Gộp Tồn Cont/TEU + Sức chứa % + Chân bãi + Block nóng)
       const sev6 = HubKpiThresholds.combine(
@@ -12996,6 +13171,11 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       </tr>`).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:14px;">Không có tàu phù hợp bộ lọc.</td></tr>';
     },
 
+    setReadinessRange(rng) {
+      this._readinessModalRange = rng || '30D';
+      this.openDetailModal('BERTH_READINESS');
+    },
+
     togglePortDeparted(showFlag) {
       this._portModalFilter.showDeparted = Boolean(showFlag);
       const bAct = $('btnPortShowActive'), bAll = $('btnPortShowAll');
@@ -13128,6 +13308,60 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           ${hotHtml}
           <div style="font-size:12px;color:var(--muted);background:var(--bg);padding:9px 11px;border-radius:9px;border:1px solid var(--line);">
             • Phân bổ tồn hiện tại: <b>${this.fmtNum(s.slotCont)} cont</b> tại các Block định vị · <b>${this.fmtNum(s.zoneCont)} cont</b> tại vùng tự do (đã trừ 4 block ô tô AM/AN/AP/AQ).
+          </div>`;
+      } else if (section === 'BERTH_READINESS') {
+        titleEl.textContent = '⏳ Thời gian Sẵn sàng Làm hàng (ATB Berth Planning → Container đầu tiên)';
+        goBtn.textContent = '↗ Mở App 2 · Kho Lịch sử Tàu';
+        goBtn.onclick = () => HubUI.openAppSection('app-ops', 'overview');
+        const br = s.berthReadiness || { items: [] };
+        const rng = this._readinessModalRange || '30D';
+        const nowM = Date.now();
+        const curYm = this.todayIsoVn().slice(0, 7);
+        const list = (br.items || []).filter(it => {
+          if (rng === 'ALL') return true;
+          if (rng === 'MONTH') return String(it.call_date || '').startsWith(curYm);
+          const days = rng === '7D' ? 7 : 30;
+          return (this.parseTimeMs(it.first_move_at || it.call_date) || 0) >= (nowM - days * 86400000);
+        });
+        const mins = list.map(x => Number(x.wait_min)).sort((a, b) => a - b);
+        const avgM = mins.length ? (mins.reduce((a, b) => a + b, 0) / mins.length) : null;
+        const medM = mins.length ? mins[Math.floor((mins.length - 1) * 0.5)] : null;
+        const minM = mins.length ? mins[0] : null;
+        const maxM = mins.length ? mins[mins.length - 1] : null;
+        const fmtDur = (m) => {
+          if (m == null || !Number.isFinite(Number(m))) return '—';
+          const n = Number(m);
+          return n >= 60 ? `${Math.floor(n/60)}h ${Math.round(n%60)}p (${(n/60).toFixed(2)}h)` : `${n.toFixed(1)} phút`;
+        };
+        const thR = HubKpiThresholds.cfg;
+        const rowsHtml = list.map((it, idx) => {
+          const col = it.wait_min >= (thR.readinessRed ?? 90) ? 'var(--red)' : (it.wait_min >= (thR.readinessWarn ?? 45) ? 'var(--amber)' : 'var(--green)');
+          return `<tr>
+            <td>${idx + 1}</td>
+            <td><b>${esc(it.vessel_name)}</b>${it.voyage ? ` <span class="badge purple">${esc(it.voyage)}</span>` : ''}${it.is_live ? ' <span class="badge ok">Đang làm</span>' : ''}</td>
+            <td><span class="badge">${esc(it.berth || 'TV')}</span></td>
+            <td style="font-family:var(--mono);">${esc(this.fmtDateTimeShort(it.atb_at))}</td>
+            <td style="font-family:var(--mono);">${esc(this.fmtDateTimeShort(it.first_move_at))}</td>
+            <td style="text-align:right;font-family:var(--mono);"><b style="color:${col};">${fmtDur(it.wait_min)}</b></td>
+            <td style="text-align:right;font-family:var(--mono);">${this.fmtNum(it.total_moves)}</td>
+          </tr>`;
+        }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:16px;">Chưa có chuyến tàu nào có đủ mốc ATB (Berth Planning) &amp; Container 1 trong kỳ này. Bot 1 sẽ tự động lấy lại Berth Planning cho tàu đang làm chưa có ATB.</td></tr>';
+        bodyEl.innerHTML = `
+          <div class="hub-detail-grid">
+            <div class="hub-detail-box" style="border-left-color:#14b8a6;"><small>TB Sẵn sàng làm hàng</small><strong>${fmtDur(avgM)}</strong><span>${mins.length} chuyến có ATB + Cont 1</span></div>
+            <div class="hub-detail-box" style="border-left-color:var(--green);"><small>Trung vị / Nhanh nhất</small><strong>${medM != null ? medM.toFixed(1) + 'p' : '—'} / ${minM != null ? minM.toFixed(1) + 'p' : '—'}</strong><span>Tốc độ triển khai mở máng</span></div>
+            <div class="hub-detail-box" style="border-left-color:var(--amber);"><small>Chậm nhất trong kỳ</small><strong>${fmtDur(maxM)}</strong><span>Ngưỡng Vàng ≥${thR.readinessWarn ?? 45}p · Đỏ ≥${thR.readinessRed ?? 90}p</span></div>
+            <div class="hub-detail-box" style="border-left-color:var(--purple);"><small>Tàu đang làm chờ ATB (BP)</small><strong>${br.pendingLiveCount || 0} tàu</strong><span>Bot tự lấy lại BP cho đến khi có ATB rồi khóa</span></div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <button type="button" class="sm ${rng === '7D' ? 'primary' : ''}" onclick="HubKpiDashboard.setReadinessRange('7D')">📅 7 ngày</button>
+            <button type="button" class="sm ${rng === '30D' ? 'primary' : ''}" onclick="HubKpiDashboard.setReadinessRange('30D')">🗓️ 30 ngày</button>
+            <button type="button" class="sm ${rng === 'MONTH' ? 'primary' : ''}" onclick="HubKpiDashboard.setReadinessRange('MONTH')">📆 Tháng này</button>
+            <button type="button" class="sm ${rng === 'ALL' ? 'primary' : ''}" onclick="HubKpiDashboard.setReadinessRange('ALL')">📚 Toàn kho (${br.totalAllCount || 0})</button>
+            <span class="badge" style="margin-left:auto;">${list.length} chuyến</span>
+          </div>
+          <div class="tbl-wrap" style="max-height:48vh;">
+            <table class="data-tbl"><thead><tr><th>#</th><th>Tên tàu · Chuyến</th><th>Cầu</th><th>ATB thực tế (BP)</th><th>Cont 1 (Mở máng)</th><th style="text-align:right;">Giờ chờ sẵn sàng</th><th style="text-align:right;">Moves</th></tr></thead><tbody>${rowsHtml}</tbody></table>
           </div>`;
       } else if (section === 'YARD_REHANDLE') {
         titleEl.textContent = '🔁 Thống kê Tỷ lệ Đảo chuyển trong ngày (App 3)';
