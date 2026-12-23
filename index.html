@@ -1549,7 +1549,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
             </div>
             <div class="hub-kpi-grid cols-5">
               <!-- 5. TÀU & CẦU TÂN VŨ (APP 1 + APP 2) -->
-              <div class="hub-kpi-card" id="kpiCardVessel" style="--kpi-accent:#2563eb;" onclick="HubKpiDashboard.openFirstVesselAnalytics('cranes')" title="Bấm mở phân tích Cẩu bờ &amp; Xe đầu kéo Tân Vũ (Gateway v2.6 · Excel)">
+              <div class="hub-kpi-card" id="kpiCardVessel" style="--kpi-accent:#2563eb;" onclick="HubKpiDashboard.openFirstVesselAnalytics('cranes')" title="Bấm mở phân tích Cẩu bờ &amp; Xe đầu kéo Tân Vũ">
                 <div class="hub-kpi-top">
                   <div class="hub-kpi-title-wrap">
                     <span class="hub-kpi-ico">🚢</span>
@@ -1698,7 +1698,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         <!-- TẦNG 3: BẢNG PHÂN TÍCH ĐỘI TÀU CHUYÊN SÂU (GATEWAY v2.6 — BẤM TỪNG Ô MỞ POPUP / EXCEL 7 SHEET / 3D) -->
         <div class="card">
           <div class="card-head">
-            <h3>🚢 Phân tích Đội tàu Chuyên sâu (Gateway v2.6.8 · 4 Ca &amp; Xe/Cẩu/Ca) <button type="button" class="q-btn" onclick="HelpModal.open('sec_fleet_tbl')" title="Giải thích các cột trong bảng Phân tích Đội tàu">?</button></h3>
+            <h3>🚢 Phân tích Đội tàu Chuyên sâu <button type="button" class="q-btn" onclick="HelpModal.open('sec_fleet_tbl')" title="Giải thích các cột trong bảng Phân tích Đội tàu">?</button></h3>
             <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
               <span class="badge ok" id="hubFleetCountBadge">0 tàu đang làm</span>
               <button type="button" class="sm" id="btnToggleRecentDone" style="display:none;" onclick="HubKpiDashboard.toggleRecentDoneVessels()">🕒 Vừa xong 24h (0)</button>
@@ -1725,7 +1725,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
                   </tr>
                 </thead>
                 <tbody id="hubVesselAnalyticsTbody">
-                  <tr><td colspan="11" style="text-align:center;color:var(--muted);padding:16px;">⏳ Đang đồng bộ Gateway v2.6.3...</td></tr>
+                  <tr><td colspan="11" style="text-align:center;color:var(--muted);padding:16px;">⏳ Đang đồng bộ dữ liệu đội tàu...</td></tr>
                 </tbody>
               </table>
             </div>
@@ -1735,7 +1735,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         <!-- TẦNG 4: KHO LỊCH SỬ HIỆU SUẤT TÀU · CHUYẾN · NGÀY · THÁNG (APP 2 v2.63 · CHỐNG GHI ĐÈ CHUYẾN) -->
         <div class="card">
           <div class="card-head">
-            <h3>📚 Kho Lịch sử Hiệu suất Tàu · Chuyến · Ngày · Tháng (App 2 v2.63 · Xóa &amp; Dọn trùng) <button type="button" class="q-btn" onclick="HelpModal.open('sec_archive')" title="Giải thích Kho Lịch sử & Quyền Xóa/Dọn trùng">?</button></h3>
+            <h3>📚 Kho Lịch sử Hiệu suất Tàu · Chuyến · Ngày · Tháng <button type="button" class="q-btn" onclick="HelpModal.open('sec_archive')" title="Giải thích Kho Lịch sử & Quyền Xóa/Dọn trùng">?</button></h3>
             <button type="button" class="sm" onclick="HubKpiDashboard.refreshArchive()">🔄 Tải lại Kho</button>
           </div>
           <div class="card-body">
@@ -1746,7 +1746,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         <!-- TẦNG 5: KHU VỰC NỘI BỘ TRUNG TÂM (CHỈ TÀI KHOẢN NỘI BỘ · MỞ TRANG MỚI) -->
         <div class="card internal-center-only" id="cardHubInternalCenter">
           <div class="card-head">
-            <h3>🏢 Khu vực Nội bộ Trung tâm (Ẩn với Khách tham quan · Mở trang mới)</h3>
+            <h3>🏢 Khu vực Nội bộ Trung tâm</h3>
             <span class="badge purple">🔒 Nội bộ TTKT&amp;DVKH</span>
           </div>
           <div class="card-body">
@@ -2170,9 +2170,9 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
               <button type="button" class="sm ghost admin-edit-only" id="btnResetUrls" onclick="HubFrames.resetUrls()">↺ Mặc định</button>
             </div>
             <div class="card-body">
-              <div class="field"><label>URL App 1 · VesselCallDaily v4.7.0</label><input id="cfgUrlBerth" type="url" /></div>
-              <div class="field"><label>URL App 2 · Điều độ Hàng Xuất v2.61.0</label><input id="cfgUrlExport" type="url" /></div>
-              <div class="field"><label>URL App 3 · Giám sát Bãi 2D/3D v15.19</label><input id="cfgUrlYard" type="url" /></div>
+              <div class="field"><label>URL App 1 · Lịch tàu &amp; Cầu bến</label><input id="cfgUrlBerth" type="url" /></div>
+              <div class="field"><label>URL App 2 · Điều độ Hàng Xuất</label><input id="cfgUrlExport" type="url" /></div>
+              <div class="field"><label>URL App 3 · Giám sát Bãi 2D/3D</label><input id="cfgUrlYard" type="url" /></div>
               <div class="field"><label>URL Nội bộ 1 · Báo cáo CSKH 24/7 (Mở tab mới)</label><input id="cfgUrlCskh" type="url" /></div>
               <div class="field"><label>URL Nội bộ 2 · Báo cáo Tổng hợp Tháng (Mở tab mới)</label><input id="cfgUrlMonthly" type="url" /></div>
               <div class="field"><label>URL Nội bộ 3 · DSU Công việc &amp; Chat (Mở tab mới)</label><input id="cfgUrlDsu" type="url" /></div>
@@ -2339,9 +2339,9 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       <div class="field">
         <label>Phạm vi Ứng dụng được mở (allowed_apps)</label>
         <div class="chk-row" id="umAppsRow">
-          <label class="chk-pill"><input type="checkbox" value="BERTH_DAILY" checked /> 🚢 Lịch tàu (v4.7)</label>
-          <label class="chk-pill"><input type="checkbox" value="VESSEL_EXPORT" checked /> 📦 Hàng Xuất (v2.61)</label>
-          <label class="chk-pill"><input type="checkbox" value="YARD_3D" checked /> 🧱 Bãi 2D/3D (v15.19)</label>
+          <label class="chk-pill"><input type="checkbox" value="BERTH_DAILY" checked /> 🚢 Lịch tàu &amp; Cầu bến</label>
+          <label class="chk-pill"><input type="checkbox" value="VESSEL_EXPORT" checked /> 📦 Điều độ Hàng Xuất</label>
+          <label class="chk-pill"><input type="checkbox" value="YARD_3D" checked /> 🧱 Giám sát Bãi 2D/3D</label>
           <label class="chk-pill"><input type="checkbox" value="CSKH_PORTAL" checked /> 🎧 CSKH 24/7 (Nội bộ)</label>
           <label class="chk-pill"><input type="checkbox" value="MONTHLY_REPORT" checked /> 📊 Báo cáo Tháng (Nội bộ)</label>
         </div>
@@ -2366,7 +2366,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
 <div id="yardTokenModal" class="modal-bg" onclick="if(event.target===this) HubUI.closeModal('yardTokenModal')">
   <div class="modal-box" style="width:min(420px,95vw);">
     <div class="modal-head">
-      <h3>🔑 Đồng bộ Token RPC Dự án Bãi (v15.19)</h3>
+      <h3>🔑 Đồng bộ Token RPC Dự án Bãi</h3>
       <button type="button" class="sm ghost" onclick="HubUI.closeModal('yardTokenModal')">✕</button>
     </div>
     <div class="modal-body">
@@ -2439,7 +2439,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
 <div id="hub3dModal" class="modal-bg" onclick="if(event.target===this) HubKpiDashboard.close3DModal()">
   <div class="modal-box hub-modal-wide">
     <div class="modal-head">
-      <h3 id="hub3dModalTitle">🧊 Mô phỏng 3D Hầm tàu (v4.1)</h3>
+      <h3 id="hub3dModalTitle">🧊 Mô phỏng 3D Hầm tàu</h3>
       <button type="button" class="sm ghost" onclick="HubKpiDashboard.close3DModal()">✕ Đóng</button>
     </div>
     <div class="modal-body" style="padding:8px;">
@@ -6623,22 +6623,29 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         shade.onclick = (e) => { if (e.target === shade) shade.classList.remove('open'); };
         document.body.appendChild(shade);
       }
-      const hubSum = (typeof window !== 'undefined' && window.HubKpiDashboard && window.HubKpiDashboard.lastSummary) || null;
-      const rawPool = (opts && Array.isArray(opts.vesselsList) && opts.vesselsList.length)
-        ? opts.vesselsList
-        : [...(hubSum?.vesselsDetailed || []), ...(hubSum?.vesselsRecentDone || []).slice(0, 6)];
+      const hubDash = (typeof window !== 'undefined' && window.HubKpiDashboard) || null;
+      const hubPool = (hubDash && typeof hubDash.getTanVuModalVesselPool === 'function')
+        ? hubDash.getTanVuModalVesselPool()
+        : [...(hubDash?.lastSummary?.vesselsDetailed || []), ...(hubDash?.lastSummary?.vesselsRecentDone || []).slice(0, 8)];
+      const rawPool = [...(Array.isArray(opts?.vesselsList) ? opts.vesselsList : []), ...hubPool];
       const seenSw = new Set();
       const switcherList = [];
       rawPool.forEach(v => {
         const sid = String(v?.session_id || v?.sessionId || v?.vessel_name || '').trim();
         if (!sid || seenSw.has(sid)) return;
         seenSw.add(sid);
+        const isAct = Boolean(v.isActiveNow);
+        const onB = Boolean(v.onBerthNow || isAct);
+        const diag = (hubDash && typeof hubDash.diagnoseVesselKpi === 'function') ? hubDash.diagnoseVesselKpi(v) : null;
         switcherList.push({
           session_id: sid,
           vessel_name: v.vessel_name || v.vesselName || sid,
           berth: v.berth || '',
           pct: v.pct ?? null,
-          isActive: Boolean(v.isActiveNow !== undefined ? v.isActiveNow : true),
+          isActive: isAct,
+          onBerth: onB,
+          sev: diag?.sev || 'ok',
+          topMetric: diag?.topMetric || '',
           voyage: v.voyage || '',
           callDate: v.call_date || v.callDate || ''
         });
@@ -6651,6 +6658,9 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           berth: opts?.berth || '',
           pct: null,
           isActive: true,
+          onBerth: true,
+          sev: 'ok',
+          topMetric: '',
           voyage: opts?.voyage || '',
           callDate: opts?.callDate || ''
         });
@@ -6662,20 +6672,31 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         call_date: opts?.callDate || '',
         berth: opts?.berth || ''
       }, { includePct: false });
-      const activeSw = switcherList.filter(x => x.isActive);
+      const chipSw = switcherList.filter(x => x.isActive || x.onBerth);
+      const chipItems = chipSw.length >= 2 ? chipSw : switcherList.slice(0, 6);
+      const activeCntSw = switcherList.filter(x => x.isActive).length;
+      const inPortCntSw = chipSw.length;
       const switcherHtml = switcherList.length >= 2 ? `
         <div id="vogVesselSwitcherBar" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%;padding-top:6px;border-top:1px dashed rgba(148,163,184,0.38);">
-          <span style="font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase;white-space:nowrap;">Chuyển tàu (${activeSw.length} đang làm):</span>
+          <span style="font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase;white-space:nowrap;">Chuyển tàu (${inPortCntSw} tại cầu${activeCntSw ? ` · ${activeCntSw} đang làm` : ''}):</span>
           <div style="display:flex;gap:5px;flex-wrap:wrap;flex:1 1 auto;">
-            ${activeSw.map(x => `
-              <button type="button" class="vog-btn" data-vog-sw="${escHtml(x.session_id)}"
-                style="${x.session_id === curKey ? 'background:#0284c7;color:#fff;border-color:#0284c7;font-weight:800;' : ''}">
-                🚢 ${escHtml(x.vessel_name)}${x.berth ? ' · ' + escHtml(x.berth) : ''}${x.pct != null ? ` (${x.pct}%)` : ''}
-              </button>`).join('')}
+            ${chipItems.map(x => {
+              const isCur = x.session_id === curKey;
+              const sevDot = x.sev === 'red' ? '🔴 ' : (x.sev === 'warn' ? '🟡 ' : (x.isActive ? '🟢 ' : '⏱ '));
+              const styleStr = isCur
+                ? 'background:#0284c7;color:#fff;border-color:#0284c7;font-weight:850;'
+                : (x.sev === 'red' ? 'border-color:#ef4444;' : (x.sev === 'warn' ? 'border-color:#f59e0b;' : ''));
+              return `<button type="button" class="vog-btn" data-vog-sw="${escHtml(x.session_id)}" style="${styleStr}" title="${escHtml(x.topMetric ? 'Chưa đạt: ' + x.topMetric : 'Bấm chuyển sang phân tích tàu này')}">
+                ${sevDot}${escHtml(x.vessel_name)}${x.berth ? ' · ' + escHtml(x.berth) : ''}${x.pct != null ? ` (${x.pct}%)` : ''}${x.topMetric ? ` · ${escHtml(x.topMetric)}` : ''}
+              </button>`;
+            }).join('')}
           </div>
-          <select id="vogVesselSelect" class="vog-btn" style="max-width:250px;font-weight:700;" title="Chọn nhanh tàu đang làm hoặc đã hoàn tất trong 24h">
-            ${switcherList.map(x => `<option value="${escHtml(x.session_id)}" ${x.session_id === curKey ? 'selected' : ''}>${x.isActive ? '🟢 ' : '⏱ '}${escHtml(x.vessel_name)}${x.berth ? ' (' + escHtml(x.berth) + ')' : ''}${x.pct != null ? ' · ' + x.pct + '%' : ''}</option>`).join('')}
-          </select>
+          <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+            ${hubDash && typeof hubDash.openTanVuVesselPicker === 'function' ? `<button type="button" class="vog-btn" id="vogOpenComparePicker" title="Mở bảng so sánh &amp; chẩn đoán KPI toàn bộ tàu tại cầu">📋 Bảng so sánh tàu</button>` : ''}
+            <select id="vogVesselSelect" class="vog-btn" style="max-width:255px;font-weight:700;" title="Chọn nhanh tàu đang làm, tại cầu hoặc đã chốt trong 24h">
+              ${switcherList.map(x => `<option value="${escHtml(x.session_id)}" ${x.session_id === curKey ? 'selected' : ''}>${x.sev === 'red' ? '🔴 ' : (x.sev === 'warn' ? '🟡 ' : (x.isActive ? '🟢 ' : '⏱ '))}${escHtml(x.vessel_name)}${x.berth ? ' (' + escHtml(x.berth) + ')' : ''}${x.pct != null ? ' · ' + x.pct + '%' : ''}${x.topMetric ? ' · ' + escHtml(x.topMetric) : ''}</option>`).join('')}
+            </select>
+          </div>
         </div>` : '';
       const reqSeq = (this._openModalSeq = (this._openModalSeq || 0) + 1);
       shade.innerHTML = `<div class="vog-modal vog-wrap">
@@ -6691,6 +6712,10 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       </div>`;
       shade.querySelector('#vogMainClose').onclick = () => shade.classList.remove('open');
       shade.querySelector('#vogMainHelp').onclick = () => openGatewayHelpPopup('OVERVIEW');
+      const cmpBtn = shade.querySelector('#vogOpenComparePicker');
+      if (cmpBtn && hubDash && typeof hubDash.openTanVuVesselPicker === 'function') {
+        cmpBtn.onclick = () => { shade.classList.remove('open'); hubDash.openTanVuVesselPicker(opts?.defaultTab || 'cranes'); };
+      }
       const switchTo = (nextSid) => {
         if (!nextSid || nextSid === curKey) return;
         const hit = switcherList.find(x => x.session_id === nextSid);
@@ -13694,7 +13719,9 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         const safeR = reasonTxt.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
         rEl.style.display = 'flex';
         rEl.innerHTML = `<span class="hub-kpi-reason-ic">${sev === 'red' ? '🚨' : '⚠'}</span><span class="hub-kpi-reason-txt">${safeR}</span>`;
-        rEl.title = `Lý do ${sev === 'red' ? 'Báo động (Đỏ)' : 'Cảnh báo (Vàng)'}: ${reasonTxt} — Bấm thẻ để xem chi tiết`;
+        const fullTip = String(res?.detailTip || reasonTxt).trim();
+        rEl.title = `Lý do ${sev === 'red' ? 'Báo động (Đỏ)' : 'Cảnh báo (Vàng)'}:\n${fullTip}\n(Bấm thẻ để xem chi tiết từng tàu/mục)`;
+        if (pill) pill.title = fullTip;
       } else if (rEl) {
         rEl.style.display = 'none';
         rEl.textContent = '';
@@ -13745,7 +13772,11 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       }
 
       // 3. Hiệu suất bến — Hệ thống Cảng Hải Phòng (16 cầu: HTIT, Tân Vũ, Đình Vũ, Chùa Vẽ, Hoàng Diệu)
-      const sevBerth = HubKpiThresholds.evalHigh(s.phpBerthUtilPct, th.berthUtilWarn, th.berthUtilRed, 'Hiệu suất bến', '%');
+      const rawSevBerth = HubKpiThresholds.evalHigh(s.phpBerthUtilPct, th.berthUtilWarn, th.berthUtilRed, 'Hiệu suất bến', '%');
+      const topPortRow = (s.phpBerthRows || []).slice().sort((a, b) => (b.util24hPct || 0) - (a.util24hPct || 0))[0];
+      const sevBerth = (rawSevBerth.sev !== 'ok' && topPortRow)
+        ? { sev: rawSevBerth.sev, reason: `${rawSevBerth.text} · Cao nhất: ${topPortRow.port} ${topPortRow.util24hPct}%` }
+        : rawSevBerth;
       const berthCol = sevBerth.sev === 'red' ? 'var(--red)' : (sevBerth.sev === 'warn' ? 'var(--amber)' : '#7c3aed');
       this.applyCardSeverity('kpiCardBerthEff', 'kpiSevBerthEff', sevBerth);
       this.setCardText('hkBerthEffPct', `${s.phpBerthUtilPct.toFixed(1)}%`);
@@ -13781,15 +13812,45 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           .join('\n');
       }
       this.setCardText('hkVesselProg', s.vesselPct !== null ? `${s.vesselsCount} tàu (${s.vesselPct}%)` : (s.vesselsCount ? `${s.vesselsCount} tàu cầu` : '0 tàu đang làm'));
+      const modalPool5 = this.getTanVuModalVesselPool();
+      const onBerthPool5 = modalPool5.filter(x => x.isActiveNow || x.onBerthNow);
       const activeVslCnt = (s.vesselsDetailed || []).length;
-      this.setCardText('hkVesselFootTxt', activeVslCnt >= 2 ? `Chọn nhanh ${activeVslCnt} tàu đang làm` : 'Phân tích Cẩu/Xe Tân Vũ');
+      this.setCardText('hkVesselFootTxt', onBerthPool5.length >= 2
+        ? `Soi & chọn ${onBerthPool5.length} tàu tại cầu`
+        : (modalPool5.length >= 2 ? `Phân tích & chuyển ${modalPool5.length} tàu` : 'Phân tích Cẩu/Xe Tân Vũ'));
+
       const denomCr60 = (s.cranes60m > 0) ? s.cranes60m : s.workingCranes;
       const avgMphPerCrane = (denomCr60 > 0 && s.sum60mMph > 0) ? Number((s.sum60mMph / denomCr60).toFixed(1)) : null;
-      const sev5 = HubKpiThresholds.combine(
+      const fleetSev5 = HubKpiThresholds.combine(
         avgMphPerCrane !== null ? HubKpiThresholds.evalLow(avgMphPerCrane, th.craneMphWarn, th.craneMphRed, 'NS 60p/cẩu', ' mv/h') : { sev: 'ok', reason: '' },
         s.hubWaitPct != null ? HubKpiThresholds.evalHigh(s.hubWaitPct, th.waitPctWarn, th.waitPctRed, 'Chờ xe', '%') : { sev: 'ok', reason: '' },
         s.hubSlaPct != null ? HubKpiThresholds.evalLow(s.hubSlaPct, th.slaPctWarn, th.slaPctRed, 'SLA xe', '%') : { sev: 'ok', reason: '' }
       );
+
+      // Chẩn đoán từng tàu để biết rõ nguyên nhân từ tàu nào, ở cẩu/xe nào (kể cả khi nhiều tàu cùng chưa đạt hoặc 1 tàu bị trung bình che khuất)
+      const vDiags = (s.vesselsDetailed || []).map(v => this.diagnoseVesselKpi(v, th));
+      const badDiags = vDiags.filter(d => d.sev !== 'ok').sort((a, b) => (b.sevRank - a.sevRank));
+      let sev5 = { sev: fleetSev5.sev, reason: fleetSev5.reason };
+      if (badDiags.length) {
+        const topBadSev = badDiags[0].sev;
+        const effSev = (fleetSev5.sev === 'red' || topBadSev === 'red') ? 'red' : 'warn';
+        if (badDiags.length === 1) {
+          const d0 = badDiags[0];
+          const base = `${d0.shortName}: ${d0.compactReasons}`;
+          sev5 = {
+            sev: effSev,
+            reason: d0.whereShort ? `${base} (${d0.whereShort})` : base,
+            detailTip: `${d0.shortName}: ${d0.fullReasons}${d0.whereLong ? ' | Ở đâu: ' + d0.whereLong : ''}`
+          };
+        } else {
+          const listShort = badDiags.map(d => `${d.shortName} (${d.topMetric})`).join(' · ');
+          sev5 = {
+            sev: effSev,
+            reason: `${badDiags.length}/${vDiags.length} tàu chưa đạt: ${listShort}`,
+            detailTip: badDiags.map(d => `• ${d.shortName}: ${d.fullReasons}${d.whereLong ? ' → ' + d.whereLong : ''}`).join('\n')
+          };
+        }
+      }
       this.applyCardSeverity('kpiCardVessel', 'kpiSevVessel', sev5);
       if ($('hkVesselBar')) {
         $('hkVesselBar').style.width = `${s.vesselPct || 0}%`;
@@ -13827,10 +13888,16 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         : (br.missingCount ? `Chưa có (${br.missingCount} chuyến cào không thấy ATB/ETB)` : 'ATB / ETB (tạm) → Cont 1 đầu tiên'));
 
       // 6. Tồn bãi & Sức chứa Tân Vũ (Gộp Tồn Cont/TEU + Sức chứa % + Chân bãi + Block nóng)
-      const sev6 = HubKpiThresholds.combine(
+      const rawSev6 = HubKpiThresholds.combine(
         HubKpiThresholds.evalHigh(s.yardOccPct || null, th.yardOccWarn, th.yardOccRed, 'Sức chứa', '%'),
         HubKpiThresholds.evalHigh(s.totalTeu || null, th.yardTeuWarn, th.yardTeuRed, 'Tồn bãi', ' TEU')
       );
+      const hotTopTxt = Array.isArray(s.hotBlocks) && s.hotBlocks.length
+        ? s.hotBlocks.slice(0, 3).map(b => `${b.id} ${b.occPct}%`).join(', ')
+        : '';
+      const sev6 = (rawSev6.sev !== 'ok' && hotTopTxt)
+        ? { sev: rawSev6.sev, reason: `${rawSev6.reason} · Nóng: ${hotTopTxt}` }
+        : rawSev6;
       const utilCol = sev6.sev === 'red' ? 'var(--red)' : (sev6.sev === 'warn' ? 'var(--amber)' : 'var(--green)');
       this.applyCardSeverity('kpiCardYardCap', 'kpiSevYardCap', sev6);
       this.setCardText('hkYardUtil', s.yardOccPct ? `${s.yardOccPct.toFixed(1)}% · ${this.fmtNum(s.totalCont)}c` : (s.totalCont ? `${this.fmtNum(s.totalCont)} cont` : '—'));
@@ -14424,26 +14491,137 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       $('hubDetailModal').classList.add('open');
     },
 
+    getTanVuModalVesselPool() {
+      const s = this.lastSummary || {};
+      const out = [];
+      const seen = new Set();
+      const normKey = (v) => String(v?.session_id || v?.sessionId || '').trim();
+      const pushV = (v, extra = {}) => {
+        if (!v) return;
+        const sid = normKey(v);
+        if (!sid || seen.has(sid)) return;
+        seen.add(sid);
+        out.push(Object.assign({}, v, extra, { session_id: sid }));
+      };
+      // 1. Tàu đang làm realtime (App 2)
+      (s.vesselsDetailed || []).forEach(v => pushV(v, { isActiveNow: true, onBerthNow: true, poolGroup: 'ACTIVE' }));
+      // 2. Tàu đang nằm cầu Tân Vũ (B1–B5) có dữ liệu App 2 / Archive (VD: MAERSK NOTODDEN vừa xong 100% ở B2 nhưng vẫn tại cầu)
+      (s.berthSlots || []).forEach(slot => {
+        if (!slot || !slot.vessel) return;
+        const vo = slot.vesselObj || null;
+        if (vo && vo.session_id) {
+          pushV(vo, {
+            berth: slot.code || vo.berth || 'TV',
+            isActiveNow: Boolean(vo.isActiveNow),
+            onBerthNow: slot.status !== 'UPCOMING',
+            berthStatus: slot.status || '',
+            poolGroup: vo.isActiveNow ? 'ACTIVE' : 'ON_BERTH'
+          });
+        } else if (slot.session_id) {
+          pushV({
+            session_id: slot.session_id,
+            vessel_name: slot.vessel,
+            berth: slot.code || 'TV',
+            voyage: slot.voyage || '',
+            pct: slot.pct ?? null,
+            done: 0, tot: 0, activeCr: 0, totalCr: 0, netMph: 0, m60: 0
+          }, {
+            isActiveNow: slot.status === 'WORKING',
+            onBerthNow: slot.status !== 'UPCOMING',
+            berthStatus: slot.status || '',
+            poolGroup: 'ON_BERTH'
+          });
+        }
+      });
+      // 3. Tàu vừa hoàn tất trong 24h gần đây
+      (s.vesselsRecentDone || []).slice(0, 8).forEach(v => pushV(v, { isActiveNow: false, onBerthNow: false, poolGroup: 'RECENT_24H' }));
+      return out;
+    },
+
+    diagnoseVesselKpi(v, thArg) {
+      const th = thArg || HubKpiThresholds.cfg;
+      const crCnt = Number(v.activeCr || v.totalCr || 0);
+      const avgCr60 = (crCnt > 0 && Number(v.m60) > 0) ? Number((Number(v.m60) / crCnt).toFixed(1)) : null;
+      const rCr = avgCr60 !== null ? HubKpiThresholds.evalLow(avgCr60, th.craneMphWarn, th.craneMphRed, 'NS 60p/cẩu', ' mv/h') : { sev: 'ok', text: '' };
+      const rWait = v.waitPct != null ? HubKpiThresholds.evalHigh(v.waitPct, th.waitPctWarn, th.waitPctRed, 'Chờ xe', '%') : { sev: 'ok', text: '' };
+      const rSla = v.slaPct != null ? HubKpiThresholds.evalLow(v.slaPct, th.slaPctWarn, th.slaPctRed, 'SLA xe', '%') : { sev: 'ok', text: '' };
+
+      const fails = [];
+      if (rSla.sev !== 'ok') fails.push({ key: 'SLA', sev: rSla.sev, short: `SLA ${v.slaPct}%`, full: rSla.text });
+      if (rWait.sev !== 'ok') fails.push({ key: 'WAIT', sev: rWait.sev, short: `Chờ ${v.waitPct}%`, full: rWait.text });
+      if (rCr.sev !== 'ok') fails.push({ key: 'CRANE', sev: rCr.sev, short: `NS ${avgCr60} mv/h`, full: rCr.text });
+      fails.sort((a, b) => (b.sev === 'red' ? 2 : 1) - (a.sev === 'red' ? 2 : 1));
+
+      const sev = fails.some(x => x.sev === 'red') ? 'red' : (fails.length ? 'warn' : 'ok');
+      const sevRank = sev === 'red' ? 2 : (sev === 'warn' ? 1 : 0);
+
+      // Xác định "ở đâu" (cẩu nào hụt ĐM/chờ xe cao nhất, xe nào quay vòng chậm nhất)
+      const whereParts = [];
+      const crList = Array.isArray(v.cranesChart) ? v.cranesChart : [];
+      const weakCranes = crList
+        .filter(c => c && ((c.targetMph && Number(c.netMph) < Number(c.targetMph)) || (c.waitPct != null && Number(c.waitPct) >= th.waitPctWarn)))
+        .sort((a, b) => ((Number(b.waitPct) || 0) - (Number(a.waitPct) || 0)) || ((Number(a.netMph) || 0) - (Number(b.netMph) || 0)));
+      if (weakCranes.length) {
+        const wcTxt = weakCranes.slice(0, 2).map(c => {
+          const cid = c.craneId || c.crane_id || '?';
+          const parts = [];
+          if (c.waitPct != null && Number(c.waitPct) >= th.waitPctWarn) parts.push(`chờ ${c.waitPct}%`);
+          if (c.targetMph && Number(c.netMph) < Number(c.targetMph)) parts.push(`${c.netMph}/${c.targetMph}`);
+          return `${cid} (${parts.join(', ') || (c.netMph + ' mv/h')})`;
+        }).join(', ');
+        whereParts.push(`Cẩu: ${wcTxt}`);
+      }
+      const trkList = Array.isArray(v.trucksChart) ? v.trucksChart : [];
+      const slowTrks = trkList
+        .filter(t => t && Number(t.med || t.cycleStats?.med || 0) > Number(v.truckTargetCycleMin || 12))
+        .sort((a, b) => (Number(b.med || b.cycleStats?.med || 0) - Number(a.med || a.cycleStats?.med || 0)));
+      const slow20Cnt = Number(v.fleetRaw?.truckSlowOver20 || 0);
+      if (slowTrks.length || slow20Cnt > 0) {
+        const stTxt = slowTrks.slice(0, 2).map(t => `${t.truckId || t.truck_id} (${t.med ?? t.cycleStats?.med}p)`).join(', ');
+        const seg = [];
+        if (slow20Cnt > 0) seg.push(`${slow20Cnt} vòng >20p`);
+        if (stTxt) seg.push(`chậm nhất ${stTxt}`);
+        whereParts.push(`Xe: ${seg.join(' · ')}`);
+      }
+      const shortName = `${v.vessel_name}${v.berth ? '(' + v.berth + ')' : ''}`;
+      return {
+        v, sev, sevRank, fails, rCr, rWait, rSla, avgCr60,
+        shortName,
+        topMetric: fails[0]?.short || '',
+        compactReasons: fails.map(x => x.short).join(' · '),
+        fullReasons: fails.map(x => x.full).join(' · '),
+        whereShort: whereParts[0] || '',
+        whereLong: whereParts.join(' | ')
+      };
+    },
+
     openFirstVesselAnalytics(defaultTab = 'cranes') {
       if (!HubAuth.canViewDetail()) return;
-      const active = this.lastSummary?.vesselsDetailed || [];
-      if (active.length >= 2) {
+      const fullPool = this.getTanVuModalVesselPool();
+      const onBerthList = fullPool.filter(v => v.isActiveNow || v.onBerthNow);
+      if (onBerthList.length >= 2) {
         this.openTanVuVesselPicker(defaultTab);
         return;
       }
-      const first = active[0];
-      if (first) this.openAnalytics(first.session_id, { defaultTab, vesselsList: active });
+      const first = onBerthList[0] || fullPool[0];
+      if (first) this.openAnalytics(first.session_id, { defaultTab, vesselsList: fullPool });
       else HubUI.openAppSection('app-export');
     },
 
     openTanVuVesselPicker(defaultTab = 'cranes') {
       const s = this.lastSummary || {};
-      const active = s.vesselsDetailed || [];
-      const recent = (s.vesselsRecentDone || []).slice(0, 6);
+      const fullPool = this.getTanVuModalVesselPool();
       const th = HubKpiThresholds.cfg;
       const escH = (str) => String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
-      $('hubDetailTitle').textContent = `🚢 Chọn tàu phân tích Cẩu bờ & Xe đầu kéo Tân Vũ (${active.length} tàu đang làm)`;
+      const diagPool = fullPool.map(v => this.diagnoseVesselKpi(v, th));
+      const inPortDiags = diagPool
+        .filter(d => d.v.isActiveNow || d.v.onBerthNow)
+        .sort((a, b) => (b.sevRank - a.sevRank) || ((b.v.isActiveNow ? 1 : 0) - (a.v.isActiveNow ? 1 : 0)));
+      const recentDiags = diagPool.filter(d => !d.v.isActiveNow && !d.v.onBerthNow);
+      const badInPort = inPortDiags.filter(d => d.sev !== 'ok');
+
+      $('hubDetailTitle').textContent = `🚢 Chẩn đoán KPI & Chọn tàu Cảng Tân Vũ (${inPortDiags.length} tàu tại cầu${badInPort.length ? ` · ${badInPort.length} chưa đạt` : ''})`;
       const goBtn = $('hubDetailGoAppBtn');
       if (goBtn) {
         goBtn.style.display = 'inline-flex';
@@ -14451,50 +14629,74 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         goBtn.onclick = () => { HubUI.closeModal('hubDetailModal'); HubUI.openAppSection('app-export'); };
       }
 
-      const renderRow = (v, isDone) => {
-        const reasons = [];
-        const avgCr60 = (v.activeCr > 0 && v.m60 > 0) ? Number((v.m60 / v.activeCr).toFixed(1)) : null;
-        const rCr = avgCr60 !== null ? HubKpiThresholds.evalLow(avgCr60, th.craneMphWarn, th.craneMphRed, 'NS 60p/cẩu', ' mv/h') : null;
-        const rWait = v.waitPct != null ? HubKpiThresholds.evalHigh(v.waitPct, th.waitPctWarn, th.waitPctRed, 'Chờ xe', '%') : null;
-        const rSla = v.slaPct != null ? HubKpiThresholds.evalLow(v.slaPct, th.slaPctWarn, th.slaPctRed, 'SLA xe', '%') : null;
-        [rCr, rWait, rSla].forEach(r => { if (r && r.sev !== 'ok' && r.text) reasons.push((r.sev === 'red' ? '🚨 ' : '⚠ ') + r.text); });
-        const worstSev = [rCr, rWait, rSla].some(r => r && r.sev === 'red') ? 'red' : ([rCr, rWait, rSla].some(r => r && r.sev === 'warn') ? 'warn' : 'ok');
-        const slaCol = (rSla && rSla.sev === 'red') ? 'color:#dc2626;font-weight:900;' : ((rSla && rSla.sev === 'warn') ? 'color:#d97706;font-weight:800;' : '');
-        const waitCol = (rWait && rWait.sev === 'red') ? 'color:#dc2626;font-weight:900;' : ((rWait && rWait.sev === 'warn') ? 'color:#d97706;font-weight:800;' : '');
+      const renderRow = (d) => {
+        const v = d.v;
         const sidJs = String(v.session_id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
         const crIdsTip = (v.craneIds && v.craneIds.length) ? v.craneIds.join(', ') : '';
-        return `<tr style="cursor:pointer;${worstSev === 'red' ? 'background:rgba(239,68,68,0.06);' : (worstSev === 'warn' ? 'background:rgba(245,158,11,0.06);' : '')}" onclick="HubUI.closeModal('hubDetailModal');HubKpiDashboard.openAnalytics('${sidJs}',{defaultTab:'${defaultTab}'})">
-          <td>
-            <div style="font-weight:800;">🚢 ${escH(v.vessel_name)} <span class="badge">${escH(v.berth || 'TV')}</span></div>
-            ${v.voyage ? `<div style="font-size:11px;color:var(--muted);font-family:var(--mono);">${escH(v.voyage)}${v.call_date ? ' · ' + escH(v.call_date) : ''}</div>` : ''}
-            ${reasons.length ? `<div style="font-size:10.5px;margin-top:3px;font-weight:800;color:${worstSev==='red'?'#dc2626':'#b45309'};">${escH(reasons.join(' · '))}</div>` : ''}
+        const stBadge = v.isActiveNow
+          ? '<span class="badge ok" style="font-size:9.5px;">Đang làm</span>'
+          : (v.onBerthNow ? '<span class="badge" style="font-size:9.5px;">Tại cầu · 100%</span>' : '<span class="badge" style="font-size:9.5px;opacity:.78;">Đã chốt 24h</span>');
+        const sevBadge = d.sev === 'red'
+          ? '<span class="badge err" style="font-size:9.5px;">🚨 Báo động</span>'
+          : (d.sev === 'warn' ? '<span class="badge warn" style="font-size:9.5px;">⚠ Cảnh báo</span>' : '<span class="badge ok" style="font-size:9.5px;">✓ Đạt</span>');
+        const waitCol = d.rWait.sev === 'red' ? 'color:#dc2626;font-weight:900;' : (d.rWait.sev === 'warn' ? 'color:#d97706;font-weight:850;' : '');
+        const slaCol = d.rSla.sev === 'red' ? 'color:#dc2626;font-weight:900;' : (d.rSla.sev === 'warn' ? 'color:#d97706;font-weight:850;' : '');
+        const rowBg = d.sev === 'red' ? 'background:rgba(239,68,68,0.07);' : (d.sev === 'warn' ? 'background:rgba(245,158,11,0.07);' : '');
+
+        return `<tr style="cursor:pointer;${rowBg}" onclick="HubUI.closeModal('hubDetailModal');HubKpiDashboard.openAnalytics('${sidJs}',{defaultTab:'${defaultTab}'})">
+          <td style="min-width:210px;">
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-weight:850;">
+              <span>🚢 ${escH(v.vessel_name)}</span>
+              <span class="badge">${escH(v.berth || 'TV')}</span>
+              ${stBadge} ${sevBadge}
+            </div>
+            ${v.voyage ? `<div style="font-size:10.5px;color:var(--muted);font-family:var(--mono);margin-top:1px;">${escH(v.voyage)}${v.call_date ? ' · ' + escH(v.call_date) : ''}</div>` : ''}
+            ${d.fullReasons ? `<div style="font-size:10.8px;margin-top:3px;font-weight:850;color:${d.sev==='red'?'#dc2626':'#b45309'};">${d.sev==='red'?'🚨':'⚠'} ${escH(d.fullReasons)}</div>` : ''}
+            ${d.whereLong ? `<div style="font-size:10.5px;margin-top:2px;color:var(--muted);">📍 ${escH(d.whereLong)}</div>` : ''}
           </td>
-          <td style="font-family:var(--mono);">${v.done}/${v.tot} (<b>${v.pct}%</b>)</td>
-          <td style="font-family:var(--mono);" title="${escH(crIdsTip)}"><b>${v.activeCr}</b>${(v.totalCr || 0) > v.activeCr ? `/${v.totalCr}` : ''} cẩu${crIdsTip ? `<div style="font-size:10px;color:var(--muted);">${escH(crIdsTip)}</div>` : ''}</td>
-          <td style="font-family:var(--mono);"><b>${v.netMph}</b> · 60p: ${v.m60}</td>
+          <td style="font-family:var(--mono);">${v.done ? `${v.done}/${v.tot}` : '—'} (<b>${v.pct ?? '—'}%</b>)</td>
+          <td style="font-family:var(--mono);" title="${escH(crIdsTip)}"><b>${v.activeCr || v.totalCr || 0}</b>${(v.totalCr || 0) > (v.activeCr || 0) ? `/${v.totalCr}` : ''} cẩu${crIdsTip ? `<div style="font-size:10px;color:var(--muted);">${escH(crIdsTip)}</div>` : ''}</td>
+          <td style="font-family:var(--mono);"><b>${v.netMph ?? '—'}</b> · 60p: ${v.m60 ?? 0}</td>
           <td style="font-family:var(--mono);${waitCol}">${v.waitPct != null ? v.waitPct + '%' : '—'}</td>
           <td style="font-family:var(--mono);${slaCol}">${v.slaPct != null ? v.slaPct + '%' : '—'}</td>
           <td style="white-space:nowrap;">
-            <button type="button" class="sm primary" onclick="event.stopPropagation();HubUI.closeModal('hubDetailModal');HubKpiDashboard.openAnalytics('${sidJs}',{defaultTab:'cranes'})">📈 Cẩu/Xe</button>
-            ${!isDone ? `<button type="button" class="sm ghost" onclick="event.stopPropagation();HubUI.closeModal('hubDetailModal');HubKpiDashboard.openAnalytics('${sidJs}',{defaultTab:'trucks'})">🚚 Xe</button>` : ''}
+            <div style="display:flex;gap:4px;flex-wrap:wrap;">
+              <button type="button" class="sm primary" onclick="event.stopPropagation();HubUI.closeModal('hubDetailModal');HubKpiDashboard.openAnalytics('${sidJs}',{defaultTab:'cranes'})">📈 Cẩu/Xe</button>
+              ${d.rWait.sev !== 'ok' ? `<button type="button" class="sm warning" onclick="event.stopPropagation();HubUI.closeModal('hubDetailModal');HubKpiDashboard.openDrilldown('${sidJs}','KPI_CRANE_WAIT','','WAIT')" title="Soi ngay các nhịp cẩu chờ xe của tàu này">⏱️ Soi Chờ</button>` : ''}
+              ${d.rSla.sev !== 'ok' ? `<button type="button" class="sm danger" onclick="event.stopPropagation();HubUI.closeModal('hubDetailModal');HubKpiDashboard.openDrilldown('${sidJs}','KPI_TRUCK_SLA','','SLOW20')" title="Soi ngay các vòng xe chậm vượt SLA của tàu này">🚚 Soi Xe</button>` : ''}
+            </div>
           </td>
         </tr>`;
       };
 
-      const sev5Reason = $('kpiSevVessel')?.title || '';
+      const diagBannerHtml = badInPort.length ? `
+        <div style="margin-bottom:10px;padding:9px 12px;border-radius:10px;background:rgba(239,68,68,0.09);border:1px solid rgba(239,68,68,0.36);font-size:12px;line-height:1.55;">
+          <div style="font-weight:900;color:#dc2626;margin-bottom:4px;">🚨 Chẩn đoán nguyên nhân chưa đạt KPI (${badInPort.length}/${inPortDiags.length} tàu tại cầu):</div>
+          ${badInPort.map(d => {
+            const sidJs = String(d.v.session_id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+            return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:3px 0;border-top:1px dashed rgba(239,68,68,0.22);">
+              <span><b>${escH(d.shortName)}</b>: <b style="color:${d.sev==='red'?'#dc2626':'#b45309'};">${escH(d.fullReasons)}</b>${d.whereLong ? ` — <span style="color:var(--muted);">📍 ${escH(d.whereLong)}</span>` : ''}</span>
+              <button type="button" class="sm" style="min-height:22px;padding:1px 8px;font-size:10.5px;" onclick="HubUI.closeModal('hubDetailModal');HubKpiDashboard.openAnalytics('${sidJs}',{defaultTab:'cranes'})">Mở phân tích →</button>
+            </div>`;
+          }).join('')}
+        </div>` : `
+        <div style="margin-bottom:10px;padding:8px 12px;border-radius:10px;background:rgba(16,185,129,0.10);border:1px solid rgba(16,185,129,0.35);font-size:12px;">
+          ✅ <b>Toàn bộ ${inPortDiags.length} tàu tại cầu Tân Vũ đang đạt ngưỡng KPI.</b> Bấm vào dòng tàu bất kỳ bên dưới để xem chi tiết Cẩu bờ &amp; Xe đầu kéo.
+        </div>`;
+
       $('hubDetailBody').innerHTML = `
-        <div style="margin-bottom:10px;padding:9px 12px;border-radius:10px;background:color-mix(in srgb,var(--cyan) 8%,var(--bg-elev));border:1px solid var(--line);font-size:12px;line-height:1.5;">
-          <div><b>Đội tàu đang làm tại Tân Vũ (${active.length} tàu):</b> Cẩu: <b>${s.workingCranes}${(s.totalWorkedCranes || 0) > s.workingCranes ? '/' + s.totalWorkedCranes : ''} cẩu</b> · Net tổng: <b>${s.sumNetMph} mv/h</b> · 60p: <b>${s.sum60mMph} mv/h</b> · Chờ xe TB: <b>${s.hubWaitPct ?? '—'}%</b> · SLA TB: <b>${s.hubSlaPct ?? '—'}%</b></div>
-          ${sev5Reason ? `<div style="margin-top:4px;font-weight:850;color:#dc2626;">🚨 Nguyên nhân cảnh báo thẻ KPI: ${escH(sev5Reason)}</div>` : ''}
+        <div style="margin-bottom:8px;padding:7px 11px;border-radius:9px;background:color-mix(in srgb,var(--cyan) 7%,var(--bg-elev));border:1px solid var(--line);font-size:11.5px;">
+          Tổng hợp Tân Vũ: <b>${(s.vesselsDetailed || []).length} tàu đang làm</b> (${inPortDiags.length} tàu tại cầu B1–B5) · Cẩu: <b>${s.workingCranes}${(s.totalWorkedCranes || 0) > s.workingCranes ? '/' + s.totalWorkedCranes : ''} cẩu</b> · Net: <b>${s.sumNetMph} mv/h</b> · 60p: <b>${s.sum60mMph} mv/h</b> · Chờ xe TB: <b>${s.hubWaitPct ?? '—'}%</b> · SLA TB: <b>${s.hubSlaPct ?? '—'}%</b>
         </div>
+        ${diagBannerHtml}
         <div class="tbl-wrap">
           <table class="data-tbl" style="width:100%;">
-            <thead><tr><th>Tàu / Cầu / Cảnh báo</th><th>Tiến độ</th><th>Cẩu bờ</th><th>NS Net / 60p</th><th>Chờ xe</th><th>SLA xe</th><th>Phân tích</th></tr></thead>
-            <tbody>${active.map(v => renderRow(v, false)).join('')}</tbody>
+            <thead><tr><th>Tàu / Cầu / Nguyên nhân &amp; Điểm nghẽn</th><th>Tiến độ</th><th>Cẩu bờ</th><th>NS Net / 60p</th><th>Chờ xe</th><th>SLA xe</th><th>Truy vết nhanh</th></tr></thead>
+            <tbody>${inPortDiags.map(renderRow).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:16px;">Hiện chưa có tàu đang làm tại Tân Vũ.</td></tr>'}</tbody>
           </table>
         </div>
-        ${recent.length ? `<div style="margin-top:12px;font-size:11.5px;font-weight:800;color:var(--muted);">⏱ Đã hoàn tất trong 24h gần đây (${recent.length} tàu)</div>
-        <div class="tbl-wrap" style="margin-top:5px;"><table class="data-tbl" style="width:100%;"><thead><tr><th>Tàu / Cầu</th><th>Tiến độ</th><th>Cẩu bờ</th><th>NS Net / 60p</th><th>Chờ xe</th><th>SLA xe</th><th>Phân tích</th></tr></thead><tbody>${recent.map(v => renderRow(v, true)).join('')}</tbody></table></div>` : ''}
+        ${recentDiags.length ? `<div style="margin-top:12px;font-size:11.5px;font-weight:850;color:var(--muted);">⏱ Đã rời / hoàn tất trong 24h gần đây (${recentDiags.length} tàu)</div>
+        <div class="tbl-wrap" style="margin-top:5px;"><table class="data-tbl" style="width:100%;"><thead><tr><th>Tàu / Cầu / Đánh giá</th><th>Tiến độ</th><th>Cẩu bờ</th><th>NS Net / 60p</th><th>Chờ xe</th><th>SLA xe</th><th>Truy vết nhanh</th></tr></thead><tbody>${recentDiags.map(renderRow).join('')}</tbody></table></div>` : ''}
       `;
       $('hubDetailModal').classList.add('open');
     },
