@@ -2280,11 +2280,13 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         <div class="field"><label>PIN cá nhân mới (để trống = giữ nguyên)</label><input id="umNewPin" type="password" inputmode="numeric" placeholder="Tài khoản mới mặc định 6868" /></div>
       </div>
       <div class="field">
-        <label>3 Quyền cốt lõi áp dụng chung cho cả 3 App (Xem / Dùng Bot / Can thiệp dữ liệu)</label>
+        <label>Phân quyền chi tiết cho từng tài khoản (Mặc định Sửa · Xóa · Setting App 3 từ cấp OPS_ADMIN trở lên — Admin có thể tích riêng cho từng người)</label>
         <div class="chk-row" id="umCapsRow">
           <label class="chk-pill"><input type="checkbox" id="umCapView" value="VIEW_OPS" checked /> 👁️ Được Xem</label>
-          <label class="chk-pill"><input type="checkbox" id="umCapBot" value="RUN_BOT" checked /> 🤖 Được Dùng Bot</label>
-          <label class="chk-pill"><input type="checkbox" id="umCapEdit" value="EDIT_DATA" checked /> ✏️ Được Can thiệp Dữ liệu</label>
+          <label class="chk-pill"><input type="checkbox" id="umCapBot" value="RUN_BOT" checked /> 🤖 Dùng Bot</label>
+          <label class="chk-pill"><input type="checkbox" id="umCapEdit" value="EDIT_DATA" /> ✏️ Sửa dữ liệu</label>
+          <label class="chk-pill"><input type="checkbox" id="umCapDelete" value="DELETE_DATA" /> 🗑️ Xóa dữ liệu</label>
+          <label class="chk-pill"><input type="checkbox" id="umCapApp3Set" value="APP3_SETTINGS" /> ⚙️ Setting App 3</label>
         </div>
       </div>
       <div class="field">
@@ -7768,10 +7770,22 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     if (isViewerRestricted()) return false;
     const s = getActiveHubSessionSafe();
     if (!s) return false;
-    const role = String(s.role_code || '').toUpperCase();
-    if (['SUPER_ADMIN', 'OPS_ADMIN', 'SHIFT_DISPATCHER'].includes(role)) return true;
+    if (s.capabilities && s.capabilities.can_edit_data !== undefined) return Boolean(s.capabilities.can_edit_data);
     const perms = Array.isArray(s.permissions) ? s.permissions : [];
-    return perms.includes('*') || perms.includes('EDIT_DATA') || perms.includes('DELETE_ARCHIVE');
+    if (perms.length) return perms.includes('*') || perms.includes('EDIT_DATA') || perms.includes('EDIT_VESSEL');
+    const role = String(s.role_code || '').toUpperCase();
+    return ['SUPER_ADMIN', 'OPS_ADMIN'].includes(role);
+  }
+
+  function canDeleteArchive() {
+    if (isViewerRestricted()) return false;
+    const s = getActiveHubSessionSafe();
+    if (!s) return false;
+    if (s.capabilities && s.capabilities.can_delete_data !== undefined) return Boolean(s.capabilities.can_delete_data);
+    const perms = Array.isArray(s.permissions) ? s.permissions : [];
+    if (perms.length) return perms.includes('*') || perms.includes('DELETE_DATA') || perms.includes('DELETE_ARCHIVE') || perms.includes('DELETE_SESSION');
+    const role = String(s.role_code || '').toUpperCase();
+    return ['SUPER_ADMIN', 'OPS_ADMIN'].includes(role);
   }
 
   function normArchiveCoreVessel(name) {
@@ -8022,7 +8036,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
   }
 
   async function dedupeArchiveHistory() {
-    if (!canManageArchive()) {
+    if (!canDeleteArchive()) {
       window._chpHubToast?.('🔒 Tài khoản không có quyền Dọn trùng Kho Lịch sử.', 'err');
       return { ok: false, removed: 0 };
     }
@@ -8230,7 +8244,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       const data = await fetchArchiveHistory(fState);
       const isViewer = isViewerRestricted();
       const canEditArc = canManageArchive();
-      const dupPlan = canEditArc ? planArchiveDedupe(data.rows) : { removals: [] };
+      const canDelArc = canDeleteArchive();
+      const dupPlan = canDelArc ? planArchiveDedupe(data.rows) : { removals: [] };
       const dupCount = dupPlan.removals.length;
 
       let tblHtml = '';
@@ -8282,7 +8297,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
             ${isViewer ? '' : `<td style="text-align:center;white-space:nowrap;">
               <button type="button" class="chp-btn pri hub-detail-btn" data-arc-open="${idx}">📊 Popup</button>
               <button type="button" class="chp-btn ok hub-excel-btn" data-arc-vxls="${idx}">📥 Excel</button>
-              ${canEditArc ? `<button type="button" class="chp-btn err" data-arc-del="${idx}" title="Xóa vĩnh viễn bản ghi sai (yêu cầu mã PIN)">🗑️ Xóa</button>` : ''}
+              ${canDelArc ? `<button type="button" class="chp-btn err" data-arc-del="${idx}" title="Xóa vĩnh viễn bản ghi sai (yêu cầu quyền Xóa dữ liệu & PIN)">🗑️ Xóa</button>` : ''}
             </td>`}
           </tr>`;
           }).join('') || `<tr><td colspan="${isViewer ? 9 : 10}" style="text-align:center;color:var(--muted);padding:14px;">Chưa có chuyến tàu khớp bộ lọc.</td></tr>`
@@ -8302,7 +8317,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
             <button type="button" class="chp-btn ${fState.viewMode === 'MONTH' ? 'pri' : ''}" data-vm="MONTH">🗂️ Gom Tháng</button>
             <button type="button" class="chp-btn ${fState.viewMode === 'VESSEL' ? 'pri' : ''}" data-vm="VESSEL">🚢 Gom Tàu</button>
             ${canEditArc ? `<button type="button" class="chp-btn" style="background:#0f766e;border-color:#0f766e;color:#fff;" data-arc-bp-sync="1" title="Đối chiếu 1 chạm với bảng tháng Berth Planning: điền bù ATB + Chờ sẵn sàng và chuẩn hóa đồng nhất số chuyến nội bộ">⏳ Bù ATB &amp; Chuẩn chuyến</button>` : ''}
-            ${canEditArc ? `<button type="button" class="chp-btn ${dupCount > 0 ? 'warn' : ''}" data-arc-dedupe="1" title="Quét & gỡ bản ghi trùng chuyến hoặc lệch ngày (yêu cầu PIN)">🧹 Dọn trùng${dupCount > 0 ? ` (${dupCount})` : ''}</button>` : ''}
+            ${canDelArc ? `<button type="button" class="chp-btn ${dupCount > 0 ? 'warn' : ''}" data-arc-dedupe="1" title="Quét & gỡ bản ghi trùng chuyến hoặc lệch ngày (yêu cầu quyền Xóa dữ liệu & PIN)">🧹 Dọn trùng${dupCount > 0 ? ` (${dupCount})` : ''}</button>` : ''}
             ${isViewer ? '' : '<button type="button" class="chp-btn ok hub-excel-btn" data-arc-xls="1">📥 Excel Kỳ lọc (4 sheet)</button>'}
           </div>
         </div>
@@ -9277,23 +9292,20 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     getCapabilities(sess = this.session) {
       const s = sess || {};
       const viewerLocked = this.isViewer(s);
-      if (s.capabilities && typeof s.capabilities === 'object') {
-        return {
-          can_view: Boolean(s.capabilities.can_view),
-          can_view_detail: !viewerLocked && (s.capabilities.can_view_detail !== false),
-          can_export_excel: !viewerLocked && (s.capabilities.can_export_excel !== false),
-          can_use_bot: !viewerLocked && Boolean(s.capabilities.can_use_bot),
-          can_edit_data: !viewerLocked && Boolean(s.capabilities.can_edit_data)
-        };
-      }
-      const perms = Array.isArray(s.permissions) ? s.permissions : [];
-      const isAll = perms.includes('*') || s.role_code === 'SUPER_ADMIN';
+      const role = String(s.role_code || s.role || 'VIEWER').toUpperCase();
+      const perms = Array.isArray(s.permissions) ? s.permissions : (Array.isArray(s.effective_perms) ? s.effective_perms : []);
+      const isAll = !viewerLocked && (perms.includes('*') || role === 'SUPER_ADMIN');
+      const isOpsAdminUp = !viewerLocked && (isAll || role === 'OPS_ADMIN');
+      const c = (s.capabilities && typeof s.capabilities === 'object') ? s.capabilities : null;
+      const hasPermList = perms.length > 0;
       return {
-        can_view: isAll || (perms.length ? perms.includes('VIEW_OPS') : true),
-        can_view_detail: !viewerLocked,
-        can_export_excel: !viewerLocked,
-        can_use_bot: !viewerLocked && (isAll || perms.includes('RUN_BOT')),
-        can_edit_data: !viewerLocked && (isAll || perms.includes('EDIT_DATA') || perms.includes('EDIT_VESSEL') || perms.includes('EDIT_BENCHMARKS'))
+        can_view: c ? Boolean(c.can_view) : (isAll || (hasPermList ? perms.includes('VIEW_OPS') : true)),
+        can_view_detail: !viewerLocked && (c ? (c.can_view_detail !== false) : true),
+        can_export_excel: !viewerLocked && (c ? (c.can_export_excel !== false) : true),
+        can_use_bot: !viewerLocked && (c && c.can_use_bot !== undefined ? Boolean(c.can_use_bot) : (isAll || (hasPermList ? perms.includes('RUN_BOT') : ['SUPER_ADMIN', 'OPS_ADMIN', 'SHIFT_DISPATCHER'].includes(role)))),
+        can_edit_data: !viewerLocked && (c && c.can_edit_data !== undefined ? Boolean(c.can_edit_data) : (isAll || (hasPermList ? (perms.includes('EDIT_DATA') || perms.includes('EDIT_VESSEL') || perms.includes('EDIT_BENCHMARKS')) : isOpsAdminUp))),
+        can_delete_data: !viewerLocked && (c && c.can_delete_data !== undefined ? Boolean(c.can_delete_data) : (isAll || (hasPermList ? (perms.includes('DELETE_DATA') || perms.includes('DELETE_SESSION') || perms.includes('DELETE_ARCHIVE')) : isOpsAdminUp))),
+        can_app3_settings: !viewerLocked && (c && c.can_app3_settings !== undefined ? Boolean(c.can_app3_settings) : (isAll || (hasPermList ? (perms.includes('APP3_SETTINGS') || isOpsAdminUp) : isOpsAdminUp)))
       };
     },
 
@@ -11137,11 +11149,11 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       const canEditAdmin = HubAuth.canEditAdminAudit();
       const ADMIN_AUDIT_TAGS = new Set(['ADMIN_AUDIT', 'ADMIN_AUDIT_VIEW', 'ADMIN_AUDIT_EDIT']);
       const ROLE_DEFAULT_CAPS = {
-        SUPER_ADMIN:      { view: true, bot: true,  edit: true,  adminView: true,  adminEdit: true  },
-        OPS_ADMIN:        { view: true, bot: true,  edit: true,  adminView: false, adminEdit: false },
-        SHIFT_DISPATCHER: { view: true, bot: true,  edit: true,  adminView: false, adminEdit: false },
-        FIELD_OPERATOR:   { view: true, bot: false, edit: false, adminView: false, adminEdit: false },
-        VIEWER:           { view: true, bot: false, edit: false, adminView: false, adminEdit: false }
+        SUPER_ADMIN:      { view: true, bot: true,  edit: true,  del: true,  app3Set: true,  adminView: true,  adminEdit: true  },
+        OPS_ADMIN:        { view: true, bot: true,  edit: true,  del: true,  app3Set: true,  adminView: false, adminEdit: false },
+        SHIFT_DISPATCHER: { view: true, bot: true,  edit: false, del: false, app3Set: false, adminView: false, adminEdit: false },
+        FIELD_OPERATOR:   { view: true, bot: false, edit: false, del: false, app3Set: false, adminView: false, adminEdit: false },
+        VIEWER:           { view: true, bot: false, edit: false, del: false, app3Set: false, adminView: false, adminEdit: false }
       };
       tb.innerHTML = this.users.map(u => {
         const yRole = YARD_ROLE_MAP[u.role_code] || 'VIEWER';
@@ -11153,13 +11165,17 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         const canView = eff ? (eff.includes('*') || eff.includes('VIEW_OPS')) : def.view;
         const canBot  = eff ? (eff.includes('*') || eff.includes('RUN_BOT')) : def.bot;
         const canEdit = eff ? (eff.includes('*') || eff.includes('EDIT_DATA') || eff.includes('EDIT_VESSEL') || eff.includes('EDIT_BENCHMARKS')) : def.edit;
+        const canDel  = eff ? (eff.includes('*') || eff.includes('DELETE_DATA') || eff.includes('DELETE_SESSION') || eff.includes('DELETE_ARCHIVE')) : def.del;
+        const canApp3Set = eff ? (eff.includes('*') || eff.includes('APP3_SETTINGS') || ['SUPER_ADMIN', 'OPS_ADMIN'].includes(u.role_code)) : def.app3Set;
         const isSuperRow = u.role_code === 'SUPER_ADMIN' || (eff && eff.includes('*'));
         const hasAdminEdit = u.role_code !== 'VIEWER' && (isSuperRow || (eff && eff.includes('ADMIN_AUDIT_EDIT')) || rawApps.includes('ADMIN_AUDIT_EDIT'));
         const hasAdminView = u.role_code !== 'VIEWER' && (hasAdminEdit || (eff && (eff.includes('ADMIN_AUDIT_VIEW') || eff.includes('ADMIN_AUDIT'))) || rawApps.includes('ADMIN_AUDIT_VIEW') || rawApps.includes('ADMIN_AUDIT'));
         const capsArr = [
           canView ? '<span class="badge ok">👁️ Xem</span>' : '<span class="badge err">✕ Xem</span>',
           canBot  ? '<span class="badge purple">🤖 Bot</span>' : '<span class="badge" style="opacity:.45">✕ Bot</span>',
-          canEdit ? '<span class="badge warn">✏️ Sửa DL</span>' : '<span class="badge" style="opacity:.45">✕ Sửa DL</span>'
+          canEdit ? '<span class="badge warn">✏️ Sửa</span>' : '<span class="badge" style="opacity:.45">✕ Sửa</span>',
+          canDel  ? '<span class="badge err">🗑️ Xóa</span>' : '<span class="badge" style="opacity:.45">✕ Xóa</span>',
+          canApp3Set ? '<span class="badge ok">⚙️ Set A3</span>' : '<span class="badge" style="opacity:.45">✕ Set A3</span>'
         ];
         if (hasAdminEdit) capsArr.push('<span class="badge purple">👑 TK·PIN·Audit</span>');
         else if (hasAdminView) capsArr.push('<span class="badge ok">🔐 Xem Audit</span>');
@@ -11211,16 +11227,18 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
 
     presetCapsByRole(roleCode) {
       const map = {
-        SUPER_ADMIN:      { view: true, bot: true,  edit: true,  adminView: true,  adminEdit: true  },
-        OPS_ADMIN:        { view: true, bot: true,  edit: true,  adminView: false, adminEdit: false },
-        SHIFT_DISPATCHER: { view: true, bot: true,  edit: true,  adminView: false, adminEdit: false },
-        FIELD_OPERATOR:   { view: true, bot: false, edit: false, adminView: false, adminEdit: false },
-        VIEWER:           { view: true, bot: false, edit: false, adminView: false, adminEdit: false }
+        SUPER_ADMIN:      { view: true, bot: true,  edit: true,  del: true,  app3Set: true,  adminView: true,  adminEdit: true  },
+        OPS_ADMIN:        { view: true, bot: true,  edit: true,  del: true,  app3Set: true,  adminView: false, adminEdit: false },
+        SHIFT_DISPATCHER: { view: true, bot: true,  edit: false, del: false, app3Set: false, adminView: false, adminEdit: false },
+        FIELD_OPERATOR:   { view: true, bot: false, edit: false, del: false, app3Set: false, adminView: false, adminEdit: false },
+        VIEWER:           { view: true, bot: false, edit: false, del: false, app3Set: false, adminView: false, adminEdit: false }
       };
       const c = map[roleCode] || map.VIEWER;
       if ($('umCapView')) $('umCapView').checked = c.view;
       if ($('umCapBot'))  $('umCapBot').checked  = c.bot;
       if ($('umCapEdit')) $('umCapEdit').checked = c.edit;
+      if ($('umCapDelete')) $('umCapDelete').checked = c.del;
+      if ($('umCapApp3Set')) $('umCapApp3Set').checked = c.app3Set;
       const lockAdmin = roleCode === 'VIEWER';
       if ($('umCapAdminView')) { $('umCapAdminView').checked = c.adminView; $('umCapAdminView').disabled = lockAdmin; }
       if ($('umCapAdminEdit')) { $('umCapAdminEdit').checked = c.adminEdit; $('umCapAdminEdit').disabled = lockAdmin; }
@@ -11251,6 +11269,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         $('umCapView').checked = eff.includes('*') || eff.includes('VIEW_OPS');
         $('umCapBot').checked  = eff.includes('*') || eff.includes('RUN_BOT');
         $('umCapEdit').checked = eff.includes('*') || eff.includes('EDIT_DATA') || eff.includes('EDIT_VESSEL') || eff.includes('EDIT_BENCHMARKS');
+        if ($('umCapDelete')) $('umCapDelete').checked = eff.includes('*') || eff.includes('DELETE_DATA') || eff.includes('DELETE_SESSION') || eff.includes('DELETE_ARCHIVE');
+        if ($('umCapApp3Set')) $('umCapApp3Set').checked = eff.includes('*') || eff.includes('APP3_SETTINGS') || ['SUPER_ADMIN', 'OPS_ADMIN'].includes(roleVal);
         const isSup = roleVal === 'SUPER_ADMIN' || eff.includes('*');
         const hasAdmEdit = !lockAdmin && (isSup || eff.includes('ADMIN_AUDIT_EDIT') || apps.includes('ADMIN_AUDIT_EDIT'));
         const hasAdmView = !lockAdmin && (hasAdmEdit || eff.includes('ADMIN_AUDIT_VIEW') || eff.includes('ADMIN_AUDIT') || apps.includes('ADMIN_AUDIT_VIEW') || apps.includes('ADMIN_AUDIT'));
@@ -11288,12 +11308,15 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       if ($('umCapView')?.checked) { customPerms.push('VIEW_OPS'); if (roleVal !== 'VIEWER') customPerms.push('EXPORT_EXCEL'); }
       if ($('umCapBot')?.checked)  customPerms.push('RUN_BOT');
       if ($('umCapEdit')?.checked) {
-        customPerms.push('EDIT_DATA', 'EDIT_VESSEL', 'CALL_CARGO');
-        if (roleVal === 'SUPER_ADMIN' || roleVal === 'OPS_ADMIN') {
-          customPerms.push('EDIT_BENCHMARKS', 'DELETE_SESSION');
-        }
+        customPerms.push('EDIT_DATA', 'EDIT_VESSEL', 'EDIT_BERTH', 'EDIT_BENCHMARKS', 'CALL_CARGO');
       } else if (roleVal === 'FIELD_OPERATOR') {
         customPerms.push('CALL_CARGO');
+      }
+      if ($('umCapDelete')?.checked) {
+        customPerms.push('DELETE_DATA', 'DELETE_SESSION', 'DELETE_ARCHIVE');
+      }
+      if ($('umCapApp3Set')?.checked) {
+        customPerms.push('APP3_SETTINGS');
       }
       if (grantAdminView) { customPerms.push('ADMIN_AUDIT_VIEW'); allowedAppsRaw.push('ADMIN_AUDIT_VIEW'); }
       if (grantAdminEdit) { customPerms.push('ADMIN_AUDIT_EDIT'); allowedAppsRaw.push('ADMIN_AUDIT_EDIT'); }
