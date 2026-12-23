@@ -11614,6 +11614,10 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       const v = Number(n);
       return Number.isFinite(v) ? Math.round(v).toLocaleString('en-US') : '—';
     },
+    fmtDec1(n) {
+      const v = Number(n);
+      return Number.isFinite(v) ? Number(v.toFixed(1)).toLocaleString('vi-VN') : '—';
+    },
     fmtShortDate(iso) {
       if (!iso) return '—';
       const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -13134,7 +13138,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       // 1. Toàn cảnh Hệ thống Cảng Hải Phòng (5 cảng: HTIT, Tân Vũ, Đình Vũ, Chùa Vẽ, Hoàng Diệu)
       this.setCardText('hkPortWorking', `${this.fmtNum(s.portWorking)} tàu làm hàng`);
       this.setCardText('hkPortLarge', `${s.portLarge300} tàu ≥300m`);
-      this.setCardText('hkPortMoveSub', `Đến 24h: ${s.portArr24} · Rời 24h: ${s.portDep24} · LOA ${this.fmtNum(s.portTotalLoa)}m`);
+      this.setCardText('hkPortMoveSub', `Đến 24h: ${s.portArr24} · Rời 24h: ${s.portDep24} · LOA ${this.fmtDec1(s.portTotalLoa)}m`);
       this.applyCardSeverity('kpiCardPort', 'kpiSevPort', { sev: 'ok', reason: '' });
 
       // 2. Triều Hòn Dáu & Mớn an toàn
@@ -13599,7 +13603,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           <div class="hub-detail-grid">
             <div class="hub-detail-box"><small>${isPhpOnly ? 'Đang làm hàng (CHP)' : 'Đang làm hàng (Toàn KV)'}</small><strong>${isPhpOnly ? s.portWorking : s.areaWorking} tàu</strong><span>${isPhpOnly ? 'HTIT · Tân Vũ · Đình Vũ · Chùa Vẽ · Hoàng Diệu' : `Hệ thống CHP: ${s.portWorking} tàu (${s.phpSharePct}%)`}</span></div>
             <div class="hub-detail-box" style="border-left-color:var(--amber);"><small>Đến / Rời 24h</small><strong>${isPhpOnly ? s.portArr24 : s.areaArr24} / ${isPhpOnly ? s.portDep24 : s.areaDep24}</strong><span>Theo ETB / ETD</span></div>
-            <div class="hub-detail-box" style="border-left-color:var(--green);"><small>Tổng LOA đang ở cầu</small><strong>${this.fmtNum(isPhpOnly ? s.portTotalLoa : s.areaTotalLoa)} m</strong><span>Cả ngày: ${this.fmtNum(isPhpOnly ? (s.portDayTotalLoa || s.portTotalLoa) : (s.areaDayTotalLoa || s.areaTotalLoa))} m · ≥300m: ${isPhpOnly ? s.portLarge300 : s.areaLarge300} cầu (${isPhpOnly ? (s.portDayLarge300 || s.portLarge300) : (s.areaDayLarge300 || s.areaLarge300)} ngày)</span></div>
+            <div class="hub-detail-box" style="border-left-color:var(--green);"><small>Tổng LOA đang ở cầu</small><strong>${this.fmtDec1(isPhpOnly ? s.portTotalLoa : s.areaTotalLoa)} m</strong><span>Cả ngày: ${this.fmtDec1(isPhpOnly ? (s.portDayTotalLoa || s.portTotalLoa) : (s.areaDayTotalLoa || s.areaTotalLoa))} m · ≥300m: ${isPhpOnly ? s.portLarge300 : s.areaLarge300} cầu (${isPhpOnly ? (s.portDayLarge300 || s.portLarge300) : (s.areaDayLarge300 || s.areaLarge300)} ngày)</span></div>
             ${(() => {
               const hs = (isPhpOnly ? s.portHeavyStats : s.areaHeavyStats) || { over25kCount: 0, maxLoa: 0, maxDwt: 0, maxBeam: 0, maxDraft: 0 };
               const tipLines = [
@@ -13611,7 +13615,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
               ].filter(Boolean).join('&#10;');
               return `<div class="hub-detail-box clickable" style="border-left-color:var(--purple);" onclick="HubUI.openAppSection('app-berth', 'search')" title="${esc(tipLines)}">
                 <small style="display:flex;justify-content:space-between;align-items:center;gap:4px;"><span>Tàu lớn &gt; 25.000 DWT</span><span style="color:var(--cyan);font-size:9.5px;text-transform:none;">App 1 ↗</span></small>
-                <strong>${hs.over25kCount} tàu</strong>
+                <strong>${hs.over25kCount} tàu <span style="font-size:11px;font-weight:700;color:var(--muted);">(${hs.over25kWorking || 0} đang cầu)</span></strong>
                 <div class="hub-heavy-specs">
                   <span>LOA max: <b>${hs.maxLoa > 0 ? hs.maxLoa.toFixed(1) + ' m' : '—'}</b></span>
                   <span>DWT max: <b>${hs.maxDwt > 0 ? this.fmtNum(hs.maxDwt) + ' MT' : '—'}</b></span>
