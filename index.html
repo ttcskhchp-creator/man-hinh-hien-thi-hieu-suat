@@ -11905,7 +11905,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           return await this.fetchBucketJsonSafe(sbVessel, 'tos-vessel-plans', '_integration', 'vessel_ops_feed.json', this.ENDPOINTS.vesselOpsFeed, vHeaders);
         })(),
         (async () => {
-          const bAll = await this.fetchJsonTimeout(`${this.ENDPOINTS.berthsApi}?t=${Date.now()}`, 9500);
+          const tomorrowIso = new Date(Date.now() + 86400000 + 7 * 3600000).toISOString().slice(0, 10);
+          const bAll = await this.fetchJsonTimeout(`${this.ENDPOINTS.berthsApi}?from=${todayIso}&to=${tomorrowIso}&include_departed=1&t=${Date.now()}`, 9500);
           if (bAll && Array.isArray(bAll.vessels)) {
             const hasDraftField = bAll.vessels.some(v => Number(v.draft || v.draft_in || v.draft_out || v.dr || v.di || v.do) > 0);
             let cvExtra = this._cangVuCache.list || [];
@@ -12136,8 +12137,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         });
       });
 
-      let portWorking = 0, portArr24 = 0, portDep24 = 0, portTotalLoa = 0, portLarge300 = 0;
-      let areaWorking = 0, areaArr24 = 0, areaDep24 = 0, areaTotalLoa = 0, areaLarge300 = 0;
+      let portWorking = 0, portArr24 = 0, portDep24 = 0, portTotalLoa = 0, portLarge300 = 0, portDayTotalLoa = 0, portDayLarge300 = 0;
+      let areaWorking = 0, areaArr24 = 0, areaDep24 = 0, areaTotalLoa = 0, areaLarge300 = 0, areaDayTotalLoa = 0, areaDayLarge300 = 0;
       const areaZoneCounts = { LACH_HUYEN: 0, DINH_VU: 0, SONG_CAM: 0 };
       const portMovementsAll = [];
       allPortVessels.forEach(v => {
@@ -12148,12 +12149,17 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         const berth = String(v.berth || '').trim();
         const etbMs = this.parseTimeMs(v.etb || v.ata || v.arrival_time);
         const rawEtdMs = this.parseTimeMs(v.etd || v.atd || v.departure_time);
-        const etdMs = (rawEtdMs > 0 && (!etbMs || (rawEtdMs >= etbMs + 30 * 60000 && (rawEtdMs - etbMs) <= 7 * 86400000))) ? rawEtdMs : 0;
+        const etdMs = (rawEtdMs > 0 && (!etbMs || (rawEtdMs >= etbMs + 30 * 60000 && (rawEtdMs - etbMs) <= 14 * 86400000))) ? rawEtdMs : 0;
         const loa = Number(v.loa || v.length_m || 0) || 0;
         const vTypeStr = String(v.vessel_type || 'Container');
         const ops = v.ops_progress || null;
+        const portKey = normPortKeyHub(term);
+        const isLongStayPort = (portKey === 'HOÀNG DIỆU' || portKey === 'CHÙA VẼ');
         const hasFreshOps = Boolean(ops && !ops.is_finalized && Number(ops.pct || 0) < 100 && (ops.source === 'DAILYOPS'));
-        const staleLimit = hasFreshOps ? (96 * 3600000) : (/CONT|RO-?RO|FEEDER|VEHICLE/i.test(vTypeStr) ? (36 * 3600000) : (72 * 3600000));
+        // Cảng Hoàng Diệu & Chùa Vẽ: tàu hàng tổng hợp/rời nằm cầu thực tế tới 7–14 ngày nếu chưa có ETD (vẫn tự chốt rời khi có ETD hoặc tàu mới thế cầu)
+        const staleLimit = isLongStayPort
+          ? (14 * 86400000)
+          : (hasFreshOps ? (96 * 3600000) : (/CONT|RO-?RO|FEEDER|VEHICLE/i.test(vTypeStr) ? (36 * 3600000) : (72 * 3600000)));
         const slotTop = (term && berth) ? newestSlotEtb.get(`${term.toUpperCase()}|${berth.toUpperCase()}`) : null;
         const replacedAtBerth = Boolean(!etdMs && etbMs > 0 && slotTop && slotTop.core !== vCore && slotTop.t1 >= etbMs + 6 * 3600000);
         const isStaleNoEtd = Boolean(!etdMs && etbMs > 0 && ((nowMs - etbMs) > staleLimit || replacedAtBerth));
@@ -12166,10 +12172,13 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         // Không bao giờ gắn WORKING cho tàu chưa đến giờ ETB (trừ khi đã có tiến độ cẩu thực tế > 0%)
         const isBeforeEtb = Boolean(etbMs > 0 && nowMs < etbMs && livePctVal <= 0);
         const isWorking = !isDeparted && !isBeforeEtb && (st === 'WORKING' || st === 'CARGO_DONE' || (etbMs > 0 && etbMs <= nowMs));
-
-        const portKey = normPortKeyHub(term);
         const inPhp = isPhpTerminal(portKey);
         const zGrp = getZoneGroupHub(portKey);
+
+        const etbDateVn = etbMs > 0 ? new Date(etbMs + 7 * 3600000).toISOString().slice(0, 10) : '';
+        const effEndTodayMs = etdMs > 0 ? etdMs : (etbMs > 0 ? etbMs + staleLimit : 0);
+        const etdDateVn = effEndTodayMs > 0 ? new Date(effEndTodayMs + 7 * 3600000).toISOString().slice(0, 10) : etbDateVn;
+        const isInTodayVn = Boolean(etbDateVn && etbDateVn <= todayIso && etdDateVn >= todayIso);
 
         if (isWorking) {
           areaWorking++;
@@ -12177,7 +12186,12 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           if (loa >= 300) areaLarge300++;
           areaZoneCounts[zGrp] = (areaZoneCounts[zGrp] || 0) + 1;
         }
-        if (etbMs > nowMs - 3600000 && etbMs <= nowMs + 24 * 3600000 && !isDeparted) areaArr24++;
+        if (isInTodayVn) {
+          areaDayTotalLoa += loa;
+          if (loa >= 300) areaDayLarge300++;
+        }
+        // Thống nhất cửa sổ 24h chuẩn [nowMs, nowMs + 24h] khớp 100% với App 1
+        if (etbMs >= nowMs && etbMs <= nowMs + 24 * 3600000 && !isDeparted) areaArr24++;
         if (etdMs >= nowMs && etdMs <= nowMs + 24 * 3600000) areaDep24++;
 
         if (inPhp) {
@@ -12186,7 +12200,11 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
             portTotalLoa += loa;
             if (loa >= 300) portLarge300++;
           }
-          if (etbMs > nowMs - 3600000 && etbMs <= nowMs + 24 * 3600000 && !isDeparted) portArr24++;
+          if (isInTodayVn) {
+            portDayTotalLoa += loa;
+            if (loa >= 300) portDayLarge300++;
+          }
+          if (etbMs >= nowMs && etbMs <= nowMs + 24 * 3600000 && !isDeparted) portArr24++;
           if (etdMs >= nowMs && etdMs <= nowMs + 24 * 3600000) portDep24++;
         }
 
@@ -12626,8 +12644,10 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
 
       return {
         // App 1 · Hệ thống Cảng HP & Toàn khu vực HP
-        portWorking, portArr24, portDep24, portTotalLoa: Math.round(portTotalLoa), portLarge300,
-        areaWorking, areaArr24, areaDep24, areaTotalLoa: Math.round(areaTotalLoa), areaLarge300,
+        portWorking, portArr24, portDep24, portTotalLoa: Number(portTotalLoa.toFixed(1)), portLarge300,
+        portDayTotalLoa: Number(portDayTotalLoa.toFixed(1)), portDayLarge300,
+        areaWorking, areaArr24, areaDep24, areaTotalLoa: Number(areaTotalLoa.toFixed(1)), areaLarge300,
+        areaDayTotalLoa: Number(areaDayTotalLoa.toFixed(1)), areaDayLarge300,
         areaZoneCounts, phpSharePct,
         phpTotalBerths: PHP_TOTAL_BERTHS,
         phpBusyBerths,
@@ -13579,7 +13599,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           <div class="hub-detail-grid">
             <div class="hub-detail-box"><small>${isPhpOnly ? 'Đang làm hàng (CHP)' : 'Đang làm hàng (Toàn KV)'}</small><strong>${isPhpOnly ? s.portWorking : s.areaWorking} tàu</strong><span>${isPhpOnly ? 'HTIT · Tân Vũ · Đình Vũ · Chùa Vẽ · Hoàng Diệu' : `Hệ thống CHP: ${s.portWorking} tàu (${s.phpSharePct}%)`}</span></div>
             <div class="hub-detail-box" style="border-left-color:var(--amber);"><small>Đến / Rời 24h</small><strong>${isPhpOnly ? s.portArr24 : s.areaArr24} / ${isPhpOnly ? s.portDep24 : s.areaDep24}</strong><span>Theo ETB / ETD</span></div>
-            <div class="hub-detail-box" style="border-left-color:var(--green);"><small>Tổng LOA đang ở cầu</small><strong>${this.fmtNum(isPhpOnly ? s.portTotalLoa : s.areaTotalLoa)} m</strong><span>Cỡ lớn ≥300m: ${isPhpOnly ? s.portLarge300 : s.areaLarge300} tàu</span></div>
+            <div class="hub-detail-box" style="border-left-color:var(--green);"><small>Tổng LOA đang ở cầu</small><strong>${this.fmtNum(isPhpOnly ? s.portTotalLoa : s.areaTotalLoa)} m</strong><span>Cả ngày: ${this.fmtNum(isPhpOnly ? (s.portDayTotalLoa || s.portTotalLoa) : (s.areaDayTotalLoa || s.areaTotalLoa))} m · ≥300m: ${isPhpOnly ? s.portLarge300 : s.areaLarge300} cầu (${isPhpOnly ? (s.portDayLarge300 || s.portLarge300) : (s.areaDayLarge300 || s.areaLarge300)} ngày)</span></div>
             ${(() => {
               const hs = (isPhpOnly ? s.portHeavyStats : s.areaHeavyStats) || { over25kCount: 0, maxLoa: 0, maxDwt: 0, maxBeam: 0, maxDraft: 0 };
               const tipLines = [
