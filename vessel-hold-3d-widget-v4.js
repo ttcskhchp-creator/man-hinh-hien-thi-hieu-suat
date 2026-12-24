@@ -3411,7 +3411,7 @@
 
     function renderFrame(now) {
       rafId = null;
-      if (st.destroyed) return;
+      if (st.destroyed || document.hidden || window.__CHP_FRAME_HIDDEN__) return;
       const dt = Math.min(0.05, Math.max(0.001, (now - lastRafTs) / 1000));
       lastRafTs = now;
 

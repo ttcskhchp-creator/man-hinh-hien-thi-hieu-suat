@@ -12174,6 +12174,10 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       });
 
       window.addEventListener('popstate', (ev) => {
+        // Nếu đang đứng ở trang chi tiết bên trong App con (depth > 0), ưu tiên lùi lại trang trước / tổng quan của App con đó trước khi quay về Hub
+        if (this.isAppTab(this.currentTab) && window.HubSubNav && window.HubSubNav.interceptPopState(this.currentTab)) {
+          return;
+        }
         const stTab = (ev.state && ev.state.tab) || (location.hash || '').replace(/^#/, '') || this.lastHubTab || 'overview';
         this.switchTab(TAB_TITLES[stTab] ? stTab : 'overview', { fromPopState: true });
       });
@@ -12302,6 +12306,9 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       if (safeTab === 'app-berth') HubFrames.ensureLoaded('berth');
       else if (safeTab === 'app-export') HubFrames.ensureLoaded('export');
       else if (safeTab === 'app-yard') HubFrames.ensureLoaded('yard');
+      if (window.HubSubNav && typeof window.HubSubNav.notifyFrameVisibility === 'function') {
+        window.HubSubNav.notifyFrameVisibility(safeTab);
+      }
       else if (safeTab === 'bots') BotHub.refreshAll(false);
       else if (safeTab === 'admin') { if (window.HubStorageHealth) HubStorageHealth.refresh(false); }
       else if (safeTab === 'master-kpi') { if (window.HubMasterKpi) HubMasterKpi.ensureLoaded(false); }
@@ -18170,11 +18177,22 @@ html[data-ui=basic] #basicAdvNote{display:flex}
   document.addEventListener('pointerdown', e => { if (!e.target.closest('#hubMoreMenu,#btnHubMore')) HubMore.close(); }, { passive: true });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') HubMore.close(); });
 
-  // ---------- 6) Chế độ Cơ bản / Nâng cao ----------
+  // ---------- 6) Chế độ Cơ bản / Nâng cao (Đồng bộ 2 chiều Hub ↔ App 1 · App 2 · App 3) ----------
+  const broadcastHubModeToFrames = (mode, skipWin = null) => {
+    const payload = { type: 'CHP_UI_MODE', mode: mode === 'adv' ? 'advanced' : 'basic', ui: mode };
+    ['iframeVesselDaily', 'iframeVesselExport', 'iframeYardOps'].forEach(fid => {
+      try {
+        const fr = $(fid);
+        if (fr && fr.contentWindow && fr.contentWindow !== skipWin) {
+          fr.contentWindow.postMessage(payload, '*');
+        }
+      } catch (_) {}
+    });
+  };
   window.HubMode = {
     get() { return R.dataset.ui === 'adv' ? 'adv' : 'basic'; },
-    set(m, silent) {
-      const mode = m === 'adv' ? 'adv' : 'basic';
+    set(m, silent, fromSourceWin = null) {
+      const mode = (m === 'adv' || m === 'advanced') ? 'adv' : 'basic';
       R.dataset.ui = mode; LS.set('chp_hub_ui_mode', mode);
       document.querySelectorAll('#uiModeSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
       // Menu trái: lần đầu (chưa tự chọn) → Cơ bản = ghim cố định cho dễ thấy; Nâng cao = tự ẩn như cũ
@@ -18183,9 +18201,36 @@ html[data-ui=basic] #basicAdvNote{display:flex}
       }
       // đang đứng ở tab chỉ có ở Nâng cao → về Tổng quan
       if (mode === 'basic' && window.HubUI && ['bots', 'admin'].includes(HubUI.currentTab)) call(() => HubUI.switchTab('overview'));
+      broadcastHubModeToFrames(mode, fromSourceWin);
       if (!silent && window.toast) call(() => toast(mode === 'basic' ? '🟢 Chế độ Cơ bản: chỉ hiện các việc chính.' : '⚙️ Chế độ Nâng cao: hiện đầy đủ công cụ.', 'ok'));
     }
   };
+  window.addEventListener('message', (ev) => {
+    const d = ev && ev.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'CHP_UI_MODE_REQ') {
+      const cur = window.HubMode.get();
+      try {
+        if (ev.source && typeof ev.source.postMessage === 'function') {
+          ev.source.postMessage({ type: 'CHP_UI_MODE', mode: cur === 'adv' ? 'advanced' : 'basic', ui: cur }, '*');
+        }
+      } catch (_) {}
+    } else if (d.type === 'CHP_UI_MODE') {
+      const incoming = (d.ui === 'adv' || d.mode === 'adv' || d.mode === 'advanced') ? 'adv' : 'basic';
+      if (incoming !== window.HubMode.get()) {
+        window.HubMode.set(incoming, true, ev.source || null);
+      } else {
+        broadcastHubModeToFrames(incoming, ev.source || null);
+      }
+    }
+  });
+  ['iframeVesselDaily', 'iframeVesselExport', 'iframeYardOps'].forEach(fid => {
+    const fr = $(fid);
+    if (fr) fr.addEventListener('load', () => {
+      const cur = window.HubMode.get();
+      try { fr.contentWindow && fr.contentWindow.postMessage({ type: 'CHP_UI_MODE', mode: cur === 'adv' ? 'advanced' : 'basic', ui: cur }, '*'); } catch (_) {}
+    });
+  });
   // nhớ nếu người dùng tự bấm ghim/tự ẩn menu
   const sideBtn = $('btnSideAuto');
   if (sideBtn) sideBtn.addEventListener('click', () => LS.set('chp_hub_side_auto_user', '1'), true);
@@ -18303,6 +18348,104 @@ html[data-ui=basic] #basicAdvNote{display:flex}
       else if (tries > 1800) clearInterval(tick);
     }, 1000);
   })();
+})();
+</script>
+
+
+<script id="v1262-hub-subnav-and-visibility">
+window.HubSubNav = (() => {
+  const TAB_TO_FRAME = {
+    'app-berth': { key: 'berth', id: 'iframeVesselDaily', appCode: 'BERTH_DAILY' },
+    'app-export': { key: 'export', id: 'iframeVesselExport', appCode: 'VESSEL_EXPORT' },
+    'app-yard': { key: 'yard', id: 'iframeYardOps', appCode: 'YARD_3D' }
+  };
+  const APP_TO_TAB = {
+    'BERTH_DAILY': 'app-berth',
+    'VESSEL_EXPORT': 'app-export',
+    'YARD_3D': 'app-yard'
+  };
+  const childDepth = { 'app-berth': 0, 'app-export': 0, 'app-yard': 0 };
+  let guardArmedForTab = '';
+
+  function getFrameWin(tab) {
+    const meta = TAB_TO_FRAME[tab];
+    const el = meta ? document.getElementById(meta.id) : null;
+    return (el && el.contentWindow) ? el.contentWindow : null;
+  }
+
+  function armHistoryGuard(tab) {
+    if (!TAB_TO_FRAME[tab]) return;
+    if (guardArmedForTab === tab && history.state && history.state.subGuard) return;
+    try {
+      history.pushState({ tab, subGuard: true }, '', '#' + tab);
+      guardArmedForTab = tab;
+    } catch (_) {}
+  }
+
+  function notifyFrameVisibility(activeTab) {
+    Object.keys(TAB_TO_FRAME).forEach(tab => {
+      const win = getFrameWin(tab);
+      if (!win) return;
+      const visible = (tab === activeTab);
+      try { win.postMessage({ type: 'CHP_FRAME_VISIBILITY', visible }, '*'); } catch (_) {}
+      if (visible) {
+        setTimeout(() => { try { win.postMessage({ type: 'CHP_FRAME_VISIBILITY', visible: true }, '*'); } catch (_) {} }, 180);
+        setTimeout(() => { try { win.postMessage({ type: 'CHP_FRAME_VISIBILITY', visible: true }, '*'); } catch (_) {} }, 520);
+      }
+    });
+    if (TAB_TO_FRAME[activeTab] && childDepth[activeTab] > 0) {
+      setTimeout(() => armHistoryGuard(activeTab), 60);
+    }
+  }
+
+  function interceptPopState(currentAppTab) {
+    const depth = childDepth[currentAppTab] || 0;
+    if (depth <= 0) {
+      guardArmedForTab = '';
+      return false;
+    }
+    const win = getFrameWin(currentAppTab);
+    if (!win) {
+      childDepth[currentAppTab] = 0;
+      guardArmedForTab = '';
+      return false;
+    }
+    guardArmedForTab = '';
+    try { win.postMessage({ type: 'CHP_NAV_BACK' }, '*'); } catch (_) { return false; }
+    // Giữ lại đúng tab App con trên thanh địa chỉ; nếu sau khi lùi vẫn còn tầng sâu > 0 thì tự dựng lại chốt guard
+    try { history.replaceState({ tab: currentAppTab }, '', '#' + currentAppTab); } catch (_) {}
+    return true;
+  }
+
+  window.addEventListener('message', (ev) => {
+    const d = ev && ev.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'CHP_CHILD_NAV_STATE') {
+      const tab = APP_TO_TAB[d.app];
+      if (!tab) return;
+      const nextDepth = Math.max(0, parseInt(d.depth, 10) || 0);
+      childDepth[tab] = nextDepth;
+      if (window.HubUI && HubUI.currentTab === tab) {
+        if (nextDepth > 0) armHistoryGuard(tab);
+        else guardArmedForTab = '';
+      }
+    } else if (d.type === 'CHP_NAV_BACK_RESULT') {
+      const tab = APP_TO_TAB[d.app];
+      if (!tab) return;
+      const nextDepth = Math.max(0, parseInt(d.depth, 10) || 0);
+      childDepth[tab] = nextDepth;
+      if (d.handled) {
+        if (nextDepth > 0 && window.HubUI && HubUI.currentTab === tab) {
+          armHistoryGuard(tab);
+        }
+      } else if (window.HubUI && HubUI.currentTab === tab) {
+        // App con đã ở trang Tổng quan gốc -> quay về Hub
+        HubUI.switchTab(HubUI.lastHubTab || 'overview', { replaceHistory: true });
+      }
+    }
+  });
+
+  return { notifyFrameVisibility, interceptPopState, getDepth: (tab) => childDepth[tab] || 0 };
 })();
 </script>
 
