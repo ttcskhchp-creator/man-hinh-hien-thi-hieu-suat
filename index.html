@@ -1424,6 +1424,28 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
 }
 .mk-over1y-link:hover { opacity: .8; }
 
+.mk-num-link {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border-bottom: 1px dashed color-mix(in srgb, var(--cyan) 62%, transparent);
+  padding: 0 2px;
+  border-radius: 4px;
+  transition: background .14s ease, color .14s ease;
+}
+.mk-num-link:hover {
+  background: color-mix(in srgb, var(--cyan) 16%, transparent);
+  color: var(--cyan);
+}
+body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
+  cursor: default !important;
+  border-bottom: none !important;
+  text-decoration: none !important;
+  pointer-events: none !important;
+}
+
+
 .mk-footnote {
   font-size: 11px; color: var(--muted); padding: 8px 11px; border-radius: 9px;
   background: var(--bg-soft); border-left: 3px solid var(--cyan); line-height: 1.45;
@@ -2478,6 +2500,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
               <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
                 <input type="search" id="mkVesselSearch" placeholder="🔎 Tìm tên tàu / chuyến..." oninput="HubMasterKpi.renderVesselsTableOnly()" style="min-height:28px;padding:2px 8px;font-size:11.5px;width:190px;">
                 <span class="mk-note" id="mkVesselCountNote">0 chuyến</span>
+                <button type="button" class="sm mk-link-btn primary hub-excel-btn" onclick="HubMasterKpi.exportVesselsListExcel()">📥 Tải Excel DS tàu</button>
               </div>
             </div>
             <div class="mk-tbl-wrap" style="max-height:420px;" id="mkVesselsTableWrap"></div>
@@ -12415,6 +12438,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       const dwellMap = makeDwellBuckets();
       const dwellMapNo1Y = makeDwellBuckets();
       const over1YearContainers = [];
+      const liveDwellContainers = [];
       const addDwell = (mapObj, key, teuAdd, dVal, skipOver1Y = false) => {
         const isOver1Y = Number.isFinite(dVal) && dVal > 365;
         const bucket = mapObj[key];
@@ -12439,11 +12463,11 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           addDwell(dwellMap, k, teuAdd, dVal, false);
           addDwell(dwellMapNo1Y, k, teuAdd, dVal, true);
         });
-        if (Number.isFinite(dVal) && dVal > 365 && rawItem) {
+        if (rawItem) {
           const blkStr = String(rawItem.blk || zoneName || '').trim().toUpperCase();
           const posStr = String(rawItem.pos || (blkStr && rawItem.bay ? `${blkStr}-${rawItem.bay}-${rawItem.row}-${rawItem.tier}` : blkStr) || '—').trim();
           const pLbl = primaryKey === 'EMPTY' ? 'Vỏ Rỗng (MT)' : (primaryKey === 'EXP_F' ? 'Hàng Xuất (Full)' : 'Hàng Nhập (Full)');
-          over1YearContainers.push({
+          const recC = {
             id: String(rawItem.id || rawItem.cntr || '—').trim().toUpperCase(),
             iso: String(rawItem.iso || rawItem.sz || '').trim().toUpperCase() || (teuAdd === 1 ? '20' : '40'),
             teu: teuAdd,
@@ -12459,11 +12483,13 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
             vsl: String(rawItem.vsl || '').trim().toUpperCase(),
             voy: String(rawItem.voy || '').trim().toUpperCase(),
             inDate: String(rawItem.inDate || '').trim(),
-            days: Math.round(dVal),
+            days: (Number.isFinite(dVal) && dVal >= 0) ? Math.round(dVal) : 0,
             hq: String(rawItem.hq || '').trim(),
             bl: String(rawItem.bl || '').trim(),
             note: String(rawItem.note || '').trim()
-          });
+          };
+          liveDwellContainers.push(recC);
+          if (Number.isFinite(dVal) && dVal > 365) over1YearContainers.push(recC);
         }
       };
 
@@ -12631,7 +12657,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         total_teu: c20 + c40 * 2,
         slot_cont, zone_cont,
         yard_occ_pct, ground_occ_pct, avg_tier, avg_dwell,
-        dwellByCargo, dwellByCargoNoOver1Y, over1YearCount, over1YearTeu, over1YearContainers,
+        dwellByCargo, dwellByCargoNoOver1Y, over1YearCount, over1YearTeu, over1YearContainers, liveDwellContainers,
         free_20, free_40, over85_cnt, hotBlocks,
         rf_cont, rf_alert_cont, dg_cont, hold_cont, over30_cont, over90_cont,
         trucks_active, trucks_in_lift, trucks_out_lift, trucks_in_drop,
@@ -16115,7 +16141,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           bmExp: c.type === 'TK' ? bmTkExp : bmQcExp,
           callsCnt: 0, moves: 0, impMoves: 0, expMoves: 0,
           workingMin: 0, downtimeMin: 0, waitMin: 0,
-          impWorkMin: 0, expWorkMin: 0
+          impWorkMin: 0, expWorkMin: 0,
+          callDetails: []
         });
       });
 
@@ -16131,7 +16158,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
               bmExp: cType === 'TK' ? bmTkExp : bmQcExp,
               callsCnt: 0, moves: 0, impMoves: 0, expMoves: 0,
               workingMin: 0, downtimeMin: 0, waitMin: 0,
-              impWorkMin: 0, expWorkMin: 0
+              impWorkMin: 0, expWorkMin: 0,
+              callDetails: []
             };
             craneMap.set(cr.id, acc);
           }
@@ -16145,6 +16173,26 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           acc.workingMin += wMin;
           acc.downtimeMin += (cr.downtimeMin || 0);
           acc.waitMin += (cr.waitMin || 0);
+          const spanM = wMin + (cr.downtimeMin || 0);
+          acc.callDetails.push({
+            craneId: cr.id,
+            craneType: acc.type,
+            call_date: call.call_date || '',
+            vessel_name: call.vessel_name || '',
+            voyage: call.voyage || '',
+            berth: call.berth || '',
+            session_id: call.session_id || '',
+            storage_path: call.storage_path || '',
+            jobs_path: call.jobs_path || '',
+            moves: cr.moves,
+            impMoves: imp,
+            expMoves: exp,
+            workingHrs: Number((wMin / 60).toFixed(2)),
+            cmphNet: wMin > 0 ? Number((cr.moves / (wMin / 60)).toFixed(1)) : (cr.netMph || null),
+            waitMin: Number((cr.waitMin || 0).toFixed(1)),
+            waitPct: wMin > 0 ? Number((((cr.waitMin || 0) / wMin) * 100).toFixed(1)) : null,
+            utilPct: spanM > 0 ? Number(((wMin / spanM) * 100).toFixed(1)) : null
+          });
           // Split active working time between Import and Export using exact impMph/expMph if present, else benchmark-weighted proportion
           if (imp > 0 && cr.impMph > 0 && exp > 0 && cr.expMph > 0) {
             acc.impWorkMin += (imp / cr.impMph) * 60;
@@ -16278,9 +16326,47 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       const periodYardUtilPct = utilValid.length
         ? Number((utilValid.reduce((s, r) => s + r.avgUtilPct, 0) / utilValid.length).toFixed(1))
         : (liveKpi?.yard_occ_pct != null ? Number(liveKpi.yard_occ_pct) : null);
+      // Build day-by-day yard detail list for drilldown popups (4A & Top Cards)
+      const dayMap = new Map();
+      const ensureDay = (dt) => {
+        if (!dayMap.has(dt)) dayMap.set(dt, { stat_date: dt, month: dt.slice(0, 7), total_cont: null, total_teu: null, util_pct: null, total_jobs: 0, rehandle_jobs: 0, rehandle_rate: null });
+        return dayMap.get(dt);
+      };
+      for (const d of (raw.yardHist.dailyJobs || [])) {
+        if (!d || !d.stat_date || d.stat_date < fromIso || d.stat_date > toIso) continue;
+        const row = ensureDay(String(d.stat_date).slice(0, 10));
+        row.total_jobs = Number(d.total_jobs || 0);
+        row.rehandle_jobs = Number(d.rehandle_total || d.rehandle_exact || 0);
+        row.rehandle_rate = row.total_jobs > 0 ? Number(((row.rehandle_jobs / row.total_jobs) * 100).toFixed(2)) : (d.rehandle_rate != null ? Number(d.rehandle_rate) : null);
+      }
+      for (const o of (raw.yardHist.dailyOps || [])) {
+        if (!o || !o.stat_date || o.stat_date < fromIso || o.stat_date > toIso) continue;
+        const row = ensureDay(String(o.stat_date).slice(0, 10));
+        const k = (o.kpi_2359 && Object.keys(o.kpi_2359).length) ? o.kpi_2359 : (o.kpi_1200 || {});
+        const u = Number(k.yard_occ_pct ?? k.util_pct ?? k.yardUtilPct ?? NaN);
+        const cVal = Number(k.total_cont ?? k.totalCont ?? NaN);
+        const tVal = Number(k.total_teu ?? k.totalTeu ?? NaN);
+        if (Number.isFinite(u) && u > 0) row.util_pct = Number(u.toFixed(1));
+        if (Number.isFinite(cVal) && cVal > 0) row.total_cont = Math.round(cVal);
+        if (Number.isFinite(tVal) && tVal > 0) row.total_teu = Math.round(tVal);
+        if (!row.total_jobs && Number(o.total_jobs) > 0) {
+          row.total_jobs = Number(o.total_jobs);
+          row.rehandle_jobs = Number(o.rehandle_jobs || 0);
+          row.rehandle_rate = Number(o.rehandle_rate || 0);
+        }
+      }
+      if (liveKpi && todayIso >= fromIso && todayIso <= toIso) {
+        const row = ensureDay(todayIso);
+        if (row.util_pct == null && Number(liveKpi.yard_occ_pct) > 0) row.util_pct = Number(liveKpi.yard_occ_pct);
+        if (row.total_cont == null && Number(liveKpi.total_cont) > 0) row.total_cont = Math.round(Number(liveKpi.total_cont));
+        if (row.total_teu == null && Number(liveKpi.total_teu) > 0) row.total_teu = Math.round(Number(liveKpi.total_teu));
+      }
+      const yardDailyRows = Array.from(dayMap.values()).sort((a, b) => b.stat_date.localeCompare(a.stat_date));
+
       const dwellByCargoAll = Array.isArray(liveKpi?.dwellByCargo) ? liveKpi.dwellByCargo : [];
       const dwellByCargoNoOver1Y = Array.isArray(liveKpi?.dwellByCargoNoOver1Y) ? liveKpi.dwellByCargoNoOver1Y : dwellByCargoAll;
       const over1YearContainers = Array.isArray(liveKpi?.over1YearContainers) ? liveKpi.over1YearContainers : [];
+      const liveDwellContainers = Array.isArray(liveKpi?.liveDwellContainers) ? liveKpi.liveDwellContainers : over1YearContainers;
       const over1YearCount = Number(liveKpi?.over1YearCount ?? over1YearContainers.length) || 0;
       const over1YearTeu = Number(liveKpi?.over1YearTeu ?? over1YearContainers.reduce((s, x) => s + (x.teu || 1), 0)) || 0;
 
@@ -16290,11 +16376,11 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         enrichedCalls, filteredCalls,
         berthRows, tanVuTotalBerth, scopeBerthAgg,
         craneList, qcSummary, tkSummary, allCraneSummary,
-        yardMonthlyRows, periodRestowPct, periodTotalJobs, periodRehandleJobs,
+        yardMonthlyRows, yardDailyRows, periodRestowPct, periodTotalJobs, periodRehandleJobs,
         periodYardUtilPct, liveKpi,
         dwellByCargo: dwellByCargoAll,
         dwellByCargoNoOver1Y,
-        over1YearContainers, over1YearCount, over1YearTeu
+        over1YearContainers, liveDwellContainers, over1YearCount, over1YearTeu
       };
       this._renderAll(this._lastModel);
     },
@@ -16326,28 +16412,28 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         const iSev = m.scopeBerthAgg.avgIdleHr == null ? 'info' : (m.scopeBerthAgg.avgIdleHr >= th.masterIdleRed ? 'red' : (m.scopeBerthAgg.avgIdleHr >= th.masterIdleWarn ? 'warn' : 'ok'));
         const cSev = m.allCraneSummary.cmphNet == null ? 'info' : (m.allCraneSummary.cmphNet < th.craneMphRed ? 'red' : (m.allCraneSummary.cmphNet < th.craneMphWarn ? 'warn' : 'ok'));
         topStrip.innerHTML = `
-          <div class="mk-kpi-box sev-${bSev} clickable" onclick="HubKpiDashboard.openDetailModal('BERTH_EFFICIENCY')">
-            <small>Tỷ suất Cầu bến (${m.bFilter === 'ALL' ? 'B1–B5' : m.bFilter})</small>
+          <div class="mk-kpi-box sev-${bSev} clickable" onclick="HubMasterKpi.openDrilldown('VESSELS', '${m.bFilter}', 'stay')" title="Bấm xem chi tiết danh sách tàu &amp; tải Excel">
+            <small>Tỷ suất Cầu bến (${m.bFilter === 'ALL' ? 'B1–B5' : m.bFilter}) ↗</small>
             <strong>${m.scopeBerthAgg.occPct}%</strong>
             <div class="mk-sub">${m.scopeBerthAgg.callsCnt} lượt tàu · ${m.scopeBerthAgg.occHrs}h / ${m.scopeBerthAgg.availHrs}h</div>
           </div>
-          <div class="mk-kpi-box sev-${psSev}">
-            <small>Port Stay / Port Net TB</small>
+          <div class="mk-kpi-box sev-${psSev} clickable" onclick="HubMasterKpi.openDrilldown('VESSELS', '${m.bFilter}', 'stay')" title="Bấm xem chi tiết Port Stay &amp; Port Net từng tàu + tải Excel">
+            <small>Port Stay / Port Net TB ↗</small>
             <strong>${m.scopeBerthAgg.avgStayHr != null ? m.scopeBerthAgg.avgStayHr + 'h' : '—'}</strong>
             <div class="mk-sub">Thực làm Net: ${m.scopeBerthAgg.avgNetHr != null ? m.scopeBerthAgg.avgNetHr + 'h/tàu' : '—'}</div>
           </div>
-          <div class="mk-kpi-box sev-${iSev} clickable" onclick="HubKpiDashboard.openDetailModal('BERTH_READINESS')">
-            <small>Idle Time / Readiness</small>
+          <div class="mk-kpi-box sev-${iSev} clickable" onclick="HubMasterKpi.openDrilldown('VESSELS', '${m.bFilter}', 'idle')" title="Bấm xem chi tiết Idle Time &amp; Readiness từng tàu + tải Excel">
+            <small>Idle Time / Readiness ↗</small>
             <strong>${m.scopeBerthAgg.avgIdleHr != null ? m.scopeBerthAgg.avgIdleHr + 'h' : '—'}</strong>
             <div class="mk-sub">Sẵn sàng ATB→C1: ${m.scopeBerthAgg.avgRdMin != null ? m.scopeBerthAgg.avgRdMin + 'p' : '—'}</div>
           </div>
-          <div class="mk-kpi-box sev-${cSev}">
-            <small>CMPH Cẩu · BMPH / PMPH</small>
+          <div class="mk-kpi-box sev-${cSev} clickable" onclick="HubMasterKpi.openDrilldown('CRANE_CALLS', 'ALL', 'cmph')" title="Bấm xem chi tiết năng suất 14 cẩu từng chuyến + tải Excel">
+            <small>CMPH Cẩu · BMPH / PMPH ↗</small>
             <strong>${m.allCraneSummary.cmphNet != null ? m.allCraneSummary.cmphNet : '—'} <span style="font-size:11px;font-weight:700;">mv/h</span></strong>
             <div class="mk-sub">BMPH: ${m.scopeBerthAgg.bmph ?? '—'} · PMPH: ${m.scopeBerthAgg.pmphNet ?? '—'}</div>
           </div>
-          <div class="mk-kpi-box sev-${ySev} clickable" onclick="HubKpiDashboard.openDetailModal('YARD_CAPACITY')">
-            <small>Sử dụng Bãi (Yard Util)</small>
+          <div class="mk-kpi-box sev-${ySev} clickable" onclick="HubMasterKpi.openDrilldown('YARD_DAYS', 'ALL', 'util')" title="Bấm xem chi tiết mật độ bãi theo ngày + tải Excel">
+            <small>Sử dụng Bãi (Yard Util) ↗</small>
             <strong>${m.periodYardUtilPct != null ? m.periodYardUtilPct + '%' : '—'}</strong>
             <div class="mk-sub">Live: ${(() => {
               if (!m.liveKpi) return '—';
@@ -16357,8 +16443,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
               return m.liveKpi.total_teu.toLocaleString('en-US') + ' TEU · Lưu TB ' + dTxt + 'n' + (this.excludeOver1Y && m.over1YearCount > 0 ? ' (trừ >1n)' : '');
             })()}</div>
           </div>
-          <div class="mk-kpi-box sev-${rSev} clickable" onclick="HubKpiDashboard.openDetailModal('YARD_REHANDLE')">
-            <small>Đảo chuyển (Restow)</small>
+          <div class="mk-kpi-box sev-${rSev} clickable" onclick="HubMasterKpi.openDrilldown('YARD_DAYS', 'ALL', 'restow')" title="Bấm xem chi tiết đảo chuyển bãi theo ngày + tải Excel">
+            <small>Đảo chuyển (Restow) ↗</small>
             <strong>${m.periodRestowPct != null ? m.periodRestowPct + '%' : '—'}</strong>
             <div class="mk-sub">${m.periodRehandleJobs.toLocaleString('en-US')} / ${m.periodTotalJobs.toLocaleString('en-US')} job</div>
           </div>
@@ -16458,21 +16544,37 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           link: `<button type="button" class="sm mk-link-btn" onclick="HubKpiDashboard.openTanVuVesselPicker()">Chẩn đoán Tàu ↗</button>`
         }
       ];
+      const scDrillMap = {
+        '1':   "HubMasterKpi.openDrilldown('VESSELS', '" + m.bFilter + "', 'stay')",
+        '2':   "HubMasterKpi.openDrilldown('VESSELS', '" + m.bFilter + "', 'idle')",
+        '2.1': "HubMasterKpi.openDrilldown('VESSELS', '" + m.bFilter + "', 'readiness')",
+        '3':   "HubMasterKpi.openDrilldown('VESSELS', '" + m.bFilter + "', 'net')",
+        '4':   "HubMasterKpi.openDrilldown('VESSELS', '" + m.bFilter + "', 'occ')",
+        '5':   "HubMasterKpi.openDrilldown('YARD_DAYS', 'ALL', 'util')",
+        '6':   "HubMasterKpi.openDrilldown('CRANE_CALLS', 'ALL', 'util')",
+        '7':   "HubMasterKpi.openDrilldown('YARD_DAYS', 'ALL', 'restow')",
+        '8':   "HubMasterKpi.openDrilldown('CRANE_CALLS', 'ALL', 'cmph')",
+        '9.1': "HubMasterKpi.openDrilldown('VESSELS', '" + m.bFilter + "', 'bmph')",
+        '9.2': "HubMasterKpi.openDrilldown('VESSELS', '" + m.bFilter + "', 'pmph')"
+      };
       $('mkScorecardWrap').innerHTML = `
         <table class="mk-tbl">
           <thead><tr>
-            <th>STT</th><th>Chỉ tiêu Master KPI</th><th>Đơn vị</th><th class="mk-num">Giá trị Kỳ lọc</th><th>Ngưỡng mục tiêu tham chiếu</th><th>Đánh giá</th><th>Liên kết nhanh</th>
+            <th>STT</th><th>Chỉ tiêu Master KPI</th><th>Đơn vị</th><th class="mk-num">Giá trị Kỳ lọc (Bấm xem chi tiết)</th><th>Ngưỡng mục tiêu tham chiếu</th><th>Đánh giá</th><th>Liên kết nhanh</th>
           </tr></thead>
-          <tbody>${scRows.map(r => `
+          <tbody>${scRows.map(r => {
+            const onClk = scDrillMap[r.stt] || "HubMasterKpi.openDrilldown('VESSELS', 'ALL', 'date')";
+            return `
             <tr>
               <td class="mk-num" style="text-align:left!important;"><b>${r.stt}</b></td>
               <td><b>${r.name}</b></td>
               <td style="color:var(--muted);">${r.unit}</td>
-              <td class="mk-num"><b>${r.val}</b></td>
+              <td class="mk-num"><span class="mk-num-link" onclick="${onClk}" title="Bấm để xem bảng chi tiết &amp; tải Excel"><b>${r.val}</b></span></td>
               <td style="color:var(--muted);white-space:normal;">${r.ref}</td>
-              <td>${this._sevBadge(r.sev, r.stTxt)}</td>
+              <td><span class="mk-num-link" style="border-bottom:none;" onclick="${onClk}" title="Bấm xem chi tiết">${this._sevBadge(r.sev, r.stTxt)}</span></td>
               <td>${r.link}</td>
-            </tr>`).join('')}
+            </tr>`;
+          }).join('')}
           </tbody>
         </table>`;
 
@@ -16496,25 +16598,29 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           </div>`;
       }).join('');
 
-      const renderBerthTr = (b, isTot) => `
+      const renderBerthTr = (b, isTot) => {
+        const bKey = isTot ? 'ALL' : b.berth;
+        const clk = (sortBy, html) => `<span class="mk-num-link" onclick="HubMasterKpi.openDrilldown('VESSELS','${bKey}','${sortBy}')" title="Bấm xem chi tiết tàu ${isTot ? 'cả 5 cầu' : 'cầu ' + b.berth} &amp; tải Excel">${html}</span>`;
+        return `
         <tr class="${isTot ? 'mk-total-row' : ''}">
           <td><b>${isTot ? '🏛️ ' + b.berth : '⚓ Cầu ' + b.berth}</b></td>
-          <td class="mk-num"><b>${b.callsCnt}</b> <small style="color:var(--muted);">(${b.opsCnt} có SL)</small></td>
-          <td class="mk-num">${b.occHrs} h</td>
+          <td class="mk-num">${clk('date', `<b>${b.callsCnt}</b> <small style="color:var(--muted);">(${b.opsCnt} có SL)</small>`)}</td>
+          <td class="mk-num">${clk('occ', b.occHrs + ' h')}</td>
           <td class="mk-num" style="color:var(--muted);">${b.availHrs} h</td>
-          <td class="mk-num">${this._sevBadge(b.occPct >= th.berthUtilRed ? 'red' : (b.occPct >= th.berthUtilWarn ? 'warn' : 'ok'), b.occPct + '%')}</td>
-          <td class="mk-num">${b.avgStayHr != null ? b.avgStayHr + ' h' : '—'}</td>
-          <td class="mk-num">${b.avgNetHr != null ? b.avgNetHr + ' h' : '—'}</td>
-          <td class="mk-num">${b.avgIdleHr != null ? b.avgIdleHr + ' h' : '—'}</td>
-          <td class="mk-num">${b.avgRdMin != null ? b.avgRdMin + ' p' : '—'}</td>
-          <td class="mk-num"><b>${b.totalMoves.toLocaleString('en-US')}</b></td>
-          <td class="mk-num">${b.bmph ?? '—'}</td>
-          <td class="mk-num" style="color:var(--cyan);font-weight:900;">${b.pmphNet ?? '—'}</td>
+          <td class="mk-num">${clk('occ', this._sevBadge(b.occPct >= th.berthUtilRed ? 'red' : (b.occPct >= th.berthUtilWarn ? 'warn' : 'ok'), b.occPct + '%'))}</td>
+          <td class="mk-num">${b.avgStayHr != null ? clk('stay', b.avgStayHr + ' h') : '—'}</td>
+          <td class="mk-num">${b.avgNetHr != null ? clk('net', b.avgNetHr + ' h') : '—'}</td>
+          <td class="mk-num">${b.avgIdleHr != null ? clk('idle', b.avgIdleHr + ' h') : '—'}</td>
+          <td class="mk-num">${b.avgRdMin != null ? clk('readiness', b.avgRdMin + ' p') : '—'}</td>
+          <td class="mk-num">${clk('moves', '<b>' + b.totalMoves.toLocaleString('en-US') + '</b>')}</td>
+          <td class="mk-num">${b.bmph != null ? clk('bmph', b.bmph) : '—'}</td>
+          <td class="mk-num" style="color:var(--cyan);font-weight:900;">${b.pmphNet != null ? clk('pmph', b.pmphNet) : '—'}</td>
           <td>${isTot
-            ? `<button type="button" class="sm mk-link-btn" onclick="HubMasterKpi.onBerthChange('ALL')">Xem cả 5 cầu</button>`
+            ? `<button type="button" class="sm mk-link-btn" onclick="HubMasterKpi.openDrilldown('VESSELS','ALL','date')">🔍 Chi tiết</button>`
             : `<button type="button" class="sm mk-link-btn" onclick="HubMasterKpi.onBerthChange('${b.berth}')">Lọc ${b.berth}</button>`
           }</td>
         </tr>`;
+      };
       $('mkBerthTableWrap').innerHTML = `
         <table class="mk-tbl">
           <thead><tr>
@@ -16533,21 +16639,25 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       if ($('mkCraneBenchNote')) {
         $('mkCraneBenchNote').textContent = `Định mức áp dụng: QC Nhập ${m.bmQcImp} / Xuất ${m.bmQcExp} mv/h · TK Nhập ${m.bmTkImp} / Xuất ${m.bmTkExp} mv/h (đồng bộ Cloud)`;
       }
-      const renderCraneTr = (c, isTot) => `
+      const renderCraneTr = (c, isTot) => {
+        const cScope = isTot ? c.type : c.id;
+        const clk = (sortBy, html) => `<span class="mk-num-link" onclick="HubMasterKpi.openDrilldown('CRANE_CALLS','${cScope}','${sortBy}')" title="Bấm xem chi tiết từng tàu của ${esc(c.id)} &amp; tải Excel">${html}</span>`;
+        return `
         <tr class="${isTot ? 'mk-total-row' : ''}">
-          <td><b>${c.id}</b></td>
+          <td><b>${clk('date', esc(c.id))}</b></td>
           <td><span class="mk-badge ${c.type === 'TK' ? 'warn' : 'info'}">${c.type}</span></td>
           <td class="mk-num" style="color:var(--muted);">${c.type === 'ALL' ? (c.bmBlended + ' TB') : (c.bmImp + ' / ' + c.bmExp)}</td>
-          <td class="mk-num">${c.callsCnt}</td>
-          <td class="mk-num"><b>${c.moves.toLocaleString('en-US')}</b> <small style="color:var(--muted);">(${c.impMoves}/${c.expMoves})</small></td>
-          <td class="mk-num" style="color:var(--cyan);font-weight:900;">${c.cmphNet != null ? c.cmphNet : '—'}</td>
-          <td class="mk-num">${c.cmphImp != null ? c.cmphImp : '—'}</td>
-          <td class="mk-num">${c.cmphExp != null ? c.cmphExp : '—'}</td>
-          <td class="mk-num">${c.achievePct != null ? this._sevBadge(c.achievePct >= th.masterCraneAchWarn ? 'ok' : (c.achievePct >= th.masterCraneAchRed ? 'warn' : 'red'), c.achievePct + '%') : '—'}</td>
-          <td class="mk-num">${c.waitPct != null ? this._sevBadge(c.waitPct >= th.waitPctRed ? 'red' : (c.waitPct >= th.waitPctWarn ? 'warn' : 'ok'), `${c.waitPct}% (${c.waitMinRound}p)`) : '—'}</td>
-          <td class="mk-num">${c.utilPct != null ? this._sevBadge(c.utilPct < th.masterEquipUtilRed ? 'red' : (c.utilPct < th.masterEquipUtilWarn ? 'warn' : 'ok'), c.utilPct + '%') : '—'}</td>
-          <td class="mk-num">${c.workingHrs} h</td>
+          <td class="mk-num">${c.callsCnt > 0 ? clk('date', c.callsCnt) : '0'}</td>
+          <td class="mk-num">${c.moves > 0 ? clk('moves', `<b>${c.moves.toLocaleString('en-US')}</b> <small style="color:var(--muted);">(${c.impMoves}/${c.expMoves})</small>`) : '0'}</td>
+          <td class="mk-num" style="color:var(--cyan);font-weight:900;">${c.cmphNet != null ? clk('cmph', c.cmphNet) : '—'}</td>
+          <td class="mk-num">${c.cmphImp != null ? clk('imp', c.cmphImp) : '—'}</td>
+          <td class="mk-num">${c.cmphExp != null ? clk('exp', c.cmphExp) : '—'}</td>
+          <td class="mk-num">${c.achievePct != null ? clk('cmph', this._sevBadge(c.achievePct >= th.masterCraneAchWarn ? 'ok' : (c.achievePct >= th.masterCraneAchRed ? 'warn' : 'red'), c.achievePct + '%')) : '—'}</td>
+          <td class="mk-num">${c.waitPct != null ? clk('wait', this._sevBadge(c.waitPct >= th.waitPctRed ? 'red' : (c.waitPct >= th.waitPctWarn ? 'warn' : 'ok'), `${c.waitPct}% (${c.waitMinRound}p)`)) : '—'}</td>
+          <td class="mk-num">${c.utilPct != null ? clk('util', this._sevBadge(c.utilPct < th.masterEquipUtilRed ? 'red' : (c.utilPct < th.masterEquipUtilWarn ? 'warn' : 'ok'), c.utilPct + '%')) : '—'}</td>
+          <td class="mk-num">${c.workingHrs > 0 ? clk('hours', c.workingHrs + ' h') : '0 h'}</td>
         </tr>`;
+      };
       $('mkCraneTableWrap').innerHTML = `
         <table class="mk-tbl">
           <thead><tr>
@@ -16571,15 +16681,18 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
             <th>Tháng</th><th class="mk-num">Số ngày</th><th class="mk-num">Tồn TB (Cont / TEU)</th>
             <th class="mk-num">Mật độ bãi TB</th><th class="mk-num">Tổng Job</th><th class="mk-num">Đảo chuyển TB</th>
           </tr></thead>
-          <tbody>${m.yardMonthlyRows.map(r => `
+          <tbody>${m.yardMonthlyRows.map(r => {
+            const clk = (sortBy, html) => `<span class="mk-num-link" onclick="HubMasterKpi.openDrilldown('YARD_DAYS','${r.month}','${sortBy}')" title="Bấm xem chi tiết từng ngày tháng ${r.month.slice(5,7)}/${r.month.slice(0,4)} &amp; tải Excel">${html}</span>`;
+            return `
             <tr>
-              <td><b>Tháng ${r.month.slice(5,7)}/${r.month.slice(0,4)}</b></td>
-              <td class="mk-num">${r.daysCnt}</td>
-              <td class="mk-num">${r.avgCont != null ? r.avgCont.toLocaleString('en-US') : '—'} / <b>${r.avgTeu != null ? r.avgTeu.toLocaleString('en-US') : '—'}</b></td>
-              <td class="mk-num">${r.avgUtilPct != null ? this._sevBadge(r.avgUtilPct >= th.yardOccRed ? 'red' : (r.avgUtilPct >= th.yardOccWarn ? 'warn' : 'ok'), r.avgUtilPct + '%') : '—'}</td>
-              <td class="mk-num">${r.totalJobs.toLocaleString('en-US')}</td>
-              <td class="mk-num">${r.restowPct != null ? this._sevBadge(r.restowPct >= th.rehandleRed ? 'red' : (r.restowPct >= th.rehandleWarn ? 'warn' : 'ok'), r.restowPct + '%') : '—'}</td>
-            </tr>`).join('')}
+              <td><b>${clk('date', 'Tháng ' + r.month.slice(5,7) + '/' + r.month.slice(0,4))}</b></td>
+              <td class="mk-num">${clk('date', r.daysCnt)}</td>
+              <td class="mk-num">${clk('teu', (r.avgCont != null ? r.avgCont.toLocaleString('en-US') : '—') + ' / <b>' + (r.avgTeu != null ? r.avgTeu.toLocaleString('en-US') : '—') + '</b>')}</td>
+              <td class="mk-num">${r.avgUtilPct != null ? clk('util', this._sevBadge(r.avgUtilPct >= th.yardOccRed ? 'red' : (r.avgUtilPct >= th.yardOccWarn ? 'warn' : 'ok'), r.avgUtilPct + '%')) : '—'}</td>
+              <td class="mk-num">${clk('jobs', r.totalJobs.toLocaleString('en-US'))}</td>
+              <td class="mk-num">${r.restowPct != null ? clk('restow', this._sevBadge(r.restowPct >= th.rehandleRed ? 'red' : (r.restowPct >= th.rehandleWarn ? 'warn' : 'ok'), r.restowPct + '%')) : '—'}</td>
+            </tr>`;
+          }).join('')}
           </tbody>
         </table>` : '<div style="padding:14px;text-align:center;color:var(--muted);">Chưa có dữ liệu bãi theo tháng trong kỳ lọc.</div>';
 
@@ -16611,20 +16724,22 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
             <th class="mk-num">Tỷ trọng</th><th class="mk-num">Dwell Time TB</th><th class="mk-num">&gt;30 ngày</th><th class="mk-num">&gt;60 ngày</th><th class="mk-num">&gt;90 ngày</th><th class="mk-num">&gt;1 năm</th>
           </tr></thead>
           <tbody>${dwellRows.map(d => {
+            const o30 = Number(d.over30 || 0);
+            const o60 = Number(d.over60 || 0);
+            const o90 = Number(d.over90 || 0);
             const o365 = Number(d.over365 || 0);
-            const o365Cell = o365 > 0
-              ? `<span class="mk-over1y-link" onclick="HubMasterKpi.openOver1YearModal('${d.key}')" title="Bấm để xem ${o365} container ${esc(d.label)} tồn quá 365 ngày">${o365.toLocaleString('en-US')} ↗</span>`
-              : `<span style="color:var(--muted);">0</span>`;
+            const dClk = (minD, html, cls = 'mk-num-link') => `<span class="${cls}" onclick="HubMasterKpi.openDwellContainersModal('${d.key}', ${minD})" title="Bấm xem danh sách container ${esc(d.label)}${minD > 0 ? ' tồn > ' + minD + ' ngày' : ''} &amp; tải Excel">${html}</span>`;
+            const o365Cell = o365 > 0 ? dClk(365, o365.toLocaleString('en-US') + ' ↗', 'mk-over1y-link') : `<span style="color:var(--muted);">0</span>`;
             return `
             <tr class="${d.key === 'ALL' ? 'mk-total-row' : ''}">
-              <td><b>${d.label}</b></td>
-              <td class="mk-num">${d.cnt.toLocaleString('en-US')}</td>
-              <td class="mk-num">${d.teu.toLocaleString('en-US')}</td>
+              <td><b>${dClk(0, d.label)}</b></td>
+              <td class="mk-num">${d.cnt > 0 ? dClk(0, d.cnt.toLocaleString('en-US')) : '0'}</td>
+              <td class="mk-num">${d.teu > 0 ? dClk(0, d.teu.toLocaleString('en-US')) : '0'}</td>
               <td class="mk-num">${d.pctOfYard}%</td>
-              <td class="mk-num">${d.avgDays != null ? this._sevBadge(d.avgDays >= th.masterDwellRed ? 'red' : (d.avgDays >= th.masterDwellWarn ? 'warn' : 'ok'), d.avgDays + ' ngày') : '—'}</td>
-              <td class="mk-num">${Number(d.over30 || 0).toLocaleString('en-US')}</td>
-              <td class="mk-num">${Number(d.over60 || 0).toLocaleString('en-US')}</td>
-              <td class="mk-num">${Number(d.over90 || 0).toLocaleString('en-US')}</td>
+              <td class="mk-num">${d.avgDays != null ? dClk(0, this._sevBadge(d.avgDays >= th.masterDwellRed ? 'red' : (d.avgDays >= th.masterDwellWarn ? 'warn' : 'ok'), d.avgDays + ' ngày')) : '—'}</td>
+              <td class="mk-num">${o30 > 0 ? dClk(30, o30.toLocaleString('en-US')) : '<span style="color:var(--muted);">0</span>'}</td>
+              <td class="mk-num">${o60 > 0 ? dClk(60, o60.toLocaleString('en-US')) : '<span style="color:var(--muted);">0</span>'}</td>
+              <td class="mk-num">${o90 > 0 ? dClk(90, o90.toLocaleString('en-US')) : '<span style="color:var(--muted);">0</span>'}</td>
               <td class="mk-num">${o365Cell}</td>
             </tr>`;
           }).join('')}
@@ -16656,14 +16771,14 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
               <td>${this._fmtVnDate(c.call_date)}</td>
               <td><b>${esc(c.vessel_name)}</b> ${c.voyage ? `<span class="mk-badge info">${esc(c.voyage)}</span>` : ''}${c.isLive ? ' <span class="mk-badge ok">LIVE</span>' : ''}</td>
               <td><b>${c.berth || '—'}</b></td>
-              <td class="mk-num">${c.total_moves > 0 ? `<b>${c.total_moves.toLocaleString('en-US')}</b> <small style="color:var(--muted);">(${c.import_done}/${c.export_done})</small>` : '<span style="color:var(--muted);">Lịch cầu</span>'}</td>
-              <td class="mk-num">${c.stayHr != null ? c.stayHr + ' h' : '—'}</td>
-              <td class="mk-num">${c.netHr != null ? c.netHr + ' h' : '—'}</td>
-              <td class="mk-num">${c.idleHr != null ? this._sevBadge(c.idleHr >= th.masterIdleRed ? 'red' : (c.idleHr >= th.masterIdleWarn ? 'warn' : 'ok'), c.idleHr + ' h') : '—'}</td>
-              <td class="mk-num">${c.readiness_wait_min != null ? this._sevBadge(c.readiness_wait_min >= th.readinessRed ? 'red' : (c.readiness_wait_min >= th.readinessWarn ? 'warn' : 'ok'), c.readiness_wait_min + ' p') : '—'}</td>
-              <td class="mk-num">${c.bmph ?? '—'}</td>
-              <td class="mk-num" style="color:var(--cyan);font-weight:900;">${c.pmphNet ?? '—'}</td>
-              <td class="mk-num">${c.wait_truck_pct != null ? c.wait_truck_pct + '%' : '—'}</td>
+              <td class="mk-num">${c.total_moves > 0 ? `<span class="mk-num-link" onclick="HubMasterKpi.openVesselDetailOrPopup(${idx})"><b>${c.total_moves.toLocaleString('en-US')}</b> <small style="color:var(--muted);">(${c.import_done}/${c.export_done})</small></span>` : '<span style="color:var(--muted);">Lịch cầu</span>'}</td>
+              <td class="mk-num">${c.stayHr != null ? `<span class="mk-num-link" onclick="HubMasterKpi.openVesselDetailOrPopup(${idx})">${c.stayHr} h</span>` : '—'}</td>
+              <td class="mk-num">${c.netHr != null ? `<span class="mk-num-link" onclick="HubMasterKpi.openVesselDetailOrPopup(${idx})">${c.netHr} h</span>` : '—'}</td>
+              <td class="mk-num">${c.idleHr != null ? `<span class="mk-num-link" onclick="HubMasterKpi.openVesselDetailOrPopup(${idx})">${this._sevBadge(c.idleHr >= th.masterIdleRed ? 'red' : (c.idleHr >= th.masterIdleWarn ? 'warn' : 'ok'), c.idleHr + ' h')}</span>` : '—'}</td>
+              <td class="mk-num">${c.readiness_wait_min != null ? `<span class="mk-num-link" onclick="HubMasterKpi.openVesselDetailOrPopup(${idx})">${this._sevBadge(c.readiness_wait_min >= th.readinessRed ? 'red' : (c.readiness_wait_min >= th.readinessWarn ? 'warn' : 'ok'), c.readiness_wait_min + ' p')}</span>` : '—'}</td>
+              <td class="mk-num">${c.bmph != null ? `<span class="mk-num-link" onclick="HubMasterKpi.openVesselDetailOrPopup(${idx})">${c.bmph}</span>` : '—'}</td>
+              <td class="mk-num" style="color:var(--cyan);font-weight:900;">${c.pmphNet != null ? `<span class="mk-num-link" onclick="HubMasterKpi.openVesselDetailOrPopup(${idx})">${c.pmphNet}</span>` : '—'}</td>
+              <td class="mk-num">${c.wait_truck_pct != null ? `<span class="mk-num-link" onclick="HubMasterKpi.openVesselDetailOrPopup(${idx})">${c.wait_truck_pct}%</span>` : '—'}</td>
               ${canDetail ? `<td>${c.session_id ? `<button type="button" class="sm mk-link-btn primary" onclick="HubMasterKpi.openVesselByIdx(${idx})">🔍 Popup</button>` : '<span style="color:var(--muted);font-size:10.5px;">App 1</span>'}</td>` : ''}
             </tr>`).join('')}
           </tbody>
@@ -16695,16 +16810,21 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     },
 
     openOver1YearModal(cargoKey = 'ALL') {
+      return this.openDwellContainersModal(cargoKey || 'ALL', 365);
+    },
+
+    openDwellContainersModal(cargoKey = 'ALL', minDays = 0) {
       if (!HubAuth.canViewDetail()) {
         toast('⛔ Quyền Khách tham quan (VIEWER) không xem được danh sách chi tiết container.', 'err');
         return;
       }
       const m = this._lastModel;
       if (!m) { toast('⚠️ Chưa có dữ liệu tồn bãi live.', 'info'); return; }
-      this._over1YFilter = { cargo: cargoKey || 'ALL', q: '' };
+      this._over1YFilter = { cargo: cargoKey || 'ALL', minDays: Number(minDays) || 0, q: '' };
       const titleEl = $('hubDetailTitle');
       const goBtn = $('hubDetailGoAppBtn');
-      if (titleEl) titleEl.textContent = `⏳ Danh sách Container tồn bãi Tân Vũ quá 1 năm (> 365 ngày) — ${m.over1YearCount.toLocaleString('en-US')} cont`;
+      const ageLbl = minDays >= 365 ? 'quá 1 năm (> 365 ngày)' : (minDays > 0 ? `tồn > ${minDays} ngày` : 'Tồn bãi Live');
+      if (titleEl) titleEl.textContent = `⏳ Chi tiết Container tồn bãi Tân Vũ (${ageLbl})`;
       if (goBtn) {
         goBtn.textContent = '↗ Mở App 3 · Giám sát Bãi';
         goBtn.onclick = () => HubUI.openAppSection('app-yard', 'tab2d');
@@ -16717,10 +16837,16 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       const m = this._lastModel;
       const bodyEl = $('hubDetailBody');
       if (!m || !bodyEl) return;
-      const all = m.over1YearContainers || [];
-      const f = this._over1YFilter || { cargo: 'ALL', q: '' };
+      const f = this._over1YFilter || { cargo: 'ALL', minDays: 0, q: '' };
+      const minD = Number(f.minDays) || 0;
+      const poolAll = (m.liveDwellContainers && m.liveDwellContainers.length) ? m.liveDwellContainers : (m.over1YearContainers || []);
+      const agePool = poolAll.filter(c => {
+        if (minD > 0) return c.days > minD;
+        if (this.excludeOver1Y) return c.days <= 365;
+        return true;
+      });
       const q = String(f.q || '').trim().toUpperCase();
-      const filtered = all.filter(c => {
+      const filtered = agePool.filter(c => {
         if (f.cargo === 'IMP_F' && c.primaryKey !== 'IMP_F') return false;
         if (f.cargo === 'EXP_F' && c.primaryKey !== 'EXP_F') return false;
         if (f.cargo === 'EMPTY' && c.primaryKey !== 'EMPTY') return false;
@@ -16731,28 +16857,29 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           if (!hay.includes(q)) return false;
         }
         return true;
-      });
+      }).sort((a, b) => (b.days - a.days) || a.id.localeCompare(b.id));
       const totTeu = filtered.reduce((s, x) => s + (x.teu || 1), 0);
       const avgDays = filtered.length ? (filtered.reduce((s, x) => s + x.days, 0) / filtered.length).toFixed(1) : '—';
       const maxDays = filtered.length ? filtered[0].days : 0;
-      const impCnt = all.filter(x => x.primaryKey === 'IMP_F').length;
-      const expCnt = all.filter(x => x.primaryKey === 'EXP_F').length;
-      const empCnt = all.filter(x => x.primaryKey === 'EMPTY').length;
-      const rfCnt = all.filter(x => x.isRf).length;
-      const dgCnt = all.filter(x => x.isDg).length;
+      const impCnt = agePool.filter(x => x.primaryKey === 'IMP_F').length;
+      const expCnt = agePool.filter(x => x.primaryKey === 'EXP_F').length;
+      const empCnt = agePool.filter(x => x.primaryKey === 'EMPTY').length;
+      const rfCnt = agePool.filter(x => x.isRf).length;
+      const dgCnt = agePool.filter(x => x.isDg).length;
       const canExp = HubAuth.canExportExcel();
+      const ageTag = minD >= 365 ? '> 1 năm' : (minD > 0 ? `> ${minD} ngày` : (this.excludeOver1Y ? '≤ 365 ngày' : 'Tất cả'));
 
       bodyEl.innerHTML = `
         <div class="hub-detail-grid" style="margin-bottom:10px;">
-          <div class="hub-detail-box" style="border-left-color:var(--red);">
-            <small>Cont tồn &gt; 1 năm (Đang lọc)</small>
+          <div class="hub-detail-box" style="border-left-color:${minD >= 90 ? 'var(--red)' : 'var(--cyan)'};">
+            <small>Container đang lọc (${ageTag})</small>
             <strong>${filtered.length.toLocaleString('en-US')} cont</strong>
-            <span>${totTeu.toLocaleString('en-US')} TEU · Tổng toàn bãi: ${all.length.toLocaleString('en-US')} cont</span>
+            <span>${totTeu.toLocaleString('en-US')} TEU · Nhóm tuổi: ${agePool.length.toLocaleString('en-US')} cont</span>
           </div>
           <div class="hub-detail-box" style="border-left-color:var(--amber);">
-            <small>Lâu nhất / TB nhóm &gt;1 năm</small>
-            <strong>${maxDays ? maxDays.toLocaleString('en-US') + ' ngày' : '—'}</strong>
-            <span>${maxDays ? '(' + (maxDays / 365).toFixed(1) + ' năm) · TB nhóm: ' + avgDays + ' ngày' : 'Không có dữ liệu'}</span>
+            <small>Lâu nhất / Dwell Time TB nhóm</small>
+            <strong>${avgDays} ngày</strong>
+            <span>Lâu nhất: ${maxDays ? maxDays.toLocaleString('en-US') + 'n (' + (maxDays / 365).toFixed(1) + ' năm)' : '—'}</span>
           </div>
           <div class="hub-detail-box" style="border-left-color:var(--cyan);">
             <small>Cơ cấu Nhập / Xuất / Vỏ</small>
@@ -16762,22 +16889,29 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           <div class="hub-detail-box" style="border-left-color:var(--green);">
             <small>Chế độ tính Dwell Time 4B</small>
             <strong>${this.excludeOver1Y ? 'Đang bỏ qua &gt;1n' : 'Đang tính cả &gt;1n'}</strong>
-            <span><label style="cursor:pointer;font-weight:700;"><input type="checkbox" ${this.excludeOver1Y ? 'checked' : ''} onchange="HubMasterKpi.toggleExcludeOver1Y(this.checked); HubMasterKpi.renderOver1YearModalBody();" style="width:13px;height:13px;min-height:13px;vertical-align:middle;margin-right:4px;">Bỏ qua khỏi Dwell TB</label></span>
+            <span><label style="cursor:pointer;font-weight:700;"><input type="checkbox" ${this.excludeOver1Y ? 'checked' : ''} onchange="HubMasterKpi.toggleExcludeOver1Y(this.checked); HubMasterKpi.renderOver1YearModalBody();" style="width:13px;height:13px;min-height:13px;vertical-align:middle;margin-right:4px;">Bỏ qua cont &gt;1 năm</label></span>
           </div>
         </div>
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+            <select id="mkOver1YAgeSel" onchange="HubMasterKpi._over1YFilter.minDays=Number(this.value)||0; HubMasterKpi.renderOver1YearModalBody();" style="min-height:30px;padding:3px 8px;font-size:11.5px;font-weight:700;">
+              <option value="0" ${minD === 0 ? 'selected' : ''}>⏱ Tất cả số ngày tồn</option>
+              <option value="30" ${minD === 30 ? 'selected' : ''}>⏳ Tồn &gt; 30 ngày</option>
+              <option value="60" ${minD === 60 ? 'selected' : ''}>⏳ Tồn &gt; 60 ngày</option>
+              <option value="90" ${minD === 90 ? 'selected' : ''}>⚠️ Tồn &gt; 90 ngày</option>
+              <option value="365" ${minD === 365 ? 'selected' : ''}>🚨 Tồn &gt; 1 năm (&gt;365n)</option>
+            </select>
             <select id="mkOver1YCargoSel" onchange="HubMasterKpi._over1YFilter.cargo=this.value; HubMasterKpi.renderOver1YearModalBody();" style="min-height:30px;padding:3px 8px;font-size:11.5px;font-weight:700;">
-              <option value="ALL" ${f.cargo === 'ALL' ? 'selected' : ''}>🧱 Tất cả loại hàng (${all.length})</option>
+              <option value="ALL" ${f.cargo === 'ALL' ? 'selected' : ''}>🧱 Tất cả loại hàng (${agePool.length})</option>
               <option value="IMP_F" ${f.cargo === 'IMP_F' ? 'selected' : ''}>📥 Hàng Nhập Full (${impCnt})</option>
               <option value="EXP_F" ${f.cargo === 'EXP_F' ? 'selected' : ''}>📤 Hàng Xuất Full (${expCnt})</option>
               <option value="EMPTY" ${f.cargo === 'EMPTY' ? 'selected' : ''}>⬜ Vỏ Rỗng MT (${empCnt})</option>
               <option value="RF" ${f.cargo === 'RF' ? 'selected' : ''}>❄️ Container Lạnh RF (${rfCnt})</option>
               <option value="DG" ${f.cargo === 'DG' ? 'selected' : ''}>☣️ Hàng Nguy hiểm DG (${dgCnt})</option>
             </select>
-            <input type="search" id="mkOver1YSearchInp" value="${esc(f.q || '')}" placeholder="🔎 Tìm số cont, hãng, vị trí, tàu..." oninput="HubMasterKpi._over1YFilter.q=this.value; HubMasterKpi._renderOver1YTableOnly();" style="min-height:30px;padding:3px 9px;font-size:11.5px;width:230px;">
+            <input type="search" id="mkOver1YSearchInp" value="${esc(f.q || '')}" placeholder="🔎 Tìm số cont, hãng, vị trí, tàu..." oninput="HubMasterKpi._over1YFilter.q=this.value; HubMasterKpi._renderOver1YTableOnly();" style="min-height:30px;padding:3px 9px;font-size:11.5px;width:220px;">
           </div>
-          ${canExp ? `<button type="button" class="sm primary hub-excel-btn" onclick="HubMasterKpi.exportOver1YearExcel()">📥 Xuất Excel cont &gt; 1 năm (${filtered.length})</button>` : ''}
+          ${canExp ? `<button type="button" class="sm primary hub-excel-btn" id="mkDwellPopExpBtn" onclick="HubMasterKpi.exportOver1YearExcel()">📥 Tải Excel (${filtered.length.toLocaleString('en-US')} cont)</button>` : ''}
         </div>
         <div class="tbl-wrap" style="max-height:54vh;" id="mkOver1YTableHost"></div>
       `;
@@ -16788,10 +16922,13 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       const m = this._lastModel;
       const host = $('mkOver1YTableHost');
       if (!m || !host) return;
-      const all = m.over1YearContainers || [];
-      const f = this._over1YFilter || { cargo: 'ALL', q: '' };
+      const f = this._over1YFilter || { cargo: 'ALL', minDays: 0, q: '' };
+      const minD = Number(f.minDays) || 0;
+      const poolAll = (m.liveDwellContainers && m.liveDwellContainers.length) ? m.liveDwellContainers : (m.over1YearContainers || []);
       const q = String(f.q || '').trim().toUpperCase();
-      const rows = all.filter(c => {
+      const rows = poolAll.filter(c => {
+        if (minD > 0) { if (!(c.days > minD)) return false; }
+        else if (this.excludeOver1Y && c.days > 365) return false;
         if (f.cargo === 'IMP_F' && c.primaryKey !== 'IMP_F') return false;
         if (f.cargo === 'EXP_F' && c.primaryKey !== 'EXP_F') return false;
         if (f.cargo === 'EMPTY' && c.primaryKey !== 'EMPTY') return false;
@@ -16802,16 +16939,20 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           if (!hay.includes(q)) return false;
         }
         return true;
-      });
+      }).sort((a, b) => (b.days - a.days) || a.id.localeCompare(b.id));
       this._lastOver1YFiltered = rows;
-      host.innerHTML = rows.length ? `
+      const expBtn = $('mkDwellPopExpBtn');
+      if (expBtn) expBtn.textContent = `📥 Tải Excel (${rows.length.toLocaleString('en-US')} cont)`;
+      const showRows = rows.slice(0, 500);
+      const capNotice = rows.length > 500 ? `<div style="padding:6px 10px;font-size:11px;color:var(--amber);background:var(--bg-soft);border-bottom:1px solid var(--line);">ℹ️ Đang hiển thị 500 container lưu lâu nhất trong tổng số <b>${rows.length.toLocaleString('en-US')}</b> container khớp bộ lọc. Bấm <b>📥 Tải Excel</b> để tải đầy đủ 100%.</div>` : '';
+      host.innerHTML = rows.length ? `${capNotice}
         <table class="data-tbl">
           <thead><tr>
             <th>#</th><th>Số Container</th><th>Cỡ / TEU</th><th>Loại hàng</th><th>Chủ KT</th>
             <th>Vị trí bãi</th><th>Tàu / Chuyến</th><th>Ngày hạ bãi</th>
             <th style="text-align:right;">Số ngày tồn</th><th>HQ / Ghi chú</th>
           </tr></thead>
-          <tbody>${rows.map((c, i) => `
+          <tbody>${showRows.map((c, i) => `
             <tr>
               <td style="color:var(--muted);">${i + 1}</td>
               <td><b style="font-family:var(--mono);color:var(--cyan);">${esc(c.id)}</b></td>
@@ -16821,18 +16962,19 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
               <td style="font-family:var(--mono);">${esc(c.pos)}</td>
               <td>${c.vsl ? `<b>${esc(c.vsl)}</b>${c.voy ? ' · ' + esc(c.voy) : ''}` : '—'}</td>
               <td style="font-family:var(--mono);">${esc(c.inDate || '—')}</td>
-              <td style="text-align:right;font-family:var(--mono);"><span class="mk-badge red">${c.days.toLocaleString('en-US')}n (${(c.days / 365).toFixed(1)} năm)</span></td>
+              <td style="text-align:right;font-family:var(--mono);"><span class="mk-badge ${c.days > 90 ? 'red' : (c.days > 30 ? 'warn' : 'ok')}">${c.days.toLocaleString('en-US')}n${c.days > 365 ? ' (' + (c.days / 365).toFixed(1) + 'n)' : ''}</span></td>
               <td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;" title="${esc([c.hq, c.bl, c.note].filter(Boolean).join(' · '))}">${esc([c.hq, c.note].filter(Boolean).join(' · ') || '—')}</td>
             </tr>`).join('')}
           </tbody>
-        </table>` : '<div style="padding:20px;text-align:center;color:var(--muted);">🎉 Không có container nào tồn bãi quá 1 năm (&gt; 365 ngày) khớp điều kiện lọc.</div>';
+        </table>` : '<div style="padding:20px;text-align:center;color:var(--muted);">Không có container nào khớp điều kiện lọc.</div>';
     },
 
     exportOver1YearExcel() {
       if (!HubAuth.canExportExcel()) { toast('⛔ Quyền VIEWER không được xuất Excel.', 'err'); return; }
       if (!window.XLSX) { toast('⚠️ Thư viện Excel (SheetJS) đang nạp, vui lòng thử lại sau 2 giây.', 'err'); return; }
-      const rows = this._lastOver1YFiltered || (this._lastModel?.over1YearContainers || []);
-      if (!rows.length) { toast('ℹ️ Không có container > 1 năm để xuất.', 'info'); return; }
+      const rows = this._lastOver1YFiltered || [];
+      if (!rows.length) { toast('ℹ️ Không có container để xuất.', 'info'); return; }
+      const f = this._over1YFilter || { cargo: 'ALL', minDays: 0 };
       const data = rows.map((c, idx) => ({
         'STT': idx + 1,
         'Số Container': c.id,
@@ -16857,10 +16999,308 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       const keys = Object.keys(data[0]);
       ws['!cols'] = keys.map(k => ({ wch: Math.min(34, Math.max(k.length + 3, ...data.slice(0, 120).map(r => String(r[k] ?? '').length + 2))) }));
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Cont_Ton_Tren_1_Nam');
-      const fname = `CHP_TanVu_Cont_Ton_Tren_1_Nam_${HubKpiDashboard.todayIsoVn()}.xlsx`;
+      XLSX.utils.book_append_sheet(wb, ws, 'DS_Container_Dwell');
+      const tag = `${f.cargo || 'ALL'}_${Number(f.minDays) > 0 ? 'gt' + f.minDays + 'd' : 'all'}`;
+      const fname = `CHP_TanVu_Dwell_${tag}_${HubKpiDashboard.todayIsoVn()}.xlsx`;
       XLSX.writeFile(wb, fname);
-      toast(`✅ Đã xuất danh sách ${rows.length} container tồn > 1 năm: ${fname}`, 'ok');
+      toast(`✅ Đã xuất danh sách ${rows.length.toLocaleString('en-US')} container: ${fname}`, 'ok');
+    },
+
+    // ==================== UNIFIED MASTER KPI DRILLDOWN POPUP + EXCEL DOWNLOAD (v12.59) ====================
+    openDrilldown(kind, scope = 'ALL', sortBy = 'date') {
+      if (!HubAuth.canViewDetail()) {
+        toast('⛔ Quyền Khách tham quan (VIEWER) không xem được popup chi tiết.', 'err');
+        return;
+      }
+      const m = this._lastModel;
+      if (!m) { toast('⚠️ Đang tải dữ liệu Master KPI...', 'info'); return; }
+      this._drill = { kind, scope: scope || 'ALL', sortBy: sortBy || 'date', q: '' };
+      this._renderDrilldownModal();
+      $('hubDetailModal')?.classList.add('open');
+    },
+
+    _getDrilldownDataset() {
+      const m = this._lastModel;
+      const d = this._drill || { kind: 'VESSELS', scope: 'ALL', sortBy: 'date', q: '' };
+      const q = String(d.q || '').trim().toUpperCase();
+      const th = Object.assign({}, KPI_TH_DEFAULTS, (window.HubKpiThresholds && HubKpiThresholds.cfg) || {});
+
+      if (d.kind === 'VESSELS') {
+        const base = (d.scope && d.scope !== 'ALL') ? m.enrichedCalls.filter(c => c.berth === d.scope) : m.enrichedCalls.slice();
+        let rows = base.filter(c => !q || `${c.vessel_name} ${c.voyage} ${c.berth} ${c.call_date}`.toUpperCase().includes(q));
+        const numDesc = (fn) => (a, b) => (Number(fn(b) ?? -1) - Number(fn(a) ?? -1));
+        if (d.sortBy === 'stay') rows.sort(numDesc(x => x.stayHr));
+        else if (d.sortBy === 'net') rows.sort(numDesc(x => x.netHr));
+        else if (d.sortBy === 'idle') rows.sort(numDesc(x => x.idleHr));
+        else if (d.sortBy === 'readiness') rows.sort(numDesc(x => x.readiness_wait_min));
+        else if (d.sortBy === 'occ') rows.sort(numDesc(x => x.overlapHr));
+        else if (d.sortBy === 'moves') rows.sort(numDesc(x => x.total_moves));
+        else if (d.sortBy === 'bmph') rows.sort(numDesc(x => x.bmph));
+        else if (d.sortBy === 'pmph') rows.sort(numDesc(x => x.pmphNet));
+        else rows.sort((a, b) => String(b.call_date || '').localeCompare(String(a.call_date || '')) || (b.total_moves - a.total_moves));
+
+        const totMv = rows.reduce((s, x) => s + (x.total_moves || 0), 0);
+        const totOcc = rows.reduce((s, x) => s + (x.overlapHr || 0), 0);
+        const stArr = rows.filter(x => x.stayHr > 0);
+        const idArr = rows.filter(x => x.idleHr != null);
+        const rdArr = rows.filter(x => x.readiness_wait_min != null);
+        return {
+          title: `🚢 Chi tiết Khai thác Tàu — ${d.scope === 'ALL' ? 'Cả 5 cầu Tân Vũ (B1–B5)' : 'Cầu ' + d.scope} (${this._fmtVnDate(m.fromIso)} → ${this._fmtVnDate(m.toIso)})`,
+          goLabel: '↗ Mở App 1 · Lịch tàu & Cầu bến',
+          goFn: () => HubUI.openAppSection('app-berth', 'search'),
+          sheetName: `ChiTiet_Tau_${d.scope}`,
+          fileName: `CHP_Master_Tau_${d.scope}_${m.fromIso}_to_${m.toIso}.xlsx`,
+          summaryBoxes: [
+            { lbl: 'Tổng số chuyến', val: `${rows.length} chuyến`, sub: `${rows.filter(x => x.total_moves > 0).length} có sản lượng · ${totMv.toLocaleString('en-US')} moves`, col: 'var(--cyan)' },
+            { lbl: 'Tổng giờ chiếm cầu', val: `${totOcc.toFixed(1)} h`, sub: `Stay TB: ${stArr.length ? (stArr.reduce((s, x) => s + x.stayHr, 0) / stArr.length).toFixed(2) + 'h' : '—'}`, col: 'var(--green)' },
+            { lbl: 'Idle Time TB', val: idArr.length ? (idArr.reduce((s, x) => s + x.idleHr, 0) / idArr.length).toFixed(2) + ' h' : '—', sub: `Ngưỡng < ${th.masterIdleWarn}h (Đỏ ≥${th.masterIdleRed}h)`, col: 'var(--amber)' },
+            { lbl: 'Readiness ATB→C1 TB', val: rdArr.length ? (rdArr.reduce((s, x) => s + x.readiness_wait_min, 0) / rdArr.length).toFixed(1) + ' p' : '—', sub: `${rdArr.length}/${rows.length} chuyến có ATB`, col: 'var(--purple)' }
+          ],
+          columns: ['#', 'Ngày', 'Tàu / Chuyến', 'Cầu', 'Moves (N/X)', 'Chiếm cầu', 'Port Stay', 'Port Net', 'Idle', 'Readiness', 'BMPH', 'PMPH Net', 'Chờ xe %', 'Popup'],
+          rows,
+          renderRow: (c, idx) => `<tr>
+            <td style="color:var(--muted);">${idx + 1}</td>
+            <td style="font-family:var(--mono);">${this._fmtVnDate(c.call_date)}</td>
+            <td><b>${esc(c.vessel_name)}</b> ${c.voyage ? `<span class="mk-badge info">${esc(c.voyage)}</span>` : ''}</td>
+            <td><b>${c.berth || '—'}</b></td>
+            <td style="text-align:right;font-family:var(--mono);">${c.total_moves > 0 ? `<b>${c.total_moves.toLocaleString('en-US')}</b> <small style="color:var(--muted);">(${c.import_done}/${c.export_done})</small>` : '—'}</td>
+            <td style="text-align:right;font-family:var(--mono);">${c.overlapHr} h</td>
+            <td style="text-align:right;font-family:var(--mono);">${c.stayHr != null ? c.stayHr + ' h' : '—'}</td>
+            <td style="text-align:right;font-family:var(--mono);">${c.netHr != null ? c.netHr + ' h' : '—'}</td>
+            <td style="text-align:right;font-family:var(--mono);">${c.idleHr != null ? this._sevBadge(c.idleHr >= th.masterIdleRed ? 'red' : (c.idleHr >= th.masterIdleWarn ? 'warn' : 'ok'), c.idleHr + ' h') : '—'}</td>
+            <td style="text-align:right;font-family:var(--mono);">${c.readiness_wait_min != null ? this._sevBadge(c.readiness_wait_min >= th.readinessRed ? 'red' : (c.readiness_wait_min >= th.readinessWarn ? 'warn' : 'ok'), c.readiness_wait_min + ' p') : '—'}</td>
+            <td style="text-align:right;font-family:var(--mono);">${c.bmph ?? '—'}</td>
+            <td style="text-align:right;font-family:var(--mono);color:var(--cyan);font-weight:900;">${c.pmphNet ?? '—'}</td>
+            <td style="text-align:right;font-family:var(--mono);">${c.wait_truck_pct != null ? c.wait_truck_pct + '%' : '—'}</td>
+            <td>${c.session_id ? `<button type="button" class="sm mk-link-btn primary" onclick="HubMasterKpi._openDrillVesselAnalytics(${idx})">🔍 8 sheet</button>` : '<span style="color:var(--muted);font-size:10px;">Lịch cầu</span>'}</td>
+          </tr>`,
+          toExcelRow: (c, idx) => ({
+            'STT': idx + 1, 'Ngày': c.call_date, 'Tên tàu': c.vessel_name, 'Chuyến': c.voyage, 'Cầu': c.berth,
+            'Tổng Moves': c.total_moves, 'Nhập': c.import_done, 'Xuất': c.export_done,
+            'Giờ chiếm cầu (h)': c.overlapHr, 'Port Stay (h)': c.stayHr ?? '', 'Port Net (h)': c.netHr ?? '',
+            'Idle Time (h)': c.idleHr ?? '', 'Readiness ATB->C1 (p)': c.readiness_wait_min ?? '',
+            'BMPH (mv/h)': c.bmph ?? '', 'PMPH Net (mv/h)': c.pmphNet ?? '', 'PMPH Gross (mv/h)': c.pmphGross ?? '',
+            'Chờ xe (%)': c.wait_truck_pct ?? '', 'ATB': c.atb_at || '', 'ATD': c.atd_at || '', 'ETB': c.etb_at || '', 'ETD': c.etd_at || ''
+          })
+        };
+      }
+
+      if (d.kind === 'CRANE_CALLS') {
+        let targetCranes = m.craneList;
+        if (d.scope === 'QC' || d.scope === 'TK') targetCranes = m.craneList.filter(c => c.type === d.scope);
+        else if (d.scope && d.scope !== 'ALL') targetCranes = m.craneList.filter(c => c.id === d.scope);
+        let rows = [];
+        targetCranes.forEach(c => { (c.callDetails || []).forEach(cd => rows.push(cd)); });
+        rows = rows.filter(r => !q || `${r.craneId} ${r.vessel_name} ${r.voyage} ${r.berth} ${r.call_date}`.toUpperCase().includes(q));
+        const numDesc = (fn) => (a, b) => (Number(fn(b) ?? -1) - Number(fn(a) ?? -1));
+        if (d.sortBy === 'moves') rows.sort(numDesc(x => x.moves));
+        else if (d.sortBy === 'cmph') rows.sort(numDesc(x => x.cmphNet));
+        else if (d.sortBy === 'imp') rows.sort(numDesc(x => x.impMoves));
+        else if (d.sortBy === 'exp') rows.sort(numDesc(x => x.expMoves));
+        else if (d.sortBy === 'wait') rows.sort(numDesc(x => x.waitPct));
+        else if (d.sortBy === 'util') rows.sort(numDesc(x => x.utilPct));
+        else if (d.sortBy === 'hours') rows.sort(numDesc(x => x.workingHrs));
+        else rows.sort((a, b) => String(b.call_date || '').localeCompare(String(a.call_date || '')) || (b.moves - a.moves));
+
+        const sumMv = rows.reduce((s, x) => s + (x.moves || 0), 0);
+        const sumHrs = rows.reduce((s, x) => s + (x.workingHrs || 0), 0);
+        const sumWaitMin = rows.reduce((s, x) => s + (x.waitMin || 0), 0);
+        const avgCmph = sumHrs > 0 ? (sumMv / sumHrs).toFixed(1) : '—';
+        const avgWaitPct = sumHrs > 0 ? ((sumWaitMin / (sumHrs * 60)) * 100).toFixed(1) : '—';
+        const scopeLbl = d.scope === 'ALL' ? 'Toàn đội 14 cẩu' : (d.scope === 'QC' ? 'Nhóm 8 cẩu QC' : (d.scope === 'TK' ? 'Nhóm 6 cẩu TK' : 'Cẩu ' + d.scope));
+
+        return {
+          title: `🏗️ Chi tiết Năng suất từng Chuyến — ${scopeLbl} (${this._fmtVnDate(m.fromIso)} → ${this._fmtVnDate(m.toIso)})`,
+          goLabel: '↗ Mở App 2 · Điều độ Hàng Xuất',
+          goFn: () => HubUI.openAppSection('app-export'),
+          sheetName: `ChiTiet_Cau_${d.scope}`,
+          fileName: `CHP_Master_Cau_${d.scope}_${m.fromIso}_to_${m.toIso}.xlsx`,
+          summaryBoxes: [
+            { lbl: 'Số lượt cẩu / chuyến', val: `${rows.length} lượt`, sub: `Phạm vi: ${scopeLbl}`, col: 'var(--cyan)' },
+            { lbl: 'Tổng sản lượng', val: `${sumMv.toLocaleString('en-US')} mv`, sub: `Giờ thực làm: ${sumHrs.toFixed(1)} h`, col: 'var(--green)' },
+            { lbl: 'CMPH Bình quân', val: `${avgCmph} mv/h`, sub: `ĐM QC ${m.bmQcImp}/${m.bmQcExp} · TK ${m.bmTkImp}/${m.bmTkExp}`, col: 'var(--purple)' },
+            { lbl: 'Cẩu chờ xe TB', val: avgWaitPct !== '—' ? `${avgWaitPct}%` : '—', sub: `Tổng thời gian chờ xe: ${Math.round(sumWaitMin)} phút`, col: 'var(--amber)' }
+          ],
+          columns: ['#', 'Ngày', 'Cẩu', 'Tàu / Chuyến', 'Cầu bến', 'Tổng Moves', 'Nhập / Xuất', 'Giờ thực', 'CMPH (mv/h)', 'Chờ xe (% · p)', 'Hiệu suất TB', 'Chi tiết'],
+          rows,
+          renderRow: (r, idx) => `<tr>
+            <td style="color:var(--muted);">${idx + 1}</td>
+            <td style="font-family:var(--mono);">${this._fmtVnDate(r.call_date)}</td>
+            <td><b>${esc(r.craneId)}</b> <span class="mk-badge ${r.craneType === 'TK' ? 'warn' : 'info'}">${r.craneType}</span></td>
+            <td><b>${esc(r.vessel_name)}</b> ${r.voyage ? `<span class="mk-badge info">${esc(r.voyage)}</span>` : ''}</td>
+            <td><b>${r.berth || '—'}</b></td>
+            <td style="text-align:right;font-family:var(--mono);"><b>${r.moves.toLocaleString('en-US')}</b></td>
+            <td style="text-align:right;font-family:var(--mono);">${r.impMoves} / ${r.expMoves}</td>
+            <td style="text-align:right;font-family:var(--mono);">${r.workingHrs} h</td>
+            <td style="text-align:right;font-family:var(--mono);color:var(--cyan);font-weight:900;">${r.cmphNet ?? '—'}</td>
+            <td style="text-align:right;font-family:var(--mono);">${r.waitPct != null ? this._sevBadge(r.waitPct >= th.waitPctRed ? 'red' : (r.waitPct >= th.waitPctWarn ? 'warn' : 'ok'), `${r.waitPct}% (${Math.round(r.waitMin)}p)`) : '—'}</td>
+            <td style="text-align:right;font-family:var(--mono);">${r.utilPct != null ? r.utilPct + '%' : '—'}</td>
+            <td>${r.session_id ? `<button type="button" class="sm mk-link-btn primary" onclick="HubMasterKpi._openDrillVesselAnalytics(${idx})">🔍 Tàu</button>` : '—'}</td>
+          </tr>`,
+          toExcelRow: (r, idx) => ({
+            'STT': idx + 1, 'Ngày': r.call_date, 'Mã Cẩu': r.craneId, 'Loại': r.craneType,
+            'Tên tàu': r.vessel_name, 'Chuyến': r.voyage, 'Cầu bến': r.berth,
+            'Tổng Moves': r.moves, 'Moves Nhập': r.impMoves, 'Moves Xuất': r.expMoves,
+            'Giờ thực làm (h)': r.workingHrs, 'CMPH (mv/h)': r.cmphNet ?? '',
+            'Chờ xe (%)': r.waitPct ?? '', 'Chờ xe (phút)': r.waitMin, 'Hiệu suất TB (%)': r.utilPct ?? ''
+          })
+        };
+      }
+
+      // Default: YARD_DAYS (day-by-day yard utilization & rehandle for a month or full period)
+      const base = (d.scope && d.scope !== 'ALL') ? (m.yardDailyRows || []).filter(r => r.month === d.scope) : (m.yardDailyRows || []).slice();
+      let rows = base.filter(r => !q || `${r.stat_date} ${r.month}`.toUpperCase().includes(q));
+      const numDesc = (fn) => (a, b) => (Number(fn(b) ?? -1) - Number(fn(a) ?? -1));
+      if (d.sortBy === 'util') rows.sort(numDesc(x => x.util_pct));
+      else if (d.sortBy === 'teu') rows.sort(numDesc(x => x.total_teu));
+      else if (d.sortBy === 'jobs') rows.sort(numDesc(x => x.total_jobs));
+      else if (d.sortBy === 'restow') rows.sort(numDesc(x => x.rehandle_rate));
+      else rows.sort((a, b) => String(b.stat_date || '').localeCompare(String(a.stat_date || '')));
+
+      const sumJobs = rows.reduce((s, x) => s + (x.total_jobs || 0), 0);
+      const sumReh = rows.reduce((s, x) => s + (x.rehandle_jobs || 0), 0);
+      const avgReh = sumJobs > 0 ? ((sumReh / sumJobs) * 100).toFixed(2) + '%' : '—';
+      const uArr = rows.filter(x => x.util_pct != null);
+      const avgU = uArr.length ? (uArr.reduce((s, x) => s + x.util_pct, 0) / uArr.length).toFixed(1) + '%' : '—';
+      const scopeLbl = (d.scope && d.scope !== 'ALL') ? `Tháng ${d.scope.slice(5, 7)}/${d.scope.slice(0, 4)}` : `${this._fmtVnDate(m.fromIso)} → ${this._fmtVnDate(m.toIso)}`;
+
+      return {
+        title: `🧱 Chi tiết Mật độ Bãi & Đảo chuyển theo Ngày — ${scopeLbl}`,
+        goLabel: '↗ Mở App 3 · Giám sát Bãi',
+        goFn: () => HubUI.openAppSection('app-yard', 'tabJobs'),
+        sheetName: `ChiTiet_Bai_${d.scope}`,
+        fileName: `CHP_Master_Bai_${d.scope}_${m.fromIso}_to_${m.toIso}.xlsx`,
+        summaryBoxes: [
+          { lbl: 'Số ngày có dữ liệu', val: `${rows.length} ngày`, sub: `Kỳ: ${scopeLbl}`, col: 'var(--cyan)' },
+          { lbl: 'Mật độ bãi TB', val: avgU, sub: `Ngưỡng < ${th.yardOccWarn}% (Đỏ ≥${th.yardOccRed}%)`, col: 'var(--green)' },
+          { lbl: 'Tổng Job bãi', val: sumJobs.toLocaleString('en-US'), sub: `Đảo chuyển: ${sumReh.toLocaleString('en-US')} job`, col: 'var(--purple)' },
+          { lbl: 'Tỷ lệ Đảo chuyển TB', val: avgReh, sub: `Ngưỡng < ${th.rehandleWarn}% (Đỏ ≥${th.rehandleRed}%)`, col: 'var(--amber)' }
+        ],
+        columns: ['#', 'Ngày', 'Tồn Cont', 'Tồn TEU', 'Mật độ bãi (%)', 'Tổng Job', 'Job Đảo chuyển', 'Tỷ lệ Đảo chuyển (%)'],
+        rows,
+        renderRow: (r, idx) => `<tr>
+          <td style="color:var(--muted);">${idx + 1}</td>
+          <td style="font-family:var(--mono);"><b>${this._fmtVnDate(r.stat_date)}</b></td>
+          <td style="text-align:right;font-family:var(--mono);">${r.total_cont != null ? r.total_cont.toLocaleString('en-US') : '—'}</td>
+          <td style="text-align:right;font-family:var(--mono);"><b>${r.total_teu != null ? r.total_teu.toLocaleString('en-US') : '—'}</b></td>
+          <td style="text-align:right;font-family:var(--mono);">${r.util_pct != null ? this._sevBadge(r.util_pct >= th.yardOccRed ? 'red' : (r.util_pct >= th.yardOccWarn ? 'warn' : 'ok'), r.util_pct + '%') : '—'}</td>
+          <td style="text-align:right;font-family:var(--mono);">${r.total_jobs.toLocaleString('en-US')}</td>
+          <td style="text-align:right;font-family:var(--mono);">${r.rehandle_jobs.toLocaleString('en-US')}</td>
+          <td style="text-align:right;font-family:var(--mono);">${r.rehandle_rate != null ? this._sevBadge(r.rehandle_rate >= th.rehandleRed ? 'red' : (r.rehandle_rate >= th.rehandleWarn ? 'warn' : 'ok'), r.rehandle_rate + '%') : '—'}</td>
+        </tr>`,
+        toExcelRow: (r, idx) => ({
+          'STT': idx + 1, 'Ngày': r.stat_date, 'Tháng': r.month,
+          'Tồn Cont': r.total_cont ?? '', 'Tồn TEU': r.total_teu ?? '', 'Mật độ bãi (%)': r.util_pct ?? '',
+          'Tổng Job bãi': r.total_jobs, 'Job Đảo chuyển': r.rehandle_jobs, 'Tỷ lệ Đảo chuyển (%)': r.rehandle_rate ?? ''
+        })
+      };
+    },
+
+    _renderDrilldownModal() {
+      const ds = this._getDrilldownDataset();
+      const titleEl = $('hubDetailTitle');
+      const bodyEl = $('hubDetailBody');
+      const goBtn = $('hubDetailGoAppBtn');
+      if (titleEl) titleEl.textContent = ds.title;
+      if (goBtn) { goBtn.textContent = ds.goLabel; goBtn.onclick = ds.goFn; }
+      if (!bodyEl) return;
+      const canExp = HubAuth.canExportExcel();
+      this._lastDrillDs = ds;
+      bodyEl.innerHTML = `
+        <div class="hub-detail-grid" style="margin-bottom:10px;">
+          ${ds.summaryBoxes.map(b => `
+            <div class="hub-detail-box" style="border-left-color:${b.col};">
+              <small>${b.lbl}</small>
+              <strong>${b.val}</strong>
+              <span>${b.sub}</span>
+            </div>`).join('')}
+        </div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+          <input type="search" id="mkDrillSearchInp" value="${esc(this._drill?.q || '')}" placeholder="🔎 Tìm nhanh trong bảng chi tiết..." oninput="HubMasterKpi._drill.q=this.value; HubMasterKpi._renderDrillTableOnly();" style="min-height:30px;padding:3px 9px;font-size:11.5px;width:260px;">
+          ${canExp ? `<button type="button" class="sm primary hub-excel-btn" id="mkDrillExpBtn" onclick="HubMasterKpi.exportCurrentDrilldownExcel()">📥 Tải Excel chi tiết (${ds.rows.length} dòng)</button>` : ''}
+        </div>
+        <div class="tbl-wrap" style="max-height:55vh;" id="mkDrillTableHost"></div>
+      `;
+      this._renderDrillTableOnly();
+    },
+
+    _renderDrillTableOnly() {
+      const ds = this._getDrilldownDataset();
+      this._lastDrillDs = ds;
+      const host = $('mkDrillTableHost');
+      const expBtn = $('mkDrillExpBtn');
+      if (expBtn) expBtn.textContent = `📥 Tải Excel chi tiết (${ds.rows.length} dòng)`;
+      if (!host) return;
+      host.innerHTML = ds.rows.length ? `
+        <table class="data-tbl">
+          <thead><tr>${ds.columns.map((c, i) => `<th${i >= 4 && c !== 'Popup' && c !== 'Chi tiết' ? ' style="text-align:right;"' : ''}>${c}</th>`).join('')}</tr></thead>
+          <tbody>${ds.rows.map((r, i) => ds.renderRow(r, i)).join('')}</tbody>
+        </table>` : '<div style="padding:20px;text-align:center;color:var(--muted);">Không có dữ liệu khớp bộ lọc.</div>';
+    },
+
+    _openDrillVesselAnalytics(idx) {
+      const r = this._lastDrillDs?.rows?.[idx];
+      if (!r || !r.session_id) return;
+      if (window.CHPHubKPI && typeof window.CHPHubKPI.openVesselAnalytics === 'function') {
+        window.CHPHubKPI.openVesselAnalytics(r.session_id, {
+          defaultTab: 'cranes',
+          storagePath: r.storage_path || '',
+          jobsPath: r.jobs_path || '',
+          voyage: r.voyage || '',
+          callDate: r.call_date || '',
+          vesselName: r.vessel_name || '',
+          berth: r.berth || ''
+        });
+      }
+    },
+
+    exportCurrentDrilldownExcel() {
+      if (!HubAuth.canExportExcel()) { toast('⛔ Quyền VIEWER không được xuất Excel.', 'err'); return; }
+      if (!window.XLSX) { toast('⚠️ Thư viện Excel (SheetJS) đang nạp, vui lòng thử lại sau 2 giây.', 'err'); return; }
+      const ds = this._lastDrillDs;
+      if (!ds || !ds.rows || !ds.rows.length) { toast('ℹ️ Không có dữ liệu để xuất.', 'info'); return; }
+      const out = ds.rows.map((r, i) => ds.toExcelRow(r, i));
+      const ws = XLSX.utils.json_to_sheet(out);
+      const keys = Object.keys(out[0]);
+      ws['!cols'] = keys.map(k => ({ wch: Math.min(36, Math.max(k.length + 3, ...out.slice(0, 120).map(r => String(r[k] ?? '').length + 2))) }));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, String(ds.sheetName || 'Chi_Tiet').slice(0, 31));
+      XLSX.writeFile(wb, ds.fileName || `CHP_Master_Detail_${HubKpiDashboard.todayIsoVn()}.xlsx`);
+      toast(`✅ Đã tải Excel chi tiết (${out.length} dòng): ${ds.fileName}`, 'ok');
+    },
+
+    openVesselDetailOrPopup(idx) {
+      if (!HubAuth.canViewDetail()) return;
+      const c = (this._renderedVesselRows || [])[idx];
+      if (!c) return;
+      if (c.session_id) {
+        this.openVesselByIdx(idx);
+      } else {
+        this.openDrilldown('VESSELS', c.berth || 'ALL', 'date');
+      }
+    },
+
+    exportVesselsListExcel() {
+      if (!HubAuth.canExportExcel()) { toast('⛔ Quyền VIEWER không được xuất Excel.', 'err'); return; }
+      if (!window.XLSX) { toast('⚠️ Thư viện Excel (SheetJS) đang nạp...', 'err'); return; }
+      const m = this._lastModel;
+      const rows = this._renderedVesselRows || (m ? m.filteredCalls : []);
+      if (!rows.length) { toast('ℹ️ Không có chuyến tàu nào để xuất.', 'info'); return; }
+      const out = rows.map((c, idx) => ({
+        'STT': idx + 1, 'Ngày': c.call_date, 'Tên tàu': c.vessel_name, 'Chuyến': c.voyage, 'Cầu': c.berth,
+        'Tổng Moves': c.total_moves, 'Nhập': c.import_done, 'Xuất': c.export_done,
+        'Port Stay (h)': c.stayHr ?? '', 'Port Net (h)': c.netHr ?? '', 'Idle Time (h)': c.idleHr ?? '',
+        'Readiness ATB->C1 (p)': c.readiness_wait_min ?? '', 'BMPH (mv/h)': c.bmph ?? '', 'PMPH Net (mv/h)': c.pmphNet ?? '',
+        'Chờ xe (%)': c.wait_truck_pct ?? '', 'ATB': c.atb_at || '', 'ATD': c.atd_at || '', 'ETB': c.etb_at || '', 'ETD': c.etd_at || ''
+      }));
+      const ws = XLSX.utils.json_to_sheet(out);
+      const keys = Object.keys(out[0]);
+      ws['!cols'] = keys.map(k => ({ wch: Math.min(34, Math.max(k.length + 3, ...out.slice(0, 120).map(r => String(r[k] ?? '').length + 2))) }));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'DS_Chuyen_Tau');
+      const fname = `CHP_Master_DS_Tau_${m.fromIso}_to_${m.toIso}.xlsx`;
+      XLSX.writeFile(wb, fname);
+      toast(`✅ Đã tải Excel ${out.length} chuyến tàu: ${fname}`, 'ok');
     },
 
     exportMasterExcel() {
