@@ -274,6 +274,55 @@
         border: 1px solid rgba(255,255,255,0.22); backdrop-filter: blur(4px);
       }
       .vh3d-cam-bar button:hover { background: var(--vh-cyan); border-color: var(--vh-cyan); }
+      @media (max-width: 980px) {
+        /* Chống vỡ hình & mất chữ thành ô xám trên Chrome Mobile: tách HUD trên, Canvas giữa, thanh nút dưới thành 3 tầng không đè lên nhau + tắt hoàn toàn backdrop-filter */
+        .vh3d-stage {
+          display: flex !important;
+          flex-direction: column !important;
+          height: auto !important;
+          min-height: 0 !important;
+          overflow: hidden !important;
+          background: var(--vh-bg) !important;
+        }
+        .vh3d-hud-top {
+          position: static !important;
+          order: 1 !important;
+          padding: 6px 8px 4px !important;
+          gap: 4px !important;
+          pointer-events: auto !important;
+        }
+        .vh3d-canvas {
+          order: 2 !important;
+          width: 100% !important;
+          height: 330px !important;
+          min-height: 290px !important;
+          flex: 0 0 auto !important;
+        }
+        .vh3d-cam-bar {
+          position: static !important;
+          order: 3 !important;
+          padding: 6px 8px 8px !important;
+          justify-content: flex-start !important;
+          background: var(--vh-card) !important;
+          border-top: 1px solid var(--vh-line) !important;
+          gap: 5px !important;
+        }
+        .vh3d-hint {
+          display: none !important;
+        }
+        .vh3d-pill, .vh3d-overlay-pill, .vh3d-cam-bar button {
+          backdrop-filter: none !important;
+          -webkit-backdrop-filter: none !important;
+          background: #1e293b !important;
+          color: #f8fafc !important;
+          border: 1px solid #334155 !important;
+        }
+        .vh3d-cam-bar button.cam-active {
+          background: #0284c7 !important;
+          border-color: #38bdf8 !important;
+          color: #ffffff !important;
+        }
+      }
       .vh3d-cam-bar button.cam-active {
         background: var(--vh-cyan); border-color: #fff; color: #fff;
         box-shadow: 0 0 0 1.5px rgba(56,189,248,0.45);
@@ -775,7 +824,7 @@
       autoSwitchEnabled: autoSwitchMinutesNum > 0 && cfg.autoLoadCloud !== false,
       lastInteractionAt: Date.now(),
 
-      autoRotate: Boolean(cfg.defaultAutoRotate),
+      autoRotate: Boolean(cfg.defaultAutoRotate) && !(typeof window !== 'undefined' && window.innerWidth <= 980),
       autoRotateSpeedIdx: 1,
       dragTool: 'ROTATE',         // 'ROTATE' | 'PAN'
       yaw: -0.52,
@@ -2813,11 +2862,16 @@
       if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineW || 1; ctx.stroke(); }
     }
 
+    const isMobileViewport = () => typeof window !== 'undefined' && (window.innerWidth <= 980 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches));
+    const ctxOpts2d = () => (isMobileViewport() ? { willReadFrequently: true } : undefined);
+
     function renderBaseScene(fastInteractive) {
-      const rect = elStage.getBoundingClientRect();
-      const cssW = Math.max(240, Math.floor(rect.width));
-      const cssH = Math.max(200, Math.floor(rect.height));
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const cRect = elCanvas.getBoundingClientRect();
+      const sRect = elStage.getBoundingClientRect();
+      const isMob = isMobileViewport();
+      const cssW = Math.max(240, Math.floor(cRect.width || sRect.width || 320));
+      const cssH = Math.max(200, Math.floor(cRect.height || (isMob ? 330 : sRect.height) || 320));
+      const dpr = Math.min(isMob ? 1.25 : 2, window.devicePixelRatio || 1);
       const pixW = Math.floor(cssW * dpr);
       const pixH = Math.floor(cssH * dpr);
 
@@ -2830,7 +2884,7 @@
         st.baseCanvas.height = pixH;
       }
 
-      const ctx = st.baseCanvas.getContext('2d');
+      const ctx = st.baseCanvas.getContext('2d', ctxOpts2d());
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, cssW, cssH);
 
@@ -3228,7 +3282,7 @@
       const meta = st.lastProjMeta;
       if (!meta) return;
       const { cssW, cssH, dpr, vx, vy, vz } = meta;
-      const ctx = elCanvas.getContext('2d');
+      const ctx = elCanvas.getContext('2d', ctxOpts2d());
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, elCanvas.width, elCanvas.height);
       ctx.drawImage(st.baseCanvas, 0, 0);
@@ -3409,10 +3463,33 @@
       invalidateScene(true);
     }
 
+    const onHostMenuToggle = (ev) => {
+      if (st.destroyed) return;
+      const isOpen = Boolean(ev && ev.detail && ev.detail.open);
+      if (!isOpen && !document.hidden && !window.__CHP_FRAME_HIDDEN__) {
+        invalidateScene(true);
+      }
+    };
+    window.addEventListener('chp-menu-toggle', onHostMenuToggle);
+
+    function isHostMenuOverlayOpen() {
+      if (window.__CHP_MENU_OPEN__) return true;
+      const b = document.body;
+      return Boolean(b && (b.classList.contains('nav-open') || b.classList.contains('hp-side-peek')));
+    }
+
+    let lastMobDrawTs = 0;
     function renderFrame(now) {
       rafId = null;
-      if (st.destroyed || document.hidden || window.__CHP_FRAME_HIDDEN__) return;
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastRafTs) / 1000));
+      if (st.destroyed || document.hidden || window.__CHP_FRAME_HIDDEN__ || isHostMenuOverlayOpen()) return;
+      if (isMobileViewport() && st.autoRotate && !st.dragging && st.activePointers.size === 0 && !st.camAnim) {
+        if ((now - lastMobDrawTs) < 48) {
+          rafId = requestAnimationFrame(renderFrame);
+          return;
+        }
+        lastMobDrawTs = now;
+      }
+      const dt = Math.min(0.06, Math.max(0.001, (now - lastRafTs) / 1000));
       lastRafTs = now;
 
       let moving = false;
