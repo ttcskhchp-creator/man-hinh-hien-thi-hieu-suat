@@ -2382,7 +2382,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
               <h3>⚓ 2. Thống kê Số lượng Tàu, Tỷ suất &amp; Thời gian theo 5 Cầu bến Tân Vũ (B1 – B5)</h3>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
                 <span class="mk-note" id="mkBerthAvailNote">Đang tính giờ khả dụng...</span>
-                <button type="button" class="sm mk-link-btn" onclick="HubUI.openAppSection('app-berth','plan')">📅 Mở Kế hoạch cầu (App 1) ↗</button>
+                <button type="button" class="sm mk-link-btn" onclick="HubUI.openAppSection('app-berth','planning')">📅 Mở Kế hoạch cầu (App 1) ↗</button>
               </div>
             </div>
             <div class="mk-berth-cards" id="mkBerthCards"></div>
@@ -2395,7 +2395,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
               <h3>🏗️ 3. Danh mục 14 Cẩu Tân Vũ (8 QC · 6 TK) &amp; Năng suất Bình quân từng Cẩu (CMPH Nhập · Xuất · Chờ xe)</h3>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
                 <span class="mk-note" id="mkCraneBenchNote">Định mức: QC 24/22 · TK 20/18 mv/h</span>
-                <button type="button" class="sm mk-link-btn" onclick="HubUI.openAppSection('app-export','details')">📦 Mở App 2 Điều độ ↗</button>
+                <button type="button" class="sm mk-link-btn" onclick="HubUI.openAppSection('app-export')">📦 Mở App 2 Điều độ ↗</button>
               </div>
             </div>
             <div class="mk-tbl-wrap" id="mkCraneTableWrap"></div>
@@ -2406,7 +2406,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
             <div class="mk-card">
               <div class="mk-card-head">
                 <h3>🧱 4A. Mật độ Bãi &amp; Tỷ lệ Đảo chuyển Bình quân theo Tháng</h3>
-                <button type="button" class="sm mk-link-btn" onclick="HubUI.openAppSection('app-yard','rehandle')">🧱 Mở App 3 Bãi ↗</button>
+                <button type="button" class="sm mk-link-btn" onclick="HubUI.openAppSection('app-yard','tabJobs')">🧱 Mở App 3 Bãi ↗</button>
               </div>
               <div class="mk-tbl-wrap" id="mkYardMonthlyWrap"></div>
             </div>
@@ -9261,6 +9261,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     cfg: { ...KPI_TH_DEFAULTS },
     source: 'Mặc định',
     updatedAt: '',
+    getAll() { return this.cfg || KPI_TH_DEFAULTS; },
 
     sanitize(raw) {
       const out = { ...KPI_TH_DEFAULTS };
@@ -15430,6 +15431,9 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     ensureLoaded(force = false) {
       this._ensureInitDates();
       this._syncPresetButtons();
+      if (window.HubKpiDashboard && !HubKpiDashboard.lastSummary && typeof HubKpiDashboard.refresh === 'function') {
+        HubKpiDashboard.refresh(false);
+      }
       if (!this._loadedOnce || force) {
         this.refresh(force);
       }
@@ -16153,7 +16157,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     },
 
     _renderAll(m) {
-      const th = HubKpiThresholds.getAll();
+      const th = Object.assign({}, KPI_TH_DEFAULTS, (window.HubKpiThresholds && HubKpiThresholds.cfg) || {});
       const scopeBar = $('mkScopeBar');
       if (scopeBar) {
         const bTxt = m.bFilter === 'ALL' ? 'Cả 5 cầu Tân Vũ (B1–B5)' : `Riêng cầu ${m.bFilter}`;
