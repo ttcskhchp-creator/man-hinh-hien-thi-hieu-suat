@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi" data-theme="dark">
 <head>
+<script>try{var m=localStorage.getItem("chp_hub_ui_mode");document.documentElement.dataset.ui=(m==="adv")?"adv":"basic";}catch(e){document.documentElement.dataset.ui="basic";}</script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>CHP Command Hub v19.30</title>
@@ -15444,6 +15445,408 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
   .hub-kpi-reason-txt { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 }
 </style>
+
+
+<!-- ==================== HUB v21.2 · GIAO DIỆN DỄ DÙNG: CƠ BẢN / NÂNG CAO · GOM MENU THEO TÁC VỤ · NÚT ⋯ · HƯỚNG DẪN LẦN ĐẦU ==================== -->
+<style id="hub-ux-simple-css">
+/* ---- tiện ích hiển thị theo chế độ ---- */
+.basic-only{display:none !important}
+html[data-ui=basic] .basic-only{display:revert !important}
+html[data-ui=basic] .adv-only{display:none !important}
+html[data-ui=adv] .lbl-basic{display:none}
+html[data-ui=basic] .lbl-adv{display:none}
+
+/* ---- bộ chuyển chế độ + nút trên thanh tiêu đề ---- */
+#uiModeSeg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg-soft)}
+#uiModeSeg button{border:0;border-radius:0;background:transparent;min-height:28px;padding:3px 10px;font-size:11.5px;font-weight:800;color:var(--muted)}
+#uiModeSeg button.on{background:var(--cyan);color:#fff}
+#uiModeSeg button:hover{border-color:transparent}
+#btnHubTour,#btnHubMore{min-height:28px}
+#btnHubMore{width:30px;padding:0;font-size:17px;line-height:1}
+
+}
+
+/* ---- menu ⋯ ---- */
+#hubMoreMenu{position:fixed;z-index:9993;min-width:236px;max-width:calc(100vw - 16px);padding:6px;border-radius:12px;background:var(--bg-elev);border:1px solid var(--line);box-shadow:0 16px 44px rgba(2,12,30,.38);display:none;flex-direction:column;gap:2px}
+#hubMoreMenu.open{display:flex}
+#hubMoreMenu button{justify-content:flex-start;width:100%;border:0;background:transparent;min-height:34px;font-size:12px;border-radius:8px;padding:5px 10px}
+#hubMoreMenu button:hover{background:var(--bg-soft)}
+#hubMoreMenu hr{border:0;border-top:1px solid var(--line);margin:3px 4px}
+#hubMoreMenu .mm-sec{font-size:9.5px;font-weight:850;letter-spacing:.6px;color:var(--muted);padding:5px 10px 1px;text-transform:uppercase}
+
+/* ---- menu trái: nhóm theo tác vụ, gấp/mở nhóm, phụ đề ---- */
+.hub-nav-scroll .hub-sec-lbl{cursor:pointer;user-select:none;display:flex;align-items:center;justify-content:space-between}
+.hub-nav-scroll .hub-sec-lbl::after{content:"▾";font-size:10px;opacity:.7;transition:transform .15s}
+.hub-nav-scroll .hub-sec-lbl.grp-closed::after{transform:rotate(-90deg)}
+.hub-nav-scroll .grp-hide{display:none !important}
+html[data-ui=basic] .hub-nav-btn{min-height:44px}
+html[data-ui=basic] .hub-nav-btn > span:nth-child(2){display:flex;flex-direction:column;align-items:flex-start;min-width:0;line-height:1.25;white-space:normal;text-align:left}
+html[data-ui=basic] .nav-sub{font-size:10px;font-weight:600;color:#93c5fd;white-space:normal;line-height:1.25}
+html[data-ui=basic] .hub-nav-btn.active .nav-sub{color:#e0f2fe}
+.nav-sub{display:none}
+html[data-ui=basic] .nav-sub{display:block}
+#navAdvHint{display:none;margin:8px 6px 2px;padding:8px 10px;border-radius:10px;border:1px dashed rgba(125,211,252,.45);color:#bae6fd;font-size:10.5px;line-height:1.35;cursor:pointer}
+html[data-ui=basic] #navAdvHint{display:block}
+#navAdvHint b{color:#fff}
+
+/* ---- ô "Bạn muốn làm gì?" (chỉ chế độ Cơ bản) ---- */
+#hubLauncher{display:none;margin-bottom:12px;padding:13px 14px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(135deg,color-mix(in srgb,var(--cyan) 9%,var(--bg-elev)),var(--bg-elev));box-shadow:var(--shadow)}
+html[data-ui=basic] #hubLauncher{display:block}
+#hubLauncher h2{margin:0 0 2px;font-size:15px;color:var(--ink)}
+#hubLauncher .hl-sub{font-size:11.5px;color:var(--muted);margin-bottom:10px}
+.hl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.hl-tile{display:flex;align-items:center;gap:12px;text-align:left;white-space:normal;padding:12px 13px;min-height:72px;border-radius:14px;background:var(--bg-elev);border:1.5px solid var(--line);box-shadow:0 2px 8px rgba(11,58,120,.06);justify-content:flex-start}
+.hl-tile:hover{border-color:var(--cyan);transform:translateY(-1px);box-shadow:0 6px 18px rgba(2,132,199,.2)}
+.hl-ico{flex:none;width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;background:color-mix(in srgb,var(--c,#0284c7) 16%,var(--bg-elev));border:1px solid color-mix(in srgb,var(--c,#0284c7) 40%,transparent)}
+.hl-txt b{display:block;font-size:13px;color:var(--ink);line-height:1.25}
+.hl-txt small{display:block;font-size:11px;font-weight:600;color:var(--muted);line-height:1.3;margin-top:2px;white-space:normal}
+.hl-legend{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11px;color:var(--muted)}
+.hl-legend b{color:var(--ink)}
+#btnKpi2Toggle{margin:2px 0 4px;align-self:flex-start}
+html[data-ui=basic]:not([data-kpi2=open]) .basic-collapsible{display:none}
+#basicAdvNote{margin:4px 0 14px;padding:10px 13px;border-radius:12px;border:1px dashed var(--line);font-size:11.5px;color:var(--muted);display:none;align-items:center;gap:10px;flex-wrap:wrap}
+html[data-ui=basic] #basicAdvNote{display:flex}
+
+/* ---- HƯỚNG DẪN LẦN ĐẦU ---- */
+#hubTour{position:fixed;inset:0;z-index:9995;display:none}
+#hubTour.open{display:block}
+#hubTourSpot{position:fixed;border-radius:14px;border:2px solid #38bdf8;box-shadow:0 0 0 9999px rgba(5,11,22,.74),0 0 0 4px rgba(56,189,248,.28);transition:all .25s ease;pointer-events:none}
+#hubTourCard{position:fixed;width:min(380px,calc(100vw - 20px));padding:14px 15px 12px;border-radius:16px;background:var(--bg-elev);color:var(--ink);border:1.5px solid var(--cyan);box-shadow:0 20px 56px rgba(0,0,0,.5)}
+#hubTourCard h3{margin:0 0 5px;font-size:14.5px;color:var(--cyan)}
+#hubTourCard p{margin:0;font-size:12.5px;line-height:1.5;color:var(--ink)}
+#hubTourCard .ht-foot{display:flex;align-items:center;gap:6px;margin-top:12px}
+#hubTourCard .ht-dots{display:flex;gap:4px;flex:1}
+#hubTourCard .ht-dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+#hubTourCard .ht-dots i.on{background:var(--cyan)}
+
+/* ---- Điện thoại (đặt cuối để thắng các luật nền ở trên) ---- */
+@media (max-width:640px){
+  .hub-top-left{flex:1 1 auto !important;min-width:0 !important}
+  .hub-top-right{flex:0 0 auto !important;gap:4px !important}
+  #uiModeSeg button{padding:3px 6px;font-size:10.5px}
+  #btnHubTour span{display:none}
+  #hubAcctWrap,#btnTheme,#btnSeason{display:none !important}
+  .hub-page-title{font-size:12px}
+  .hl-grid{grid-template-columns:1fr 1fr;gap:8px}
+  .hl-tile{flex-direction:column;align-items:flex-start;gap:7px;padding:10px;min-height:104px}
+  .hl-tile:last-child:nth-child(odd){grid-column:1/-1}
+  .hl-ico{width:38px;height:38px;font-size:21px}
+  .hl-txt b{font-size:12.5px}
+  .hl-txt small{font-size:10.5px}
+  #hubLauncher{padding:11px}
+}
+</style>
+
+<script>
+// =========================================================================
+// HUB v21.2 — LỚP GIAO DIỆN ĐƠN GIẢN (KHÔNG XÓA/ĐỔI CHỨC NĂNG: chỉ ẩn-hiện theo chế độ)
+// =========================================================================
+(() => {
+  const $ = id => document.getElementById(id);
+  const R = document.documentElement;
+  const LS = { get: k => { try { return localStorage.getItem(k); } catch (_) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} }, del: k => { try { localStorage.removeItem(k); } catch (_) {} } };
+  const mobile = () => window.innerWidth <= 960;
+  const call = (fn) => { try { fn(); } catch (e) { console.warn('[HubUX]', e); } };
+
+  // ---------- 1) Gắn nhãn Nâng cao cho các khối phức tạp (chỉ ẩn bằng CSS ở chế độ Cơ bản) ----------
+  const adv = el => { if (el) el.classList.add('adv-only'); };
+  adv($('hubBenchBadge'));
+  document.querySelectorAll('#view-overview .hub-dash-bar button').forEach(b => {
+    const oc = b.getAttribute('onclick') || '';
+    if (/HubKpiThresholds\.openModal|exportHubExcel/.test(oc)) adv(b);
+  });
+  adv(($('hubVesselAnalyticsTbody') || {}).closest && $('hubVesselAnalyticsTbody').closest('.card'));
+  adv(($('hubArchiveExplorerMount') || {}).closest && $('hubArchiveExplorerMount').closest('.card'));
+  document.querySelectorAll('#view-overview .card-head button').forEach(b => { if (/openAppSection\('app-berth','overview'\)/.test(b.getAttribute('onclick') || '')) adv(b); });
+
+  // ---------- 2) Menu trái: nhóm theo tác vụ, tên thân thiện (Cơ bản) + gấp/mở nhóm ----------
+  const nav = document.querySelector('.hub-nav-scroll');
+  const FRIENDLY = {
+    'Tổng quan': '📊 Xem tình hình',
+    '3 Ứng dụng Khai thác (SSO)': '🚀 Làm việc',
+    'Nội bộ Trung tâm': '📄 Báo cáo nội bộ',
+    'Điều khiển & Quản trị': '🛠️ Hệ thống (nâng cao)'
+  };
+  const SUBS = {
+    'overview': 'Toàn cảnh tàu · cầu bến · bãi',
+    'app-berth': 'Tàu nào cập cầu, giờ nào',
+    'app-export': 'Kế hoạch & điều độ hàng xuất',
+    'app-yard': 'Xem bãi, tìm container 2D/3D'
+  };
+  if (nav) {
+    const labels = Array.from(nav.querySelectorAll('.hub-sec-lbl'));
+    labels.forEach((lb, idx) => {
+      const orig = lb.textContent.trim();
+      const friendly = FRIENDLY[orig] || orig;
+      lb.title = 'Bấm để thu gọn / mở nhóm';
+      lb.innerHTML = `<span class="lbl-adv">${orig}</span><span class="lbl-basic">${friendly}</span>`;
+      // thu thập các phần tử thuộc nhóm (đến nhãn/khối chứa nhãn kế tiếp)
+      const items = [];
+      let el = lb.nextElementSibling;
+      while (el && !el.classList.contains('hub-sec-lbl') && !el.querySelector('.hub-sec-lbl')) { items.push(el); el = el.nextElementSibling; }
+      lb._grp = items;
+      lb.addEventListener('click', () => {
+        const closed = !lb.classList.contains('grp-closed');
+        lb.classList.toggle('grp-closed', closed);
+        lb._grp.forEach(x => x.classList.toggle('grp-hide', closed));
+      });
+      if (orig === 'Điều khiển & Quản trị') { adv(lb); items.forEach(adv); }
+    });
+    nav.querySelectorAll('.hub-nav-btn').forEach(b => {
+      const t = b.dataset.tab; const sub = SUBS[t];
+      const lblSpan = b.children[1];
+      if (sub && lblSpan) { const s = document.createElement('small'); s.className = 'nav-sub'; s.textContent = sub; lblSpan.appendChild(s); }
+    });
+    // gợi ý đường vào Nâng cao
+    const hint = document.createElement('div');
+    hint.id = 'navAdvHint';
+    hint.innerHTML = '🔧 <b>Cần Bot, quản trị, phân tích chuyên sâu?</b><br>Bấm để chuyển sang chế độ <b>Nâng cao</b> (không mất tính năng nào).';
+    hint.onclick = () => HubMode.set('adv');
+    nav.appendChild(hint);
+  }
+
+  // ---------- 3) Ô "Bạn muốn làm gì?" (Cơ bản) + nút xem thêm KPI + ghi chú Nâng cao ----------
+  const ov = $('view-overview');
+  if (ov && !$('hubLauncher')) {
+    const L = document.createElement('div');
+    L.id = 'hubLauncher';
+    L.innerHTML = `
+      <h2>👋 Bạn muốn làm gì hôm nay?</h2>
+      <div class="hl-sub">Chọn một việc bên dưới — hoặc xem tình hình chung ở các thẻ phía dưới.</div>
+      <div class="hl-grid">
+        <button type="button" class="hl-tile" style="--c:#2563eb" onclick="HubUI.switchTab('app-berth')"><span class="hl-ico">🚢</span><span class="hl-txt"><b>Xem lịch tàu &amp; cầu bến</b><small>Tàu nào cập cầu, giờ nào, đang làm tới đâu</small></span></button>
+        <button type="button" class="hl-tile" style="--c:#059669" onclick="HubUI.switchTab('app-export')"><span class="hl-ico">📦</span><span class="hl-txt"><b>Điều độ hàng xuất</b><small>Lập kế hoạch &amp; theo dõi container xuất</small></span></button>
+        <button type="button" class="hl-tile" style="--c:#7c3aed" onclick="HubUI.switchTab('app-yard')"><span class="hl-ico">🧱</span><span class="hl-txt"><b>Xem bãi &amp; tìm container</b><small>Sơ đồ 2D/3D, vị trí, tồn bãi</small></span></button>
+        <button type="button" class="hl-tile" style="--c:#d97706" onclick="BotAlertInbox.open()"><span class="hl-ico">🔔</span><span class="hl-txt"><b>Cảnh báo &amp; trợ giúp</b><small>Tin nhắn từ hệ thống Bot</small></span></button>
+        <button type="button" class="hl-tile internal-center-only" style="--c:#0ea5e9" onclick="HubInternal.open('cskh')"><span class="hl-ico">🎧</span><span class="hl-txt"><b>Báo cáo CSKH &amp; Tháng</b><small>Mở trang báo cáo nội bộ</small></span></button>
+      </div>
+      <div class="hl-legend">
+        <span>📖 <b>Cách đọc thẻ:</b> số liệu chuyển <b style="color:var(--amber)">vàng</b> = chú ý, <b style="color:var(--red)">đỏ</b> = cần xử lý.</span>
+        <span>👆 Bấm vào thẻ để xem chi tiết · bấm <b>?</b> để xem cách tính.</span>
+      </div>`;
+    ov.insertBefore(L, ov.firstChild);
+
+    const tiers = document.querySelectorAll('#hubMainKpiBar > .hub-kpi-tier');
+    if (tiers[1]) {
+      tiers[1].classList.add('basic-collapsible');
+      const tg = document.createElement('button');
+      tg.type = 'button'; tg.id = 'btnKpi2Toggle'; tg.className = 'sm ghost basic-only';
+      const paint = () => { tg.textContent = R.dataset.kpi2 === 'open' ? '▴ Ẩn bớt chỉ số Cảng Tân Vũ' : '▾ Xem thêm 5 chỉ số khai thác Cảng Tân Vũ'; };
+      tg.onclick = () => { R.dataset.kpi2 = R.dataset.kpi2 === 'open' ? 'closed' : 'open'; LS.set('chp_hub_kpi2', R.dataset.kpi2); paint(); };
+      tiers[1].parentNode.insertBefore(tg, tiers[1]);
+      R.dataset.kpi2 = LS.get('chp_hub_kpi2') === 'open' ? 'open' : 'closed';
+      paint();
+    }
+    const note = document.createElement('div');
+    note.id = 'basicAdvNote';
+    note.innerHTML = '<span>🟢 Bạn đang ở chế độ <b>Cơ bản</b>. Các bảng <b>Phân tích Đội tàu chuyên sâu</b>, <b>Kho Lịch sử</b>, điều khiển <b>Bot</b> và <b>Quản trị</b> nằm ở chế độ Nâng cao.</span><button type="button" class="sm primary" onclick="HubMode.set(\'adv\')">⚙️ Chuyển sang Nâng cao</button>';
+    ov.appendChild(note);
+  }
+
+  // ---------- 4) Thanh tiêu đề: chế độ, hướng dẫn, ⋯ ----------
+  const right = document.querySelector('.hub-top-right');
+  if (right && !$('uiModeSeg')) {
+    const seg = document.createElement('div');
+    seg.id = 'uiModeSeg'; seg.setAttribute('role', 'group');
+    seg.innerHTML = '<button type="button" data-m="basic" title="Giao diện gọn: chỉ các việc chính">🟢 Cơ bản</button><button type="button" data-m="adv" title="Hiện đầy đủ công cụ: phân tích, Bot, quản trị">⚙️ Nâng cao</button>';
+    seg.addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (b) HubMode.set(b.dataset.m); });
+    right.insertBefore(seg, right.firstChild);
+
+    const tour = document.createElement('button');
+    tour.type = 'button'; tour.id = 'btnHubTour'; tour.className = 'sm'; tour.title = 'Hướng dẫn sử dụng (1 phút)';
+    tour.innerHTML = '❓<span>Hướng dẫn</span>';
+    tour.onclick = () => HubTour.start(true);
+    right.insertBefore(tour, $('hubAlertWrap'));
+
+    const more = document.createElement('button');
+    more.type = 'button'; more.id = 'btnHubMore'; more.className = 'sm'; more.title = 'Thêm tính năng'; more.textContent = '⋯';
+    more.onclick = e => { e.stopPropagation(); HubMore.toggle(); };
+    right.appendChild(more);
+  }
+
+  // ---------- 5) Menu ⋯ (gom các nút phụ) ----------
+  window.HubMore = {
+    build() {
+      let m = $('hubMoreMenu');
+      if (!m) { m = document.createElement('div'); m.id = 'hubMoreMenu'; document.body.appendChild(m); }
+      const canAdmin = document.body.classList.contains('can-admin-audit');
+      const items = [
+        ['sec', 'Điều hành'],
+        ['🔄', 'Làm mới số liệu', () => HubKpiDashboard.refresh(true)],
+        ['🚦', 'Ngưỡng cảnh báo KPI (Vàng/Đỏ)', () => HubKpiThresholds.openModal()],
+        ['📥', 'Xuất Excel Hub', () => HubKpiDashboard.exportHubExcel()],
+        ['🧮', 'Đồng bộ định mức từ App 2', () => HubKpiDashboard.syncBenchmarksNow()],
+        ['hr'],
+        ['sec', 'Hệ thống'],
+        ['🤖', 'Ra lệnh hệ thống 3 Bot', () => HubUI.switchTab('bots')],
+        canAdmin ? ['🔐', 'Tài khoản · PIN · Audit', () => HubUI.switchTab('admin')] : null,
+        ['hr'],
+        ['sec', 'Tài khoản & trợ giúp'],
+        ['🔑', 'Đổi PIN cá nhân', () => HubAuth.openChangePinModal()],
+        ['🌓', 'Đổi giao diện Sáng / Tối', () => HubUI.toggleTheme()],
+        $('btnSeason') ? ['🎄', 'Giao diện theo mùa / sự kiện', () => $('btnSeason').click()] : null,
+        ['🎓', 'Xem lại hướng dẫn (1 phút)', () => HubTour.start(true)],
+        ['🔁', 'Đổi chế độ Cơ bản / Nâng cao', () => HubMode.set(R.dataset.ui === 'basic' ? 'adv' : 'basic')],
+        ['🚪', 'Đăng xuất', () => HubAuth.logoutAll()]
+      ].filter(Boolean);
+      m.innerHTML = '';
+      items.forEach(it => {
+        if (it[0] === 'hr') { m.appendChild(document.createElement('hr')); return; }
+        if (it[0] === 'sec') { const s = document.createElement('div'); s.className = 'mm-sec'; s.textContent = it[1]; m.appendChild(s); return; }
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = it[0] + '  ' + it[1];
+        b.onclick = () => { this.close(); call(it[2]); };
+        m.appendChild(b);
+      });
+      return m;
+    },
+    toggle() { const m = this.build(); if (m.classList.contains('open')) return this.close(); this.open(); },
+    open() {
+      const m = this.build(); const b = $('btnHubMore'); const r = b.getBoundingClientRect();
+      m.classList.add('open');
+      const w = m.offsetWidth, h = m.offsetHeight;
+      m.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w)) + 'px';
+      m.style.top = Math.min(window.innerHeight - h - 8, r.bottom + 6) + 'px';
+    },
+    close() { const m = $('hubMoreMenu'); if (m) m.classList.remove('open'); }
+  };
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('#hubMoreMenu,#btnHubMore')) HubMore.close(); }, { passive: true });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') HubMore.close(); });
+
+  // ---------- 6) Chế độ Cơ bản / Nâng cao ----------
+  window.HubMode = {
+    get() { return R.dataset.ui === 'adv' ? 'adv' : 'basic'; },
+    set(m, silent) {
+      const mode = m === 'adv' ? 'adv' : 'basic';
+      R.dataset.ui = mode; LS.set('chp_hub_ui_mode', mode);
+      document.querySelectorAll('#uiModeSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
+      // Menu trái: lần đầu (chưa tự chọn) → Cơ bản = ghim cố định cho dễ thấy; Nâng cao = tự ẩn như cũ
+      if (LS.get('chp_hub_side_auto_user') === null && window.HubUI && !mobile()) {
+        call(() => { HubUI.applySideAuto(mode === 'adv', false); LS.del('chp_hub_side_auto'); });
+      }
+      // đang đứng ở tab chỉ có ở Nâng cao → về Tổng quan
+      if (mode === 'basic' && window.HubUI && ['bots', 'admin'].includes(HubUI.currentTab)) call(() => HubUI.switchTab('overview'));
+      if (!silent && window.toast) call(() => toast(mode === 'basic' ? '🟢 Chế độ Cơ bản: chỉ hiện các việc chính.' : '⚙️ Chế độ Nâng cao: hiện đầy đủ công cụ.', 'ok'));
+    }
+  };
+  // nhớ nếu người dùng tự bấm ghim/tự ẩn menu
+  const sideBtn = $('btnSideAuto');
+  if (sideBtn) sideBtn.addEventListener('click', () => LS.set('chp_hub_side_auto_user', '1'), true);
+  HubMode.set(R.dataset.ui, true);
+
+  // ---------- 7) HƯỚNG DẪN LẦN ĐẦU ----------
+  window.HubTour = (() => {
+    const STEPS = [
+      { t: '👋 Chào mừng đến CHP Command Hub', d: 'Đây là trung tâm điều hành: xem nhanh tình hình cảng và mở các ứng dụng làm việc. Hướng dẫn chỉ ~1 phút — bạn có thể bỏ qua bất cứ lúc nào, và xem lại ở nút ❓.' },
+      { el: '#hubSide', side: true, t: '1 · Menu trái = “việc cần làm”', d: 'Menu chia theo tác vụ: Xem tình hình → Làm việc (Lịch tàu, Hàng xuất, Bãi 2D/3D) → Báo cáo nội bộ. Bấm tiêu đề từng nhóm để thu gọn / mở.' },
+      { el: '#uiModeSeg', t: '2 · Cơ bản / Nâng cao', d: 'Cơ bản: chỉ việc chính, gọn gàng. Nâng cao: đầy đủ bảng phân tích, kho lịch sử, điều khiển Bot, quản trị. Không mất tính năng nào — đổi qua lại bất cứ lúc nào.' },
+      { el: '#hubLauncher', basicOnly: true, t: '3 · Bắt đầu nhanh', d: 'Chọn việc bạn cần làm: mỗi ô lớn mở thẳng ứng dụng tương ứng.' },
+      { el: '#hubMainKpiBar', t: '4 · Đọc thẻ KPI', d: 'Mỗi thẻ là một chỉ số. Số liệu chuyển vàng = chú ý, đỏ = cần xử lý. Bấm vào thẻ để xem chi tiết, bấm dấu ? để xem cách tính.' },
+      { el: '#hubAlertWrap', t: '5 · Chuông cảnh báo', d: 'Cảnh báo và tin trợ giúp từ hệ thống Bot hiện ở đây; số đỏ là tin chưa đọc.' },
+      { el: '#btnHubMore', t: '6 · Nút ⋯ = tính năng ít dùng', d: 'Ngưỡng KPI, xuất Excel, điều khiển Bot, đổi PIN, đăng xuất… được gom vào đây để màn hình gọn hơn.' },
+      { t: '✅ Xong rồi!', d: 'Bạn đã sẵn sàng. Gợi ý: bắt đầu từ ô “Bạn muốn làm gì hôm nay?”. Cần xem lại hướng dẫn, bấm ❓ Hướng dẫn trên thanh trên cùng.' }
+    ];
+    let idx = 0, root, spot, card, timer = null, open = false, steps = [];
+    const q = s => document.querySelector(s);
+    const vis = el => el && el.offsetParent !== null && el.getBoundingClientRect().width > 0;
+
+    function ensure() {
+      if (root) return;
+      root = document.createElement('div'); root.id = 'hubTour';
+      root.innerHTML = '<div id="hubTourSpot"></div><div id="hubTourCard" role="dialog" aria-live="polite"></div>';
+      document.body.appendChild(root);
+      spot = root.querySelector('#hubTourSpot'); card = root.querySelector('#hubTourCard');
+      ['pointerdown', 'mousedown', 'click'].forEach(ev => root.addEventListener(ev, e => e.stopPropagation()));
+      window.addEventListener('resize', () => { if (open) place(); });
+      document.addEventListener('keydown', e => {
+        if (!open) return;
+        if (e.key === 'Escape') finish(true);
+        else if (e.key === 'ArrowRight' || e.key === 'Enter') go(1);
+        else if (e.key === 'ArrowLeft') go(-1);
+      });
+    }
+    function keepSide(on) {
+      clearInterval(timer);
+      if (!on) { document.body.classList.remove('side-peek', 'mob-nav-open'); return; }
+      const apply = () => document.body.classList.add(mobile() ? 'mob-nav-open' : 'side-peek');
+      apply(); timer = setInterval(apply, 350);
+    }
+    function build() {
+      steps = STEPS.filter(s => !s.basicOnly || R.dataset.ui === 'basic');
+    }
+    function place() {
+      const s = steps[idx]; const el = s.el ? q(s.el) : null;
+      const pad = 6;
+      if (el && vis(el)) {
+        const r = el.getBoundingClientRect();
+        spot.style.display = 'block';
+        spot.style.left = (r.left - pad) + 'px'; spot.style.top = (r.top - pad) + 'px';
+        spot.style.width = (r.width + pad * 2) + 'px'; spot.style.height = (r.height + pad * 2) + 'px';
+        const cw = card.offsetWidth, ch = card.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+        let x, y;
+        if (mobile() && s.side) { x = (vw - cw) / 2; y = vh - ch - 12; }
+        else if (r.right + cw + 16 < vw && r.width < vw * 0.5) { x = r.right + 14; y = r.top; }
+        else if (r.bottom + ch + 16 < vh) { x = r.left; y = r.bottom + 12; }
+        else if (r.top - ch - 16 > 0) { x = r.left; y = r.top - ch - 12; }
+        else { x = (vw - cw) / 2; y = vh - ch - 12; }
+        card.style.left = Math.max(10, Math.min(vw - cw - 10, x)) + 'px';
+        card.style.top = Math.max(10, Math.min(vh - ch - 10, y)) + 'px';
+      } else {
+        spot.style.display = 'none';
+        card.style.left = ((window.innerWidth - card.offsetWidth) / 2) + 'px';
+        card.style.top = Math.max(16, (window.innerHeight - card.offsetHeight) / 2.4) + 'px';
+      }
+    }
+    function render() {
+      const s = steps[idx];
+      keepSide(!!s.side);
+      let el = s.el ? q(s.el) : null;
+      if (el && vis(el) && !s.side) { try { el.scrollIntoView({ block: 'center', behavior: 'instant' }); } catch (_) { el.scrollIntoView(); } }
+      const last = idx === steps.length - 1;
+      card.innerHTML = `<h3>${s.t}</h3><p>${s.d}</p>
+        <div class="ht-foot">
+          <div class="ht-dots">${steps.map((_, i) => `<i class="${i === idx ? 'on' : ''}"></i>`).join('')}</div>
+          ${idx > 0 ? '<button type="button" class="sm" data-a="prev">← Trước</button>' : ''}
+          ${!last ? '<button type="button" class="sm ghost" data-a="skip">Bỏ qua</button>' : ''}
+          <button type="button" class="sm primary" data-a="next">${last ? 'Bắt đầu dùng' : 'Tiếp →'}</button>
+        </div>`;
+      card.querySelectorAll('button').forEach(b => b.onclick = () => {
+        const a = b.dataset.a; if (a === 'next') go(1); else if (a === 'prev') go(-1); else finish(true);
+      });
+      requestAnimationFrame(() => requestAnimationFrame(place));
+    }
+    function go(d) {
+      const n = idx + d;
+      if (n >= steps.length) return finish(true);
+      if (n < 0) return;
+      idx = n; render();
+    }
+    function finish(mark) {
+      open = false; if (root) root.classList.remove('open');
+      keepSide(false);
+      if (mark) LS.set('chp_hub_tour_v1', '1');
+    }
+    function start(force) {
+      if (!force && LS.get('chp_hub_tour_v1') === '1') return;
+      if (window.HubUI && HubUI.currentTab !== 'overview') call(() => HubUI.switchTab('overview'));
+      ensure(); build(); idx = 0; open = true; root.classList.add('open'); render();
+    }
+    return { start, finish, isOpen: () => open };
+  })();
+
+  // Tự chạy hướng dẫn 1 lần sau khi đăng nhập xong
+  (function autoTour() {
+    if (LS.get('chp_hub_tour_v1') === '1') return;
+    const gate = $('loginGate');
+    let tries = 0;
+    const tick = setInterval(() => {
+      tries++;
+      const ready = (!gate || gate.classList.contains('hidden')) && window.HubUI && HubUI.currentTab === 'overview' && !document.querySelector('.modal-bg.open, .modal-bg.show');
+      if (ready) { clearInterval(tick); setTimeout(() => { if (LS.get('chp_hub_tour_v1') !== '1' && !HubTour.isOpen()) HubTour.start(false); }, 1200); }
+      else if (tries > 1800) clearInterval(tick);
+    }, 1000);
+  })();
+})();
+</script>
 
 </body>
 </html>
