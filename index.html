@@ -18429,6 +18429,16 @@ window.HubSubNav = (() => {
         if (nextDepth > 0) armHistoryGuard(tab);
         else guardArmedForTab = '';
       }
+    } else if (d.type === 'CHP_GO_HUB_HOME') {
+      Object.keys(childDepth).forEach(k => { childDepth[k] = 0; });
+      guardArmedForTab = '';
+      if (window.HubUI) {
+        ['botInboxModal', 'helpModal', 'kpiThresholdModal', 'changePinModal', 'userModal', 'yardTokenModal', 'hubDetailModal', 'internalLaunchModal'].forEach(id => {
+          try { HubUI.closeModal(id); } catch (_) {}
+        });
+        HubUI.switchTab('overview', { replaceHistory: true });
+      }
+      return;
     } else if (d.type === 'CHP_NAV_BACK_RESULT') {
       const tab = APP_TO_TAB[d.app];
       if (!tab) return;
@@ -18442,6 +18452,14 @@ window.HubSubNav = (() => {
         // App con đã ở trang Tổng quan gốc -> quay về Hub
         HubUI.switchTab(HubUI.lastHubTab || 'overview', { replaceHistory: true });
       }
+    }
+  });
+
+
+  document.addEventListener('click', (ev) => {
+    const brand = ev.target && ev.target.closest && ev.target.closest('.hub-brand, .hub-logo');
+    if (brand && window.HubUI && typeof HubUI.switchTab === 'function') {
+      HubUI.switchTab('overview');
     }
   });
 
