@@ -1397,6 +1397,33 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
   min-height: 24px !important; padding: 2px 8px !important; font-size: 10.5px !important;
   border-radius: 7px; font-weight: 800;
 }
+
+.mk-dwell-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px;
+  padding: 6px 9px; border-radius: 8px; background: var(--bg-soft); border: 1px solid var(--line);
+  font-size: 11.5px;
+}
+.mk-dwell-chk {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 800; color: var(--ink);
+  user-select: none;
+}
+.mk-dwell-chk input[type="checkbox"] {
+  width: 15px; height: 15px; min-height: 15px; accent-color: var(--cyan); cursor: pointer; margin: 0;
+}
+.mk-over1y-btn {
+  min-height: 25px !important; padding: 2px 9px !important; font-size: 11px !important;
+  border-radius: 7px; font-weight: 850; border-color: rgba(239,68,68,.45) !important;
+  background: rgba(239,68,68,.10) !important; color: var(--red) !important;
+}
+.mk-over1y-btn:hover { background: rgba(239,68,68,.18) !important; }
+.mk-over1y-btn.is-zero {
+  border-color: var(--line) !important; background: var(--bg-elev) !important; color: var(--muted) !important;
+}
+.mk-over1y-link {
+  cursor: pointer; text-decoration: underline dotted; font-weight: 900; color: var(--red);
+}
+.mk-over1y-link:hover { opacity: .8; }
+
 .mk-footnote {
   font-size: 11px; color: var(--muted); padding: 8px 11px; border-radius: 9px;
   background: var(--bg-soft); border-left: 3px solid var(--cyan); line-height: 1.45;
@@ -2371,7 +2398,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
               </select>
               <button type="button" class="sm" onclick="HubKpiThresholds.openModal('master')" id="mkThresholdBtn" title="Cài đặt &amp; chỉnh sửa các ngưỡng mục tiêu tham chiếu Master KPI (Vàng · Đỏ)">🚦 Ngưỡng Master</button>
               <button type="button" class="sm" onclick="HubMasterKpi.refresh(true)" id="mkRefreshBtn">🔄 Làm mới</button>
-              <button type="button" class="sm primary hub-excel-btn" onclick="HubMasterKpi.exportMasterExcel()" id="mkExportExcelBtn" title="Xuất toàn bộ 6 sheet Master KPI ra file Excel (.xlsx)">📥 Xuất Excel tổng (6 sheet)</button>
+              <button type="button" class="sm primary hub-excel-btn" onclick="HubMasterKpi.exportMasterExcel()" id="mkExportExcelBtn" title="Xuất toàn bộ 7 sheet Master KPI (gồm cả danh sách Cont tồn > 1 năm) ra file Excel (.xlsx)">📥 Xuất Excel tổng (7 sheet)</button>
             </div>
           </div>
 
@@ -2428,7 +2455,17 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
             <div class="mk-card">
               <div class="mk-card-head">
                 <h3>⏳ 4B. Dwell Time Bình quân theo từng Loại hàng (Tồn bãi Tân Vũ Live)</h3>
-                <button type="button" class="sm mk-link-btn" onclick="HubKpiDashboard.openDetailModal('YARD_CAPACITY')">📊 Chi tiết Sức chứa</button>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="sm mk-over1y-btn is-zero" id="mkViewOver1YBtn" onclick="HubMasterKpi.openOver1YearModal('ALL')" title="Xem danh sách chi tiết toàn bộ container tồn bãi quá 1 năm (> 365 ngày)">🔍 Cont &gt; 1 năm (0)</button>
+                  <button type="button" class="sm mk-link-btn" onclick="HubKpiDashboard.openDetailModal('YARD_CAPACITY')">📊 Chi tiết Sức chứa</button>
+                </div>
+              </div>
+              <div class="mk-dwell-bar">
+                <label class="mk-dwell-chk" title="Tích chọn để loại trừ các container tồn lâu quá 365 ngày khỏi chỉ số Dwell Time bình quân">
+                  <input type="checkbox" id="mkExcludeOver1YChk" onchange="HubMasterKpi.toggleExcludeOver1Y(this.checked)">
+                  <span>Bỏ qua container tồn quá 1 năm (&gt; 365 ngày)</span>
+                </label>
+                <span id="mkDwellFilterNote" style="font-size:11px;color:var(--muted);">Đang tính toàn bộ tồn bãi</span>
               </div>
               <div class="mk-tbl-wrap" id="mkDwellCargoWrap"></div>
             </div>
@@ -12367,15 +12404,23 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       let slot_cont = slots.length, zone_cont = 0;
       let c20 = 0, c40 = 0, rf_cont = 0, rf_alert_cont = 0, dg_cont = 0, hold_cont = 0, over30_cont = 0, over90_cont = 0;
       let sumDays = 0, cntDays = 0;
-      const dwellMap = {
-        IMP_F: { key: 'IMP_F', label: '📥 Hàng Nhập (Full)', cnt: 0, teu: 0, sumDays: 0, daysCnt: 0, over15: 0, over30: 0 },
-        EXP_F: { key: 'EXP_F', label: '📤 Hàng Xuất (Full)', cnt: 0, teu: 0, sumDays: 0, daysCnt: 0, over15: 0, over30: 0 },
-        EMPTY: { key: 'EMPTY', label: '⬜ Vỏ Rỗng (MT / Empty)', cnt: 0, teu: 0, sumDays: 0, daysCnt: 0, over15: 0, over30: 0 },
-        RF:    { key: 'RF',    label: '❄️ Container Lạnh (RF)', cnt: 0, teu: 0, sumDays: 0, daysCnt: 0, over15: 0, over30: 0 },
-        DG:    { key: 'DG',    label: '☣️ Hàng Nguy hiểm (DG/IMO)', cnt: 0, teu: 0, sumDays: 0, daysCnt: 0, over15: 0, over30: 0 },
-        ALL:   { key: 'ALL',   label: '🧱 Toàn bãi Tân Vũ', cnt: 0, teu: 0, sumDays: 0, daysCnt: 0, over15: 0, over30: 0 }
-      };
-      const addDwell = (bucket, teuAdd, dVal) => {
+      const makeDwellBuckets = () => ({
+        IMP_F: { key: 'IMP_F', label: '📥 Hàng Nhập (Full)', cnt: 0, teu: 0, sumDays: 0, daysCnt: 0, over15: 0, over30: 0, over365: 0 },
+        EXP_F: { key: 'EXP_F', label: '📤 Hàng Xuất (Full)', cnt: 0, teu: 0, sumDays: 0, daysCnt: 0, over15: 0, over30: 0, over365: 0 },
+        EMPTY: { key: 'EMPTY', label: '⬜ Vỏ Rỗng (MT / Empty)', cnt: 0, teu: 0, sumDays: 0, daysCnt: 0, over15: 0, over30: 0, over365: 0 },
+        RF:    { key: 'RF',    label: '❄️ Container Lạnh (RF)', cnt: 0, teu: 0, sumDays: 0, daysCnt: 0, over15: 0, over30: 0, over365: 0 },
+        DG:    { key: 'DG',    label: '☣️ Hàng Nguy hiểm (DG/IMO)', cnt: 0, teu: 0, sumDays: 0, daysCnt: 0, over15: 0, over30: 0, over365: 0 },
+        ALL:   { key: 'ALL',   label: '🧱 Toàn bãi Tân Vũ', cnt: 0, teu: 0, sumDays: 0, daysCnt: 0, over15: 0, over30: 0, over365: 0 }
+      });
+      const dwellMap = makeDwellBuckets();
+      const dwellMapNo1Y = makeDwellBuckets();
+      const over1YearContainers = [];
+      const addDwell = (mapObj, key, teuAdd, dVal, skipOver1Y = false) => {
+        const isOver1Y = Number.isFinite(dVal) && dVal > 365;
+        const bucket = mapObj[key];
+        if (!bucket) return;
+        if (isOver1Y) bucket.over365++;
+        if (skipOver1Y && isOver1Y) return;
         bucket.cnt++;
         bucket.teu += teuAdd;
         if (Number.isFinite(dVal) && dVal >= 0) {
@@ -12383,6 +12428,41 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           bucket.daysCnt++;
           if (dVal > 15) bucket.over15++;
           if (dVal > 30) bucket.over30++;
+        }
+      };
+      const recordDwellSample = (primaryKey, isRfItem, isDgItem, teuAdd, dVal, rawItem, zoneName = '') => {
+        const keys = ['ALL', primaryKey];
+        if (isRfItem) keys.push('RF');
+        if (isDgItem) keys.push('DG');
+        keys.forEach(k => {
+          addDwell(dwellMap, k, teuAdd, dVal, false);
+          addDwell(dwellMapNo1Y, k, teuAdd, dVal, true);
+        });
+        if (Number.isFinite(dVal) && dVal > 365 && rawItem) {
+          const blkStr = String(rawItem.blk || zoneName || '').trim().toUpperCase();
+          const posStr = String(rawItem.pos || (blkStr && rawItem.bay ? `${blkStr}-${rawItem.bay}-${rawItem.row}-${rawItem.tier}` : blkStr) || '—').trim();
+          const pLbl = primaryKey === 'EMPTY' ? 'Vỏ Rỗng (MT)' : (primaryKey === 'EXP_F' ? 'Hàng Xuất (Full)' : 'Hàng Nhập (Full)');
+          over1YearContainers.push({
+            id: String(rawItem.id || rawItem.cntr || '—').trim().toUpperCase(),
+            iso: String(rawItem.iso || rawItem.sz || '').trim().toUpperCase() || (teuAdd === 1 ? '20' : '40'),
+            teu: teuAdd,
+            opr: String(rawItem.opr || '').trim().toUpperCase() || '—',
+            primaryKey,
+            cargoLabel: pLbl + (isRfItem ? ' · RF' : '') + (isDgItem ? ' · DG' : ''),
+            isRf: Boolean(isRfItem),
+            isDg: Boolean(isDgItem),
+            fe: primaryKey === 'EMPTY' ? 'E' : 'F',
+            dir: String(rawItem.dir || '').trim() || (primaryKey === 'EXP_F' ? 'Export' : (primaryKey === 'IMP_F' ? 'Import' : '—')),
+            pos: posStr,
+            blk: blkStr || '—',
+            vsl: String(rawItem.vsl || '').trim().toUpperCase(),
+            voy: String(rawItem.voy || '').trim().toUpperCase(),
+            inDate: String(rawItem.inDate || '').trim(),
+            days: Math.round(dVal),
+            hq: String(rawItem.hq || '').trim(),
+            bl: String(rawItem.bl || '').trim(),
+            note: String(rawItem.note || '').trim()
+          });
         }
       };
 
@@ -12411,12 +12491,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         const isEmptyBox = feStr === 'E' || cat === 'MT' || cargoStr === 'MT';
         const isRfItem = (cat === 'RF' || Boolean(c.isRfBox) || Boolean(c.tset) || Boolean(c.tplug));
         const isDgItem = (cat === 'DG' || Boolean(c.dg));
-        addDwell(dwellMap.ALL, teuAdd, dVal);
-        if (isEmptyBox) addDwell(dwellMap.EMPTY, teuAdd, dVal);
-        else if (/exp|xuất|xuat|out/.test(dirStr)) addDwell(dwellMap.EXP_F, teuAdd, dVal);
-        else addDwell(dwellMap.IMP_F, teuAdd, dVal);
-        if (isRfItem) addDwell(dwellMap.RF, teuAdd, dVal);
-        if (isDgItem) addDwell(dwellMap.DG, teuAdd, dVal);
+        const slotPrimaryKey = isEmptyBox ? 'EMPTY' : (/exp|xuất|xuat|out/.test(dirStr) ? 'EXP_F' : 'IMP_F');
+        recordDwellSample(slotPrimaryKey, isRfItem, isDgItem, teuAdd, dVal, c, '');
         if (Number.isFinite(dVal) && dVal >= 0) {
           sumDays += dVal; cntDays++;
           if (dVal > 30) over30_cont++;
@@ -12469,12 +12545,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
             const zCat = String(zi.cat || '').toUpperCase();
             const zDir = String(zi.dir || '').toLowerCase();
             const zEmp = zFe === 'E' || zCat === 'MT' || String(zi.cargo || '').toUpperCase() === 'MT';
-            addDwell(dwellMap.ALL, zTeu, zDays);
-            if (zEmp) addDwell(dwellMap.EMPTY, zTeu, zDays);
-            else if (/exp|xuất|xuat|out/.test(zDir)) addDwell(dwellMap.EXP_F, zTeu, zDays);
-            else addDwell(dwellMap.IMP_F, zTeu, zDays);
-            if (zCat === 'RF') addDwell(dwellMap.RF, zTeu, zDays);
-            if (zCat === 'DG') addDwell(dwellMap.DG, zTeu, zDays);
+            const zPrimaryKey = zEmp ? 'EMPTY' : (/exp|xuất|xuat|out/.test(zDir) ? 'EXP_F' : 'IMP_F');
+            recordDwellSample(zPrimaryKey, zCat === 'RF', zCat === 'DG', zTeu, zDays, zi, z.zone || '');
           }
         }
       }
@@ -12527,20 +12599,28 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       const avg_tier = stackSet.size > 0 ? Number((openBlockConts / stackSet.size).toFixed(2)) : 0;
       const avg_dwell = cntDays > 0 ? Number((sumDays / cntDays).toFixed(1)) : 0;
 
-      const totalAllCont = Math.max(1, dwellMap.ALL.cnt);
-      const dwellByCargo = ['IMP_F', 'EXP_F', 'EMPTY', 'RF', 'DG', 'ALL'].map(k => {
-        const b = dwellMap[k];
-        return {
-          key: b.key,
-          label: b.label,
-          cnt: b.cnt,
-          teu: b.teu,
-          pctOfYard: Number(((b.cnt / totalAllCont) * 100).toFixed(1)),
-          avgDays: b.daysCnt > 0 ? Number((b.sumDays / b.daysCnt).toFixed(1)) : null,
-          over15: b.over15,
-          over30: b.over30
-        };
-      });
+      const finalizeDwellList = (mapObj) => {
+        const denom = Math.max(1, mapObj.ALL.cnt);
+        return ['IMP_F', 'EXP_F', 'EMPTY', 'RF', 'DG', 'ALL'].map(k => {
+          const b = mapObj[k];
+          return {
+            key: b.key,
+            label: b.label,
+            cnt: b.cnt,
+            teu: b.teu,
+            pctOfYard: Number(((b.cnt / denom) * 100).toFixed(1)),
+            avgDays: b.daysCnt > 0 ? Number((b.sumDays / b.daysCnt).toFixed(1)) : null,
+            over15: b.over15,
+            over30: b.over30,
+            over365: b.over365
+          };
+        });
+      };
+      over1YearContainers.sort((a, b) => (b.days - a.days) || a.id.localeCompare(b.id));
+      const dwellByCargo = finalizeDwellList(dwellMap);
+      const dwellByCargoNoOver1Y = finalizeDwellList(dwellMapNo1Y);
+      const over1YearCount = over1YearContainers.length;
+      const over1YearTeu = over1YearContainers.reduce((s, x) => s + (x.teu || 1), 0);
 
       return {
         stat_date: this.todayIsoVn(),
@@ -12548,7 +12628,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         total_cont: slot_cont + zone_cont,
         total_teu: c20 + c40 * 2,
         slot_cont, zone_cont,
-        yard_occ_pct, ground_occ_pct, avg_tier, avg_dwell, dwellByCargo,
+        yard_occ_pct, ground_occ_pct, avg_tier, avg_dwell,
+        dwellByCargo, dwellByCargoNoOver1Y, over1YearCount, over1YearTeu, over1YearContainers,
         free_20, free_40, over85_cnt, hotBlocks,
         rf_cont, rf_alert_cont, dg_cont, hold_cont, over30_cont, over90_cont,
         trucks_active, trucks_in_lift, trucks_out_lift, trucks_in_drop,
@@ -15342,6 +15423,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     toDate: '',
     monthFilter: '',
     berthFilter: 'ALL',
+    excludeOver1Y: (() => { try { return localStorage.getItem('chp_mk_dwell_excl_1y') === '1'; } catch (_) { return false; } })(),
+    _over1YFilter: { cargo: 'ALL', q: '' },
     _loadedOnce: false,
     _busy: false,
     _detailCache: new Map(), // storage_path -> full archive json
@@ -16193,7 +16276,11 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       const periodYardUtilPct = utilValid.length
         ? Number((utilValid.reduce((s, r) => s + r.avgUtilPct, 0) / utilValid.length).toFixed(1))
         : (liveKpi?.yard_occ_pct != null ? Number(liveKpi.yard_occ_pct) : null);
-      const dwellByCargo = Array.isArray(liveKpi?.dwellByCargo) ? liveKpi.dwellByCargo : [];
+      const dwellByCargoAll = Array.isArray(liveKpi?.dwellByCargo) ? liveKpi.dwellByCargo : [];
+      const dwellByCargoNoOver1Y = Array.isArray(liveKpi?.dwellByCargoNoOver1Y) ? liveKpi.dwellByCargoNoOver1Y : dwellByCargoAll;
+      const over1YearContainers = Array.isArray(liveKpi?.over1YearContainers) ? liveKpi.over1YearContainers : [];
+      const over1YearCount = Number(liveKpi?.over1YearCount ?? over1YearContainers.length) || 0;
+      const over1YearTeu = Number(liveKpi?.over1YearTeu ?? over1YearContainers.reduce((s, x) => s + (x.teu || 1), 0)) || 0;
 
       this._lastModel = {
         fromIso, toIso, periodDays, availHrsPerBerth, bFilter,
@@ -16202,7 +16289,10 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         berthRows, tanVuTotalBerth, scopeBerthAgg,
         craneList, qcSummary, tkSummary, allCraneSummary,
         yardMonthlyRows, periodRestowPct, periodTotalJobs, periodRehandleJobs,
-        periodYardUtilPct, liveKpi, dwellByCargo
+        periodYardUtilPct, liveKpi,
+        dwellByCargo: dwellByCargoAll,
+        dwellByCargoNoOver1Y,
+        over1YearContainers, over1YearCount, over1YearTeu
       };
       this._renderAll(this._lastModel);
     },
@@ -16257,7 +16347,13 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           <div class="mk-kpi-box sev-${ySev} clickable" onclick="HubKpiDashboard.openDetailModal('YARD_CAPACITY')">
             <small>Sử dụng Bãi (Yard Util)</small>
             <strong>${m.periodYardUtilPct != null ? m.periodYardUtilPct + '%' : '—'}</strong>
-            <div class="mk-sub">Live: ${m.liveKpi ? m.liveKpi.total_teu.toLocaleString('en-US') + ' TEU · Lưu TB ' + m.liveKpi.avg_dwell + 'n' : '—'}</div>
+            <div class="mk-sub">Live: ${(() => {
+              if (!m.liveKpi) return '—';
+              const activeDwell = this.excludeOver1Y ? (m.dwellByCargoNoOver1Y || []) : (m.dwellByCargo || []);
+              const allRow = activeDwell.find(x => x.key === 'ALL');
+              const dTxt = allRow && allRow.avgDays != null ? allRow.avgDays : m.liveKpi.avg_dwell;
+              return m.liveKpi.total_teu.toLocaleString('en-US') + ' TEU · Lưu TB ' + dTxt + 'n' + (this.excludeOver1Y && m.over1YearCount > 0 ? ' (trừ >1n)' : '');
+            })()}</div>
           </div>
           <div class="mk-kpi-box sev-${rSev} clickable" onclick="HubKpiDashboard.openDetailModal('YARD_REHANDLE')">
             <small>Đảo chuyển (Restow)</small>
@@ -16485,14 +16581,39 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           </tbody>
         </table>` : '<div style="padding:14px;text-align:center;color:var(--muted);">Chưa có dữ liệu bãi theo tháng trong kỳ lọc.</div>';
 
-      // KHU 4B: Dwell Time by Cargo Type
-      $('mkDwellCargoWrap').innerHTML = m.dwellByCargo.length ? `
+      // KHU 4B: Dwell Time by Cargo Type (hỗ trợ tích bỏ qua cont > 1 năm & xem danh sách cont > 1 năm)
+      const chk1Y = $('mkExcludeOver1YChk');
+      if (chk1Y) chk1Y.checked = Boolean(this.excludeOver1Y);
+      const btn1Y = $('mkViewOver1YBtn');
+      if (btn1Y) {
+        btn1Y.textContent = `🔍 Cont > 1 năm (${m.over1YearCount.toLocaleString('en-US')})`;
+        btn1Y.classList.toggle('is-zero', m.over1YearCount <= 0);
+      }
+      const note1Y = $('mkDwellFilterNote');
+      if (note1Y) {
+        if (this.excludeOver1Y) {
+          note1Y.innerHTML = m.over1YearCount > 0
+            ? `<span style="color:var(--cyan);font-weight:800;">✓ Đã loại ${m.over1YearCount.toLocaleString('en-US')} cont (${m.over1YearTeu.toLocaleString('en-US')} TEU) tồn &gt;365 ngày</span>`
+            : `<span style="color:var(--green);font-weight:700;">✓ Không có cont nào tồn &gt;365 ngày</span>`;
+        } else {
+          note1Y.innerHTML = m.over1YearCount > 0
+            ? `Đang tính cả <b style="color:var(--red);">${m.over1YearCount.toLocaleString('en-US')} cont</b> tồn &gt;1 năm`
+            : `Đang tính toàn bộ tồn bãi (0 cont &gt;1 năm)`;
+        }
+      }
+      const dwellRows = this.excludeOver1Y ? (m.dwellByCargoNoOver1Y || m.dwellByCargo) : m.dwellByCargo;
+      $('mkDwellCargoWrap').innerHTML = dwellRows.length ? `
         <table class="mk-tbl">
           <thead><tr>
             <th>Loại hàng</th><th class="mk-num">Số Cont</th><th class="mk-num">TEU</th>
-            <th class="mk-num">Tỷ trọng</th><th class="mk-num">Dwell Time TB</th><th class="mk-num">&gt;15 ngày</th><th class="mk-num">&gt;30 ngày</th>
+            <th class="mk-num">Tỷ trọng</th><th class="mk-num">Dwell Time TB</th><th class="mk-num">&gt;15 ngày</th><th class="mk-num">&gt;30 ngày</th><th class="mk-num">&gt;1 năm</th>
           </tr></thead>
-          <tbody>${m.dwellByCargo.map(d => `
+          <tbody>${dwellRows.map(d => {
+            const o365 = Number(d.over365 || 0);
+            const o365Cell = o365 > 0
+              ? `<span class="mk-over1y-link" onclick="HubMasterKpi.openOver1YearModal('${d.key}')" title="Bấm để xem ${o365} container ${esc(d.label)} tồn quá 365 ngày">${o365.toLocaleString('en-US')} ↗</span>`
+              : `<span style="color:var(--muted);">0</span>`;
+            return `
             <tr class="${d.key === 'ALL' ? 'mk-total-row' : ''}">
               <td><b>${d.label}</b></td>
               <td class="mk-num">${d.cnt.toLocaleString('en-US')}</td>
@@ -16501,7 +16622,9 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
               <td class="mk-num">${d.avgDays != null ? this._sevBadge(d.avgDays >= th.masterDwellRed ? 'red' : (d.avgDays >= th.masterDwellWarn ? 'warn' : 'ok'), d.avgDays + ' ngày') : '—'}</td>
               <td class="mk-num">${d.over15.toLocaleString('en-US')}</td>
               <td class="mk-num">${d.over30.toLocaleString('en-US')}</td>
-            </tr>`).join('')}
+              <td class="mk-num">${o365Cell}</td>
+            </tr>`;
+          }).join('')}
           </tbody>
         </table>` : '<div style="padding:14px;text-align:center;color:var(--muted);">Đang chờ dữ liệu tồn bãi live từ App 3...</div>';
 
@@ -16560,6 +16683,181 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           berth: c.berth || ''
         });
       }
+    },
+
+    toggleExcludeOver1Y(checked) {
+      this.excludeOver1Y = Boolean(checked);
+      try { localStorage.setItem('chp_mk_dwell_excl_1y', this.excludeOver1Y ? '1' : '0'); } catch (_) {}
+      if (this._lastModel) this._renderAll(this._lastModel);
+    },
+
+    openOver1YearModal(cargoKey = 'ALL') {
+      if (!HubAuth.canViewDetail()) {
+        toast('⛔ Quyền Khách tham quan (VIEWER) không xem được danh sách chi tiết container.', 'err');
+        return;
+      }
+      const m = this._lastModel;
+      if (!m) { toast('⚠️ Chưa có dữ liệu tồn bãi live.', 'info'); return; }
+      this._over1YFilter = { cargo: cargoKey || 'ALL', q: '' };
+      const titleEl = $('hubDetailTitle');
+      const goBtn = $('hubDetailGoAppBtn');
+      if (titleEl) titleEl.textContent = `⏳ Danh sách Container tồn bãi Tân Vũ quá 1 năm (> 365 ngày) — ${m.over1YearCount.toLocaleString('en-US')} cont`;
+      if (goBtn) {
+        goBtn.textContent = '↗ Mở App 3 · Giám sát Bãi';
+        goBtn.onclick = () => HubUI.openAppSection('app-yard', 'tab2d');
+      }
+      this.renderOver1YearModalBody();
+      $('hubDetailModal')?.classList.add('open');
+    },
+
+    renderOver1YearModalBody() {
+      const m = this._lastModel;
+      const bodyEl = $('hubDetailBody');
+      if (!m || !bodyEl) return;
+      const all = m.over1YearContainers || [];
+      const f = this._over1YFilter || { cargo: 'ALL', q: '' };
+      const q = String(f.q || '').trim().toUpperCase();
+      const filtered = all.filter(c => {
+        if (f.cargo === 'IMP_F' && c.primaryKey !== 'IMP_F') return false;
+        if (f.cargo === 'EXP_F' && c.primaryKey !== 'EXP_F') return false;
+        if (f.cargo === 'EMPTY' && c.primaryKey !== 'EMPTY') return false;
+        if (f.cargo === 'RF' && !c.isRf) return false;
+        if (f.cargo === 'DG' && !c.isDg) return false;
+        if (q) {
+          const hay = `${c.id} ${c.opr} ${c.pos} ${c.blk} ${c.vsl} ${c.voy} ${c.bl} ${c.hq} ${c.note}`.toUpperCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      const totTeu = filtered.reduce((s, x) => s + (x.teu || 1), 0);
+      const avgDays = filtered.length ? (filtered.reduce((s, x) => s + x.days, 0) / filtered.length).toFixed(1) : '—';
+      const maxDays = filtered.length ? filtered[0].days : 0;
+      const impCnt = all.filter(x => x.primaryKey === 'IMP_F').length;
+      const expCnt = all.filter(x => x.primaryKey === 'EXP_F').length;
+      const empCnt = all.filter(x => x.primaryKey === 'EMPTY').length;
+      const rfCnt = all.filter(x => x.isRf).length;
+      const dgCnt = all.filter(x => x.isDg).length;
+      const canExp = HubAuth.canExportExcel();
+
+      bodyEl.innerHTML = `
+        <div class="hub-detail-grid" style="margin-bottom:10px;">
+          <div class="hub-detail-box" style="border-left-color:var(--red);">
+            <small>Cont tồn &gt; 1 năm (Đang lọc)</small>
+            <strong>${filtered.length.toLocaleString('en-US')} cont</strong>
+            <span>${totTeu.toLocaleString('en-US')} TEU · Tổng toàn bãi: ${all.length.toLocaleString('en-US')} cont</span>
+          </div>
+          <div class="hub-detail-box" style="border-left-color:var(--amber);">
+            <small>Lâu nhất / TB nhóm &gt;1 năm</small>
+            <strong>${maxDays ? maxDays.toLocaleString('en-US') + ' ngày' : '—'}</strong>
+            <span>${maxDays ? '(' + (maxDays / 365).toFixed(1) + ' năm) · TB nhóm: ' + avgDays + ' ngày' : 'Không có dữ liệu'}</span>
+          </div>
+          <div class="hub-detail-box" style="border-left-color:var(--cyan);">
+            <small>Cơ cấu Nhập / Xuất / Vỏ</small>
+            <strong>${impCnt} / ${expCnt} / ${empCnt}</strong>
+            <span>Lạnh (RF): ${rfCnt} · Nguy hiểm (DG): ${dgCnt}</span>
+          </div>
+          <div class="hub-detail-box" style="border-left-color:var(--green);">
+            <small>Chế độ tính Dwell Time 4B</small>
+            <strong>${this.excludeOver1Y ? 'Đang bỏ qua &gt;1n' : 'Đang tính cả &gt;1n'}</strong>
+            <span><label style="cursor:pointer;font-weight:700;"><input type="checkbox" ${this.excludeOver1Y ? 'checked' : ''} onchange="HubMasterKpi.toggleExcludeOver1Y(this.checked); HubMasterKpi.renderOver1YearModalBody();" style="width:13px;height:13px;min-height:13px;vertical-align:middle;margin-right:4px;">Bỏ qua khỏi Dwell TB</label></span>
+          </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+            <select id="mkOver1YCargoSel" onchange="HubMasterKpi._over1YFilter.cargo=this.value; HubMasterKpi.renderOver1YearModalBody();" style="min-height:30px;padding:3px 8px;font-size:11.5px;font-weight:700;">
+              <option value="ALL" ${f.cargo === 'ALL' ? 'selected' : ''}>🧱 Tất cả loại hàng (${all.length})</option>
+              <option value="IMP_F" ${f.cargo === 'IMP_F' ? 'selected' : ''}>📥 Hàng Nhập Full (${impCnt})</option>
+              <option value="EXP_F" ${f.cargo === 'EXP_F' ? 'selected' : ''}>📤 Hàng Xuất Full (${expCnt})</option>
+              <option value="EMPTY" ${f.cargo === 'EMPTY' ? 'selected' : ''}>⬜ Vỏ Rỗng MT (${empCnt})</option>
+              <option value="RF" ${f.cargo === 'RF' ? 'selected' : ''}>❄️ Container Lạnh RF (${rfCnt})</option>
+              <option value="DG" ${f.cargo === 'DG' ? 'selected' : ''}>☣️ Hàng Nguy hiểm DG (${dgCnt})</option>
+            </select>
+            <input type="search" id="mkOver1YSearchInp" value="${esc(f.q || '')}" placeholder="🔎 Tìm số cont, hãng, vị trí, tàu..." oninput="HubMasterKpi._over1YFilter.q=this.value; HubMasterKpi._renderOver1YTableOnly();" style="min-height:30px;padding:3px 9px;font-size:11.5px;width:230px;">
+          </div>
+          ${canExp ? `<button type="button" class="sm primary hub-excel-btn" onclick="HubMasterKpi.exportOver1YearExcel()">📥 Xuất Excel cont &gt; 1 năm (${filtered.length})</button>` : ''}
+        </div>
+        <div class="tbl-wrap" style="max-height:54vh;" id="mkOver1YTableHost"></div>
+      `;
+      this._renderOver1YTableOnly();
+    },
+
+    _renderOver1YTableOnly() {
+      const m = this._lastModel;
+      const host = $('mkOver1YTableHost');
+      if (!m || !host) return;
+      const all = m.over1YearContainers || [];
+      const f = this._over1YFilter || { cargo: 'ALL', q: '' };
+      const q = String(f.q || '').trim().toUpperCase();
+      const rows = all.filter(c => {
+        if (f.cargo === 'IMP_F' && c.primaryKey !== 'IMP_F') return false;
+        if (f.cargo === 'EXP_F' && c.primaryKey !== 'EXP_F') return false;
+        if (f.cargo === 'EMPTY' && c.primaryKey !== 'EMPTY') return false;
+        if (f.cargo === 'RF' && !c.isRf) return false;
+        if (f.cargo === 'DG' && !c.isDg) return false;
+        if (q) {
+          const hay = `${c.id} ${c.opr} ${c.pos} ${c.blk} ${c.vsl} ${c.voy} ${c.bl} ${c.hq} ${c.note}`.toUpperCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      this._lastOver1YFiltered = rows;
+      host.innerHTML = rows.length ? `
+        <table class="data-tbl">
+          <thead><tr>
+            <th>#</th><th>Số Container</th><th>Cỡ / TEU</th><th>Loại hàng</th><th>Chủ KT</th>
+            <th>Vị trí bãi</th><th>Tàu / Chuyến</th><th>Ngày hạ bãi</th>
+            <th style="text-align:right;">Số ngày tồn</th><th>HQ / Ghi chú</th>
+          </tr></thead>
+          <tbody>${rows.map((c, i) => `
+            <tr>
+              <td style="color:var(--muted);">${i + 1}</td>
+              <td><b style="font-family:var(--mono);color:var(--cyan);">${esc(c.id)}</b></td>
+              <td style="font-family:var(--mono);">${esc(c.iso)} (${c.teu}T)</td>
+              <td>${esc(c.cargoLabel)}</td>
+              <td><b>${esc(c.opr)}</b></td>
+              <td style="font-family:var(--mono);">${esc(c.pos)}</td>
+              <td>${c.vsl ? `<b>${esc(c.vsl)}</b>${c.voy ? ' · ' + esc(c.voy) : ''}` : '—'}</td>
+              <td style="font-family:var(--mono);">${esc(c.inDate || '—')}</td>
+              <td style="text-align:right;font-family:var(--mono);"><span class="mk-badge red">${c.days.toLocaleString('en-US')}n (${(c.days / 365).toFixed(1)} năm)</span></td>
+              <td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;" title="${esc([c.hq, c.bl, c.note].filter(Boolean).join(' · '))}">${esc([c.hq, c.note].filter(Boolean).join(' · ') || '—')}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>` : '<div style="padding:20px;text-align:center;color:var(--muted);">🎉 Không có container nào tồn bãi quá 1 năm (&gt; 365 ngày) khớp điều kiện lọc.</div>';
+    },
+
+    exportOver1YearExcel() {
+      if (!HubAuth.canExportExcel()) { toast('⛔ Quyền VIEWER không được xuất Excel.', 'err'); return; }
+      if (!window.XLSX) { toast('⚠️ Thư viện Excel (SheetJS) đang nạp, vui lòng thử lại sau 2 giây.', 'err'); return; }
+      const rows = this._lastOver1YFiltered || (this._lastModel?.over1YearContainers || []);
+      if (!rows.length) { toast('ℹ️ Không có container > 1 năm để xuất.', 'info'); return; }
+      const data = rows.map((c, idx) => ({
+        'STT': idx + 1,
+        'Số Container': c.id,
+        'ISO / Cỡ': c.iso,
+        'TEU': c.teu,
+        'F/E': c.fe,
+        'Loại hàng': c.cargoLabel,
+        'Hướng': c.dir,
+        'Chủ KT': c.opr,
+        'Block / Vùng': c.blk,
+        'Vị trí bãi': c.pos,
+        'Tàu': c.vsl,
+        'Chuyến': c.voy,
+        'Ngày hạ bãi': c.inDate,
+        'Số ngày tồn': c.days,
+        'Số năm tồn': Number((c.days / 365).toFixed(2)),
+        'Hải quan': c.hq,
+        'Số B/L': c.bl,
+        'Ghi chú': c.note
+      }));
+      const ws = XLSX.utils.json_to_sheet(data);
+      const keys = Object.keys(data[0]);
+      ws['!cols'] = keys.map(k => ({ wch: Math.min(34, Math.max(k.length + 3, ...data.slice(0, 120).map(r => String(r[k] ?? '').length + 2))) }));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Cont_Ton_Tren_1_Nam');
+      const fname = `CHP_TanVu_Cont_Ton_Tren_1_Nam_${HubKpiDashboard.todayIsoVn()}.xlsx`;
+      XLSX.writeFile(wb, fname);
+      toast(`✅ Đã xuất danh sách ${rows.length} container tồn > 1 năm: ${fname}`, 'ok');
     },
 
     exportMasterExcel() {
@@ -16664,14 +16962,33 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         'Tỷ lệ Đảo chuyển TB (%)': r.restowPct ?? ''
       }));
 
-      const s6 = m.dwellByCargo.map(d => ({
+      const activeDwellRows = this.excludeOver1Y ? (m.dwellByCargoNoOver1Y || m.dwellByCargo) : m.dwellByCargo;
+      const dwellModeLbl = this.excludeOver1Y ? 'Đã bỏ qua cont > 365 ngày' : 'Bao gồm toàn bộ tồn bãi';
+      const s6 = activeDwellRows.map(d => ({
         'Loại hàng': d.label.replace(/^[^\s]+\s+/, ''),
+        'Chế độ tính': dwellModeLbl,
         'Số Container': d.cnt,
         'Tổng TEU': d.teu,
         'Tỷ trọng (%)': d.pctOfYard,
         'Dwell Time TB (ngày)': d.avgDays ?? '',
         'Tồn >15 ngày': d.over15,
-        'Tồn >30 ngày': d.over30
+        'Tồn >30 ngày': d.over30,
+        'Tồn >1 năm (>365n)': Number(d.over365 || 0)
+      }));
+
+      const s7 = (m.over1YearContainers || []).map((c, idx) => ({
+        'STT': idx + 1,
+        'Số Container': c.id,
+        'ISO / Cỡ': c.iso,
+        'TEU': c.teu,
+        'Loại hàng': c.cargoLabel,
+        'Chủ KT': c.opr,
+        'Vị trí bãi': c.pos,
+        'Tàu / Chuyến': c.vsl ? `${c.vsl}${c.voy ? ' · ' + c.voy : ''}` : '',
+        'Ngày hạ bãi': c.inDate,
+        'Số ngày tồn': c.days,
+        'Số năm tồn': Number((c.days / 365).toFixed(2)),
+        'HQ / Ghi chú': [c.hq, c.note].filter(Boolean).join(' · ')
       }));
 
       const wb = XLSX.utils.book_new();
@@ -16681,10 +16998,11 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       XLSX.utils.book_append_sheet(wb, fit(s4), '4_Chi_Tiet_Chuyen_Tau');
       XLSX.utils.book_append_sheet(wb, fit(s5), '5_Bai_MatDo_DaoChuyen_Thang');
       XLSX.utils.book_append_sheet(wb, fit(s6), '6_DwellTime_Loai_Hang');
+      XLSX.utils.book_append_sheet(wb, fit(s7), '7_Cont_Ton_Tren_1_Nam');
 
       const fname = `CHP_Master_KPI_TanVu_${m.fromIso}_to_${m.toIso}.xlsx`;
       XLSX.writeFile(wb, fname);
-      toast(`✅ Đã xuất file Excel Master KPI (6 sheet): ${fname}`, 'ok');
+      toast(`✅ Đã xuất file Excel Master KPI (7 sheet): ${fname}`, 'ok');
     }
   };
 
