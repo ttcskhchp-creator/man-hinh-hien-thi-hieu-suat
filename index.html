@@ -696,6 +696,20 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
 }
 .kpi-th-box.warn input { border-color: rgba(245, 158, 11, 0.55); }
 .kpi-th-box.red input  { border-color: rgba(239, 68, 68, 0.58); }
+.kpi-th-sec-title {
+  grid-column: 1 / -1;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  padding: 6px 10px; margin-top: 4px; border-radius: 8px;
+  background: color-mix(in srgb, var(--cyan) 10%, var(--bg-soft));
+  border-left: 3.5px solid var(--cyan); font-size: 11.5px; font-weight: 900; color: var(--ink);
+}
+.kpi-th-sec-title.is-master {
+  margin-top: 10px;
+  background: color-mix(in srgb, var(--purple) 11%, var(--bg-soft));
+  border-left-color: var(--purple);
+}
+.kpi-th-sec-title small { font-size: 10px; font-weight: 700; color: var(--muted); }
+
 
 /* Mobile fine-tuning for redesigned KPI cards (v19.23: chống tràn & đảm bảo chữ chạy ngang đủ mọi thẻ) */
 .hub-kpi-val-row { width: 100%; max-width: 100%; }
@@ -2309,7 +2323,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         <!-- CÀI ĐẶT NGƯỠNG CẢNH BÁO VÀNG / ĐỎ CHO 8 THẺ KPI TRANG HUB -->
         <div class="card" id="cardHubKpiThresholds">
           <div class="card-head">
-            <h3>🚦 Cài đặt Ngưỡng Cảnh báo Thẻ KPI (Vàng · Đỏ) <button type="button" class="q-btn" onclick="HelpModal.open('kpi_thresholds')" title="Giải thích quy tắc ngưỡng cảnh báo Vàng / Đỏ">?</button></h3>
+            <h3>🚦 Cài đặt Ngưỡng KPI &amp; Mục tiêu Tham chiếu Master (Vàng · Đỏ) <button type="button" class="q-btn" onclick="HelpModal.open('kpi_thresholds')" title="Giải thích quy tắc ngưỡng cảnh báo Vàng / Đỏ">?</button></h3>
             <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
               <span class="badge" id="thSyncBadge">Mặc định</span>
               <button type="button" class="sm ghost" onclick="HubKpiThresholds.resetDefaults('admin')">↺ Mặc định</button>
@@ -2355,6 +2369,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
                 <option value="B4">Cầu B4 (TV4)</option>
                 <option value="B5">Cầu B5 (TV5)</option>
               </select>
+              <button type="button" class="sm" onclick="HubKpiThresholds.openModal('master')" id="mkThresholdBtn" title="Cài đặt &amp; chỉnh sửa các ngưỡng mục tiêu tham chiếu Master KPI (Vàng · Đỏ)">🚦 Ngưỡng Master</button>
               <button type="button" class="sm" onclick="HubMasterKpi.refresh(true)" id="mkRefreshBtn">🔄 Làm mới</button>
               <button type="button" class="sm primary hub-excel-btn" onclick="HubMasterKpi.exportMasterExcel()" id="mkExportExcelBtn" title="Xuất toàn bộ 6 sheet Master KPI ra file Excel (.xlsx)">📥 Xuất Excel tổng (6 sheet)</button>
             </div>
@@ -2609,7 +2624,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
 <div id="kpiThresholdModal" class="modal-bg" onclick="if(event.target===this) HubUI.closeModal('kpiThresholdModal')">
   <div class="modal-box" style="width:min(760px,96vw);">
     <div class="modal-head">
-      <h3>🚦 Ngưỡng Cảnh báo Thẻ KPI (🟡 Vàng · 🔴 Đỏ)</h3>
+      <h3>🚦 Ngưỡng KPI Hub &amp; Mục tiêu Tham chiếu Master (🟡 Vàng · 🔴 Đỏ)</h3>
       <div style="display:flex;gap:5px;align-items:center;">
         <span class="badge" id="thModalSyncBadge">Mặc định</span>
         <button type="button" class="sm ghost" onclick="HubUI.closeModal('kpiThresholdModal')">✕ Đóng</button>
@@ -8990,22 +9005,40 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     over90Warn: 30,      over90Red: 60,
     trucksActiveWarn: 60, trucksActiveRed: 90,
     waitEquipWarn: 20,   waitEquipRed: 35,
-    readinessWarn: 45,   readinessRed: 90
+    readinessWarn: 45,   readinessRed: 90,
+    // Ngưỡng mục tiêu tham chiếu riêng cho Trang Master KPI Tổng hợp (v12.56)
+    masterPortStayWarn: 28,   masterPortStayRed: 36,
+    masterIdleWarn: 4,        masterIdleRed: 5,
+    masterPortNetWarn: 24,    masterPortNetRed: 30,
+    masterEquipUtilWarn: 75,  masterEquipUtilRed: 65,
+    masterCraneAchWarn: 100,  masterCraneAchRed: 90,
+    masterBmphWarn: 45,       masterBmphRed: 35,
+    masterPmphWarn: 55,       masterPmphRed: 45,
+    masterDwellWarn: 12,      masterDwellRed: 20
   };
 
   const KPI_TH_FIELDS = [
-    { group: 'Hàng 1 · Triều Hòn Dáu (Chân triều)', sub: 'Mực nước ròng thấp (≤)', dir: 'low', unit: 'm', step: '0.1', wKey: 'tideLowWarn', rKey: 'tideLowRed' },
-    { group: 'Hàng 1 · Hiệu suất bến (Cảng HP)', sub: 'Tỷ lệ sử dụng cầu bến 24h (≥)', dir: 'high', unit: '%', step: '1', wKey: 'berthUtilWarn', rKey: 'berthUtilRed' },
-    { group: 'Tân Vũ · Tàu & Cầu (NS cẩu)', sub: 'NS 60p TB mỗi cẩu (≤)', dir: 'low', unit: 'mv/h', step: '1', wKey: 'craneMphWarn', rKey: 'craneMphRed' },
-    { group: 'Tân Vũ · Sẵn sàng làm hàng TB', sub: 'Giờ chờ ATB (BP) → Cont 1 TB (≥)', dir: 'high', unit: 'phút', step: '5', wKey: 'readinessWarn', rKey: 'readinessRed' },
-    { group: 'Tân Vũ · Cẩu bờ chờ xe', sub: 'Tỷ lệ thời gian chờ xe (≥)', dir: 'high', unit: '%', step: '1', wKey: 'waitPctWarn', rKey: 'waitPctRed' },
-    { group: 'Tân Vũ · SLA Xe đầu kéo', sub: 'Tỷ lệ vòng xe đạt chuẩn (≤)', dir: 'low', unit: '%', step: '1', wKey: 'slaPctWarn', rKey: 'slaPctRed' },
-    { group: 'Tân Vũ · Tồn bãi (TEU)', sub: 'Tổng lượng TEU tồn bãi (≥)', dir: 'high', unit: 'TEU', step: '100', wKey: 'yardTeuWarn', rKey: 'yardTeuRed' },
-    { group: 'Tân Vũ · Sức chứa bãi', sub: 'Tỷ lệ lấp đầy sức chứa (≥)', dir: 'high', unit: '%', step: '1', wKey: 'yardOccWarn', rKey: 'yardOccRed' },
-    { group: 'Tân Vũ · Đảo chuyển ngày', sub: 'Tỷ lệ đảo chuyển / tổng job (≥)', dir: 'high', unit: '%', step: '1', wKey: 'rehandleWarn', rKey: 'rehandleRed' },
-    { group: 'Tân Vũ · Cont lưu >90 ngày', sub: 'Số cont lưu bãi lâu ngày (≥)', dir: 'high', unit: 'cont', step: '5', wKey: 'over90Warn', rKey: 'over90Red' },
-    { group: 'Tân Vũ · Xe đang trong bãi', sub: 'Mật độ xe tác nghiệp bãi (≥)', dir: 'high', unit: 'xe', step: '5', wKey: 'trucksActiveWarn', rKey: 'trucksActiveRed' },
-    { group: 'Tân Vũ · TB Chờ TB nâng/hạ', sub: 'Thời gian chờ thiết bị nâng/hạ (≥)', dir: 'high', unit: 'phút', step: '1', wKey: 'waitEquipWarn', rKey: 'waitEquipRed' }
+    { sec: 'hub', group: 'Hàng 1 · Triều Hòn Dáu (Chân triều)', sub: 'Mực nước ròng thấp (≤)', dir: 'low', unit: 'm', step: '0.1', wKey: 'tideLowWarn', rKey: 'tideLowRed' },
+    { sec: 'hub', group: 'Hàng 1 · Hiệu suất bến (Cảng HP & Master)', sub: 'Tỷ lệ sử dụng cầu bến (≥)', dir: 'high', unit: '%', step: '1', wKey: 'berthUtilWarn', rKey: 'berthUtilRed' },
+    { sec: 'hub', group: 'Tân Vũ · Tàu & Cầu (NS cẩu CMPH)', sub: 'NS TB mỗi cẩu (≤)', dir: 'low', unit: 'mv/h', step: '1', wKey: 'craneMphWarn', rKey: 'craneMphRed' },
+    { sec: 'hub', group: 'Tân Vũ · Sẵn sàng làm hàng (Readiness)', sub: 'Giờ chờ ATB (BP) → Cont 1 TB (≥)', dir: 'high', unit: 'phút', step: '5', wKey: 'readinessWarn', rKey: 'readinessRed' },
+    { sec: 'hub', group: 'Tân Vũ · Cẩu bờ chờ xe', sub: 'Tỷ lệ thời gian chờ xe (≥)', dir: 'high', unit: '%', step: '1', wKey: 'waitPctWarn', rKey: 'waitPctRed' },
+    { sec: 'hub', group: 'Tân Vũ · SLA Xe đầu kéo', sub: 'Tỷ lệ vòng xe đạt chuẩn (≤)', dir: 'low', unit: '%', step: '1', wKey: 'slaPctWarn', rKey: 'slaPctRed' },
+    { sec: 'hub', group: 'Tân Vũ · Tồn bãi (TEU)', sub: 'Tổng lượng TEU tồn bãi (≥)', dir: 'high', unit: 'TEU', step: '100', wKey: 'yardTeuWarn', rKey: 'yardTeuRed' },
+    { sec: 'hub', group: 'Tân Vũ · Sức chứa bãi (Yard Util)', sub: 'Tỷ lệ lấp đầy sức chứa (≥)', dir: 'high', unit: '%', step: '1', wKey: 'yardOccWarn', rKey: 'yardOccRed' },
+    { sec: 'hub', group: 'Tân Vũ · Đảo chuyển (Restow Rate)', sub: 'Tỷ lệ đảo chuyển / tổng job (≥)', dir: 'high', unit: '%', step: '1', wKey: 'rehandleWarn', rKey: 'rehandleRed' },
+    { sec: 'hub', group: 'Tân Vũ · Cont lưu >90 ngày', sub: 'Số cont lưu bãi lâu ngày (≥)', dir: 'high', unit: 'cont', step: '5', wKey: 'over90Warn', rKey: 'over90Red' },
+    { sec: 'hub', group: 'Tân Vũ · Xe đang trong bãi', sub: 'Mật độ xe tác nghiệp bãi (≥)', dir: 'high', unit: 'xe', step: '5', wKey: 'trucksActiveWarn', rKey: 'trucksActiveRed' },
+    { sec: 'hub', group: 'Tân Vũ · TB Chờ TB nâng/hạ', sub: 'Thời gian chờ thiết bị nâng/hạ (≥)', dir: 'high', unit: 'phút', step: '1', wKey: 'waitEquipWarn', rKey: 'waitEquipRed' },
+    // Nhóm 2: Ngưỡng mục tiêu tham chiếu bổ sung cho Trang Master KPI
+    { sec: 'master', group: 'Master · Port Stay Time (Nằm cảng)', sub: 'Thời gian tàu nằm cầu ATD−ATB (≥)', dir: 'high', unit: 'giờ', step: '1', wKey: 'masterPortStayWarn', rKey: 'masterPortStayRed' },
+    { sec: 'master', group: 'Master · Idle Time (Phi khai thác)', sub: 'Port Stay − Port Net TB/tàu (≥)', dir: 'high', unit: 'giờ', step: '0.5', wKey: 'masterIdleWarn', rKey: 'masterIdleRed' },
+    { sec: 'master', group: 'Master · Port Net Time (Thực làm hàng)', sub: 'Thời gian làm hàng thực tế/tàu (≥)', dir: 'high', unit: 'giờ', step: '1', wKey: 'masterPortNetWarn', rKey: 'masterPortNetRed' },
+    { sec: 'master', group: 'Master · Hiệu suất Thiết bị (Equip Util)', sub: 'Tỷ lệ giờ thực làm cẩu bờ (≤)', dir: 'low', unit: '%', step: '1', wKey: 'masterEquipUtilWarn', rKey: 'masterEquipUtilRed' },
+    { sec: 'master', group: 'Master · % Đạt Định mức Cẩu (CMPH)', sub: 'Tỷ lệ đạt ĐM từng cẩu & đội cẩu (<)', dir: 'low', unit: '%', step: '1', wKey: 'masterCraneAchWarn', rKey: 'masterCraneAchRed' },
+    { sec: 'master', group: 'Master · Năng suất tàu tổng hợp (BMPH)', sub: 'Moves / Port Stay Time (<)', dir: 'low', unit: 'mv/h', step: '1', wKey: 'masterBmphWarn', rKey: 'masterBmphRed' },
+    { sec: 'master', group: 'Master · Năng suất tàu Cảng (PMPH Net)', sub: 'Moves / Port Net Time (<)', dir: 'low', unit: 'mv/h', step: '1', wKey: 'masterPmphWarn', rKey: 'masterPmphRed' },
+    { sec: 'master', group: 'Master · Dwell Time Bãi TB', sub: 'Số ngày lưu bãi TB theo loại hàng (≥)', dir: 'high', unit: 'ngày', step: '1', wKey: 'masterDwellWarn', rKey: 'masterDwellRed' }
   ];
 
   // =========================================================================
@@ -9316,6 +9349,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           this.renderFormInto('adminKpiThresholdsMount', 'admin');
           this.updateBadges();
           if (window.HubKpiDashboard && HubKpiDashboard.lastSummary) HubKpiDashboard.render(HubKpiDashboard.lastSummary);
+          if (window.HubMasterKpi && HubMasterKpi._lastModel) HubMasterKpi._renderAll(HubMasterKpi._lastModel);
         }
         return true;
       } catch (_) { return false; }
@@ -9339,7 +9373,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       if (!host) return;
       const readOnly = (prefix === 'modal') && !this.canEditCloud() && HubAuth.isViewer();
       const disAttr = readOnly ? 'disabled' : '';
-      host.innerHTML = `<div class="kpi-th-grid">${KPI_TH_FIELDS.map(f => {
+      const renderCard = (f) => {
         const op = f.dir === 'low' ? '≤' : '≥';
         return `<div class="kpi-th-item">
           <div class="kpi-th-head">
@@ -9357,10 +9391,24 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
             </div>
           </div>
         </div>`;
-      }).join('')}</div>`;
+      };
+      const hubFields = KPI_TH_FIELDS.filter(f => f.sec !== 'master');
+      const masterFields = KPI_TH_FIELDS.filter(f => f.sec === 'master');
+      host.innerHTML = `<div class="kpi-th-grid">
+        <div class="kpi-th-sec-title" id="thSec_${prefix}_hub">
+          <span>🧭 1. Ngưỡng KPI Điều hành Hub &amp; Dùng chung Master (${hubFields.length} chỉ số)</span>
+          <small>Cầu bến · Sẵn sàng · Bãi · Đảo chuyển · Chờ xe · NS cẩu dùng chung cả Hub &amp; Master</small>
+        </div>
+        ${hubFields.map(renderCard).join('')}
+        <div class="kpi-th-sec-title is-master" id="thSec_${prefix}_master">
+          <span>📈 2. Ngưỡng Mục tiêu Tham chiếu — Trang Master KPI Tổng hợp (${masterFields.length} chỉ số)</span>
+          <small>Áp dụng trực tiếp cho Bảng Master KPI, 5 Cầu B1–B5, 14 Cẩu, Dwell Time &amp; Xuất Excel</small>
+        </div>
+        ${masterFields.map(renderCard).join('')}
+      </div>`;
     },
 
-    openModal() {
+    openModal(focusSec = '') {
       this.renderFormInto('modalKpiThresholdsMount', 'modal');
       this.updateBadges();
       const canCloud = this.canEditCloud();
@@ -9370,9 +9418,15 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       if ($('thModalNote')) {
         $('thModalNote').innerHTML = isV
           ? '👁️ Chế độ <b>VIEWER (Chỉ xem)</b>: Hiển thị ngưỡng cảnh báo <b>🟡 Vàng</b> / <b>🔴 Đỏ</b> hiện hành của hệ thống.'
-          : 'Tùy chỉnh ngưỡng cảnh báo <b>🟡 Vàng (Cảnh báo)</b> và <b>🔴 Đỏ (Báo động)</b> cho từng thẻ KPI. Bấm <b>Lưu máy này</b> để áp dụng ngay hoặc <b>Lưu Toàn hệ thống (PIN)</b> để đồng bộ mọi thiết bị.';
+          : 'Tùy chỉnh ngưỡng cảnh báo <b>🟡 Vàng (Cảnh báo)</b> và <b>🔴 Đỏ (Báo động)</b> cho cả <b>Trang Hub</b> &amp; <b>Master KPI Tổng hợp</b>. Bấm <b>Lưu máy này</b> để áp dụng ngay hoặc <b>Lưu Toàn hệ thống (PIN)</b> để đồng bộ mọi thiết bị.';
       }
       $('kpiThresholdModal').classList.add('open');
+      if (focusSec === 'master') {
+        setTimeout(() => {
+          const el = $('thSec_modal_master');
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 80);
+      }
     },
 
     readFromForm(prefix) {
@@ -9452,6 +9506,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       if ($('kpiThresholdModal')?.classList.contains('open')) this.renderFormInto('modalKpiThresholdsMount', 'modal');
       this.updateBadges();
       if (window.HubKpiDashboard && HubKpiDashboard.lastSummary) HubKpiDashboard.render(HubKpiDashboard.lastSummary);
+      if (window.HubMasterKpi && HubMasterKpi._lastModel) HubMasterKpi._renderAll(HubMasterKpi._lastModel);
     },
 
     resetDefaults(prefix) {
@@ -9464,7 +9519,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       if (prefix === 'modal') this.renderFormInto('modalKpiThresholdsMount', 'modal');
       this.updateBadges();
       if (window.HubKpiDashboard && HubKpiDashboard.lastSummary) HubKpiDashboard.render(HubKpiDashboard.lastSummary);
-      toast('↺ Đã khôi phục ngưỡng cảnh báo KPI mặc định.', 'ok');
+      if (window.HubMasterKpi && HubMasterKpi._lastModel) HubMasterKpi._renderAll(HubMasterKpi._lastModel);
+      toast('↺ Đã khôi phục ngưỡng cảnh báo KPI Hub & Master mặc định.', 'ok');
     },
 
     evalHigh(val, w, r, label, unit = '') {
@@ -16172,9 +16228,10 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       const topStrip = $('mkTopStrip');
       if (topStrip) {
         const bSev = m.scopeBerthAgg.occPct >= th.berthUtilRed ? 'red' : (m.scopeBerthAgg.occPct >= th.berthUtilWarn ? 'warn' : 'ok');
+        const psSev = m.scopeBerthAgg.avgStayHr == null ? 'info' : (m.scopeBerthAgg.avgStayHr >= th.masterPortStayRed ? 'red' : (m.scopeBerthAgg.avgStayHr >= th.masterPortStayWarn ? 'warn' : 'ok'));
         const ySev = m.periodYardUtilPct == null ? 'info' : (m.periodYardUtilPct >= th.yardOccRed ? 'red' : (m.periodYardUtilPct >= th.yardOccWarn ? 'warn' : 'ok'));
-        const rSev = m.periodRestowPct == null ? 'info' : (m.periodRestowPct >= th.rehandleRed ? 'red' : (m.periodRestowPct >= 35 ? 'warn' : 'ok'));
-        const iSev = m.scopeBerthAgg.avgIdleHr == null ? 'info' : (m.scopeBerthAgg.avgIdleHr >= 5 ? 'red' : (m.scopeBerthAgg.avgIdleHr >= 4 ? 'warn' : 'ok'));
+        const rSev = m.periodRestowPct == null ? 'info' : (m.periodRestowPct >= th.rehandleRed ? 'red' : (m.periodRestowPct >= th.rehandleWarn ? 'warn' : 'ok'));
+        const iSev = m.scopeBerthAgg.avgIdleHr == null ? 'info' : (m.scopeBerthAgg.avgIdleHr >= th.masterIdleRed ? 'red' : (m.scopeBerthAgg.avgIdleHr >= th.masterIdleWarn ? 'warn' : 'ok'));
         const cSev = m.allCraneSummary.cmphNet == null ? 'info' : (m.allCraneSummary.cmphNet < th.craneMphRed ? 'red' : (m.allCraneSummary.cmphNet < th.craneMphWarn ? 'warn' : 'ok'));
         topStrip.innerHTML = `
           <div class="mk-kpi-box sev-${bSev} clickable" onclick="HubKpiDashboard.openDetailModal('BERTH_EFFICIENCY')">
@@ -16182,7 +16239,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
             <strong>${m.scopeBerthAgg.occPct}%</strong>
             <div class="mk-sub">${m.scopeBerthAgg.callsCnt} lượt tàu · ${m.scopeBerthAgg.occHrs}h / ${m.scopeBerthAgg.availHrs}h</div>
           </div>
-          <div class="mk-kpi-box sev-ok">
+          <div class="mk-kpi-box sev-${psSev}">
             <small>Port Stay / Port Net TB</small>
             <strong>${m.scopeBerthAgg.avgStayHr != null ? m.scopeBerthAgg.avgStayHr + 'h' : '—'}</strong>
             <div class="mk-sub">Thực làm Net: ${m.scopeBerthAgg.avgNetHr != null ? m.scopeBerthAgg.avgNetHr + 'h/tàu' : '—'}</div>
@@ -16210,22 +16267,22 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         `;
       }
 
-      // KHU 1: 11 Master KPI Scorecard Table
+      // KHU 1: 11 Master KPI Scorecard Table (100% đọc động từ Cài đặt Ngưỡng HubKpiThresholds.cfg)
       const scRows = [
         {
           stt: '1', name: 'Thời gian tàu nằm cảng (Port Stay Time)', unit: 'Giờ/tàu',
           val: m.scopeBerthAgg.avgStayHr != null ? `${m.scopeBerthAgg.avgStayHr} h` : '—',
-          ref: 'Theo loại tàu/tuyến (gộp ATD−ATB)',
-          sev: m.scopeBerthAgg.avgStayHr == null ? 'info' : (m.scopeBerthAgg.avgStayHr >= 36 ? 'warn' : 'ok'),
-          stTxt: m.scopeBerthAgg.avgStayHr == null ? 'Chưa đủ mốc' : (m.scopeBerthAgg.avgStayHr >= 36 ? 'Lưu ý' : 'Ổn định'),
+          ref: `< ${th.masterPortStayWarn}h (Vàng ≥${th.masterPortStayWarn}h · Đỏ ≥${th.masterPortStayRed}h)`,
+          sev: m.scopeBerthAgg.avgStayHr == null ? 'info' : (m.scopeBerthAgg.avgStayHr >= th.masterPortStayRed ? 'red' : (m.scopeBerthAgg.avgStayHr >= th.masterPortStayWarn ? 'warn' : 'ok')),
+          stTxt: m.scopeBerthAgg.avgStayHr == null ? 'Chưa đủ mốc' : (m.scopeBerthAgg.avgStayHr >= th.masterPortStayRed ? `Vượt ${th.masterPortStayRed}h` : (m.scopeBerthAgg.avgStayHr >= th.masterPortStayWarn ? 'Cảnh báo' : `Đạt (<${th.masterPortStayWarn}h)`)),
           link: `<button type="button" class="sm mk-link-btn" onclick="HubUI.openAppSection('app-berth','search')">App 1 Lịch tàu ↗</button>`
         },
         {
           stt: '2', name: 'Thời gian tàu chờ / phi khai thác (Idle Time)', unit: 'Giờ/tàu',
           val: m.scopeBerthAgg.avgIdleHr != null ? `${m.scopeBerthAgg.avgIdleHr} h` : '—',
-          ref: '< 4–5 giờ/tàu (Port Stay − Port Net)',
-          sev: m.scopeBerthAgg.avgIdleHr == null ? 'info' : (m.scopeBerthAgg.avgIdleHr >= 5 ? 'red' : (m.scopeBerthAgg.avgIdleHr >= 4 ? 'warn' : 'ok')),
-          stTxt: m.scopeBerthAgg.avgIdleHr == null ? 'Chưa đủ mốc' : (m.scopeBerthAgg.avgIdleHr >= 5 ? 'Vượt 5h' : (m.scopeBerthAgg.avgIdleHr >= 4 ? 'Cận ngưỡng' : 'Đạt (<4h)')),
+          ref: `< ${th.masterIdleWarn}h (Vàng ≥${th.masterIdleWarn}h · Đỏ ≥${th.masterIdleRed}h)`,
+          sev: m.scopeBerthAgg.avgIdleHr == null ? 'info' : (m.scopeBerthAgg.avgIdleHr >= th.masterIdleRed ? 'red' : (m.scopeBerthAgg.avgIdleHr >= th.masterIdleWarn ? 'warn' : 'ok')),
+          stTxt: m.scopeBerthAgg.avgIdleHr == null ? 'Chưa đủ mốc' : (m.scopeBerthAgg.avgIdleHr >= th.masterIdleRed ? `Vượt ${th.masterIdleRed}h` : (m.scopeBerthAgg.avgIdleHr >= th.masterIdleWarn ? 'Cận ngưỡng' : `Đạt (<${th.masterIdleWarn}h)`)),
           link: `<button type="button" class="sm mk-link-btn" onclick="document.getElementById('mkVesselsTableWrap').scrollIntoView({behavior:'smooth'})">Xem từng tàu ↓</button>`
         },
         {
@@ -16239,15 +16296,15 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         {
           stt: '3', name: 'Thời gian làm hàng thực tế (Port Net Time)', unit: 'Giờ/tàu',
           val: m.scopeBerthAgg.avgNetHr != null ? `${m.scopeBerthAgg.avgNetHr} h` : '—',
-          ref: '< 24 giờ/tàu (trừ gián đoạn/nghỉ tàu)',
-          sev: m.scopeBerthAgg.avgNetHr == null ? 'info' : (m.scopeBerthAgg.avgNetHr > 24 ? 'warn' : 'ok'),
-          stTxt: m.scopeBerthAgg.avgNetHr == null ? 'Chưa có DL' : (m.scopeBerthAgg.avgNetHr > 24 ? '>24h' : 'Đạt (<24h)'),
+          ref: `< ${th.masterPortNetWarn}h (Vàng ≥${th.masterPortNetWarn}h · Đỏ ≥${th.masterPortNetRed}h)`,
+          sev: m.scopeBerthAgg.avgNetHr == null ? 'info' : (m.scopeBerthAgg.avgNetHr >= th.masterPortNetRed ? 'red' : (m.scopeBerthAgg.avgNetHr >= th.masterPortNetWarn ? 'warn' : 'ok')),
+          stTxt: m.scopeBerthAgg.avgNetHr == null ? 'Chưa có DL' : (m.scopeBerthAgg.avgNetHr >= th.masterPortNetRed ? `Vượt ${th.masterPortNetRed}h` : (m.scopeBerthAgg.avgNetHr >= th.masterPortNetWarn ? `≥${th.masterPortNetWarn}h` : `Đạt (<${th.masterPortNetWarn}h)`)),
           link: `<button type="button" class="sm mk-link-btn" onclick="document.getElementById('mkVesselsTableWrap').scrollIntoView({behavior:'smooth'})">Chi tiết tàu ↓</button>`
         },
         {
           stt: '4', name: 'Mức độ sử dụng cầu bến Tân Vũ (Berth Occupancy)', unit: '%',
           val: `${m.scopeBerthAgg.occPct}% (${m.scopeBerthAgg.occHrs}h / ${m.scopeBerthAgg.availHrs}h)`,
-          ref: `An toàn < ${th.berthUtilWarn}% (Đỏ ≥ ${th.berthUtilRed}%)`,
+          ref: `An toàn < ${th.berthUtilWarn}% (Vàng ≥${th.berthUtilWarn}% · Đỏ ≥${th.berthUtilRed}%)`,
           sev: m.scopeBerthAgg.occPct >= th.berthUtilRed ? 'red' : (m.scopeBerthAgg.occPct >= th.berthUtilWarn ? 'warn' : 'ok'),
           stTxt: m.scopeBerthAgg.occPct >= th.berthUtilRed ? 'Quá tải' : (m.scopeBerthAgg.occPct >= th.berthUtilWarn ? 'Căng cầu' : 'An toàn'),
           link: `<button type="button" class="sm mk-link-btn" onclick="HubKpiDashboard.openDetailModal('BERTH_EFFICIENCY')">Hiệu suất bến ↗</button>`
@@ -16255,7 +16312,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         {
           stt: '5', name: 'Tỷ lệ sử dụng bãi (Yard Utilization)', unit: '%',
           val: m.periodYardUtilPct != null ? `${m.periodYardUtilPct}%` : '—',
-          ref: `Kiểm soát < ${th.yardOccWarn}% (Đỏ ≥ ${th.yardOccRed}%)`,
+          ref: `Kiểm soát < ${th.yardOccWarn}% (Vàng ≥${th.yardOccWarn}% · Đỏ ≥${th.yardOccRed}%)`,
           sev: m.periodYardUtilPct == null ? 'info' : (m.periodYardUtilPct >= th.yardOccRed ? 'red' : (m.periodYardUtilPct >= th.yardOccWarn ? 'warn' : 'ok')),
           stTxt: m.periodYardUtilPct == null ? '—' : (m.periodYardUtilPct >= th.yardOccRed ? 'Đầy bãi' : (m.periodYardUtilPct >= th.yardOccWarn ? 'Cảnh báo' : 'Ổn định')),
           link: `<button type="button" class="sm mk-link-btn" onclick="HubKpiDashboard.openDetailModal('YARD_CAPACITY')">Sức chứa bãi ↗</button>`
@@ -16263,17 +16320,17 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         {
           stt: '6', name: 'Hiệu suất sử dụng thiết bị cẩu bờ (Equipment Utilization)', unit: '%',
           val: m.allCraneSummary.utilPct != null ? `${m.allCraneSummary.utilPct}% (${m.allCraneSummary.workingHrs}h thực)` : '—',
-          ref: '≥ 75% giờ khai thác hiệu quả (8 QC + 6 TK)',
-          sev: m.allCraneSummary.utilPct == null ? 'info' : (m.allCraneSummary.utilPct < 65 ? 'red' : (m.allCraneSummary.utilPct < 75 ? 'warn' : 'ok')),
-          stTxt: m.allCraneSummary.utilPct == null ? '—' : (m.allCraneSummary.utilPct >= 75 ? 'Hiệu quả' : 'Cần tối ưu'),
+          ref: `≥ ${th.masterEquipUtilWarn}% (Vàng <${th.masterEquipUtilWarn}% · Đỏ <${th.masterEquipUtilRed}%)`,
+          sev: m.allCraneSummary.utilPct == null ? 'info' : (m.allCraneSummary.utilPct < th.masterEquipUtilRed ? 'red' : (m.allCraneSummary.utilPct < th.masterEquipUtilWarn ? 'warn' : 'ok')),
+          stTxt: m.allCraneSummary.utilPct == null ? '—' : (m.allCraneSummary.utilPct >= th.masterEquipUtilWarn ? 'Hiệu quả' : (m.allCraneSummary.utilPct < th.masterEquipUtilRed ? 'Thấp' : 'Cần tối ưu')),
           link: `<button type="button" class="sm mk-link-btn" onclick="document.getElementById('mkCraneTableWrap').scrollIntoView({behavior:'smooth'})">Bảng 14 cẩu ↓</button>`
         },
         {
           stt: '7', name: 'Tỷ lệ đảo chuyển container (Restow / Rehandle Rate)', unit: '%',
           val: m.periodRestowPct != null ? `${m.periodRestowPct}%` : '—',
-          ref: '< 35–40% (Vàng ≥35% · Đỏ ≥50%)',
-          sev: m.periodRestowPct == null ? 'info' : (m.periodRestowPct >= 50 ? 'red' : (m.periodRestowPct >= 35 ? 'warn' : 'ok')),
-          stTxt: m.periodRestowPct == null ? '—' : (m.periodRestowPct >= 50 ? 'Rất cao' : (m.periodRestowPct >= 35 ? 'Cảnh báo' : 'Đạt (<35%)')),
+          ref: `< ${th.rehandleWarn}% (Vàng ≥${th.rehandleWarn}% · Đỏ ≥${th.rehandleRed}%)`,
+          sev: m.periodRestowPct == null ? 'info' : (m.periodRestowPct >= th.rehandleRed ? 'red' : (m.periodRestowPct >= th.rehandleWarn ? 'warn' : 'ok')),
+          stTxt: m.periodRestowPct == null ? '—' : (m.periodRestowPct >= th.rehandleRed ? 'Rất cao' : (m.periodRestowPct >= th.rehandleWarn ? 'Cảnh báo' : `Đạt (<${th.rehandleWarn}%)`)),
           link: `<button type="button" class="sm mk-link-btn" onclick="HubKpiDashboard.openDetailModal('YARD_REHANDLE')">Đảo chuyển ↗</button>`
         },
         {
@@ -16281,25 +16338,25 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           val: m.allCraneSummary.cmphNet != null
             ? `${m.allCraneSummary.cmphNet} mv/h (N: ${m.allCraneSummary.cmphImp ?? '—'} · X: ${m.allCraneSummary.cmphExp ?? '—'} · Chờ xe: ${m.allCraneSummary.waitPct ?? '—'}%)`
             : '—',
-          ref: `ĐM QC ${m.bmQcImp}/${m.bmQcExp} · TK ${m.bmTkImp}/${m.bmTkExp} mv/h`,
-          sev: m.allCraneSummary.achievePct == null ? 'info' : (m.allCraneSummary.achievePct < 90 ? 'red' : (m.allCraneSummary.achievePct < 100 ? 'warn' : 'ok')),
+          ref: `ĐM QC ${m.bmQcImp}/${m.bmQcExp} · TK ${m.bmTkImp}/${m.bmTkExp} (Đạt ≥${th.masterCraneAchWarn}% · Đỏ <${th.masterCraneAchRed}%)`,
+          sev: m.allCraneSummary.achievePct == null ? 'info' : (m.allCraneSummary.achievePct < th.masterCraneAchRed ? 'red' : (m.allCraneSummary.achievePct < th.masterCraneAchWarn ? 'warn' : 'ok')),
           stTxt: m.allCraneSummary.achievePct != null ? `Đạt ${m.allCraneSummary.achievePct}% ĐM` : '—',
           link: `<button type="button" class="sm mk-link-btn" onclick="document.getElementById('mkCraneTableWrap').scrollIntoView({behavior:'smooth'})">Chi tiết từng cẩu ↓</button>`
         },
         {
           stt: '9.1', name: 'Năng suất tàu tổng hợp (BMPH — Moves / Port Stay)', unit: 'mv/h',
           val: m.scopeBerthAgg.bmph != null ? `${m.scopeBerthAgg.bmph} mv/h` : '—',
-          ref: 'Theo nhóm cảng / số cẩu bố trí',
-          sev: m.scopeBerthAgg.bmph == null ? 'info' : (m.scopeBerthAgg.bmph >= 45 ? 'ok' : 'warn'),
-          stTxt: m.scopeBerthAgg.bmph == null ? '—' : (m.scopeBerthAgg.bmph >= 45 ? 'Tốt' : 'Theo dõi'),
+          ref: `≥ ${th.masterBmphWarn} mv/h (Vàng <${th.masterBmphWarn} · Đỏ <${th.masterBmphRed})`,
+          sev: m.scopeBerthAgg.bmph == null ? 'info' : (m.scopeBerthAgg.bmph < th.masterBmphRed ? 'red' : (m.scopeBerthAgg.bmph < th.masterBmphWarn ? 'warn' : 'ok')),
+          stTxt: m.scopeBerthAgg.bmph == null ? '—' : (m.scopeBerthAgg.bmph >= th.masterBmphWarn ? 'Tốt' : (m.scopeBerthAgg.bmph < th.masterBmphRed ? 'Thấp' : 'Theo dõi')),
           link: `<button type="button" class="sm mk-link-btn" onclick="HubUI.switchTab('overview')">Về Hub KPI ↗</button>`
         },
         {
           stt: '9.2', name: 'Năng suất tàu của Cảng (PMPH — Net / Gross)', unit: 'mv/h',
           val: m.scopeBerthAgg.pmphNet != null ? `Net ${m.scopeBerthAgg.pmphNet} · Gross ${m.scopeBerthAgg.pmphGross ?? '—'} mv/h` : '—',
-          ref: 'Theo chuẩn loại cẩu & cường độ cẩu',
-          sev: m.scopeBerthAgg.pmphNet == null ? 'info' : (m.scopeBerthAgg.pmphNet >= 55 ? 'ok' : 'warn'),
-          stTxt: m.scopeBerthAgg.pmphNet == null ? '—' : (m.scopeBerthAgg.pmphNet >= 55 ? 'Hiệu quả' : 'Theo dõi'),
+          ref: `≥ ${th.masterPmphWarn} mv/h (Vàng <${th.masterPmphWarn} · Đỏ <${th.masterPmphRed})`,
+          sev: m.scopeBerthAgg.pmphNet == null ? 'info' : (m.scopeBerthAgg.pmphNet < th.masterPmphRed ? 'red' : (m.scopeBerthAgg.pmphNet < th.masterPmphWarn ? 'warn' : 'ok')),
+          stTxt: m.scopeBerthAgg.pmphNet == null ? '—' : (m.scopeBerthAgg.pmphNet >= th.masterPmphWarn ? 'Hiệu quả' : (m.scopeBerthAgg.pmphNet < th.masterPmphRed ? 'Thấp' : 'Theo dõi')),
           link: `<button type="button" class="sm mk-link-btn" onclick="HubKpiDashboard.openTanVuVesselPicker()">Chẩn đoán Tàu ↗</button>`
         }
       ];
@@ -16388,9 +16445,9 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
           <td class="mk-num" style="color:var(--cyan);font-weight:900;">${c.cmphNet != null ? c.cmphNet : '—'}</td>
           <td class="mk-num">${c.cmphImp != null ? c.cmphImp : '—'}</td>
           <td class="mk-num">${c.cmphExp != null ? c.cmphExp : '—'}</td>
-          <td class="mk-num">${c.achievePct != null ? this._sevBadge(c.achievePct >= 100 ? 'ok' : (c.achievePct >= 90 ? 'warn' : 'red'), c.achievePct + '%') : '—'}</td>
-          <td class="mk-num">${c.waitPct != null ? this._sevBadge(c.waitPct >= 25 ? 'red' : (c.waitPct >= 15 ? 'warn' : 'ok'), `${c.waitPct}% (${c.waitMinRound}p)`) : '—'}</td>
-          <td class="mk-num">${c.utilPct != null ? c.utilPct + '%' : '—'}</td>
+          <td class="mk-num">${c.achievePct != null ? this._sevBadge(c.achievePct >= th.masterCraneAchWarn ? 'ok' : (c.achievePct >= th.masterCraneAchRed ? 'warn' : 'red'), c.achievePct + '%') : '—'}</td>
+          <td class="mk-num">${c.waitPct != null ? this._sevBadge(c.waitPct >= th.waitPctRed ? 'red' : (c.waitPct >= th.waitPctWarn ? 'warn' : 'ok'), `${c.waitPct}% (${c.waitMinRound}p)`) : '—'}</td>
+          <td class="mk-num">${c.utilPct != null ? this._sevBadge(c.utilPct < th.masterEquipUtilRed ? 'red' : (c.utilPct < th.masterEquipUtilWarn ? 'warn' : 'ok'), c.utilPct + '%') : '—'}</td>
           <td class="mk-num">${c.workingHrs} h</td>
         </tr>`;
       $('mkCraneTableWrap').innerHTML = `
@@ -16423,7 +16480,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
               <td class="mk-num">${r.avgCont != null ? r.avgCont.toLocaleString('en-US') : '—'} / <b>${r.avgTeu != null ? r.avgTeu.toLocaleString('en-US') : '—'}</b></td>
               <td class="mk-num">${r.avgUtilPct != null ? this._sevBadge(r.avgUtilPct >= th.yardOccRed ? 'red' : (r.avgUtilPct >= th.yardOccWarn ? 'warn' : 'ok'), r.avgUtilPct + '%') : '—'}</td>
               <td class="mk-num">${r.totalJobs.toLocaleString('en-US')}</td>
-              <td class="mk-num">${r.restowPct != null ? this._sevBadge(r.restowPct >= 50 ? 'red' : (r.restowPct >= 35 ? 'warn' : 'ok'), r.restowPct + '%') : '—'}</td>
+              <td class="mk-num">${r.restowPct != null ? this._sevBadge(r.restowPct >= th.rehandleRed ? 'red' : (r.restowPct >= th.rehandleWarn ? 'warn' : 'ok'), r.restowPct + '%') : '—'}</td>
             </tr>`).join('')}
           </tbody>
         </table>` : '<div style="padding:14px;text-align:center;color:var(--muted);">Chưa có dữ liệu bãi theo tháng trong kỳ lọc.</div>';
@@ -16441,7 +16498,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
               <td class="mk-num">${d.cnt.toLocaleString('en-US')}</td>
               <td class="mk-num">${d.teu.toLocaleString('en-US')}</td>
               <td class="mk-num">${d.pctOfYard}%</td>
-              <td class="mk-num">${d.avgDays != null ? this._sevBadge(d.avgDays >= 20 ? 'red' : (d.avgDays >= 12 ? 'warn' : 'ok'), d.avgDays + ' ngày') : '—'}</td>
+              <td class="mk-num">${d.avgDays != null ? this._sevBadge(d.avgDays >= th.masterDwellRed ? 'red' : (d.avgDays >= th.masterDwellWarn ? 'warn' : 'ok'), d.avgDays + ' ngày') : '—'}</td>
               <td class="mk-num">${d.over15.toLocaleString('en-US')}</td>
               <td class="mk-num">${d.over30.toLocaleString('en-US')}</td>
             </tr>`).join('')}
@@ -16455,6 +16512,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
     renderVesselsTableOnly() {
       const m = this._lastModel;
       if (!m) return;
+      const th = Object.assign({}, KPI_TH_DEFAULTS, (window.HubKpiThresholds && HubKpiThresholds.cfg) || {});
       const q = String($('mkVesselSearch')?.value || '').trim().toUpperCase();
       const rows = m.filteredCalls.filter(c => !q || String(c.vessel_name || '').toUpperCase().includes(q) || String(c.voyage || '').toUpperCase().includes(q) || String(c.berth || '').toUpperCase().includes(q));
       if ($('mkVesselCountNote')) $('mkVesselCountNote').textContent = `${rows.length} chuyến tàu`;
@@ -16475,8 +16533,8 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
               <td class="mk-num">${c.total_moves > 0 ? `<b>${c.total_moves.toLocaleString('en-US')}</b> <small style="color:var(--muted);">(${c.import_done}/${c.export_done})</small>` : '<span style="color:var(--muted);">Lịch cầu</span>'}</td>
               <td class="mk-num">${c.stayHr != null ? c.stayHr + ' h' : '—'}</td>
               <td class="mk-num">${c.netHr != null ? c.netHr + ' h' : '—'}</td>
-              <td class="mk-num">${c.idleHr != null ? this._sevBadge(c.idleHr >= 5 ? 'red' : (c.idleHr >= 4 ? 'warn' : 'ok'), c.idleHr + ' h') : '—'}</td>
-              <td class="mk-num">${c.readiness_wait_min != null ? c.readiness_wait_min + ' p' : '—'}</td>
+              <td class="mk-num">${c.idleHr != null ? this._sevBadge(c.idleHr >= th.masterIdleRed ? 'red' : (c.idleHr >= th.masterIdleWarn ? 'warn' : 'ok'), c.idleHr + ' h') : '—'}</td>
+              <td class="mk-num">${c.readiness_wait_min != null ? this._sevBadge(c.readiness_wait_min >= th.readinessRed ? 'red' : (c.readiness_wait_min >= th.readinessWarn ? 'warn' : 'ok'), c.readiness_wait_min + ' p') : '—'}</td>
               <td class="mk-num">${c.bmph ?? '—'}</td>
               <td class="mk-num" style="color:var(--cyan);font-weight:900;">${c.pmphNet ?? '—'}</td>
               <td class="mk-num">${c.wait_truck_pct != null ? c.wait_truck_pct + '%' : '—'}</td>
@@ -16523,22 +16581,23 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         return ws;
       };
 
+      const th = Object.assign({}, KPI_TH_DEFAULTS, (window.HubKpiThresholds && HubKpiThresholds.cfg) || {});
       const s1 = [
         { 'STT': '0', 'Chỉ tiêu Master KPI': 'Kỳ báo cáo & Phạm vi', 'Đơn vị': 'Ngày', 'Giá trị': `${this._fmtVnDate(m.fromIso)} → ${this._fmtVnDate(m.toIso)} (${m.periodDays} ngày · ${m.bFilter === 'ALL' ? 'Cả 5 cầu B1–B5' : 'Cầu ' + m.bFilter})`, 'Ngưỡng tham chiếu': `${m.filteredCalls.length} lượt tàu · ${m.scopeBerthAgg.totalMoves} moves` },
-        { 'STT': '1', 'Chỉ tiêu Master KPI': 'Thời gian tàu nằm cảng (Port Stay Time)', 'Đơn vị': 'Giờ/tàu', 'Giá trị': m.scopeBerthAgg.avgStayHr ?? '', 'Ngưỡng tham chiếu': 'Theo loại tàu/tuyến (ATD − ATB)' },
-        { 'STT': '2', 'Chỉ tiêu Master KPI': 'Thời gian tàu chờ / phi khai thác (Idle Time)', 'Đơn vị': 'Giờ/tàu', 'Giá trị': m.scopeBerthAgg.avgIdleHr ?? '', 'Ngưỡng tham chiếu': '< 4–5 giờ/tàu (Port Stay − Port Net)' },
-        { 'STT': '2.1', 'Chỉ tiêu Master KPI': 'Thời gian sẵn sàng làm hàng (Vessel Readiness)', 'Đơn vị': 'Phút', 'Giá trị': m.scopeBerthAgg.avgRdMin ?? '', 'Ngưỡng tham chiếu': 'ATB → Container đầu tiên (< 45p)' },
-        { 'STT': '3', 'Chỉ tiêu Master KPI': 'Thời gian làm hàng thực tế (Port Net Time)', 'Đơn vị': 'Giờ/tàu', 'Giá trị': m.scopeBerthAgg.avgNetHr ?? '', 'Ngưỡng tham chiếu': '< 24 giờ/tàu' },
-        { 'STT': '4', 'Chỉ tiêu Master KPI': 'Mức độ sử dụng cầu bến Tân Vũ (Berth Occupancy)', 'Đơn vị': '%', 'Giá trị': m.scopeBerthAgg.occPct, 'Ngưỡng tham chiếu': `${m.scopeBerthAgg.occHrs}h / ${m.scopeBerthAgg.availHrs}h (< 75–90%)` },
-        { 'STT': '5', 'Chỉ tiêu Master KPI': 'Tỷ lệ sử dụng bãi (Yard Utilization)', 'Đơn vị': '%', 'Giá trị': m.periodYardUtilPct ?? '', 'Ngưỡng tham chiếu': '< 70–85%' },
-        { 'STT': '6', 'Chỉ tiêu Master KPI': 'Hiệu suất sử dụng thiết bị cẩu bờ (Equipment Utilization)', 'Đơn vị': '%', 'Giá trị': m.allCraneSummary.utilPct ?? '', 'Ngưỡng tham chiếu': '≥ 75% (8 QC + 6 TK)' },
-        { 'STT': '7', 'Chỉ tiêu Master KPI': 'Tỷ lệ đảo chuyển container (Restow Rate)', 'Đơn vị': '%', 'Giá trị': m.periodRestowPct ?? '', 'Ngưỡng tham chiếu': '< 35–40%' },
-        { 'STT': '8', 'Chỉ tiêu Master KPI': 'Năng suất cẩu bờ Tổng (CMPH)', 'Đơn vị': 'mv/h', 'Giá trị': m.allCraneSummary.cmphNet ?? '', 'Ngưỡng tham chiếu': `ĐM QC ${m.bmQcImp}/${m.bmQcExp} · TK ${m.bmTkImp}/${m.bmTkExp}` },
+        { 'STT': '1', 'Chỉ tiêu Master KPI': 'Thời gian tàu nằm cảng (Port Stay Time)', 'Đơn vị': 'Giờ/tàu', 'Giá trị': m.scopeBerthAgg.avgStayHr ?? '', 'Ngưỡng tham chiếu': `< ${th.masterPortStayWarn}h (Đỏ ≥ ${th.masterPortStayRed}h · ATD−ATB)` },
+        { 'STT': '2', 'Chỉ tiêu Master KPI': 'Thời gian tàu chờ / phi khai thác (Idle Time)', 'Đơn vị': 'Giờ/tàu', 'Giá trị': m.scopeBerthAgg.avgIdleHr ?? '', 'Ngưỡng tham chiếu': `< ${th.masterIdleWarn}h (Đỏ ≥ ${th.masterIdleRed}h · Port Stay − Port Net)` },
+        { 'STT': '2.1', 'Chỉ tiêu Master KPI': 'Thời gian sẵn sàng làm hàng (Vessel Readiness)', 'Đơn vị': 'Phút', 'Giá trị': m.scopeBerthAgg.avgRdMin ?? '', 'Ngưỡng tham chiếu': `< ${th.readinessWarn}p (Đỏ ≥ ${th.readinessRed}p · ATB→Cont 1)` },
+        { 'STT': '3', 'Chỉ tiêu Master KPI': 'Thời gian làm hàng thực tế (Port Net Time)', 'Đơn vị': 'Giờ/tàu', 'Giá trị': m.scopeBerthAgg.avgNetHr ?? '', 'Ngưỡng tham chiếu': `< ${th.masterPortNetWarn}h (Đỏ ≥ ${th.masterPortNetRed}h)` },
+        { 'STT': '4', 'Chỉ tiêu Master KPI': 'Mức độ sử dụng cầu bến Tân Vũ (Berth Occupancy)', 'Đơn vị': '%', 'Giá trị': m.scopeBerthAgg.occPct, 'Ngưỡng tham chiếu': `${m.scopeBerthAgg.occHrs}h / ${m.scopeBerthAgg.availHrs}h (< ${th.berthUtilWarn}% · Đỏ ≥ ${th.berthUtilRed}%)` },
+        { 'STT': '5', 'Chỉ tiêu Master KPI': 'Tỷ lệ sử dụng bãi (Yard Utilization)', 'Đơn vị': '%', 'Giá trị': m.periodYardUtilPct ?? '', 'Ngưỡng tham chiếu': `< ${th.yardOccWarn}% (Đỏ ≥ ${th.yardOccRed}%)` },
+        { 'STT': '6', 'Chỉ tiêu Master KPI': 'Hiệu suất sử dụng thiết bị cẩu bờ (Equipment Utilization)', 'Đơn vị': '%', 'Giá trị': m.allCraneSummary.utilPct ?? '', 'Ngưỡng tham chiếu': `≥ ${th.masterEquipUtilWarn}% (Đỏ < ${th.masterEquipUtilRed}% · 8 QC + 6 TK)` },
+        { 'STT': '7', 'Chỉ tiêu Master KPI': 'Tỷ lệ đảo chuyển container (Restow Rate)', 'Đơn vị': '%', 'Giá trị': m.periodRestowPct ?? '', 'Ngưỡng tham chiếu': `< ${th.rehandleWarn}% (Đỏ ≥ ${th.rehandleRed}%)` },
+        { 'STT': '8', 'Chỉ tiêu Master KPI': 'Năng suất cẩu bờ Tổng (CMPH)', 'Đơn vị': 'mv/h', 'Giá trị': m.allCraneSummary.cmphNet ?? '', 'Ngưỡng tham chiếu': `ĐM QC ${m.bmQcImp}/${m.bmQcExp} · TK ${m.bmTkImp}/${m.bmTkExp} (Đạt ≥${th.masterCraneAchWarn}%)` },
         { 'STT': '8.1', 'Chỉ tiêu Master KPI': 'Năng suất cẩu hàng Nhập (CMPH - Import)', 'Đơn vị': 'mv/h', 'Giá trị': m.allCraneSummary.cmphImp ?? '', 'Ngưỡng tham chiếu': `QC ${m.bmQcImp} / TK ${m.bmTkImp}` },
         { 'STT': '8.2', 'Chỉ tiêu Master KPI': 'Năng suất cẩu hàng Xuất (CMPH - Export)', 'Đơn vị': 'mv/h', 'Giá trị': m.allCraneSummary.cmphExp ?? '', 'Ngưỡng tham chiếu': `QC ${m.bmQcExp} / TK ${m.bmTkExp}` },
-        { 'STT': '8.3', 'Chỉ tiêu Master KPI': 'Thời gian cẩu chờ xe (Tổng hợp)', 'Đơn vị': '% / phút', 'Giá trị': m.allCraneSummary.waitPct != null ? `${m.allCraneSummary.waitPct}% (${m.allCraneSummary.waitMinRound}p)` : '', 'Ngưỡng tham chiếu': '< 15% (Đỏ ≥ 25%)' },
-        { 'STT': '9.1', 'Chỉ tiêu Master KPI': 'Năng suất tàu tổng hợp (BMPH)', 'Đơn vị': 'mv/h', 'Giá trị': m.scopeBerthAgg.bmph ?? '', 'Ngưỡng tham chiếu': 'Moves / Port Stay Time' },
-        { 'STT': '9.2', 'Chỉ tiêu Master KPI': 'Năng suất tàu của Cảng (PMPH - Net)', 'Đơn vị': 'mv/h', 'Giá trị': m.scopeBerthAgg.pmphNet ?? '', 'Ngưỡng tham chiếu': `Gross: ${m.scopeBerthAgg.pmphGross ?? '—'} mv/h` }
+        { 'STT': '8.3', 'Chỉ tiêu Master KPI': 'Thời gian cẩu chờ xe (Tổng hợp)', 'Đơn vị': '% / phút', 'Giá trị': m.allCraneSummary.waitPct != null ? `${m.allCraneSummary.waitPct}% (${m.allCraneSummary.waitMinRound}p)` : '', 'Ngưỡng tham chiếu': `< ${th.waitPctWarn}% (Đỏ ≥ ${th.waitPctRed}%)` },
+        { 'STT': '9.1', 'Chỉ tiêu Master KPI': 'Năng suất tàu tổng hợp (BMPH)', 'Đơn vị': 'mv/h', 'Giá trị': m.scopeBerthAgg.bmph ?? '', 'Ngưỡng tham chiếu': `≥ ${th.masterBmphWarn} mv/h (Đỏ < ${th.masterBmphRed})` },
+        { 'STT': '9.2', 'Chỉ tiêu Master KPI': 'Năng suất tàu của Cảng (PMPH - Net)', 'Đơn vị': 'mv/h', 'Giá trị': m.scopeBerthAgg.pmphNet ?? '', 'Ngưỡng tham chiếu': `≥ ${th.masterPmphWarn} mv/h (Đỏ < ${th.masterPmphRed} · Gross: ${m.scopeBerthAgg.pmphGross ?? '—'})` }
       ];
 
       const s2 = [...m.berthRows, m.tanVuTotalBerth].map(b => ({
