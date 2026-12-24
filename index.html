@@ -12405,12 +12405,12 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
       let c20 = 0, c40 = 0, rf_cont = 0, rf_alert_cont = 0, dg_cont = 0, hold_cont = 0, over30_cont = 0, over90_cont = 0;
       let sumDays = 0, cntDays = 0;
       const makeDwellBuckets = () => ({
-        IMP_F: { key: 'IMP_F', label: '📥 Hàng Nhập (Full)', cnt: 0, teu: 0, sumDays: 0, daysCnt: 0, over15: 0, over30: 0, over365: 0 },
-        EXP_F: { key: 'EXP_F', label: '📤 Hàng Xuất (Full)', cnt: 0, teu: 0, sumDays: 0, daysCnt: 0, over15: 0, over30: 0, over365: 0 },
-        EMPTY: { key: 'EMPTY', label: '⬜ Vỏ Rỗng (MT / Empty)', cnt: 0, teu: 0, sumDays: 0, daysCnt: 0, over15: 0, over30: 0, over365: 0 },
-        RF:    { key: 'RF',    label: '❄️ Container Lạnh (RF)', cnt: 0, teu: 0, sumDays: 0, daysCnt: 0, over15: 0, over30: 0, over365: 0 },
-        DG:    { key: 'DG',    label: '☣️ Hàng Nguy hiểm (DG/IMO)', cnt: 0, teu: 0, sumDays: 0, daysCnt: 0, over15: 0, over30: 0, over365: 0 },
-        ALL:   { key: 'ALL',   label: '🧱 Toàn bãi Tân Vũ', cnt: 0, teu: 0, sumDays: 0, daysCnt: 0, over15: 0, over30: 0, over365: 0 }
+        IMP_F: { key: 'IMP_F', label: '📥 Hàng Nhập (Full)', cnt: 0, teu: 0, sumDays: 0, daysCnt: 0, over30: 0, over60: 0, over90: 0, over365: 0 },
+        EXP_F: { key: 'EXP_F', label: '📤 Hàng Xuất (Full)', cnt: 0, teu: 0, sumDays: 0, daysCnt: 0, over30: 0, over60: 0, over90: 0, over365: 0 },
+        EMPTY: { key: 'EMPTY', label: '⬜ Vỏ Rỗng (MT / Empty)', cnt: 0, teu: 0, sumDays: 0, daysCnt: 0, over30: 0, over60: 0, over90: 0, over365: 0 },
+        RF:    { key: 'RF',    label: '❄️ Container Lạnh (RF)', cnt: 0, teu: 0, sumDays: 0, daysCnt: 0, over30: 0, over60: 0, over90: 0, over365: 0 },
+        DG:    { key: 'DG',    label: '☣️ Hàng Nguy hiểm (DG/IMO)', cnt: 0, teu: 0, sumDays: 0, daysCnt: 0, over30: 0, over60: 0, over90: 0, over365: 0 },
+        ALL:   { key: 'ALL',   label: '🧱 Toàn bãi Tân Vũ', cnt: 0, teu: 0, sumDays: 0, daysCnt: 0, over30: 0, over60: 0, over90: 0, over365: 0 }
       });
       const dwellMap = makeDwellBuckets();
       const dwellMapNo1Y = makeDwellBuckets();
@@ -12426,8 +12426,9 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         if (Number.isFinite(dVal) && dVal >= 0) {
           bucket.sumDays += dVal;
           bucket.daysCnt++;
-          if (dVal > 15) bucket.over15++;
           if (dVal > 30) bucket.over30++;
+          if (dVal > 60) bucket.over60++;
+          if (dVal > 90) bucket.over90++;
         }
       };
       const recordDwellSample = (primaryKey, isRfItem, isDgItem, teuAdd, dVal, rawItem, zoneName = '') => {
@@ -12610,8 +12611,9 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
             teu: b.teu,
             pctOfYard: Number(((b.cnt / denom) * 100).toFixed(1)),
             avgDays: b.daysCnt > 0 ? Number((b.sumDays / b.daysCnt).toFixed(1)) : null,
-            over15: b.over15,
             over30: b.over30,
+            over60: b.over60,
+            over90: b.over90,
             over365: b.over365
           };
         });
@@ -16606,7 +16608,7 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         <table class="mk-tbl">
           <thead><tr>
             <th>Loại hàng</th><th class="mk-num">Số Cont</th><th class="mk-num">TEU</th>
-            <th class="mk-num">Tỷ trọng</th><th class="mk-num">Dwell Time TB</th><th class="mk-num">&gt;15 ngày</th><th class="mk-num">&gt;30 ngày</th><th class="mk-num">&gt;1 năm</th>
+            <th class="mk-num">Tỷ trọng</th><th class="mk-num">Dwell Time TB</th><th class="mk-num">&gt;30 ngày</th><th class="mk-num">&gt;60 ngày</th><th class="mk-num">&gt;90 ngày</th><th class="mk-num">&gt;1 năm</th>
           </tr></thead>
           <tbody>${dwellRows.map(d => {
             const o365 = Number(d.over365 || 0);
@@ -16620,8 +16622,9 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
               <td class="mk-num">${d.teu.toLocaleString('en-US')}</td>
               <td class="mk-num">${d.pctOfYard}%</td>
               <td class="mk-num">${d.avgDays != null ? this._sevBadge(d.avgDays >= th.masterDwellRed ? 'red' : (d.avgDays >= th.masterDwellWarn ? 'warn' : 'ok'), d.avgDays + ' ngày') : '—'}</td>
-              <td class="mk-num">${d.over15.toLocaleString('en-US')}</td>
-              <td class="mk-num">${d.over30.toLocaleString('en-US')}</td>
+              <td class="mk-num">${Number(d.over30 || 0).toLocaleString('en-US')}</td>
+              <td class="mk-num">${Number(d.over60 || 0).toLocaleString('en-US')}</td>
+              <td class="mk-num">${Number(d.over90 || 0).toLocaleString('en-US')}</td>
               <td class="mk-num">${o365Cell}</td>
             </tr>`;
           }).join('')}
@@ -16971,8 +16974,9 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
         'Tổng TEU': d.teu,
         'Tỷ trọng (%)': d.pctOfYard,
         'Dwell Time TB (ngày)': d.avgDays ?? '',
-        'Tồn >15 ngày': d.over15,
-        'Tồn >30 ngày': d.over30,
+        'Tồn >30 ngày': Number(d.over30 || 0),
+        'Tồn >60 ngày': Number(d.over60 || 0),
+        'Tồn >90 ngày': Number(d.over90 || 0),
         'Tồn >1 năm (>365n)': Number(d.over365 || 0)
       }));
 
