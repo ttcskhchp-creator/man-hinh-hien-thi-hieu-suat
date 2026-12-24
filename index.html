@@ -2509,7 +2509,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           <div class="mk-footnote">
             <b>ℹ️ Ghi chú phạm vi dữ liệu tự động:</b>
             (1) <b>Port Stay Time</b> (<code>ATD/ETD − ATB/ETB</code>) đã gộp chung thay cho <i>Turnaround từ phao neo (ATA)</i> để tránh trùng lặp và do TOS không ghi mốc phao neo.
-            (2) <b>Thời gian cẩu chờ xe</b> thống kê tổng hợp theo từng cẩu/tàu (không tách CY-CY vs Ship-side do PL-TOS không có trường phân loại).
+            (2) <b>Phân tách CY vs Shipside (Hàng xuất):</b> Căn cứ cột <code>Phương án ra = Xuất giao thẳng</code> tại màn hình <i>Thay đổi CV tàu</i> (PL-TOS) để tách riêng Xe kéo nội bãi (CY) với Xe bãi ngoài chạy Shipside, tính <b>Tỷ lệ Shipside hàng xuất (%)</b> mỗi tàu và tách riêng thời gian <b>Cẩu chờ xe CY</b> vs <b>Cẩu chờ xe Shipside</b> (Hàng nhập giao thẳng nếu phát sinh được mở ngoặc ghi chú riêng tại cột Nhập).
             (3) Các tài liệu quản trị tĩnh không có trong CSDL tự động (tuổi đời/thiết kế gốc cẩu, chính sách lưu bãi, quy trình &amp; RACI Ship-side) được ẩn gọn theo đúng quy tắc chỉ hiển thị chỉ tiêu có dữ liệu thật.
           </div>
         </div>
@@ -12306,13 +12306,13 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       if (safeTab === 'app-berth') HubFrames.ensureLoaded('berth');
       else if (safeTab === 'app-export') HubFrames.ensureLoaded('export');
       else if (safeTab === 'app-yard') HubFrames.ensureLoaded('yard');
-      if (window.HubSubNav && typeof window.HubSubNav.notifyFrameVisibility === 'function') {
-        window.HubSubNav.notifyFrameVisibility(safeTab);
-      }
       else if (safeTab === 'bots') BotHub.refreshAll(false);
       else if (safeTab === 'admin') { if (window.HubStorageHealth) HubStorageHealth.refresh(false); }
       else if (safeTab === 'master-kpi') { if (window.HubMasterKpi) HubMasterKpi.ensureLoaded(false); }
       else if (safeTab === 'overview') { BotHub.refreshAll(false); if (window.HubKpiDashboard) { const fromExport = (prevTab === 'app-export'); if (fromExport && window.VesselOpsGateway?.invalidateCache) window.VesselOpsGateway.invalidateCache(); HubKpiDashboard.refresh(fromExport); setTimeout(() => HubKpiDashboard.scheduleMarqueeSync(), 120); } }
+      if (window.HubSubNav && typeof window.HubSubNav.notifyFrameVisibility === 'function') {
+        window.HubSubNav.notifyFrameVisibility(safeTab);
+      }
     }
   };
 
@@ -15866,6 +15866,14 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
               last_move_at: rec.last_move_at || existing.last_move_at,
               wait_truck_pct: rec.wait_truck_pct ?? existing.wait_truck_pct,
               wait_total_mins: rec.wait_total_mins ?? existing.wait_total_mins,
+              wait_cy_min: rec.wait_cy_min ?? existing.wait_cy_min,
+              wait_shipside_min: rec.wait_shipside_min ?? existing.wait_shipside_min,
+              exp_shipside_done: rec.exp_shipside_done ?? existing.exp_shipside_done,
+              exp_shipside_total: rec.exp_shipside_total ?? existing.exp_shipside_total,
+              exp_shipside_pct: rec.exp_shipside_pct ?? existing.exp_shipside_pct,
+              imp_direct_done: rec.imp_direct_done ?? existing.imp_direct_done,
+              cy_trucks_count: rec.cy_trucks_count ?? existing.cy_trucks_count,
+              shipside_trucks_count: rec.shipside_trucks_count ?? existing.shipside_trucks_count,
               readiness_wait_min: rec.readiness_wait_min ?? existing.readiness_wait_min,
               craneRows: (rec.craneRows && rec.craneRows.length) ? rec.craneRows : existing.craneRows,
               isLive: existing.isLive || rec.isLive
@@ -15895,23 +15903,37 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           const prev = map.get(cid) || {
             id: cid, type: cid.startsWith('TK') ? 'TK' : 'QC',
             moves: 0, impMoves: 0, expMoves: 0,
+            expShipsideMoves: 0, impDirectMoves: 0,
             workingMin: 0, downtimeMin: 0, waitMin: 0,
+            waitCyMin: 0, waitShipsideMin: 0, hasWaitSplit: false,
             netMph: 0, grossMph: 0, impMph: 0, expMph: 0
           };
           const mv = Number(c.moves_done ?? c.totalMoves ?? c.moves ?? c.c ?? 0) || 0;
           const imp = Number(c.imp_moves ?? c.import_done ?? c.impMoves ?? c.imp ?? 0) || 0;
           const exp = Number(c.exp_moves ?? c.export_done ?? c.expMoves ?? c.exp ?? 0) || 0;
+          const expSs = Number(c.exp_shipside_moves ?? c.expShipsideMoves ?? c.exp_shipside_done ?? 0) || 0;
+          const impDir = Number(c.imp_direct_moves ?? c.impDirectMoves ?? c.imp_direct_done ?? 0) || 0;
           const wMin = Number(c.working_min ?? c.activeMin ?? ((Number(c.active_hours || c.activeHours || 0)) * 60)) || 0;
           const dMin = Number(c.downtime_min ?? c.stopMin ?? c.totalStopMin ?? 0) || 0;
           const wtMin = Number(c.wait_truck_min ?? c.waitMin ?? c.truckWaitMin ?? 0) || 0;
+          const wCy = c.wait_cy_min ?? c.waitCyMin;
+          const wSs = c.wait_shipside_min ?? c.waitShipsideMin;
+          const hasSplit = (wCy !== undefined && wCy !== null) || (wSs !== undefined && wSs !== null);
           const nMph = Number(c.net_mph ?? c.netMph ?? c.avg_rate ?? 0) || 0;
           const gMph = Number(c.gross_mph ?? c.grossMph ?? 0) || 0;
           if (fromEta || mv >= prev.moves) {
             if (mv > 0) prev.moves = mv;
             if (imp > 0 || exp > 0) { prev.impMoves = imp; prev.expMoves = exp; }
+            if (expSs > 0) prev.expShipsideMoves = expSs;
+            if (impDir > 0) prev.impDirectMoves = impDir;
             if (wMin > 0) prev.workingMin = wMin;
             if (dMin > 0) prev.downtimeMin = dMin;
             if (wtMin > 0) prev.waitMin = wtMin;
+            if (hasSplit) {
+              prev.waitCyMin = Number(wCy || 0) || 0;
+              prev.waitShipsideMin = Number(wSs || 0) || 0;
+              prev.hasWaitSplit = true;
+            }
             if (nMph > 0) prev.netMph = nMph;
             if (gMph > 0) prev.grossMph = gMph;
             if (Number(c.impMph) > 0) prev.impMph = Number(c.impMph);
@@ -15956,6 +15978,19 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         const craneRows = extractCraneRows(det);
         const waitPct = Number(r.wait_truck_pct ?? det?.metadata?.wait_truck_pct ?? det?.truck_wait_stats?.fleet_wait_summary?.waitTruckPct ?? NaN);
         const waitMins = Number(r.wait_total_mins ?? det?.wait_total_mins ?? 0) || 0;
+        const detFl = det?.truck_wait_stats?.equip_truck_analytics?.fleet || {};
+        const detFw = det?.truck_wait_stats?.fleet_wait_summary || {};
+        const detSs = det?.truck_wait_stats?.shipside_summary || {};
+        const detMeta = det?.metadata || r.metadata || {};
+        const waitCyMinVal = detMeta.wait_cy_min ?? detFl.craneWaitCyMin ?? detFw.waitCyMin ?? detSs.wait_cy_min ?? null;
+        const waitSsMinVal = detMeta.wait_shipside_min ?? detFl.craneWaitShipsideMin ?? detFw.waitShipsideMin ?? detSs.wait_shipside_min ?? null;
+        const expSsDoneVal = Number(detMeta.exp_shipside_done ?? detFl.expShipsideDone ?? detFw.expShipsideDone ?? detSs.exp_shipside_done ?? 0) || 0;
+        const expSsTotVal  = Number(detMeta.exp_shipside_total ?? detFl.expShipsideTotal ?? detFw.expShipsideTotal ?? detSs.exp_shipside_total ?? expSsDoneVal) || 0;
+        const expSsPctRaw  = detMeta.exp_shipside_pct ?? detFl.expShipsidePct ?? detFw.expShipsidePct ?? detSs.exp_shipside_pct ?? null;
+        const expSsPctVal  = (expSsPctRaw != null && Number.isFinite(Number(expSsPctRaw))) ? Number(expSsPctRaw) : (expDone > 0 && expSsDoneVal > 0 ? Number(((expSsDoneVal / expDone) * 100).toFixed(1)) : null);
+        const impDirDoneVal = Number(detMeta.imp_direct_done ?? detFl.impDirectDone ?? detFw.impDirectDone ?? detSs.imp_direct_done ?? 0) || 0;
+        const cyTrkCnt = Number(detMeta.cy_trucks_count ?? detFl.cyTruckCount ?? detSs.cy_trucks_count ?? 0) || 0;
+        const ssTrkCnt = Number(detMeta.shipside_trucks_count ?? detFl.shipsideTruckCount ?? detSs.shipside_trucks_count ?? 0) || 0;
         addOrMergeCall({
           archive_id: r.archive_id,
           session_id: r.session_id,
@@ -15979,6 +16014,14 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           vessel_net_mph: Number(r.vessel_net_mph ?? det?.vessel_net_mph ?? 0) || (netHrs > 0 ? totalMoves / netHrs : 0),
           wait_truck_pct: Number.isFinite(waitPct) ? waitPct : null,
           wait_total_mins: waitMins,
+          wait_cy_min: waitCyMinVal != null ? Number(waitCyMinVal) : null,
+          wait_shipside_min: waitSsMinVal != null ? Number(waitSsMinVal) : null,
+          exp_shipside_done: expSsDoneVal,
+          exp_shipside_total: expSsTotVal,
+          exp_shipside_pct: expSsPctVal,
+          imp_direct_done: impDirDoneVal,
+          cy_trucks_count: cyTrkCnt,
+          shipside_trucks_count: ssTrkCnt,
           readiness_wait_min: r.readiness_wait_min != null ? Number(r.readiness_wait_min) : null,
           craneRows,
           isLive: false
@@ -16029,6 +16072,14 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           vessel_net_mph: Number(vp.net_mph || 0) || (netHrs > 0 ? totalMoves / netHrs : 0),
           wait_truck_pct: v.truck_wait?.wait_pct != null ? Number(v.truck_wait.wait_pct) : null,
           wait_total_mins: Number(v.truck_wait?.wait_total_mins || 0),
+          wait_cy_min: (v.truck_wait?.crane_wait?.wait_cy_min ?? v.equip_truck_analytics?.fleet?.craneWaitCyMin) ?? null,
+          wait_shipside_min: (v.truck_wait?.crane_wait?.wait_shipside_min ?? v.equip_truck_analytics?.fleet?.craneWaitShipsideMin) ?? null,
+          exp_shipside_done: Number(v.truck_wait?.shipside_summary?.exp_shipside_done ?? v.equip_truck_analytics?.fleet?.expShipsideDone ?? 0) || 0,
+          exp_shipside_total: Number(v.truck_wait?.shipside_summary?.exp_shipside_total ?? v.equip_truck_analytics?.fleet?.expShipsideTotal ?? 0) || 0,
+          exp_shipside_pct: (v.truck_wait?.shipside_summary?.exp_shipside_pct ?? v.equip_truck_analytics?.fleet?.expShipsidePct) != null ? Number(v.truck_wait?.shipside_summary?.exp_shipside_pct ?? v.equip_truck_analytics?.fleet?.expShipsidePct) : null,
+          imp_direct_done: Number(v.truck_wait?.shipside_summary?.imp_direct_done ?? v.equip_truck_analytics?.fleet?.impDirectDone ?? 0) || 0,
+          cy_trucks_count: Number(v.truck_wait?.tractor_cycle?.cy_trucks_count ?? v.equip_truck_analytics?.fleet?.cyTruckCount ?? 0) || 0,
+          shipside_trucks_count: Number(v.truck_wait?.tractor_cycle?.shipside_trucks_count ?? v.equip_truck_analytics?.fleet?.shipsideTruckCount ?? 0) || 0,
           readiness_wait_min: (rdMin != null && rdMin <= 72 * 60) ? Number(rdMin.toFixed(1)) : null,
           craneRows: extractCraneRows(v),
           isLive: true
@@ -16147,7 +16198,9 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           bmImp: c.type === 'TK' ? bmTkImp : bmQcImp,
           bmExp: c.type === 'TK' ? bmTkExp : bmQcExp,
           callsCnt: 0, moves: 0, impMoves: 0, expMoves: 0,
+          expShipsideMoves: 0, impDirectMoves: 0,
           workingMin: 0, downtimeMin: 0, waitMin: 0,
+          waitCyMin: 0, waitShipsideMin: 0, hasWaitSplit: false,
           impWorkMin: 0, expWorkMin: 0,
           callDetails: []
         });
@@ -16164,7 +16217,9 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
               bmImp: cType === 'TK' ? bmTkImp : bmQcImp,
               bmExp: cType === 'TK' ? bmTkExp : bmQcExp,
               callsCnt: 0, moves: 0, impMoves: 0, expMoves: 0,
+              expShipsideMoves: 0, impDirectMoves: 0,
               workingMin: 0, downtimeMin: 0, waitMin: 0,
+              waitCyMin: 0, waitShipsideMin: 0, hasWaitSplit: false,
               impWorkMin: 0, expWorkMin: 0,
               callDetails: []
             };
@@ -16176,10 +16231,17 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           const exp = cr.expMoves || 0;
           acc.impMoves += imp;
           acc.expMoves += exp;
+          acc.expShipsideMoves += (cr.expShipsideMoves || 0);
+          acc.impDirectMoves += (cr.impDirectMoves || 0);
           const wMin = cr.workingMin > 0 ? cr.workingMin : (cr.netMph > 0 ? (cr.moves / cr.netMph) * 60 : 0);
           acc.workingMin += wMin;
           acc.downtimeMin += (cr.downtimeMin || 0);
           acc.waitMin += (cr.waitMin || 0);
+          if (cr.hasWaitSplit) {
+            acc.waitCyMin += (cr.waitCyMin || 0);
+            acc.waitShipsideMin += (cr.waitShipsideMin || 0);
+            acc.hasWaitSplit = true;
+          }
           const spanM = wMin + (cr.downtimeMin || 0);
           acc.callDetails.push({
             craneId: cr.id,
@@ -16226,10 +16288,15 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         const waitPct = a.workingMin > 0 ? Number(((a.waitMin / a.workingMin) * 100).toFixed(1)) : null;
         const totalSpanMin = a.workingMin + a.downtimeMin;
         const utilPct = totalSpanMin > 0 ? Number(((a.workingMin / totalSpanMin) * 100).toFixed(1)) : null;
+        const waitCyPct = (a.hasWaitSplit && a.workingMin > 0) ? Number(((a.waitCyMin / a.workingMin) * 100).toFixed(1)) : null;
+        const waitShipsidePct = (a.hasWaitSplit && a.workingMin > 0) ? Number(((a.waitShipsideMin / a.workingMin) * 100).toFixed(1)) : null;
         return {
           ...a,
           workingHrs: Number((a.workingMin / 60).toFixed(1)),
           waitMinRound: Number(a.waitMin.toFixed(0)),
+          waitCyMinRound: Number((a.waitCyMin || 0).toFixed(1)),
+          waitShipsideMinRound: Number((a.waitShipsideMin || 0).toFixed(1)),
+          waitCyPct, waitShipsidePct,
           cmphNet, cmphImp, cmphExp, bmBlended, achievePct, waitPct, utilPct
         };
       };
@@ -16239,10 +16306,13 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         const g = list.reduce((acc, x) => {
           acc.callsCnt += x.callsCnt;
           acc.moves += x.moves; acc.impMoves += x.impMoves; acc.expMoves += x.expMoves;
+          acc.expShipsideMoves += (x.expShipsideMoves || 0); acc.impDirectMoves += (x.impDirectMoves || 0);
           acc.workingMin += x.workingMin; acc.downtimeMin += x.downtimeMin; acc.waitMin += x.waitMin;
+          acc.waitCyMin += (x.waitCyMin || 0); acc.waitShipsideMin += (x.waitShipsideMin || 0);
+          if (x.hasWaitSplit) acc.hasWaitSplit = true;
           acc.impWorkMin += x.impWorkMin; acc.expWorkMin += x.expWorkMin;
           return acc;
-        }, { id: label, type: typeCode, bmImp: typeCode === 'TK' ? bmTkImp : bmQcImp, bmExp: typeCode === 'TK' ? bmTkExp : bmQcExp, callsCnt: 0, moves: 0, impMoves: 0, expMoves: 0, workingMin: 0, downtimeMin: 0, waitMin: 0, impWorkMin: 0, expWorkMin: 0 });
+        }, { id: label, type: typeCode, bmImp: typeCode === 'TK' ? bmTkImp : bmQcImp, bmExp: typeCode === 'TK' ? bmTkExp : bmQcExp, callsCnt: 0, moves: 0, impMoves: 0, expMoves: 0, expShipsideMoves: 0, impDirectMoves: 0, workingMin: 0, downtimeMin: 0, waitMin: 0, waitCyMin: 0, waitShipsideMin: 0, hasWaitSplit: false, impWorkMin: 0, expWorkMin: 0 });
         const out = finalizeCrane(g);
         // For ALL group, compute blended benchmark across QC + TK accurately
         if (typeCode === 'ALL' && g.workingMin > 0) {
@@ -16377,8 +16447,42 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       const over1YearCount = Number(liveKpi?.over1YearCount ?? over1YearContainers.length) || 0;
       const over1YearTeu = Number(liveKpi?.over1YearTeu ?? over1YearContainers.reduce((s, x) => s + (x.teu || 1), 0)) || 0;
 
+      const periodShipside = (() => {
+        let expDoneSum = 0, expSsDoneSum = 0, impDirDoneSum = 0;
+        let waitCySum = 0, waitSsSum = 0, hasSplitCalls = 0;
+        let cyTrkSum = 0, ssTrkSum = 0, trkCalls = 0;
+        for (const c of filteredCalls) {
+          if ((c.export_done || 0) > 0 && (c.exp_shipside_pct != null || (c.exp_shipside_done || 0) > 0)) {
+            expDoneSum += Number(c.export_done || 0);
+            expSsDoneSum += Number(c.exp_shipside_done || 0);
+          }
+          impDirDoneSum += Number(c.imp_direct_done || 0);
+          if (c.wait_cy_min != null || c.wait_shipside_min != null) {
+            waitCySum += Number(c.wait_cy_min || 0);
+            waitSsSum += Number(c.wait_shipside_min || 0);
+            hasSplitCalls++;
+          }
+          if ((c.cy_trucks_count || 0) > 0 || (c.shipside_trucks_count || 0) > 0) {
+            cyTrkSum += Number(c.cy_trucks_count || 0);
+            ssTrkSum += Number(c.shipside_trucks_count || 0);
+            trkCalls++;
+          }
+        }
+        return {
+          expDoneWithSplit: expDoneSum,
+          expShipsideDone: expSsDoneSum,
+          expShipsidePct: expDoneSum > 0 ? Number(((expSsDoneSum / expDoneSum) * 100).toFixed(1)) : null,
+          impDirectDone: impDirDoneSum,
+          waitCyMin: Number(waitCySum.toFixed(1)),
+          waitShipsideMin: Number(waitSsSum.toFixed(1)),
+          hasWaitSplit: hasSplitCalls > 0 || Boolean(allCraneSummary.hasWaitSplit),
+          avgCyTrucks: trkCalls > 0 ? Number((cyTrkSum / trkCalls).toFixed(1)) : null,
+          avgShipsideTrucks: trkCalls > 0 ? Number((ssTrkSum / trkCalls).toFixed(1)) : null
+        };
+      })();
+
       this._lastModel = {
-        fromIso, toIso, periodDays, availHrsPerBerth, bFilter,
+        fromIso, toIso, periodDays, availHrsPerBerth, bFilter, periodShipside,
         bmQcImp, bmQcExp, bmTkImp, bmTkExp,
         enrichedCalls, filteredCalls,
         berthRows, tanVuTotalBerth, scopeBerthAgg,
@@ -16525,14 +16629,24 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           link: `<button type="button" class="sm mk-link-btn" onclick="HubKpiDashboard.openDetailModal('YARD_REHANDLE')">Đảo chuyển ↗</button>`
         },
         {
-          stt: '8', name: 'Năng suất cẩu bờ (CMPH) · 8.1 Nhập / 8.2 Xuất · Chờ xe', unit: 'mv/h',
+          stt: '8', name: 'Năng suất cẩu bờ (CMPH) · 8.1 Nhập / 8.2 Xuất · Chờ xe (CY / Shipside)', unit: 'mv/h',
           val: m.allCraneSummary.cmphNet != null
-            ? `${m.allCraneSummary.cmphNet} mv/h (N: ${m.allCraneSummary.cmphImp ?? '—'} · X: ${m.allCraneSummary.cmphExp ?? '—'} · Chờ xe: ${m.allCraneSummary.waitPct ?? '—'}%)`
+            ? `${m.allCraneSummary.cmphNet} mv/h (N: ${m.allCraneSummary.cmphImp ?? '—'} · X: ${m.allCraneSummary.cmphExp ?? '—'} · Chờ: ${m.allCraneSummary.waitPct ?? '—'}%${m.allCraneSummary.hasWaitSplit ? ` [CY:${m.allCraneSummary.waitCyPct ?? 0}% · SS:${m.allCraneSummary.waitShipsidePct ?? 0}%]` : ''})`
             : '—',
           ref: `ĐM QC ${m.bmQcImp}/${m.bmQcExp} · TK ${m.bmTkImp}/${m.bmTkExp} (Đạt ≥${th.masterCraneAchWarn}% · Đỏ <${th.masterCraneAchRed}%)`,
           sev: m.allCraneSummary.achievePct == null ? 'info' : (m.allCraneSummary.achievePct < th.masterCraneAchRed ? 'red' : (m.allCraneSummary.achievePct < th.masterCraneAchWarn ? 'warn' : 'ok')),
           stTxt: m.allCraneSummary.achievePct != null ? `Đạt ${m.allCraneSummary.achievePct}% ĐM` : '—',
           link: `<button type="button" class="sm mk-link-btn" onclick="document.getElementById('mkCraneTableWrap').scrollIntoView({behavior:'smooth'})">Chi tiết từng cẩu ↓</button>`
+        },
+        {
+          stt: '8.3', name: 'Tỷ lệ Shipside hàng Xuất (Xuất giao thẳng) & Phân tách Xe CY / Shipside', unit: '% · xe',
+          val: (m.periodShipside && (m.periodShipside.expShipsidePct != null || m.periodShipside.hasWaitSplit))
+            ? `${m.periodShipside.expShipsidePct != null ? m.periodShipside.expShipsidePct + '%' : '—'} (${m.periodShipside.expShipsideDone}/${m.periodShipside.expDoneWithSplit} X · Chờ CY: ${m.periodShipside.waitCyMin}p · SS: ${m.periodShipside.waitShipsideMin}p${m.periodShipside.avgCyTrucks != null ? ` · TB ${m.periodShipside.avgCyTrucks} xe CY / ${m.periodShipside.avgShipsideTrucks} xe SS` : ''})${m.periodShipside.impDirectDone > 0 ? ` (Nhập có ${m.periodShipside.impDirectDone} giao thẳng)` : ''}`
+            : 'Chờ đồng bộ cột Phương án ra',
+          ref: 'Nguồn: Cột "Phương án ra = Xuất giao thẳng" (PL-TOS Thay đổi CV tàu) · Tách riêng chờ xe CY vs bãi ngoài Shipside',
+          sev: (m.periodShipside && m.periodShipside.expShipsidePct != null) ? (m.periodShipside.expShipsidePct >= 40 ? 'warn' : 'ok') : 'info',
+          stTxt: (m.periodShipside && m.periodShipside.expShipsidePct != null) ? `SS ${m.periodShipside.expShipsidePct}%` : 'Đang cập nhật',
+          link: `<button type="button" class="sm mk-link-btn" onclick="document.getElementById('mkVesselsTableWrap').scrollIntoView({behavior:'smooth'})">Theo từng tàu ↓</button>`
         },
         {
           stt: '9.1', name: 'Năng suất tàu tổng hợp (BMPH — Moves / Port Stay)', unit: 'mv/h',
@@ -16660,7 +16774,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           <td class="mk-num">${c.cmphImp != null ? clk('imp', c.cmphImp) : '—'}</td>
           <td class="mk-num">${c.cmphExp != null ? clk('exp', c.cmphExp) : '—'}</td>
           <td class="mk-num">${c.achievePct != null ? clk('cmph', this._sevBadge(c.achievePct >= th.masterCraneAchWarn ? 'ok' : (c.achievePct >= th.masterCraneAchRed ? 'warn' : 'red'), c.achievePct + '%')) : '—'}</td>
-          <td class="mk-num">${c.waitPct != null ? clk('wait', this._sevBadge(c.waitPct >= th.waitPctRed ? 'red' : (c.waitPct >= th.waitPctWarn ? 'warn' : 'ok'), `${c.waitPct}% (${c.waitMinRound}p)`)) : '—'}</td>
+          <td class="mk-num">${c.waitPct != null ? clk('wait', this._sevBadge(c.waitPct >= th.waitPctRed ? 'red' : (c.waitPct >= th.waitPctWarn ? 'warn' : 'ok'), `${c.waitPct}% (${c.waitMinRound}p)`) + (c.hasWaitSplit ? `<div style="font-size:9.5px;color:var(--muted);margin-top:2px;">CY:${c.waitCyMinRound}p · SS:${c.waitShipsideMinRound}p</div>` : '')) : '—'}</td>
           <td class="mk-num">${c.utilPct != null ? clk('util', this._sevBadge(c.utilPct < th.masterEquipUtilRed ? 'red' : (c.utilPct < th.masterEquipUtilWarn ? 'warn' : 'ok'), c.utilPct + '%')) : '—'}</td>
           <td class="mk-num">${c.workingHrs > 0 ? clk('hours', c.workingHrs + ' h') : '0 h'}</td>
         </tr>`;
@@ -16771,21 +16885,22 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
             <th>Ngày</th><th>Tàu / Chuyến</th><th>Cầu</th><th class="mk-num">Moves (N/X)</th>
             <th class="mk-num">Port Stay</th><th class="mk-num">Port Net</th><th class="mk-num">Idle</th>
             <th class="mk-num">Readiness</th><th class="mk-num">BMPH</th><th class="mk-num">PMPH Net</th>
-            <th class="mk-num">Chờ xe %</th>${canDetail ? '<th>Chi tiết</th>' : ''}
+            <th class="mk-num">Shipside Xuất</th><th class="mk-num">Chờ xe (CY / SS)</th>${canDetail ? '<th>Chi tiết</th>' : ''}
           </tr></thead>
           <tbody>${rows.map((c, idx) => `
             <tr>
               <td>${this._fmtVnDate(c.call_date)}</td>
               <td><b>${esc(c.vessel_name)}</b> ${c.voyage ? `<span class="mk-badge info">${esc(c.voyage)}</span>` : ''}${c.isLive ? ' <span class="mk-badge ok">LIVE</span>' : ''}</td>
               <td><b>${c.berth || '—'}</b></td>
-              <td class="mk-num">${c.total_moves > 0 ? `<span class="mk-num-link" onclick="HubMasterKpi.openVesselDetailOrPopup(${idx})"><b>${c.total_moves.toLocaleString('en-US')}</b> <small style="color:var(--muted);">(${c.import_done}/${c.export_done})</small></span>` : '<span style="color:var(--muted);">Lịch cầu</span>'}</td>
+              <td class="mk-num">${c.total_moves > 0 ? `<span class="mk-num-link" onclick="HubMasterKpi.openVesselDetailOrPopup(${idx})"><b>${c.total_moves.toLocaleString('en-US')}</b> <small style="color:var(--muted);">(${c.import_done}${c.imp_direct_done > 0 ? ` [có ${c.imp_direct_done} GT]` : ''}/${c.export_done})</small></span>` : '<span style="color:var(--muted);">Lịch cầu</span>'}</td>
               <td class="mk-num">${c.stayHr != null ? `<span class="mk-num-link" onclick="HubMasterKpi.openVesselDetailOrPopup(${idx})">${c.stayHr} h</span>` : '—'}</td>
               <td class="mk-num">${c.netHr != null ? `<span class="mk-num-link" onclick="HubMasterKpi.openVesselDetailOrPopup(${idx})">${c.netHr} h</span>` : '—'}</td>
               <td class="mk-num">${c.idleHr != null ? `<span class="mk-num-link" onclick="HubMasterKpi.openVesselDetailOrPopup(${idx})">${this._sevBadge(c.idleHr >= th.masterIdleRed ? 'red' : (c.idleHr >= th.masterIdleWarn ? 'warn' : 'ok'), c.idleHr + ' h')}</span>` : '—'}</td>
               <td class="mk-num">${c.readiness_wait_min != null ? `<span class="mk-num-link" onclick="HubMasterKpi.openVesselDetailOrPopup(${idx})">${this._sevBadge(c.readiness_wait_min >= th.readinessRed ? 'red' : (c.readiness_wait_min >= th.readinessWarn ? 'warn' : 'ok'), c.readiness_wait_min + ' p')}</span>` : '—'}</td>
               <td class="mk-num">${c.bmph != null ? `<span class="mk-num-link" onclick="HubMasterKpi.openVesselDetailOrPopup(${idx})">${c.bmph}</span>` : '—'}</td>
               <td class="mk-num" style="color:var(--cyan);font-weight:900;">${c.pmphNet != null ? `<span class="mk-num-link" onclick="HubMasterKpi.openVesselDetailOrPopup(${idx})">${c.pmphNet}</span>` : '—'}</td>
-              <td class="mk-num">${c.wait_truck_pct != null ? `<span class="mk-num-link" onclick="HubMasterKpi.openVesselDetailOrPopup(${idx})">${c.wait_truck_pct}%</span>` : '—'}</td>
+              <td class="mk-num">${c.exp_shipside_pct != null ? `<span class="mk-num-link" onclick="HubMasterKpi.openVesselDetailOrPopup(${idx})"><b>${c.exp_shipside_pct}%</b> <small style="color:var(--muted);">(${c.exp_shipside_done || 0}/${c.export_done || 0})</small></span>` : '—'}</td>
+              <td class="mk-num">${c.wait_truck_pct != null ? `<span class="mk-num-link" onclick="HubMasterKpi.openVesselDetailOrPopup(${idx})"><b>${c.wait_truck_pct}%</b>${(c.wait_cy_min != null || c.wait_shipside_min != null) ? `<div style="font-size:9.5px;color:var(--muted);">CY:${Number(c.wait_cy_min || 0).toFixed(0)}p · SS:${Number(c.wait_shipside_min || 0).toFixed(0)}p</div>` : ''}</span>` : '—'}</td>
               ${canDetail ? `<td>${c.session_id ? `<button type="button" class="sm mk-link-btn primary" onclick="HubMasterKpi.openVesselByIdx(${idx})">🔍 Popup</button>` : '<span style="color:var(--muted);font-size:10.5px;">App 1</span>'}</td>` : ''}
             </tr>`).join('')}
           </tbody>
@@ -17379,6 +17494,9 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         '% Đạt ĐM': c.achievePct ?? '',
         'Chờ xe (%)': c.waitPct ?? '',
         'Chờ xe (phút)': c.waitMinRound,
+        'Chờ xe CY (phút)': c.hasWaitSplit ? c.waitCyMinRound : '',
+        'Chờ xe Shipside (phút)': c.hasWaitSplit ? c.waitShipsideMinRound : '',
+        'Moves Xuất Shipside': c.expShipsideMoves || 0,
         'Hiệu suất TB (%)': c.utilPct ?? '',
         'Giờ thực làm (h)': c.workingHrs
       }));
@@ -17389,8 +17507,12 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         'Chuyến': c.voyage,
         'Cầu': c.berth,
         'Tổng Moves (C)': c.total_moves,
-        'Nhập (C)': c.import_done,
+        'Nhập (C)': c.imp_direct_done > 0 ? `${c.import_done} (có ${c.imp_direct_done} giao thẳng)` : c.import_done,
         'Xuất (C)': c.export_done,
+        'Xuất Shipside (C)': c.exp_shipside_done || 0,
+        'Tỷ lệ Shipside Xuất (%)': c.exp_shipside_pct ?? '',
+        'Xe CY': c.cy_trucks_count || '',
+        'Xe Shipside': c.shipside_trucks_count || '',
         'Port Stay (h)': c.stayHr ?? '',
         'Port Net (h)': c.netHr ?? '',
         'Idle Time (h)': c.idleHr ?? '',
@@ -17398,7 +17520,9 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         'BMPH (mv/h)': c.bmph ?? '',
         'PMPH Net (mv/h)': c.pmphNet ?? '',
         'PMPH Gross (mv/h)': c.pmphGross ?? '',
-        'Chờ xe (%)': c.wait_truck_pct ?? ''
+        'Chờ xe Tổng (%)': c.wait_truck_pct ?? '',
+        'Chờ xe CY (phút)': c.wait_cy_min ?? '',
+        'Chờ xe Shipside (phút)': c.wait_shipside_min ?? ''
       }));
 
       const s5 = m.yardMonthlyRows.map(r => ({
@@ -17930,6 +18054,15 @@ html[data-ui=basic] .lbl-adv{display:none}
 #btnHubTour,#btnHubMore{min-height:28px}
 #btnHubMore{width:30px;padding:0;font-size:17px;line-height:1}
 
+/* ---- Mobile Master KPI: hiển thị rõ ràng, bảng cuộn mượt ---- */
+@media (max-width: 720px) {
+  #view-master-kpi .mk-toolbar { padding: 8px 10px; gap: 6px; }
+  #view-master-kpi .mk-filters { width: 100%; }
+  #view-master-kpi .mk-filters select,
+  #view-master-kpi .mk-filters input[type="date"] { flex: 1 1 125px; min-width: 0; font-size: 11px; }
+  #view-master-kpi .mk-card { padding: 10px; }
+  #view-master-kpi .mk-tbl-wrap { -webkit-overflow-scrolling: touch; }
+  #view-master-kpi .mk-tbl { font-size: 11px; }
 }
 
 /* ---- menu ⋯ ---- */
