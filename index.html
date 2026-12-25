@@ -16606,9 +16606,15 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
                 cr.waitShipsideMin = Number(Math.max(0, cr.waitMin - cr.waitCyMin).toFixed(1));
               } else {
                 // Kho Bot cũ chỉ lưu stall (>=5p) -> dùng đúng tổng chờ xe chuẩn >3.5p/3.8p đã trừ chuyển hầm & nắp hầm
-                cr.waitCyMin = jcr.waitCyMin;
-                cr.waitShipsideMin = jcr.waitShipsideMin;
-                cr.waitMin = Number(jTot.toFixed(1));
+                // Nếu tệp jobs_path mới hơn có workingMin lớn hơn snapshot cũ -> nâng workingMin đồng bộ để tránh waitPct > 100%
+                if (jcr.workingMin > 0 && jcr.workingMin > (cr.workingMin || 0)) {
+                  cr.workingMin = jcr.workingMin;
+                }
+                const capWait = (cr.workingMin > 0) ? Math.min(jTot, cr.workingMin) : jTot;
+                const ratioCyF = jTot > 0 ? ((jcr.waitCyMin || 0) / jTot) : 1;
+                cr.waitCyMin = Number((capWait * ratioCyF).toFixed(1));
+                cr.waitShipsideMin = Number(Math.max(0, capWait - cr.waitCyMin).toFixed(1));
+                cr.waitMin = Number(capWait.toFixed(1));
               }
               cr.expShipsideMoves = jcr.expShipsideMoves || cr.expShipsideMoves || 0;
               cr.hasWaitSplit = true;
@@ -16991,7 +16997,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
             workingHrs: Number((wMin / 60).toFixed(2)),
             cmphNet: wMin > 0 ? Number((cr.moves / (wMin / 60)).toFixed(1)) : (cr.netMph || null),
             waitMin: Number((cr.waitMin || 0).toFixed(1)),
-            waitPct: wMin > 0 ? Number((((cr.waitMin || 0) / wMin) * 100).toFixed(1)) : null,
+            waitPct: wMin > 0 ? Number(Math.min(100, ((cr.waitMin || 0) / wMin) * 100).toFixed(1)) : null,
             utilPct: spanM > 0 ? Number(((wMin / spanM) * 100).toFixed(1)) : null
           });
           // Tách thời gian làm việc thực tế giữa Nhập & Xuất: ưu tiên đo trực tiếp từng nhịp từ _jobs.json.gz -> impMph/expMph -> gia quyền định mức
@@ -18121,49 +18127,201 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       }
       const m = this._lastModel;
       if (!m) { toast('⚠️ Đang tải dữ liệu Master KPI...', 'info'); return; }
-      this._drill = { kind, scope: scope || 'ALL', sortBy: sortBy || 'date', q: '' };
+      const initCrane = (kind === 'CRANE_CALLS' && scope && scope !== 'ALL') ? scope : 'ALL';
+      const initBerth = (kind === 'VESSELS' && scope && scope !== 'ALL') ? scope : 'ALL';
+      const initMonth = (kind === 'YARD_DAYS' && scope && scope !== 'ALL') ? scope : 'ALL';
+      // Mặc định sắp xếp theo Ngày mới nhất → cũ nhất để dễ theo dõi diễn biến theo thời gian;
+      // vẫn giữ nguyên tùy chọn sắp xếp theo chỉ số nếu người dùng đổi trong thanh lọc hoặc bấm tiêu đề cột!
+      this._drill = {
+        kind,
+        scope: scope || 'ALL',
+        sortBy: 'date',
+        sortDir: 'desc',
+        hintSort: sortBy || 'date',
+        vessel: 'ALL',
+        crane: initCrane,
+        berth: initBerth,
+        month: initMonth,
+        q: ''
+      };
       this._renderDrilldownModal();
       $('hubDetailModal')?.classList.add('open');
     },
 
+    _setDrillFilter(patch = {}) {
+      if (!this._drill) return;
+      Object.assign(this._drill, patch);
+      this._renderDrillTableOnly();
+    },
+
+    _applyDrillFiltersFromUI() {
+      if (!this._drill) return;
+      const vEl = $('mkDrillVesselSel');
+      const cEl = $('mkDrillCraneSel');
+      const bEl = $('mkDrillBerthSel');
+      const mEl = $('mkDrillMonthSel');
+      const sEl = $('mkDrillSortSel');
+      const qEl = $('mkDrillSearchInp');
+      if (vEl) this._drill.vessel = vEl.value || 'ALL';
+      if (cEl) this._drill.crane = cEl.value || 'ALL';
+      if (bEl) this._drill.berth = bEl.value || 'ALL';
+      if (mEl) this._drill.month = mEl.value || 'ALL';
+      if (qEl) this._drill.q = qEl.value || '';
+      if (sEl && sEl.value) {
+        const parts = String(sEl.value).split(':');
+        this._drill.sortBy = parts[0] || 'date';
+        this._drill.sortDir = parts[1] === 'asc' ? 'asc' : 'desc';
+      }
+      this._renderDrillTableOnly();
+      const host = $('mkDrillTableHost');
+      if (host) host.scrollTop = 0;
+    },
+
+    _toggleDrillDateSort() {
+      if (!this._drill) return;
+      if (this._drill.sortBy === 'date') {
+        this._drill.sortDir = this._drill.sortDir === 'desc' ? 'asc' : 'desc';
+      } else {
+        this._drill.sortBy = 'date';
+        this._drill.sortDir = 'desc';
+      }
+      const sEl = $('mkDrillSortSel');
+      if (sEl) sEl.value = `date:${this._drill.sortDir}`;
+      this._renderDrillTableOnly();
+    },
+
+    _toggleDrillColSort(colKey) {
+      if (!this._drill || !colKey) return;
+      if (this._drill.sortBy === colKey) {
+        this._drill.sortDir = this._drill.sortDir === 'desc' ? 'asc' : 'desc';
+      } else {
+        this._drill.sortBy = colKey;
+        this._drill.sortDir = (colKey === 'vessel' || colKey === 'crane' || colKey === 'berth') ? 'asc' : 'desc';
+      }
+      const sEl = $('mkDrillSortSel');
+      if (sEl) {
+        const want = `${this._drill.sortBy}:${this._drill.sortDir}`;
+        if ([...sEl.options].some(o => o.value === want)) sEl.value = want;
+      }
+      this._renderDrillTableOnly();
+    },
+
+    _resetDrillFilters() {
+      if (!this._drill) return;
+      const d = this._drill;
+      d.vessel = 'ALL';
+      d.crane = (d.kind === 'CRANE_CALLS' && d.scope && d.scope !== 'ALL') ? d.scope : 'ALL';
+      d.berth = (d.kind === 'VESSELS' && d.scope && d.scope !== 'ALL') ? d.scope : 'ALL';
+      d.month = (d.kind === 'YARD_DAYS' && d.scope && d.scope !== 'ALL') ? d.scope : 'ALL';
+      d.q = '';
+      d.sortBy = 'date';
+      d.sortDir = 'desc';
+      this._renderDrilldownModal();
+    },
+
     _getDrilldownDataset() {
       const m = this._lastModel;
-      const d = this._drill || { kind: 'VESSELS', scope: 'ALL', sortBy: 'date', q: '' };
+      const d = this._drill || { kind: 'VESSELS', scope: 'ALL', sortBy: 'date', sortDir: 'desc', vessel: 'ALL', crane: 'ALL', berth: 'ALL', month: 'ALL', q: '' };
       const q = String(d.q || '').trim().toUpperCase();
+      const dirMul = d.sortDir === 'asc' ? 1 : -1;
       const th = Object.assign({}, KPI_TH_DEFAULTS, (window.HubKpiThresholds && HubKpiThresholds.cfg) || {});
+      const cmpNum = (fn) => (a, b) => {
+        const va = fn(a), vb = fn(b);
+        const na = (va == null || va === '' || !Number.isFinite(Number(va))) ? -1e15 : Number(va);
+        const nb = (vb == null || vb === '' || !Number.isFinite(Number(vb))) ? -1e15 : Number(vb);
+        if (na !== nb) return (na - nb) * dirMul;
+        return String(b.call_date || b.stat_date || '').localeCompare(String(a.call_date || a.stat_date || ''));
+      };
+      const cmpStr = (fn) => (a, b) => {
+        const sa = String(fn(a) || '').toUpperCase();
+        const sb = String(fn(b) || '').toUpperCase();
+        if (sa !== sb) return sa.localeCompare(sb) * dirMul;
+        return String(b.call_date || b.stat_date || '').localeCompare(String(a.call_date || a.stat_date || ''));
+      };
 
       if (d.kind === 'VESSELS') {
-        const base = (d.scope && d.scope !== 'ALL') ? m.enrichedCalls.filter(c => c.berth === d.scope) : m.enrichedCalls.slice();
-        let rows = base.filter(c => !q || `${c.vessel_name} ${c.voyage} ${c.berth} ${c.call_date}`.toUpperCase().includes(q));
-        const numDesc = (fn) => (a, b) => (Number(fn(b) ?? -1) - Number(fn(a) ?? -1));
-        if (d.sortBy === 'stay') rows.sort(numDesc(x => x.stayHr));
-        else if (d.sortBy === 'net') rows.sort(numDesc(x => x.netHr));
-        else if (d.sortBy === 'idle') rows.sort(numDesc(x => x.idleHr));
-        else if (d.sortBy === 'readiness') rows.sort(numDesc(x => x.readiness_wait_min));
-        else if (d.sortBy === 'occ') rows.sort(numDesc(x => x.overlapHr));
-        else if (d.sortBy === 'moves') rows.sort(numDesc(x => x.total_moves));
-        else if (d.sortBy === 'bmph') rows.sort(numDesc(x => x.bmph));
-        else if (d.sortBy === 'pmph') rows.sort(numDesc(x => x.pmphNet));
-        else rows.sort((a, b) => String(b.call_date || '').localeCompare(String(a.call_date || '')) || (b.total_moves - a.total_moves));
+        const allPool = (m.enrichedCalls || []).slice();
+        const vesselCounts = new Map();
+        const berthSet = new Set();
+        allPool.forEach(c => {
+          const vn = String(c.vessel_name || '').trim().toUpperCase();
+          if (vn) vesselCounts.set(vn, (vesselCounts.get(vn) || 0) + 1);
+          if (c.berth) berthSet.add(c.berth);
+        });
+        const vesselOptions = Array.from(vesselCounts.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+        const berthOptions = ['B1', 'B2', 'B3', 'B4', 'B5'].filter(b => berthSet.has(b));
+
+        let rows = allPool.filter(c => {
+          if (d.berth && d.berth !== 'ALL' && c.berth !== d.berth) return false;
+          if (d.vessel && d.vessel !== 'ALL' && String(c.vessel_name || '').trim().toUpperCase() !== d.vessel) return false;
+          if (q && !`${c.vessel_name} ${c.voyage} ${c.berth} ${c.call_date} ${this._fmtVnDate(c.call_date)}`.toUpperCase().includes(q)) return false;
+          return true;
+        });
+
+        if (d.sortBy === 'stay') rows.sort(cmpNum(x => x.stayHr));
+        else if (d.sortBy === 'net') rows.sort(cmpNum(x => x.netHr));
+        else if (d.sortBy === 'idle') rows.sort(cmpNum(x => x.idleHr));
+        else if (d.sortBy === 'readiness') rows.sort(cmpNum(x => x.readiness_wait_min));
+        else if (d.sortBy === 'occ') rows.sort(cmpNum(x => x.overlapHr));
+        else if (d.sortBy === 'moves') rows.sort(cmpNum(x => x.total_moves));
+        else if (d.sortBy === 'bmph') rows.sort(cmpNum(x => x.bmph));
+        else if (d.sortBy === 'pmph') rows.sort(cmpNum(x => x.pmphNet));
+        else if (d.sortBy === 'wait') rows.sort(cmpNum(x => x.wait_truck_pct));
+        else if (d.sortBy === 'vessel') rows.sort(cmpStr(x => x.vessel_name));
+        else if (d.sortBy === 'berth') rows.sort(cmpStr(x => x.berth));
+        else rows.sort((a, b) => (String(a.call_date || '').localeCompare(String(b.call_date || '')) * dirMul) || (b.total_moves - a.total_moves));
 
         const totMv = rows.reduce((s, x) => s + (x.total_moves || 0), 0);
         const totOcc = rows.reduce((s, x) => s + (x.overlapHr || 0), 0);
         const stArr = rows.filter(x => x.stayHr > 0);
         const idArr = rows.filter(x => x.idleHr != null);
         const rdArr = rows.filter(x => x.readiness_wait_min != null);
+        const activeBerthLbl = (d.berth && d.berth !== 'ALL') ? ('Cầu ' + d.berth) : 'Cả 5 cầu Tân Vũ (B1–B5)';
         return {
-          title: `🚢 Chi tiết Khai thác Tàu — ${d.scope === 'ALL' ? 'Cả 5 cầu Tân Vũ (B1–B5)' : 'Cầu ' + d.scope} (${this._fmtVnDate(m.fromIso)} → ${this._fmtVnDate(m.toIso)})`,
+          title: `🚢 Chi tiết Khai thác Tàu — ${activeBerthLbl} (${this._fmtVnDate(m.fromIso)} → ${this._fmtVnDate(m.toIso)})`,
           goLabel: '↗ Mở App 1 · Lịch tàu & Cầu bến',
           goFn: () => HubUI.openAppSection('app-berth', 'search'),
-          sheetName: `ChiTiet_Tau_${d.scope}`,
-          fileName: `CHP_Master_Tau_${d.scope}_${m.fromIso}_to_${m.toIso}.xlsx`,
+          sheetName: `ChiTiet_Tau_${d.berth || 'ALL'}`,
+          fileName: `CHP_Master_Tau_${d.berth || 'ALL'}_${m.fromIso}_to_${m.toIso}.xlsx`,
+          vesselOptions,
+          berthOptions,
+          craneOptions: [],
+          monthOptions: [],
+          sortOptions: [
+            { val: 'date:desc', lbl: '📅 Ngày mới → cũ' },
+            { val: 'date:asc',  lbl: '📅 Ngày cũ → mới' },
+            { val: 'vessel:asc', lbl: '🚢 Tên tàu A → Z' },
+            { val: 'moves:desc', lbl: '📦 Moves nhiều → ít' },
+            { val: 'stay:desc',  lbl: '⏱️ Port Stay cao → thấp' },
+            { val: 'net:desc',   lbl: '⚡ Port Net cao → thấp' },
+            { val: 'idle:desc',  lbl: '⏸️ Idle Time cao → thấp' },
+            { val: 'readiness:desc', lbl: '🚀 Readiness cao → thấp' },
+            { val: 'pmph:desc',  lbl: '🏗️ PMPH Net cao → thấp' },
+            { val: 'bmph:desc',  lbl: '📊 BMPH cao → thấp' },
+            { val: 'wait:desc',  lbl: '🚛 Chờ xe % cao → thấp' }
+          ],
           summaryBoxes: [
             { lbl: 'Tổng số chuyến', val: `${rows.length} chuyến`, sub: `${rows.filter(x => x.total_moves > 0).length} có sản lượng · ${totMv.toLocaleString('en-US')} moves`, col: 'var(--cyan)' },
             { lbl: 'Tổng giờ chiếm cầu', val: `${totOcc.toFixed(1)} h`, sub: `Stay TB: ${stArr.length ? (stArr.reduce((s, x) => s + x.stayHr, 0) / stArr.length).toFixed(2) + 'h' : '—'}`, col: 'var(--green)' },
             { lbl: 'Idle Time TB', val: idArr.length ? (idArr.reduce((s, x) => s + x.idleHr, 0) / idArr.length).toFixed(2) + ' h' : '—', sub: `Ngưỡng < ${th.masterIdleWarn}h (Đỏ ≥${th.masterIdleRed}h)`, col: 'var(--amber)' },
             { lbl: 'Readiness ATB→C1 TB', val: rdArr.length ? (rdArr.reduce((s, x) => s + x.readiness_wait_min, 0) / rdArr.length).toFixed(1) + ' p' : '—', sub: `${rdArr.length}/${rows.length} chuyến có ATB`, col: 'var(--purple)' }
           ],
-          columns: ['#', 'Ngày', 'Tàu / Chuyến', 'Cầu', 'Moves (N/X)', 'Chiếm cầu', 'Port Stay', 'Port Net', 'Idle', 'Readiness', 'BMPH', 'PMPH Net', 'Chờ xe %', 'Popup'],
+          columns: [
+            { lbl: '#', sort: '' },
+            { lbl: 'Ngày', sort: 'date' },
+            { lbl: 'Tàu / Chuyến', sort: 'vessel' },
+            { lbl: 'Cầu', sort: 'berth' },
+            { lbl: 'Moves (N/X)', sort: 'moves', num: true },
+            { lbl: 'Chiếm cầu', sort: 'occ', num: true },
+            { lbl: 'Port Stay', sort: 'stay', num: true },
+            { lbl: 'Port Net', sort: 'net', num: true },
+            { lbl: 'Idle', sort: 'idle', num: true },
+            { lbl: 'Readiness', sort: 'readiness', num: true },
+            { lbl: 'BMPH', sort: 'bmph', num: true },
+            { lbl: 'PMPH Net', sort: 'pmph', num: true },
+            { lbl: 'Chờ xe %', sort: 'wait', num: true },
+            { lbl: 'Popup', sort: '' }
+          ],
           rows,
           renderRow: (c, idx) => `<tr>
             <td style="color:var(--muted);">${idx + 1}</td>
@@ -18193,42 +18351,97 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       }
 
       if (d.kind === 'CRANE_CALLS') {
-        let targetCranes = m.craneList;
-        if (d.scope === 'QC' || d.scope === 'TK') targetCranes = m.craneList.filter(c => c.type === d.scope);
-        else if (d.scope && d.scope !== 'ALL') targetCranes = m.craneList.filter(c => c.id === d.scope);
-        let rows = [];
-        targetCranes.forEach(c => { (c.callDetails || []).forEach(cd => rows.push(cd)); });
-        rows = rows.filter(r => !q || `${r.craneId} ${r.vessel_name} ${r.voyage} ${r.berth} ${r.call_date}`.toUpperCase().includes(q));
-        const numDesc = (fn) => (a, b) => (Number(fn(b) ?? -1) - Number(fn(a) ?? -1));
-        if (d.sortBy === 'moves') rows.sort(numDesc(x => x.moves));
-        else if (d.sortBy === 'cmph') rows.sort(numDesc(x => x.cmphNet));
-        else if (d.sortBy === 'imp') rows.sort(numDesc(x => x.impMoves));
-        else if (d.sortBy === 'exp') rows.sort(numDesc(x => x.expMoves));
-        else if (d.sortBy === 'wait') rows.sort(numDesc(x => x.waitPct));
-        else if (d.sortBy === 'util') rows.sort(numDesc(x => x.utilPct));
-        else if (d.sortBy === 'hours') rows.sort(numDesc(x => x.workingHrs));
-        else rows.sort((a, b) => String(b.call_date || '').localeCompare(String(a.call_date || '')) || (b.moves - a.moves));
+        const allCraneRows = [];
+        const vesselCounts = new Map();
+        const craneCounts = new Map();
+        const berthSet = new Set();
+        (m.craneList || []).forEach(c => {
+          (c.callDetails || []).forEach(cd => {
+            allCraneRows.push(cd);
+            const vn = String(cd.vessel_name || '').trim().toUpperCase();
+            if (vn) vesselCounts.set(vn, (vesselCounts.get(vn) || 0) + 1);
+            if (cd.craneId) craneCounts.set(cd.craneId, (craneCounts.get(cd.craneId) || 0) + 1);
+            if (cd.berth) berthSet.add(cd.berth);
+          });
+        });
+        const vesselOptions = Array.from(vesselCounts.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+        const craneOptions = Array.from(craneCounts.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+        const berthOptions = ['B1', 'B2', 'B3', 'B4', 'B5'].filter(b => berthSet.has(b));
+
+        const activeCraneFlt = d.crane || 'ALL';
+        let rows = allCraneRows.filter(r => {
+          if (activeCraneFlt === 'QC' || activeCraneFlt === 'TK') {
+            if (r.craneType !== activeCraneFlt) return false;
+          } else if (activeCraneFlt !== 'ALL' && r.craneId !== activeCraneFlt) {
+            return false;
+          }
+          if (d.vessel && d.vessel !== 'ALL' && String(r.vessel_name || '').trim().toUpperCase() !== d.vessel) return false;
+          if (d.berth && d.berth !== 'ALL' && r.berth !== d.berth) return false;
+          if (q && !`${r.craneId} ${r.vessel_name} ${r.voyage} ${r.berth} ${r.call_date} ${this._fmtVnDate(r.call_date)}`.toUpperCase().includes(q)) return false;
+          return true;
+        });
+
+        if (d.sortBy === 'moves') rows.sort(cmpNum(x => x.moves));
+        else if (d.sortBy === 'cmph') rows.sort(cmpNum(x => x.cmphNet));
+        else if (d.sortBy === 'imp') rows.sort(cmpNum(x => x.impMoves));
+        else if (d.sortBy === 'exp') rows.sort(cmpNum(x => x.expMoves));
+        else if (d.sortBy === 'wait') rows.sort(cmpNum(x => x.waitPct));
+        else if (d.sortBy === 'util') rows.sort(cmpNum(x => x.utilPct));
+        else if (d.sortBy === 'hours') rows.sort(cmpNum(x => x.workingHrs));
+        else if (d.sortBy === 'vessel') rows.sort(cmpStr(x => x.vessel_name));
+        else if (d.sortBy === 'crane') rows.sort(cmpStr(x => x.craneId));
+        else if (d.sortBy === 'berth') rows.sort(cmpStr(x => x.berth));
+        else rows.sort((a, b) => (String(a.call_date || '').localeCompare(String(b.call_date || '')) * dirMul) || String(a.vessel_name || '').localeCompare(String(b.vessel_name || '')) || (b.moves - a.moves));
 
         const sumMv = rows.reduce((s, x) => s + (x.moves || 0), 0);
         const sumHrs = rows.reduce((s, x) => s + (x.workingHrs || 0), 0);
         const sumWaitMin = rows.reduce((s, x) => s + (x.waitMin || 0), 0);
         const avgCmph = sumHrs > 0 ? (sumMv / sumHrs).toFixed(1) : '—';
-        const avgWaitPct = sumHrs > 0 ? ((sumWaitMin / (sumHrs * 60)) * 100).toFixed(1) : '—';
-        const scopeLbl = d.scope === 'ALL' ? 'Toàn đội 14 cẩu' : (d.scope === 'QC' ? 'Nhóm 8 cẩu QC' : (d.scope === 'TK' ? 'Nhóm 6 cẩu TK' : 'Cẩu ' + d.scope));
+        const avgWaitPct = sumHrs > 0 ? Math.min(100, (sumWaitMin / (sumHrs * 60)) * 100).toFixed(1) : '—';
+        const scopeLbl = activeCraneFlt === 'ALL' ? 'Toàn đội 14 cẩu' : (activeCraneFlt === 'QC' ? 'Nhóm 8 cẩu QC' : (activeCraneFlt === 'TK' ? 'Nhóm 6 cẩu TK' : 'Cẩu ' + activeCraneFlt));
+        const vesselTag = (d.vessel && d.vessel !== 'ALL') ? ` · Tàu ${d.vessel}` : '';
 
         return {
-          title: `🏗️ Chi tiết Năng suất từng Chuyến — ${scopeLbl} (${this._fmtVnDate(m.fromIso)} → ${this._fmtVnDate(m.toIso)})`,
+          title: `🏗️ Chi tiết Năng suất từng Chuyến — ${scopeLbl}${vesselTag} (${this._fmtVnDate(m.fromIso)} → ${this._fmtVnDate(m.toIso)})`,
           goLabel: '↗ Mở App 2 · Điều độ Hàng Xuất',
           goFn: () => HubUI.openAppSection('app-export'),
-          sheetName: `ChiTiet_Cau_${d.scope}`,
-          fileName: `CHP_Master_Cau_${d.scope}_${m.fromIso}_to_${m.toIso}.xlsx`,
+          sheetName: `ChiTiet_Cau_${activeCraneFlt}`,
+          fileName: `CHP_Master_Cau_${activeCraneFlt}${d.vessel && d.vessel !== 'ALL' ? '_' + d.vessel.replace(/[^A-Z0-9]/g, '_') : ''}_${m.fromIso}_to_${m.toIso}.xlsx`,
+          vesselOptions,
+          craneOptions,
+          berthOptions,
+          monthOptions: [],
+          sortOptions: [
+            { val: 'date:desc',  lbl: '📅 Ngày mới → cũ' },
+            { val: 'date:asc',   lbl: '📅 Ngày cũ → mới' },
+            { val: 'vessel:asc', lbl: '🚢 Tên tàu A → Z' },
+            { val: 'crane:asc',  lbl: '🏗️ Mã cẩu A → Z' },
+            { val: 'wait:desc',  lbl: '⏱️ Chờ xe % cao → thấp' },
+            { val: 'cmph:desc',  lbl: '⚡ CMPH cao → thấp' },
+            { val: 'moves:desc', lbl: '📦 Tổng Moves nhiều → ít' },
+            { val: 'hours:desc', lbl: '🕒 Giờ thực làm nhiều → ít' },
+            { val: 'util:desc',  lbl: '⚙️ Hiệu suất TB cao → thấp' }
+          ],
           summaryBoxes: [
-            { lbl: 'Số lượt cẩu / chuyến', val: `${rows.length} lượt`, sub: `Phạm vi: ${scopeLbl}`, col: 'var(--cyan)' },
+            { lbl: 'Số lượt cẩu / chuyến', val: `${rows.length} lượt`, sub: `Phạm vi: ${scopeLbl}${vesselTag}`, col: 'var(--cyan)' },
             { lbl: 'Tổng sản lượng', val: `${sumMv.toLocaleString('en-US')} mv`, sub: `Giờ thực làm: ${sumHrs.toFixed(1)} h`, col: 'var(--green)' },
             { lbl: 'CMPH Bình quân', val: `${avgCmph} mv/h`, sub: `ĐM QC ${m.bmQcImp}/${m.bmQcExp} · TK ${m.bmTkImp}/${m.bmTkExp}`, col: 'var(--purple)' },
             { lbl: 'Cẩu chờ xe TB', val: avgWaitPct !== '—' ? `${avgWaitPct}%` : '—', sub: `Tổng thời gian chờ xe: ${Math.round(sumWaitMin)} phút`, col: 'var(--amber)' }
           ],
-          columns: ['#', 'Ngày', 'Cẩu', 'Tàu / Chuyến', 'Cầu bến', 'Tổng Moves', 'Nhập / Xuất', 'Giờ thực', 'CMPH (mv/h)', 'Chờ xe (% · p)', 'Hiệu suất TB', 'Chi tiết'],
+          columns: [
+            { lbl: '#', sort: '' },
+            { lbl: 'Ngày', sort: 'date' },
+            { lbl: 'Cẩu', sort: 'crane' },
+            { lbl: 'Tàu / Chuyến', sort: 'vessel' },
+            { lbl: 'Cầu bến', sort: 'berth' },
+            { lbl: 'Tổng Moves', sort: 'moves', num: true },
+            { lbl: 'Nhập / Xuất', sort: 'imp', num: true },
+            { lbl: 'Giờ thực', sort: 'hours', num: true },
+            { lbl: 'CMPH (mv/h)', sort: 'cmph', num: true },
+            { lbl: 'Chờ xe (% · p)', sort: 'wait', num: true },
+            { lbl: 'Hiệu suất TB', sort: 'util', num: true },
+            { lbl: 'Chi tiết', sort: '' }
+          ],
           rows,
           renderRow: (r, idx) => `<tr>
             <td style="color:var(--muted);">${idx + 1}</td>
@@ -18254,57 +18467,83 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         };
       }
 
-      // Default: YARD_DAYS (day-by-day yard utilization & rehandle for a month or full period)
-      const base = (d.scope && d.scope !== 'ALL') ? (m.yardDailyRows || []).filter(r => r.month === d.scope) : (m.yardDailyRows || []).slice();
-      let rows = base.filter(r => !q || `${r.stat_date} ${r.month}`.toUpperCase().includes(q));
-      const numDesc = (fn) => (a, b) => (Number(fn(b) ?? -1) - Number(fn(a) ?? -1));
-      if (d.sortBy === 'util') rows.sort(numDesc(x => x.util_pct));
-      else if (d.sortBy === 'teu') rows.sort(numDesc(x => x.total_teu));
-      else if (d.sortBy === 'jobs') rows.sort(numDesc(x => x.total_jobs));
-      else if (d.sortBy === 'restow') rows.sort(numDesc(x => x.rehandle_rate));
-      else rows.sort((a, b) => String(b.stat_date || '').localeCompare(String(a.stat_date || '')));
+      // Default: YARD_DAYS
+      const allYardDays = (m.yardDailyRows || []).slice();
+      const monthOptions = Array.from(new Set(allYardDays.map(r => r.month).filter(Boolean))).sort((a, b) => b.localeCompare(a));
+      let rows = allYardDays.filter(r => {
+        if (d.month && d.month !== 'ALL' && r.month !== d.month) return false;
+        if (q && !`${r.stat_date} ${this._fmtVnDate(r.stat_date)} ${r.month}`.toUpperCase().includes(q)) return false;
+        return true;
+      });
+      if (d.sortBy === 'util') rows.sort(cmpNum(x => x.util_pct));
+      else if (d.sortBy === 'teu') rows.sort(cmpNum(x => x.total_teu));
+      else if (d.sortBy === 'jobs') rows.sort(cmpNum(x => x.total_jobs));
+      else if (d.sortBy === 'restow') rows.sort(cmpNum(x => x.rehandle_rate));
+      else rows.sort((a, b) => String(a.stat_date || '').localeCompare(String(b.stat_date || '')) * dirMul);
 
       const sumJobs = rows.reduce((s, x) => s + (x.total_jobs || 0), 0);
       const sumReh = rows.reduce((s, x) => s + (x.rehandle_jobs || 0), 0);
       const avgReh = sumJobs > 0 ? ((sumReh / sumJobs) * 100).toFixed(2) + '%' : '—';
       const uArr = rows.filter(x => x.util_pct != null);
       const avgU = uArr.length ? (uArr.reduce((s, x) => s + x.util_pct, 0) / uArr.length).toFixed(1) + '%' : '—';
-      const scopeLbl = (d.scope && d.scope !== 'ALL') ? `Tháng ${d.scope.slice(5, 7)}/${d.scope.slice(0, 4)}` : `${this._fmtVnDate(m.fromIso)} → ${this._fmtVnDate(m.toIso)}`;
+      const scopeLbl = (d.month && d.month !== 'ALL') ? `Tháng ${d.month.slice(5, 7)}/${d.month.slice(0, 4)}` : `${this._fmtVnDate(m.fromIso)} → ${this._fmtVnDate(m.toIso)}`;
 
       return {
         title: `🧱 Chi tiết Mật độ Bãi & Đảo chuyển theo Ngày — ${scopeLbl}`,
         goLabel: '↗ Mở App 3 · Giám sát Bãi',
         goFn: () => HubUI.openAppSection('app-yard', 'tabJobs'),
-        sheetName: `ChiTiet_Bai_${d.scope}`,
-        fileName: `CHP_Master_Bai_${d.scope}_${m.fromIso}_to_${m.toIso}.xlsx`,
+        sheetName: `ChiTiet_Bai_${d.month || 'ALL'}`,
+        fileName: `CHP_Master_Bai_${d.month || 'ALL'}_${m.fromIso}_to_${m.toIso}.xlsx`,
+        vesselOptions: [],
+        craneOptions: [],
+        berthOptions: [],
+        monthOptions,
+        sortOptions: [
+          { val: 'date:desc',   lbl: '📅 Ngày mới → cũ' },
+          { val: 'date:asc',    lbl: '📅 Ngày cũ → mới' },
+          { val: 'util:desc',   lbl: '🧱 Mật độ bãi cao → thấp' },
+          { val: 'restow:desc', lbl: '🔄 Đảo chuyển cao → thấp' },
+          { val: 'teu:desc',    lbl: '📦 Tồn TEU cao → thấp' },
+          { val: 'jobs:desc',   lbl: '🔧 Tổng Job cao → thấp' }
+        ],
         summaryBoxes: [
           { lbl: 'Số ngày có dữ liệu', val: `${rows.length} ngày`, sub: `Kỳ: ${scopeLbl}`, col: 'var(--cyan)' },
           { lbl: 'Mật độ bãi TB', val: avgU, sub: `Ngưỡng < ${th.yardOccWarn}% (Đỏ ≥${th.yardOccRed}%)`, col: 'var(--green)' },
           { lbl: 'Tổng Job bãi', val: sumJobs.toLocaleString('en-US'), sub: `Đảo chuyển: ${sumReh.toLocaleString('en-US')} job`, col: 'var(--purple)' },
           { lbl: 'Tỷ lệ Đảo chuyển TB', val: avgReh, sub: `Ngưỡng < ${th.rehandleWarn}% (Đỏ ≥${th.rehandleRed}%)`, col: 'var(--amber)' }
         ],
-        columns: ['#', 'Ngày', 'Tồn Cont', 'Tồn TEU', 'Mật độ bãi (%)', 'Tổng Job', 'Job Đảo chuyển', 'Tỷ lệ Đảo chuyển (%)'],
+        columns: [
+          { lbl: '#', sort: '' },
+          { lbl: 'Ngày', sort: 'date' },
+          { lbl: 'Tồn Cont', sort: 'teu', num: true },
+          { lbl: 'Tồn TEU', sort: 'teu', num: true },
+          { lbl: 'Mật độ bãi (%)', sort: 'util', num: true },
+          { lbl: 'Tổng Job', sort: 'jobs', num: true },
+          { lbl: 'Job Đảo chuyển', sort: 'restow', num: true },
+          { lbl: 'Tỷ lệ Đảo chuyển (%)', sort: 'restow', num: true }
+        ],
         rows,
         renderRow: (r, idx) => `<tr>
           <td style="color:var(--muted);">${idx + 1}</td>
-          <td style="font-family:var(--mono);"><b>${this._fmtVnDate(r.stat_date)}</b></td>
+          <td style="font-family:var(--mono);font-weight:700;">${this._fmtVnDate(r.stat_date)}</td>
           <td style="text-align:right;font-family:var(--mono);">${r.total_cont != null ? r.total_cont.toLocaleString('en-US') : '—'}</td>
-          <td style="text-align:right;font-family:var(--mono);"><b>${r.total_teu != null ? r.total_teu.toLocaleString('en-US') : '—'}</b></td>
+          <td style="text-align:right;font-family:var(--mono);">${r.total_teu != null ? r.total_teu.toLocaleString('en-US') : '—'}</td>
           <td style="text-align:right;font-family:var(--mono);">${r.util_pct != null ? this._sevBadge(r.util_pct >= th.yardOccRed ? 'red' : (r.util_pct >= th.yardOccWarn ? 'warn' : 'ok'), r.util_pct + '%') : '—'}</td>
-          <td style="text-align:right;font-family:var(--mono);">${r.total_jobs.toLocaleString('en-US')}</td>
-          <td style="text-align:right;font-family:var(--mono);">${r.rehandle_jobs.toLocaleString('en-US')}</td>
+          <td style="text-align:right;font-family:var(--mono);">${r.total_jobs ? r.total_jobs.toLocaleString('en-US') : '—'}</td>
+          <td style="text-align:right;font-family:var(--mono);">${r.rehandle_jobs ? r.rehandle_jobs.toLocaleString('en-US') : '—'}</td>
           <td style="text-align:right;font-family:var(--mono);">${r.rehandle_rate != null ? this._sevBadge(r.rehandle_rate >= th.rehandleRed ? 'red' : (r.rehandle_rate >= th.rehandleWarn ? 'warn' : 'ok'), r.rehandle_rate + '%') : '—'}</td>
         </tr>`,
         toExcelRow: (r, idx) => ({
           'STT': idx + 1, 'Ngày': r.stat_date, 'Tháng': r.month,
           'Tồn Cont': r.total_cont ?? '', 'Tồn TEU': r.total_teu ?? '', 'Mật độ bãi (%)': r.util_pct ?? '',
-          'Tổng Job bãi': r.total_jobs, 'Job Đảo chuyển': r.rehandle_jobs, 'Tỷ lệ Đảo chuyển (%)': r.rehandle_rate ?? ''
+          'Tổng Job bãi': r.total_jobs || 0, 'Job Đảo chuyển': r.rehandle_jobs || 0, 'Tỷ lệ Đảo chuyển (%)': r.rehandle_rate ?? ''
         })
       };
     },
 
     _renderDrilldownModal() {
       const ds = this._getDrilldownDataset();
+      const d = this._drill || {};
       const titleEl = $('hubDetailTitle');
       const bodyEl = $('hubDetailBody');
       const goBtn = $('hubDetailGoAppBtn');
@@ -18313,18 +18552,53 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       if (!bodyEl) return;
       const canExp = HubAuth.canExportExcel();
       this._lastDrillDs = ds;
+      const selStyle = 'min-height:30px;padding:3px 8px;font-size:11.5px;border-radius:7px;border:1px solid var(--line);background:var(--bg-elev);color:var(--ink);font-weight:700;';
+      const curSortVal = `${d.sortBy || 'date'}:${d.sortDir || 'desc'}`;
+
+      const vesselFilterHtml = (ds.vesselOptions && ds.vesselOptions.length) ? `
+        <select id="mkDrillVesselSel" style="${selStyle}max-width:195px;" onchange="HubMasterKpi._applyDrillFiltersFromUI()" title="Lọc theo tên tàu">
+          <option value="ALL">🚢 Tất cả tàu (${ds.vesselOptions.length})</option>
+          ${ds.vesselOptions.map(([vn, cnt]) => `<option value="${esc(vn)}" ${d.vessel === vn ? 'selected' : ''}>${esc(vn)} (${cnt})</option>`).join('')}
+        </select>` : '';
+
+      const craneFilterHtml = (ds.craneOptions && ds.craneOptions.length) ? `
+        <select id="mkDrillCraneSel" style="${selStyle}max-width:140px;" onchange="HubMasterKpi._applyDrillFiltersFromUI()" title="Lọc theo mã cẩu hoặc nhóm QC/TK">
+          <option value="ALL" ${d.crane === 'ALL' ? 'selected' : ''}>🏗️ Tất cả cẩu</option>
+          <option value="QC" ${d.crane === 'QC' ? 'selected' : ''}>🏗️ Nhóm QC</option>
+          <option value="TK" ${d.crane === 'TK' ? 'selected' : ''}>🏗️ Nhóm TK</option>
+          ${ds.craneOptions.map(([cid, cnt]) => `<option value="${esc(cid)}" ${d.crane === cid ? 'selected' : ''}>${esc(cid)} (${cnt})</option>`).join('')}
+        </select>` : '';
+
+      const berthFilterHtml = (ds.berthOptions && ds.berthOptions.length) ? `
+        <select id="mkDrillBerthSel" style="${selStyle}max-width:118px;" onchange="HubMasterKpi._applyDrillFiltersFromUI()" title="Lọc theo cầu bến Tân Vũ">
+          <option value="ALL" ${d.berth === 'ALL' ? 'selected' : ''}>⚓ Cả 5 cầu</option>
+          ${ds.berthOptions.map(b => `<option value="${esc(b)}" ${d.berth === b ? 'selected' : ''}>Cầu ${esc(b)}</option>`).join('')}
+        </select>` : '';
+
+      const monthFilterHtml = (ds.monthOptions && ds.monthOptions.length) ? `
+        <select id="mkDrillMonthSel" style="${selStyle}max-width:135px;" onchange="HubMasterKpi._applyDrillFiltersFromUI()" title="Lọc theo tháng">
+          <option value="ALL" ${d.month === 'ALL' ? 'selected' : ''}>🗓️ Tất cả tháng</option>
+          ${ds.monthOptions.map(ym => `<option value="${esc(ym)}" ${d.month === ym ? 'selected' : ''}>Tháng ${ym.slice(5, 7)}/${ym.slice(0, 4)}</option>`).join('')}
+        </select>` : '';
+
+      const sortSelHtml = `
+        <select id="mkDrillSortSel" style="${selStyle}max-width:190px;" onchange="HubMasterKpi._applyDrillFiltersFromUI()" title="Sắp xếp bảng chi tiết">
+          ${(ds.sortOptions || []).map(o => `<option value="${o.val}" ${curSortVal === o.val ? 'selected' : ''}>${o.lbl}</option>`).join('')}
+        </select>`;
+
       bodyEl.innerHTML = `
-        <div class="hub-detail-grid" style="margin-bottom:10px;">
-          ${ds.summaryBoxes.map(b => `
-            <div class="hub-detail-box" style="border-left-color:${b.col};">
-              <small>${b.lbl}</small>
-              <strong>${b.val}</strong>
-              <span>${b.sub}</span>
-            </div>`).join('')}
-        </div>
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-          <input type="search" id="mkDrillSearchInp" value="${esc(this._drill?.q || '')}" placeholder="🔎 Tìm nhanh trong bảng chi tiết..." oninput="HubMasterKpi._drill.q=this.value; HubMasterKpi._renderDrillTableOnly();" style="min-height:30px;padding:3px 9px;font-size:11.5px;width:260px;">
-          ${canExp ? `<button type="button" class="sm primary hub-excel-btn" id="mkDrillExpBtn" onclick="HubMasterKpi.exportCurrentDrilldownExcel()">📥 Tải Excel chi tiết (${ds.rows.length} dòng)</button>` : ''}
+        <div class="hub-detail-grid" id="mkDrillSummaryHost" style="margin-bottom:10px;"></div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:9px;padding:7px 9px;border-radius:9px;background:var(--bg-soft);border:1px solid var(--line);">
+          ${vesselFilterHtml}
+          ${craneFilterHtml}
+          ${berthFilterHtml}
+          ${monthFilterHtml}
+          ${sortSelHtml}
+          <input type="search" id="mkDrillSearchInp" value="${esc(d.q || '')}" placeholder="🔎 Tìm tàu, cẩu, chuyến, ngày..." oninput="HubMasterKpi._applyDrillFiltersFromUI()" onkeydown="if(event.key==='Enter')HubMasterKpi._applyDrillFiltersFromUI()" style="min-height:30px;padding:3px 9px;font-size:11.5px;width:190px;flex:1 1 150px;">
+          <button type="button" class="sm primary" onclick="HubMasterKpi._applyDrillFiltersFromUI()" title="Áp dụng bộ lọc &amp; sắp xếp">🔍 Lọc</button>
+          <button type="button" class="sm" id="mkDrillDateToggleBtn" onclick="HubMasterKpi._toggleDrillDateSort()" title="Đảo nhanh thứ tự sắp xếp theo Ngày tháng">📅 Mới→Cũ</button>
+          <button type="button" class="sm ghost" id="mkDrillResetBtn" onclick="HubMasterKpi._resetDrillFilters()" title="Xóa toàn bộ bộ lọc về mặc định" style="display:none;">↺ Xóa lọc</button>
+          ${canExp ? `<button type="button" class="sm primary hub-excel-btn" id="mkDrillExpBtn" onclick="HubMasterKpi.exportCurrentDrilldownExcel()" style="margin-left:auto;">📥 Tải Excel (${ds.rows.length} dòng)</button>` : ''}
         </div>
         <div class="tbl-wrap" style="max-height:55vh;" id="mkDrillTableHost"></div>
       `;
@@ -18333,14 +18607,51 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
 
     _renderDrillTableOnly() {
       const ds = this._getDrilldownDataset();
+      const d = this._drill || {};
       this._lastDrillDs = ds;
-      const host = $('mkDrillTableHost');
+      const titleEl = $('hubDetailTitle');
+      if (titleEl) titleEl.textContent = ds.title;
+      const sumHost = $('mkDrillSummaryHost');
+      if (sumHost) {
+        sumHost.innerHTML = ds.summaryBoxes.map(b => `
+          <div class="hub-detail-box" style="border-left-color:${b.col};">
+            <small>${b.lbl}</small>
+            <strong>${b.val}</strong>
+            <span>${b.sub}</span>
+          </div>`).join('');
+      }
       const expBtn = $('mkDrillExpBtn');
-      if (expBtn) expBtn.textContent = `📥 Tải Excel chi tiết (${ds.rows.length} dòng)`;
+      if (expBtn) expBtn.textContent = `📥 Tải Excel (${ds.rows.length} dòng)`;
+      const dateBtn = $('mkDrillDateToggleBtn');
+      if (dateBtn) {
+        const isDateAsc = d.sortBy === 'date' && d.sortDir === 'asc';
+        dateBtn.textContent = isDateAsc ? '📅 Cũ → Mới ▲' : '📅 Mới → Cũ ▼';
+      }
+      const rstBtn = $('mkDrillResetBtn');
+      if (rstBtn) {
+        const hasFilter = Boolean(
+          (d.vessel && d.vessel !== 'ALL') ||
+          (d.q && d.q.trim()) ||
+          (d.kind === 'CRANE_CALLS' && d.crane !== (d.scope || 'ALL')) ||
+          (d.kind === 'CRANE_CALLS' && d.berth && d.berth !== 'ALL') ||
+          (d.kind === 'VESSELS' && d.berth !== (d.scope || 'ALL')) ||
+          (d.kind === 'YARD_DAYS' && d.month !== (d.scope || 'ALL')) ||
+          d.sortBy !== 'date' || d.sortDir !== 'desc'
+        );
+        rstBtn.style.display = hasFilter ? '' : 'none';
+      }
+      const host = $('mkDrillTableHost');
       if (!host) return;
       host.innerHTML = ds.rows.length ? `
         <table class="data-tbl">
-          <thead><tr>${ds.columns.map((c, i) => `<th${i >= 4 && c !== 'Popup' && c !== 'Chi tiết' ? ' style="text-align:right;"' : ''}>${c}</th>`).join('')}</tr></thead>
+          <thead><tr>${ds.columns.map(col => {
+            const cObj = typeof col === 'string' ? { lbl: col, sort: '' } : col;
+            const isAct = cObj.sort && d.sortBy === cObj.sort;
+            const arrow = isAct ? (d.sortDir === 'asc' ? ' ▲' : ' ▼') : (cObj.sort ? ' ⇅' : '');
+            const align = cObj.num ? 'text-align:right;' : '';
+            const clk = cObj.sort ? ` onclick="HubMasterKpi._toggleDrillColSort('${cObj.sort}')" style="${align}cursor:pointer;user-select:none;${isAct ? 'color:var(--cyan);' : ''}" title="Bấm để sắp xếp theo ${esc(cObj.lbl)}"` : (align ? ` style="${align}"` : '');
+            return `<th${clk}>${cObj.lbl}${arrow}</th>`;
+          }).join('')}</tr></thead>
           <tbody>${ds.rows.map((r, i) => ds.renderRow(r, i)).join('')}</tbody>
         </table>` : '<div style="padding:20px;text-align:center;color:var(--muted);">Không có dữ liệu khớp bộ lọc.</div>';
     },
