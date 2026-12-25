@@ -4654,7 +4654,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       const cRule = OPS_BENCHMARKS.getCraneRule(cid);
       const cRuleImp = OPS_BENCHMARKS.getCraneRule(cid, 'IMP');
       const cRuleExp = OPS_BENCHMARKS.getCraneRule(cid, 'EXP');
-      const gaps = [];
+      const gaps = []; const impGaps = [], expGaps = [];
       const waits = [];
       let hardActualMin = 0;
 
@@ -4671,6 +4671,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         }
       }
 
+      let impActiveMin = (c.events.length > 0 && c.events[0].ioTag !== 'EXP') ? firstMoveMin : 0, expActiveMin = (c.events.length > 0 && c.events[0].ioTag === 'EXP') ? firstMoveMin : 0;
+      let waitImpMin = 0, waitImpEvents = 0, waitExpMin = 0, waitExpEvents = 0;
       let waitMin = 0, waitEvents = 0, waitCyMin = 0, waitCyEvents = 0, waitShipsideMin = 0, waitShipsideEvents = 0, stalls5to30 = 0, stallMin = 0, downtimeMin = 0, longStops = 0;
       let stopNhuongQc = 0, stopNhuongQcMin = 0;
 
@@ -4706,6 +4708,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         if (!gCls.isDowntime) {
           gaps.push(gapMin);
           allCraneGaps.push(gapMin);
+            if (cur.ioTag === 'EXP') { expActiveMin += gapMin; expGaps.push(gapMin); } else { impActiveMin += gapMin; impGaps.push(gapMin); }
           if (isHard) {
             hardActualMin += gapMin;
             const hp = hardPosByRef.get(cur.ref);
@@ -4713,6 +4716,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           }
           if (gCls.isWait) {
             waitMin += waitExcess;
+            if (cur.ioTag === 'EXP') { waitExpMin += waitExcess; waitExpEvents++; } else { waitImpMin += waitExcess; waitImpEvents++; }
             waitEvents++;
             if (cur.isShipside) { waitShipsideMin += waitExcess; waitShipsideEvents++; }
             else { waitCyMin += waitExcess; waitCyEvents++; }
@@ -4851,7 +4855,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         targetImpMph: cRuleImp.targetMph, targetExpMph: cRuleExp.targetMph,
         stdNetMph, fairAdjMph, benchPct,
         last60mMoves, idleMin, status, cycleStats,
-        waitPct, waitMin: roundNum(waitMin, 1), waitEvents, waitCyMin: roundNum(waitCyMin, 1), waitCyPct: workingMin > 0 ? roundNum(Math.min(100, (waitCyMin / workingMin) * 100), 1) : 0, waitCyEvents, waitShipsideMin: roundNum(waitShipsideMin, 1), waitShipsidePct: workingMin > 0 ? roundNum(Math.min(100, (waitShipsideMin / workingMin) * 100), 1) : 0, waitShipsideEvents, expShipsideMoves: c.expShipside || 0, impDirectMoves: c.impDirect || 0, waitMed: waitStats.med, waitP90: waitStats.p90,
+        waitPct, waitMin: roundNum(waitMin, 1), waitEvents, waitCyMin: roundNum(waitCyMin, 1), waitCyPct: workingMin > 0 ? roundNum(Math.min(100, (waitCyMin / workingMin) * 100), 1) : 0, waitCyEvents, waitShipsideMin: roundNum(waitShipsideMin, 1), waitShipsidePct: workingMin > 0 ? roundNum(Math.min(100, (waitShipsideMin / workingMin) * 100), 1) : 0, waitShipsideEvents, impActiveMin: roundNum(impActiveMin, 1), expActiveMin: roundNum(expActiveMin, 1), impNetMph: (c.imp > 0 && impActiveMin > 0) ? roundNum(c.imp / (impActiveMin / 60), 1) : null, expNetMph: (c.exp > 0 && expActiveMin > 0) ? roundNum(c.exp / (expActiveMin / 60), 1) : null, impCycleStats: calcDistributionStats(impGaps, 2), expCycleStats: calcDistributionStats(expGaps, 2), waitImpMin: roundNum(waitImpMin, 1), waitImpPct: impActiveMin > 0 ? roundNum(Math.min(100, (waitImpMin / impActiveMin) * 100), 1) : (c.imp > 0 ? 0 : null), waitImpEvents, waitExpMin: roundNum(waitExpMin, 1), waitExpPct: expActiveMin > 0 ? roundNum(Math.min(100, (waitExpMin / expActiveMin) * 100), 1) : (c.exp > 0 ? 0 : null), waitExpEvents, expShipsideMoves: c.expShipside || 0, impDirectMoves: c.impDirect || 0, waitMed: waitStats.med, waitP90: waitStats.p90,
         stalls5to30, stallMin: roundNum(stallMin, 1),
         downtimeMin: roundNum(downtimeMin, 1), longStops,
         stopNhuongQc, stopNhuongQcMin: roundNum(stopNhuongQcMin, 1),
@@ -4890,7 +4894,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       const firstMs = t.events[0]?.ts || 0;
       const lastMs = t.events[t.events.length - 1]?.ts || 0;
 
-      const cycles = [];
+      const cycles = []; const impCycles = [], expCycles = []; let impSla15 = 0, expSla15 = 0, impSlow20 = 0, expSlow20 = 0;
       let sla15 = 0, slow20 = 0, longGaps = 0, shortNoise = 0, dualCnt = 0, dualElig = 0;
 
       for (let k = 1; k < t.events.length; k++) {
@@ -4911,6 +4915,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         if (diffMin < minC) { shortNoise++; kind = `NHIỄU_<${minC}P`; }
         else if (diffMin <= maxC) {
           cycles.push(diffMin); allTruckCycles.push(diffMin);
+          if (cur.ioTag === 'EXP') { expCycles.push(diffMin); if (diffMin <= slaLim) expSla15++; if (diffMin > slowLim) expSlow20++; } else { impCycles.push(diffMin); if (diffMin <= slaLim) impSla15++; if (diffMin > slowLim) impSlow20++; }
           if (diffMin <= slaLim) sla15++;
           if (diffMin > slowLim) { slow20++; kind = `CHẬM_>${slowLim}P`; }
           if (diffMin <= dualLim) {
@@ -4969,6 +4974,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         activeHr: roundNum(activeHr, 2), tripsPerHr,
         targetTripsPerHr, targetCycleMin, deltaCycleMin, deltaTripsPerHr, benchPct,
         cycleStats,
+        impCycleStats: calcDistributionStats(impCycles, 1), expCycleStats: calcDistributionStats(expCycles, 1), impSlaPct: impCycles.length ? roundNum((impSla15 / impCycles.length) * 100, 1) : null, expSlaPct: expCycles.length ? roundNum((expSla15 / expCycles.length) * 100, 1) : null, impSlow20, expSlow20,
         p90ToMed, sla15Cnt: sla15, sla15Pct, slow20, longGaps, shortNoise,
         dualCnt, dualPct, firstMs, lastMs, rating, ratingKey
       });
@@ -5112,7 +5118,35 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
             };
           }).sort((a, b) => (b.waitMin - a.waitMin) || (b.ts - a.ts));
           const ssSum = _summarizeShipsideGw(ssItems, fleetCraneWaitMin);
+          const flImpWorkMin = cranes.reduce((s, x) => s + (x.impActiveMin || 0), 0);
+          const flExpWorkMin = cranes.reduce((s, x) => s + (x.expActiveMin || 0), 0);
+          const flImpMoves   = cranes.reduce((s, x) => s + (x.impMoves || 0), 0);
+          const flExpMoves   = cranes.reduce((s, x) => s + (x.expMoves || 0), 0);
+          const flWImpMin    = cranes.reduce((s, x) => s + (x.waitImpMin || 0), 0);
+          const flWImpEv     = cranes.reduce((s, x) => s + (x.waitImpEvents || 0), 0);
+          const flWExpMin    = cranes.reduce((s, x) => s + (x.waitExpMin || 0), 0);
+          const flWExpEv     = cranes.reduce((s, x) => s + (x.waitExpEvents || 0), 0);
+          const flImpCGaps   = craneIntervals.filter(ci => ci.isActiveGap && ci.ioTag !== 'EXP').map(ci => ci.gapMin);
+          const flExpCGaps   = craneIntervals.filter(ci => ci.isActiveGap && ci.ioTag === 'EXP').map(ci => ci.gapMin);
+          const flImpTT      = truckTrips.filter(tr => tr.isValid && tr.curIo !== 'EXP');
+          const flExpTT      = truckTrips.filter(tr => tr.isValid && tr.curIo === 'EXP');
           return {
+            craneImpNetMph: (flImpMoves > 0 && flImpWorkMin > 0) ? roundNum(flImpMoves / (flImpWorkMin / 60), 1) : null,
+            craneExpNetMph: (flExpMoves > 0 && flExpWorkMin > 0) ? roundNum(flExpMoves / (flExpWorkMin / 60), 1) : null,
+            craneImpCycle: calcDistributionStats(flImpCGaps, 2),
+            craneExpCycle: calcDistributionStats(flExpCGaps, 2),
+            craneWaitImpMin: roundNum(flWImpMin, 1),
+            craneWaitImpPct: flImpWorkMin > 0 ? roundNum(Math.min(100, (flWImpMin / flImpWorkMin) * 100), 1) : (flImpMoves > 0 ? 0 : null),
+            craneWaitImpEvents: flWImpEv,
+            craneWaitExpMin: roundNum(flWExpMin, 1),
+            craneWaitExpPct: flExpWorkMin > 0 ? roundNum(Math.min(100, (flWExpMin / flExpWorkMin) * 100), 1) : (flExpMoves > 0 ? 0 : null),
+            craneWaitExpEvents: flWExpEv,
+            truckImpCycle: calcDistributionStats(flImpTT.map(x => x.diffMin), 1),
+            truckExpCycle: calcDistributionStats(flExpTT.map(x => x.diffMin), 1),
+            truckSlaImpPct: flImpTT.length ? roundNum((flImpTT.filter(x => x.isSla15).length / flImpTT.length) * 100, 1) : null,
+            truckSlaExpPct: flExpTT.length ? roundNum((flExpTT.filter(x => x.isSla15).length / flExpTT.length) * 100, 1) : null,
+            truckSlowImp: flImpTT.filter(x => x.isSlow).length,
+            truckSlowExp: flExpTT.filter(x => x.isSlow).length,
             craneWaitCyMin: roundNum(wCyMin, 1),
             craneWaitCyPct: fleetCraneWorkMin > 0 ? roundNum(Math.min(100, (wCyMin / fleetCraneWorkMin) * 100), 1) : 0,
             craneWaitCySharePct: totW > 0 ? roundNum((wCyMin / totW) * 100, 1) : 0,
@@ -6407,6 +6441,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       } else if (mode === 'TRUCK_CYCLES') {
         chips = [
           { k: 'VALID', l: `Hợp lệ (${baseRows.filter(x => x.isValid).length})` },
+          { k: 'IMP_ONLY', l: `📥 Nhập (${baseRows.filter(x => x.isValid && x.curIo !== 'EXP').length})` },
+          { k: 'EXP_ONLY', l: `📤 Xuất (${baseRows.filter(x => x.isValid && x.curIo === 'EXP').length})` },
           ...(thresholdP90 !== null ? [{ k: 'GE_P90', l: `≥ P90 (${thresholdP90}p)` }] : []),
           { k: 'SLOW20', l: `>${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p (${baseRows.filter(x => x.isSlow).length})` },
           { k: 'OVER15', l: `Vượt SLA (${baseRows.filter(x => x.isOver15).length})` },
@@ -6415,6 +6451,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         ];
         currentFiltered = baseRows.filter(x => {
           if (chip === 'VALID' && !x.isValid) return false;
+          if (chip === 'IMP_ONLY' && !(x.isValid && x.curIo !== 'EXP')) return false;
+          if (chip === 'EXP_ONLY' && !(x.isValid && x.curIo === 'EXP')) return false;
           if (chip === 'GE_P90' && !(x.isValid && thresholdP90 !== null && x.diffMin >= thresholdP90)) return false;
           if (chip === 'SLOW20' && !x.isSlow) return false;
           if (chip === 'OVER15' && !x.isOver15) return false;
@@ -6434,6 +6472,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         chips = [
           { k: 'ACTIVE', l: `Hoạt động ≤${OPS_BENCHMARKS.MAX_TRUCK_WAIT_GAP_MIN}p (${baseRows.filter(x => x.isActiveGap).length})` },
           { k: 'WAIT', l: `Chờ xe vượt chuẩn (${baseRows.filter(x => x.isSlow).length})` },
+          { k: 'WAIT_IMP', l: `📥 Chờ Nhập (${baseRows.filter(x => x.isSlow && x.ioTag !== 'EXP').length})` },
+          { k: 'WAIT_EXP', l: `📤 Chờ Xuất (${baseRows.filter(x => x.isSlow && x.ioTag === 'EXP').length})` },
           ...(thresholdP90 !== null ? [{ k: 'GE_P90', l: `≥ P90 (${thresholdP90}p)` }] : []),
           { k: 'LONG', l: `Dừng/Chuyển hầm (${baseRows.filter(x => x.isLongStop).length})` },
           { k: 'ALL', l: `Tất cả (${baseRows.length})` }
@@ -6441,6 +6481,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         currentFiltered = baseRows.filter(x => {
           if (chip === 'ACTIVE' && !x.isActiveGap) return false;
           if (chip === 'WAIT' && !x.isSlow) return false;
+          if (chip === 'WAIT_IMP' && !(x.isSlow && x.ioTag !== 'EXP')) return false;
+          if (chip === 'WAIT_EXP' && !(x.isSlow && x.ioTag === 'EXP')) return false;
           if (chip === 'GE_P90' && !(x.isActiveGap && thresholdP90 !== null && x.gapMin >= thresholdP90)) return false;
           if (chip === 'LONG' && !x.isLongStop) return false;
           if (q && ![x.craneId, x.cntr, x.prevCntr, x.truckId, x.pos].some(v => String(v || '').toUpperCase().includes(q))) return false;
@@ -6937,7 +6979,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
             <td class="vog-num" style="font-weight:900;">${fmtVal(c.fairAdjMph)}</td>
             <td class="vog-num" style="font-weight:800;color:${(c.benchPct || 0) >= 95 ? '#059669' : '#d97706'};">${fmtVal(c.benchPct, '%')}</td>
             <td class="vog-num"><span class="vog-click" data-act="CRANE_INTERVALS" data-id="${escHtml(c.craneId)}" data-chip="ACTIVE">${fmtVal(c.cycleStats.med, 'p')}</span> / <span class="vog-click" data-act="CRANE_INTERVALS" data-id="${escHtml(c.craneId)}" data-chip="GE_P90" style="color:#dc2626;font-weight:800;">${fmtVal(c.cycleStats.p90, 'p')}</span></td>
-            <td class="vog-num" style="font-weight:900;color:${c.waitPct >= 28 ? '#dc2626' : '#059669'};"><span class="vog-click" data-act="CRANE_INTERVALS" data-id="${escHtml(c.craneId)}" data-chip="WAIT">${c.waitPct}% (${c.waitMin}p)</span>${(c.waitShipsideMin > 0 || c.expShipsideMoves > 0) ? `<div style="font-size:9.5px;color:#64748b;cursor:pointer;" class="vog-click" data-act="CRANE_SHIPSIDE" data-id="${escHtml(c.craneId)}" title="Bấm xem chi tiết cont Shipside của cẩu ${escHtml(c.craneId)}">CY:${c.waitCyMin ?? 0}p · SS:${c.waitShipsideMin ?? 0}p (${c.expShipsideMoves || 0}c)</div>` : ''}</td>
+            <td class="vog-num" style="font-weight:900;color:${c.waitPct >= 28 ? '#dc2626' : '#059669'};"><span class="vog-click" data-act="CRANE_INTERVALS" data-id="${escHtml(c.craneId)}" data-chip="WAIT">${c.waitPct}% (${c.waitMin}p)</span>${(c.waitImpPct != null || c.waitExpPct != null) ? `<div style="font-size:9px;color:#64748b;">N:${c.waitImpPct != null ? `${c.waitImpPct}%(${c.waitImpMin}p)` : '—'} · X:${c.waitExpPct != null ? `${c.waitExpPct}%(${c.waitExpMin}p)` : '—'}</div>` : ''}${(c.waitShipsideMin > 0 || c.expShipsideMoves > 0) ? `<div style="font-size:9.5px;color:#64748b;cursor:pointer;" class="vog-click" data-act="CRANE_SHIPSIDE" data-id="${escHtml(c.craneId)}" title="Bấm xem chi tiết cont Shipside của cẩu ${escHtml(c.craneId)}">CY:${c.waitCyMin ?? 0}p · SS:${c.waitShipsideMin ?? 0}p (${c.expShipsideMoves || 0}c)</div>` : ''}</td>
             <td class="vog-num">${c.stopNhuongQc ? `<span class="vog-click" data-act="CRANE_STOPS" data-id="${escHtml(c.craneId)}" data-chip="NHUONG_QC" style="color:#7c3aed;font-weight:800;">${c.stopNhuongQc} (${c.stopNhuongQcMin}p)</span>` : '0'}</td>
             <td class="vog-num">${c.longStops ? `<span class="vog-click" data-act="CRANE_STOPS" data-id="${escHtml(c.craneId)}" data-chip="ALL">${c.longStops} (${c.downtimeMin}p)</span>` : '0'}</td>
             <td class="vog-num">${isSingleSh
@@ -6969,12 +7011,12 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         </div>
         ${shiftScopeBarHtml}
         <div class="vog-kpi-grid">
-          <div class="vog-kpi" data-act="KPI_CRANE_CYCLE"><small><span>🏗️ Nhịp Cẩu bờ (Med/P90)</span><button type="button" class="vog-q" data-help="KPI_CRANE_CYCLE" title="Giải thích Nhịp Cẩu bờ &amp; Định mức">?</button></small><strong>${fmtVal(f.craneCycle.med, 'p')} / ${fmtVal(f.craneCycle.p90, 'p')}</strong><div class="vog-sub">ĐM: <b>${fmtVal(f.craneTargetMph, ' mv/h')}</b> (${fmtVal(f.craneTargetCycleMin, 'p')}) · Đạt <b>${fmtVal(f.craneBenchPct, '%')}</b></div><div class="vog-hint"><span>🔍 Xem chi tiết</span><span>→</span></div></div>
-          <div class="vog-kpi ${waitCls}" data-act="KPI_CRANE_WAIT"><small><span>⏱️ Cẩu bờ chờ xe</span><button type="button" class="vog-q" data-help="KPI_CRANE_WAIT" title="Giải thích Cẩu bờ chờ xe">?</button></small><strong>${f.craneWaitPct}% (${f.craneWaitMin}p)</strong><div class="vog-sub"><b>CY:</b> ${f.craneWaitCyMin ?? f.craneWaitMin ?? 0}p (${f.craneWaitCyPct ?? f.craneWaitPct ?? 0}%) · <b>SS:</b> ${f.craneWaitShipsideMin ?? 0}p (${f.craneWaitShipsidePct ?? 0}%)</div><div class="vog-hint"><span>🔍 Xem ${f.craneWaitEvents} nhịp</span><span>→</span></div></div>
+          <div class="vog-kpi" data-act="KPI_CRANE_CYCLE"><small><span>🏗️ Nhịp Cẩu bờ (Med/P90)</span><button type="button" class="vog-q" data-help="KPI_CRANE_CYCLE" title="Giải thích Nhịp Cẩu bờ &amp; Định mức">?</button></small><strong>${fmtVal(f.craneCycle.med, 'p')} / ${fmtVal(f.craneCycle.p90, 'p')}</strong><div class="vog-sub">ĐM: <b>${fmtVal(f.craneTargetMph, ' mv/h')}</b> (${fmtVal(f.craneTargetCycleMin, 'p')}) · Đạt <b>${fmtVal(f.craneBenchPct, '%')}</b><br><b>📥 N:</b> ${fmtVal(f.craneImpCycle?.med, 'p')}/${fmtVal(f.craneImpCycle?.p90, 'p')}${f.craneImpNetMph != null ? ` (${f.craneImpNetMph})` : ''} · <b>📤 X:</b> ${fmtVal(f.craneExpCycle?.med, 'p')}/${fmtVal(f.craneExpCycle?.p90, 'p')}${f.craneExpNetMph != null ? ` (${f.craneExpNetMph})` : ''}</div><div class="vog-hint"><span>🔍 Xem chi tiết</span><span>→</span></div></div>
+          <div class="vog-kpi ${waitCls}" data-act="KPI_CRANE_WAIT"><small><span>⏱️ Cẩu bờ chờ xe</span><button type="button" class="vog-q" data-help="KPI_CRANE_WAIT" title="Giải thích Cẩu bờ chờ xe">?</button></small><strong>${f.craneWaitPct}% (${f.craneWaitMin}p)</strong><div class="vog-sub"><b>CY:</b> ${f.craneWaitCyMin ?? f.craneWaitMin ?? 0}p (${f.craneWaitCyPct ?? f.craneWaitPct ?? 0}%) · <b>SS:</b> ${f.craneWaitShipsideMin ?? 0}p (${f.craneWaitShipsidePct ?? 0}%)<br><b>📥 N:</b> ${f.craneWaitImpPct != null ? `${f.craneWaitImpPct}%(${f.craneWaitImpMin ?? 0}p)` : '—'} · <b>📤 X:</b> ${f.craneWaitExpPct != null ? `${f.craneWaitExpPct}%(${f.craneWaitExpMin ?? 0}p)` : '—'}</div><div class="vog-hint"><span>🔍 Xem ${f.craneWaitEvents} nhịp</span><span>→</span></div></div>
           <div class="vog-kpi k-amber" data-act="KPI_HARD_POSITIONS"><small><span>🎯 Vị trí khó (R≥${OPS_BENCHMARKS.HARD_ROW_FROM} · T${OPS_BENCHMARKS.HARD_DECK_TIER_MIN}–5)</span><button type="button" class="vog-q" data-help="KPI_HARD_POSITIONS" title="Giải thích Vị trí khó">?</button></small><strong>${f.hardMoves || 0} cont (N:${f.hardImpMoves || 0}/X:${f.hardExpMoves || 0})</strong><div class="vog-sub">ĐM ${f.hardAllowanceMin || 0}p · Mọi QC Row≥${OPS_BENCHMARKS.HARD_ROW_FROM}</div><div class="vog-hint"><span>🔍 Chi tiết vị trí khó</span><span>→</span></div></div>
           <div class="vog-kpi k-purple" data-act="KPI_STOP_EVENTS"><small><span>⏸️ Nhịp dừng &amp; Nhường QC/25m</span><button type="button" class="vog-q" data-help="KPI_STOP_EVENTS" title="Giải thích Nhịp dừng &amp; Nhường QC/25m">?</button></small><strong>${(report.stopSummary?.totalEvents) || 0} nhịp (${f.craneDowntimeMin || 0}p)</strong><div class="vog-sub">Nhường QC/25m: <b>${f.nhuongQcStops || 0}</b> (${f.nhuongQcMin || 0}p) · Tàu nghỉ: ${report.stopSummary?.vesselRestEvents || 0}</div><div class="vog-hint"><span>🔍 Giải trình dừng</span><span>→</span></div></div>
-          <div class="vog-kpi ${truckCls}" data-act="KPI_TRUCK_CYCLE"><small><span>🚛 Vòng Đầu kéo (Med/P90)</span><button type="button" class="vog-q" data-help="KPI_TRUCK_CYCLE" title="Giải thích Vòng Đầu kéo &amp; Định mức">?</button></small><strong>${fmtVal(f.truckCycle.med, 'p')} / ${fmtVal(f.truckCycle.p90, 'p')}</strong><div class="vog-sub">ĐM: <b>${fmtVal(f.truckTargetCycleMin, 'p')}</b> (${fmtVal(f.truckTargetTripsPerHr)} ch/h) · Đạt <b>${fmtVal(f.truckBenchPct, '%')}</b></div><div class="vog-hint"><span>🔍 Xem ${f.truckCycle.n} vòng</span><span>→</span></div></div>
-          <div class="vog-kpi ${slaCls}" data-act="KPI_TRUCK_SLA"><small><span>🎯 ${OPS_BENCHMARKS.getSlaShortLabel()} &amp; Đội xe (4 Ca)</span><button type="button" class="vog-q" data-help="KPI_TRUCK_SLA" title="Giải thích SLA &amp; Dual-Cycle">?</button></small><strong>${fmtVal(f.truckSla15Pct, '%')} · ${isSingleSh ? `${f.truckCount} xe` : `${f.avgShiftTrucks ?? f.truckCount} xe/ca`}</strong><div class="vog-sub">${isSingleSh ? `${f.trucksPerCrane || 0} xe/cẩu · ` : `Đỉnh ${f.peakShiftTrucks ?? f.truckCount} · ${f.trucksPerCrane || 0} xe/cẩu · `}&gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p: ${f.truckSlowOver20} · Dual: ${f.dualCyclePct}%</div><div class="vog-hint"><span>🔍 Soi vòng chậm</span><span>→</span></div></div>
+          <div class="vog-kpi ${truckCls}" data-act="KPI_TRUCK_CYCLE"><small><span>🚛 Vòng Đầu kéo (Med/P90)</span><button type="button" class="vog-q" data-help="KPI_TRUCK_CYCLE" title="Giải thích Vòng Đầu kéo &amp; Định mức">?</button></small><strong>${fmtVal(f.truckCycle.med, 'p')} / ${fmtVal(f.truckCycle.p90, 'p')}</strong><div class="vog-sub">ĐM: <b>${fmtVal(f.truckTargetCycleMin, 'p')}</b> (${fmtVal(f.truckTargetTripsPerHr)} ch/h) · Đạt <b>${fmtVal(f.truckBenchPct, '%')}</b><br><b>📥 N:</b> ${fmtVal(f.truckImpCycle?.med, 'p')}/${fmtVal(f.truckImpCycle?.p90, 'p')} (${f.truckImpCycle?.n || 0}) · <b>📤 X:</b> ${fmtVal(f.truckExpCycle?.med, 'p')}/${fmtVal(f.truckExpCycle?.p90, 'p')} (${f.truckExpCycle?.n || 0})</div><div class="vog-hint"><span>🔍 Xem ${f.truckCycle.n} vòng</span><span>→</span></div></div>
+          <div class="vog-kpi ${slaCls}" data-act="KPI_TRUCK_SLA"><small><span>🎯 ${OPS_BENCHMARKS.getSlaShortLabel()} &amp; Đội xe (4 Ca)</span><button type="button" class="vog-q" data-help="KPI_TRUCK_SLA" title="Giải thích SLA &amp; Dual-Cycle">?</button></small><strong>${fmtVal(f.truckSla15Pct, '%')} · ${isSingleSh ? `${f.truckCount} xe` : `${f.avgShiftTrucks ?? f.truckCount} xe/ca`}</strong><div class="vog-sub">${isSingleSh ? `${f.trucksPerCrane || 0} xe/cẩu · ` : `Đỉnh ${f.peakShiftTrucks ?? f.truckCount} · ${f.trucksPerCrane || 0} xe/cẩu · `}&gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p: ${f.truckSlowOver20} · Dual: ${f.dualCyclePct}%<br><b>📥 N:</b> ${fmtVal(f.truckSlaImpPct, '%')} (chậm:${f.truckSlowImp ?? 0}) · <b>📤 X:</b> ${fmtVal(f.truckSlaExpPct, '%')} (chậm:${f.truckSlowExp ?? 0})</div><div class="vog-hint"><span>🔍 Soi vòng chậm</span><span>→</span></div></div>
           <div class="vog-kpi ${(f.craneWaitShipsideSharePct || 0) >= 35 ? 'k-amber' : 'k-purple'}" data-act="KPI_SHIPSIDE"><small><span>🚢 Hàng Xuất Shipside (Bãi ngoài)</span></small><strong>${f.expShipsideDone ?? 0} cont (${f.expShipsidePct ?? 0}% X)</strong><div class="vog-sub">Chờ SS: <b>${f.craneWaitShipsideMin ?? 0}p</b> (${f.craneWaitShipsidePct ?? 0}% làm · <b>${f.craneWaitShipsideSharePct ?? 0}% tổng chờ</b>)${f.topShipsideYardsTxt ? ` · ${escHtml(f.topShipsideYardsTxt)}` : ''}</div><div class="vog-hint"><span>🔍 Đối chiếu List từng bãi ngoài</span><span>→</span></div></div>
         </div>
         ${(stateUi.showCharts && stateUi.tab !== 'charts') ? renderBenchmarkChartsPack(report, { large: false, clickable: true, height: 152 }) : ''}
@@ -16077,7 +16119,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         const isTk = cid.startsWith('TK');
         const stdCyc = isTk ? tkStd : qcStd;
         const trig = isTk ? tkWaitTrig : qcWaitTrig;
-        let cCy = 0, cSs = 0, cExpSs = 0, cDown = 0, cWork = 0, cImpWork = 0, cExpWork = 0;
+        let cCy = 0, cSs = 0, cImpW = 0, cExpW = 0, cExpSs = 0, cDown = 0, cWork = 0, cImpWork = 0, cExpWork = 0;
         for (let k = 0; k < evs.length; k++) {
           const cur = evs[k];
           if (cur.isShipside) cExpSs++;
@@ -16099,6 +16141,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
             if (cur.isExp) cExpWork += gap; else cImpWork += gap;
             if (gap > trig) {
               const w = Math.max(0, gap - stdCyc);
+              if (cur.isExp) cExpW += w; else cImpW += w;
               if (cur.isShipside) cSs += w;
               else cCy += w;
             }
@@ -16109,6 +16152,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         byCrane[cid] = {
           waitCyMin: Number(cCy.toFixed(1)),
           waitShipsideMin: Number(cSs.toFixed(1)),
+          waitImpMin: Number(cImpW.toFixed(1)),
+          waitExpMin: Number(cExpW.toFixed(1)),
           waitTotalMin: Number((cCy + cSs).toFixed(1)),
           downtimeMin: Number(cDown.toFixed(1)),
           workingMin: Number(cWork.toFixed(1)),
@@ -16458,7 +16503,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
             moves: 0, impMoves: 0, expMoves: 0,
             expShipsideMoves: 0, impDirectMoves: 0,
             workingMin: 0, downtimeMin: 0, waitMin: 0,
-            waitCyMin: 0, waitShipsideMin: 0, hasWaitSplit: false, fromEta: false,
+            waitCyMin: 0, waitShipsideMin: 0, waitImpMin: 0, waitExpMin: 0, hasWaitIoSplit: false, hasWaitSplit: false, fromEta: false,
             impWorkMinExact: 0, expWorkMinExact: 0,
             netMph: 0, grossMph: 0, impMph: 0, expMph: 0
           };
@@ -16488,6 +16533,11 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
               prev.waitCyMin = Number(wCy || 0) || 0;
               prev.waitShipsideMin = Number(wSs || 0) || 0;
               prev.hasWaitSplit = true;
+            }
+            if (c.waitImpMin != null || c.waitExpMin != null) {
+              prev.waitImpMin = Number(c.waitImpMin || 0) || 0;
+              prev.waitExpMin = Number(c.waitExpMin || 0) || 0;
+              prev.hasWaitIoSplit = true;
             }
             if (nMph > 0) prev.netMph = nMph;
             if (gMph > 0) prev.grossMph = gMph;
@@ -16568,6 +16618,17 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
               }
               cr.expShipsideMoves = jcr.expShipsideMoves || cr.expShipsideMoves || 0;
               cr.hasWaitSplit = true;
+            }
+            if (!cr.hasWaitIoSplit && (jcr.waitImpMin > 0 || jcr.waitExpMin > 0)) {
+              const jIoTot = (jcr.waitImpMin || 0) + (jcr.waitExpMin || 0);
+              if (cr.waitMin > 0 && jIoTot > 0) {
+                cr.waitImpMin = Number((cr.waitMin * ((jcr.waitImpMin || 0) / jIoTot)).toFixed(1));
+                cr.waitExpMin = Number(Math.max(0, cr.waitMin - cr.waitImpMin).toFixed(1));
+              } else {
+                cr.waitImpMin = jcr.waitImpMin || 0;
+                cr.waitExpMin = jcr.waitExpMin || 0;
+              }
+              cr.hasWaitIoSplit = true;
             }
           });
         }
@@ -16872,7 +16933,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           callsCnt: 0, moves: 0, impMoves: 0, expMoves: 0,
           expShipsideMoves: 0, impDirectMoves: 0,
           workingMin: 0, downtimeMin: 0, waitMin: 0,
-          waitCyMin: 0, waitShipsideMin: 0, hasWaitSplit: false,
+          waitCyMin: 0, waitShipsideMin: 0, waitImpMin: 0, waitExpMin: 0, hasWaitIoSplit: false, hasWaitSplit: false,
           impWorkMin: 0, expWorkMin: 0,
           callDetails: []
         });
@@ -16891,7 +16952,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
               callsCnt: 0, moves: 0, impMoves: 0, expMoves: 0,
               expShipsideMoves: 0, impDirectMoves: 0,
               workingMin: 0, downtimeMin: 0, waitMin: 0,
-              waitCyMin: 0, waitShipsideMin: 0, hasWaitSplit: false,
+              waitCyMin: 0, waitShipsideMin: 0, waitImpMin: 0, waitExpMin: 0, hasWaitIoSplit: false, hasWaitSplit: false,
               impWorkMin: 0, expWorkMin: 0,
               callDetails: []
             };
@@ -16913,6 +16974,11 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
             acc.waitCyMin += (cr.waitCyMin || 0);
             acc.waitShipsideMin += (cr.waitShipsideMin || 0);
             acc.hasWaitSplit = true;
+          }
+          if (cr.hasWaitIoSplit) {
+            acc.waitImpMin += (cr.waitImpMin || 0);
+            acc.waitExpMin += (cr.waitExpMin || 0);
+            acc.hasWaitIoSplit = true;
           }
           const spanM = wMin + (cr.downtimeMin || 0);
           acc.callDetails.push({
@@ -16968,13 +17034,17 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         const utilPct = totalSpanMin > 0 ? Number(((a.workingMin / totalSpanMin) * 100).toFixed(1)) : null;
         const waitCyPct = (a.hasWaitSplit && a.workingMin > 0) ? Number(((a.waitCyMin / a.workingMin) * 100).toFixed(1)) : null;
         const waitShipsidePct = (a.hasWaitSplit && a.workingMin > 0) ? Number(((a.waitShipsideMin / a.workingMin) * 100).toFixed(1)) : null;
+        const waitImpPct = (a.hasWaitIoSplit && a.impWorkMin > 0) ? Number(Math.min(100, (a.waitImpMin / a.impWorkMin) * 100).toFixed(1)) : null;
+        const waitExpPct = (a.hasWaitIoSplit && a.expWorkMin > 0) ? Number(Math.min(100, (a.waitExpMin / a.expWorkMin) * 100).toFixed(1)) : null;
         return {
           ...a,
           workingHrs: Number((a.workingMin / 60).toFixed(1)),
           waitMinRound: Number(a.waitMin.toFixed(0)),
           waitCyMinRound: Number((a.waitCyMin || 0).toFixed(1)),
           waitShipsideMinRound: Number((a.waitShipsideMin || 0).toFixed(1)),
-          waitCyPct, waitShipsidePct,
+          waitImpMinRound: Number((a.waitImpMin || 0).toFixed(1)),
+          waitExpMinRound: Number((a.waitExpMin || 0).toFixed(1)),
+          waitCyPct, waitShipsidePct, waitImpPct, waitExpPct,
           cmphNet, cmphImp, cmphExp, bmBlended, achievePct, waitPct, utilPct
         };
       };
@@ -16987,10 +17057,12 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           acc.expShipsideMoves += (x.expShipsideMoves || 0); acc.impDirectMoves += (x.impDirectMoves || 0);
           acc.workingMin += x.workingMin; acc.downtimeMin += x.downtimeMin; acc.waitMin += x.waitMin;
           acc.waitCyMin += (x.waitCyMin || 0); acc.waitShipsideMin += (x.waitShipsideMin || 0);
+          acc.waitImpMin += (x.waitImpMin || 0); acc.waitExpMin += (x.waitExpMin || 0);
           if (x.hasWaitSplit) acc.hasWaitSplit = true;
+          if (x.hasWaitIoSplit) acc.hasWaitIoSplit = true;
           acc.impWorkMin += x.impWorkMin; acc.expWorkMin += x.expWorkMin;
           return acc;
-        }, { id: label, type: typeCode, bmImp: typeCode === 'TK' ? bmTkImp : bmQcImp, bmExp: typeCode === 'TK' ? bmTkExp : bmQcExp, callsCnt: 0, moves: 0, impMoves: 0, expMoves: 0, expShipsideMoves: 0, impDirectMoves: 0, workingMin: 0, downtimeMin: 0, waitMin: 0, waitCyMin: 0, waitShipsideMin: 0, hasWaitSplit: false, impWorkMin: 0, expWorkMin: 0 });
+        }, { id: label, type: typeCode, bmImp: typeCode === 'TK' ? bmTkImp : bmQcImp, bmExp: typeCode === 'TK' ? bmTkExp : bmQcExp, callsCnt: 0, moves: 0, impMoves: 0, expMoves: 0, expShipsideMoves: 0, impDirectMoves: 0, workingMin: 0, downtimeMin: 0, waitMin: 0, waitCyMin: 0, waitShipsideMin: 0, waitImpMin: 0, waitExpMin: 0, hasWaitIoSplit: false, hasWaitSplit: false, impWorkMin: 0, expWorkMin: 0 });
         const out = finalizeCrane(g);
         // For ALL group, compute blended benchmark across QC + TK accurately
         if (typeCode === 'ALL' && g.workingMin > 0) {
@@ -17512,7 +17584,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           stt: '8', name: 'Năng suất cẩu bờ (CMPH · 8.1 Nhập / 8.2 Xuất)', unit: 'mv/h',
           val: m.allCraneSummary.cmphNet != null ? `${m.allCraneSummary.cmphNet} mv/h` : '—',
           valHtml: m.allCraneSummary.cmphNet != null
-            ? `<span class="mk-val-stack"><span class="mk-val-main">${m.allCraneSummary.cmphNet} mv/h</span><span class="mk-val-sub">Nhập: ${m.allCraneSummary.cmphImp ?? '—'} · Xuất: ${m.allCraneSummary.cmphExp ?? '—'} · Chờ xe: ${m.allCraneSummary.waitPct ?? '—'}%</span></span>`
+            ? `<span class="mk-val-stack"><span class="mk-val-main">${m.allCraneSummary.cmphNet} mv/h</span><span class="mk-val-sub">Nhập: ${m.allCraneSummary.cmphImp ?? '—'}${m.allCraneSummary.waitImpPct != null ? ` (Chờ ${m.allCraneSummary.waitImpPct}%)` : ''} · Xuất: ${m.allCraneSummary.cmphExp ?? '—'}${m.allCraneSummary.waitExpPct != null ? ` (Chờ ${m.allCraneSummary.waitExpPct}%)` : ''}<br>Chờ xe chung: ${m.allCraneSummary.waitPct ?? '—'}%</span></span>`
             : '<b>—</b>',
           ref: `ĐM QC ${m.bmQcImp}/${m.bmQcExp} · TK ${m.bmTkImp}/${m.bmTkExp} (Đạt ≥${th.masterCraneAchWarn}% · Đỏ <${th.masterCraneAchRed}%)`,
           sev: m.allCraneSummary.achievePct == null ? 'info' : (m.allCraneSummary.achievePct < th.masterCraneAchRed ? 'red' : (m.allCraneSummary.achievePct < th.masterCraneAchWarn ? 'warn' : 'ok')),
@@ -17693,7 +17765,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           <td class="mk-num">${c.cmphImp != null ? clk('imp', c.cmphImp) : '—'}</td>
           <td class="mk-num">${c.cmphExp != null ? clk('exp', c.cmphExp) : '—'}</td>
           <td class="mk-num">${c.achievePct != null ? clk('cmph', this._sevBadge(c.achievePct >= th.masterCraneAchWarn ? 'ok' : (c.achievePct >= th.masterCraneAchRed ? 'warn' : 'red'), c.achievePct + '%')) : '—'}</td>
-          <td class="mk-num">${c.waitPct != null ? clk('wait', this._sevBadge(c.waitPct >= th.waitPctRed ? 'red' : (c.waitPct >= th.waitPctWarn ? 'warn' : 'ok'), `${c.waitPct}% (${c.waitMinRound}p)`) + (c.hasWaitSplit ? `<div style="font-size:9.5px;color:var(--muted);margin-top:2px;">CY:${c.waitCyMinRound}p · SS:${c.waitShipsideMinRound}p</div>` : '')) : '—'}</td>
+          <td class="mk-num">${c.waitPct != null ? clk('wait', this._sevBadge(c.waitPct >= th.waitPctRed ? 'red' : (c.waitPct >= th.waitPctWarn ? 'warn' : 'ok'), `${c.waitPct}% (${c.waitMinRound}p)`) + (c.hasWaitIoSplit ? `<div style="font-size:9.5px;color:var(--ink);margin-top:2px;">N:${c.waitImpPct ?? '—'}%(${c.waitImpMinRound}p) · X:${c.waitExpPct ?? '—'}%(${c.waitExpMinRound}p)</div>` : '') + (c.hasWaitSplit ? `<div style="font-size:9px;color:var(--muted);margin-top:1px;">CY:${c.waitCyMinRound}p · SS:${c.waitShipsideMinRound}p</div>` : '')) : '—'}</td>
           <td class="mk-num">${c.utilPct != null ? clk('util', this._sevBadge(c.utilPct < th.masterEquipUtilRed ? 'red' : (c.utilPct < th.masterEquipUtilWarn ? 'warn' : 'ok'), c.utilPct + '%')) : '—'}</td>
           <td class="mk-num">${c.workingHrs > 0 ? clk('hours', c.workingHrs + ' h') : '0 h'}</td>
         </tr>`;
@@ -18417,6 +18489,10 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         '% Đạt ĐM': c.achievePct ?? '',
         'Chờ xe (%)': c.waitPct ?? '',
         'Chờ xe (phút)': c.waitMinRound,
+        'Chờ xe Nhập (phút)': c.hasWaitIoSplit ? c.waitImpMinRound : '',
+        'Chờ xe Nhập (%)': c.hasWaitIoSplit ? (c.waitImpPct ?? '') : '',
+        'Chờ xe Xuất (phút)': c.hasWaitIoSplit ? c.waitExpMinRound : '',
+        'Chờ xe Xuất (%)': c.hasWaitIoSplit ? (c.waitExpPct ?? '') : '',
         'Chờ xe CY (phút)': c.hasWaitSplit ? c.waitCyMinRound : '',
         'Chờ xe Shipside (phút)': c.hasWaitSplit ? c.waitShipsideMinRound : '',
         'Moves Xuất Shipside': c.expShipsideMoves || 0,
