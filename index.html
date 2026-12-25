@@ -2509,7 +2509,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           <div class="mk-footnote">
             <b>ℹ️ Ghi chú phạm vi dữ liệu tự động:</b>
             (1) <b>Port Stay Time</b> (<code>ATD/ETD − ATB/ETB</code>) đã gộp chung thay cho <i>Turnaround từ phao neo (ATA)</i> để tránh trùng lặp và do TOS không ghi mốc phao neo.
-            (2) <b>Phân tách CY vs Shipside (Hàng xuất):</b> Căn cứ cột <code>Phương án ra = Xuất giao thẳng</code> tại màn hình <i>Thay đổi CV tàu</i> (PL-TOS) để tách riêng Xe kéo nội bãi (CY) với Xe bãi ngoài chạy Shipside, tính <b>Tỷ lệ Shipside hàng xuất (%)</b> mỗi tàu và tách riêng thời gian <b>Cẩu chờ xe CY</b> vs <b>Cẩu chờ xe Shipside</b> (Hàng nhập giao thẳng nếu phát sinh được mở ngoặc ghi chú riêng tại cột Nhập).
+            (2) <b>Phân tách CY vs Shipside (Hàng xuất):</b> Căn cứ cột <code>Phương án ra = Xuất giao thẳng</code> và đặc thù <code>Cột 11 Xe kéo trống</code> tại màn hình <i>Thay đổi CV tàu</i> (PL-TOS) để tính chính xác <b>Tỷ lệ Shipside hàng xuất (%)</b> mỗi tàu, tách riêng thời gian <b>Cẩu chờ xe CY</b> vs <b>Cẩu chờ xe Shipside</b> và chỉ thống kê số lượng <b>Xe kéo nội bãi CY</b> (xe bãi ngoài chạy Shipside không có mã xe trên TOS nên không đo số đầu kéo ngoài; hàng nhập giao thẳng nếu phát sinh được mở ngoặc ghi chú riêng tại cột Nhập).
             (3) Các tài liệu quản trị tĩnh không có trong CSDL tự động (tuổi đời/thiết kế gốc cẩu, chính sách lưu bãi, quy trình &amp; RACI Ship-side) được ẩn gọn theo đúng quy tắc chỉ hiển thị chỉ tiêu có dữ liệu thật.
           </div>
         </div>
@@ -15463,6 +15463,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
     _loadedOnce: false,
     _busy: false,
     _detailCache: new Map(), // storage_path -> full archive json
+    _jobsShipsideCache: new Map(), // jobs_path -> { expDone, expShipsideDone, expShipsidePct, impDirectDone, waitCyMin, waitShipsideMin, cyTrucksCount, byCrane }
     _berthRangeCache: new Map(), // "from|to" -> tanvu calls array
     _yardHistCache: { ts: 0, dailyJobs: [], monthlyRollup: [], dailyOps: [] },
     _lastModel: null,
@@ -15629,6 +15630,140 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       }
     },
 
+    _computeShipsideFromJobsDoc(doc) {
+      const rows = (doc && doc.v === 2 && Array.isArray(doc.t))
+        ? doc.t.map(t => ({
+            cntr: t[0] || '', io: t[1] || '', job_type: t[2] || '', status: t[3] || 'C',
+            pos: t[4] || '', size: t[5] || '', crane: t[6] || '', truck: t[7] || '', done_at: t[8] || '',
+            out_plan: t[9] || '', in_plan: t[10] || ''
+          }))
+        : (Array.isArray(doc?.rows) ? doc.rows : (Array.isArray(doc) ? doc : []));
+      if (!rows.length) return null;
+
+      const normPlan = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
+      const isValidTrk = (v) => {
+        const s = String(v || '').trim().toUpperCase();
+        return Boolean(s && s !== '-' && s !== '—' && s !== 'N/A' && s !== 'NONE' && s !== 'NULL' && s !== '0');
+      };
+      const hasAnyTruck = rows.some(x => x && String(x.status || 'C').trim().toUpperCase() === 'C' && isValidTrk(x.truck));
+
+      const bm = (window.VesselOpsGateway && typeof window.VesselOpsGateway.getBenchmarks === 'function')
+        ? window.VesselOpsGateway.getBenchmarks()
+        : {};
+      const qcStd = Number(bm.qc_std_cycle_min || bm.QC_STD_CYCLE_MIN || 2.2);
+      const qcWaitTrig = Number(bm.qc_wait_trigger_min || bm.QC_WAIT_TRIGGER_MIN || 3.5);
+      const tkStd = Number(bm.tk_std_cycle_min || bm.TK_STD_CYCLE_MIN || 2.5);
+      const tkWaitTrig = Number(bm.tk_wait_trigger_min || bm.TK_WAIT_TRIGGER_MIN || 3.8);
+      const maxWaitGap = Number(bm.max_truck_wait_gap_min || bm.MAX_TRUCK_WAIT_GAP_MIN || 20);
+
+      let expDone = 0, expShipsideDone = 0, impDirectDone = 0;
+      const cyTrucksSet = new Set();
+      const craneEvMap = new Map();
+
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        if (!r || String(r.status || 'C').trim().toUpperCase() !== 'C') continue;
+        const ioRaw = String(r.io || '').toUpperCase();
+        const jtRaw = String(r.job_type || '');
+        const isExp = ioRaw === 'EXPORT' || ioRaw === 'EXP' || /xu[aấ]t/i.test(ioRaw) || /x[eế]p\s*t[aà]u/i.test(jtRaw);
+        const op = normPlan(r.out_plan || '');
+        const ip = normPlan(r.in_plan || '');
+        const hasTrk = isValidTrk(r.truck);
+        const trkId = hasTrk ? String(r.truck).trim().toUpperCase() : '';
+        const isExpSs = Boolean(isExp && (
+          op.includes('xuat giao thang') || op.includes('giao thang') || op.includes('shipside') || op.includes('ship-side') || op === 'xgt'
+          || (hasAnyTruck && !hasTrk)
+        ));
+        const isImpDir = Boolean(!isExp && (op.includes('giao thang') || ip.includes('giao thang') || op.includes('shipside') || ip.includes('shipside')));
+
+        if (isExp) {
+          expDone += 1;
+          if (isExpSs) expShipsideDone += 1;
+        } else if (isImpDir) {
+          impDirectDone += 1;
+        }
+        if (trkId && !isExpSs) cyTrucksSet.add(trkId);
+
+        const cid = String(r.crane || '').trim().toUpperCase();
+        const ts = this._parseAnyMs(r.done_at);
+        if (cid && ts > 0) {
+          let arr = craneEvMap.get(cid);
+          if (!arr) { arr = []; craneEvMap.set(cid, arr); }
+          arr.push({ ts, isShipside: isExpSs, isExp });
+        }
+      }
+
+      let waitCyMin = 0, waitShipsideMin = 0;
+      const byCrane = {};
+      for (const [cid, evs] of craneEvMap.entries()) {
+        evs.sort((a, b) => a.ts - b.ts);
+        const isTk = cid.startsWith('TK');
+        const stdCyc = isTk ? tkStd : qcStd;
+        const trig = isTk ? tkWaitTrig : qcWaitTrig;
+        let cCy = 0, cSs = 0, cExpSs = 0;
+        for (let k = 0; k < evs.length; k++) {
+          if (evs[k].isShipside) cExpSs++;
+          if (k === 0) continue;
+          const gap = (evs[k].ts - evs[k - 1].ts) / 60000;
+          if (gap > trig && gap <= maxWaitGap) {
+            const w = Math.max(0, gap - stdCyc);
+            if (evs[k].isShipside) cSs += w;
+            else cCy += w;
+          }
+        }
+        waitCyMin += cCy;
+        waitShipsideMin += cSs;
+        byCrane[cid] = {
+          waitCyMin: Number(cCy.toFixed(1)),
+          waitShipsideMin: Number(cSs.toFixed(1)),
+          expShipsideMoves: cExpSs
+        };
+      }
+
+      return {
+        expDone,
+        expShipsideDone,
+        expShipsidePct: expDone > 0 ? Number(((expShipsideDone / expDone) * 100).toFixed(1)) : null,
+        impDirectDone,
+        waitCyMin: Number(waitCyMin.toFixed(1)),
+        waitShipsideMin: Number(waitShipsideMin.toFixed(1)),
+        cyTrucksCount: cyTrucksSet.size,
+        byCrane
+      };
+    },
+
+    async _fetchJobsShipsideCached(jobsPath) {
+      if (!jobsPath) return null;
+      if (this._jobsShipsideCache.has(jobsPath)) return this._jobsShipsideCache.get(jobsPath);
+      const headers = { apikey: CFG.VESSEL_KEY, Authorization: `Bearer ${CFG.VESSEL_KEY}` };
+      const candidates = jobsPath.endsWith('.gz') ? [jobsPath, jobsPath.slice(0, -3)] : [`${jobsPath}.gz`, jobsPath];
+      for (const p of candidates) {
+        try {
+          const res = await fetch(`${CFG.VESSEL_URL}/storage/v1/object/tos-vessel-plans/${encodeURI(p)}`, { headers, cache: 'force-cache' });
+          if (!res.ok) continue;
+          const buf = await res.arrayBuffer();
+          const bytes = new Uint8Array(buf);
+          let doc = null;
+          const isGz = bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b;
+          if (!isGz) {
+            doc = JSON.parse(new TextDecoder('utf-8').decode(bytes));
+          } else if (typeof DecompressionStream !== 'undefined') {
+            const txt = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+            doc = JSON.parse(txt);
+          } else if (window.pako) {
+            doc = JSON.parse(window.pako.ungzip(bytes, { to: 'string' }));
+          }
+          if (doc) {
+            const parsed = this._computeShipsideFromJobsDoc(doc);
+            this._jobsShipsideCache.set(jobsPath, parsed);
+            return parsed;
+          }
+        } catch (_) {}
+      }
+      this._jobsShipsideCache.set(jobsPath, null);
+      return null;
+    },
+
     async _fetchArchiveDetailsBatched(rows, maxCount = 90) {
       const paths = [];
       const seen = new Set();
@@ -15643,6 +15778,24 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       const CONC = 6;
       for (let i = 0; i < paths.length; i += CONC) {
         await Promise.allSettled(paths.slice(i, i + CONC).map(p => this._fetchArchiveDetailCached(p)));
+      }
+      // Tính ngược chính xác Shipside (Xuất giao thẳng / cột 11 Xe kéo trống) & Chờ xe CY/SS cho các chuyến lưu kho cũ chưa có cờ shipside_calc_v2
+      const jobPaths = [];
+      const seenJp = new Set();
+      for (const r of rows) {
+        if (!r || !(Number(r.export_done || 0) > 0)) continue;
+        const det = r.storage_path ? this._detailCache.get(r.storage_path) : null;
+        const hasV2 = Boolean(r.shipside_calc_v2 || det?.metadata?.shipside_calc_v2 || det?.truck_wait_stats?.shipside_summary?.shipside_calc_v2);
+        if (hasV2) continue;
+        const jp = r.jobs_path || det?.jobs_path || det?.metadata?.jobs_path || '';
+        if (jp && !seenJp.has(jp) && !this._jobsShipsideCache.has(jp)) {
+          seenJp.add(jp);
+          jobPaths.push(jp);
+          if (jobPaths.length >= maxCount) break;
+        }
+      }
+      for (let i = 0; i < jobPaths.length; i += CONC) {
+        await Promise.allSettled(jobPaths.slice(i, i + CONC).map(jp => this._fetchJobsShipsideCached(jp)));
       }
     },
 
@@ -15982,15 +16135,42 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         const detFw = det?.truck_wait_stats?.fleet_wait_summary || {};
         const detSs = det?.truck_wait_stats?.shipside_summary || {};
         const detMeta = det?.metadata || r.metadata || {};
-        const waitCyMinVal = detMeta.wait_cy_min ?? detFl.craneWaitCyMin ?? detFw.waitCyMin ?? detSs.wait_cy_min ?? null;
-        const waitSsMinVal = detMeta.wait_shipside_min ?? detFl.craneWaitShipsideMin ?? detFw.waitShipsideMin ?? detSs.wait_shipside_min ?? null;
-        const expSsDoneVal = Number(detMeta.exp_shipside_done ?? detFl.expShipsideDone ?? detFw.expShipsideDone ?? detSs.exp_shipside_done ?? 0) || 0;
-        const expSsTotVal  = Number(detMeta.exp_shipside_total ?? detFl.expShipsideTotal ?? detFw.expShipsideTotal ?? detSs.exp_shipside_total ?? expSsDoneVal) || 0;
-        const expSsPctRaw  = detMeta.exp_shipside_pct ?? detFl.expShipsidePct ?? detFw.expShipsidePct ?? detSs.exp_shipside_pct ?? null;
+        const jpKey = r.jobs_path || det?.jobs_path || det?.metadata?.jobs_path || '';
+        const jobSs = jpKey ? this._jobsShipsideCache.get(jpKey) : null;
+        const hasV2Meta = Boolean(r.shipside_calc_v2 || detMeta.shipside_calc_v2 || detSs.shipside_calc_v2);
+
+        // Nếu file kho cũ chưa có shipside_calc_v2 -> ưu tiên số liệu tính trực tiếp từ jobs_path (chuẩn Cột 11 Xe kéo trống + Phương án ra)
+        if (jobSs && jobSs.byCrane) {
+          craneRows.forEach(cr => {
+            const jcr = jobSs.byCrane[cr.id];
+            if (jcr && (!cr.hasWaitSplit || !hasV2Meta)) {
+              cr.waitCyMin = jcr.waitCyMin;
+              cr.waitShipsideMin = jcr.waitShipsideMin;
+              cr.expShipsideMoves = jcr.expShipsideMoves || cr.expShipsideMoves || 0;
+              cr.hasWaitSplit = true;
+            }
+          });
+        }
+
+        const waitCyMinVal = hasV2Meta
+          ? (detMeta.wait_cy_min ?? detSs.wait_cy_min ?? detFl.craneWaitCyMin ?? detFw.waitCyMin ?? jobSs?.waitCyMin ?? null)
+          : (jobSs?.waitCyMin ?? detMeta.wait_cy_min ?? detFl.craneWaitCyMin ?? detFw.waitCyMin ?? detSs.wait_cy_min ?? null);
+        const waitSsMinVal = hasV2Meta
+          ? (detMeta.wait_shipside_min ?? detSs.wait_shipside_min ?? detFl.craneWaitShipsideMin ?? detFw.waitShipsideMin ?? jobSs?.waitShipsideMin ?? null)
+          : (jobSs?.waitShipsideMin ?? detMeta.wait_shipside_min ?? detFl.craneWaitShipsideMin ?? detFw.waitShipsideMin ?? detSs.wait_shipside_min ?? null);
+        const expSsDoneVal = hasV2Meta
+          ? (Number(detMeta.exp_shipside_done ?? detSs.exp_shipside_done ?? detFl.expShipsideDone ?? detFw.expShipsideDone ?? jobSs?.expShipsideDone ?? 0) || 0)
+          : (Number(jobSs?.expShipsideDone ?? detMeta.exp_shipside_done ?? detFl.expShipsideDone ?? detFw.expShipsideDone ?? detSs.exp_shipside_done ?? 0) || 0);
+        const expSsTotVal  = hasV2Meta
+          ? (Number(detMeta.exp_shipside_total ?? detSs.exp_shipside_total ?? detFl.expShipsideTotal ?? detFw.expShipsideTotal ?? expSsDoneVal) || 0)
+          : (Number(jobSs?.expShipsideDone ?? detMeta.exp_shipside_total ?? expSsDoneVal) || 0);
+        const expSsPctRaw  = hasV2Meta
+          ? (detMeta.exp_shipside_pct ?? detSs.exp_shipside_pct ?? detFl.expShipsidePct ?? detFw.expShipsidePct ?? jobSs?.expShipsidePct ?? null)
+          : (jobSs?.expShipsidePct ?? detMeta.exp_shipside_pct ?? detFl.expShipsidePct ?? detFw.expShipsidePct ?? detSs.expShipside_pct ?? null);
         const expSsPctVal  = (expSsPctRaw != null && Number.isFinite(Number(expSsPctRaw))) ? Number(expSsPctRaw) : (expDone > 0 && expSsDoneVal > 0 ? Number(((expSsDoneVal / expDone) * 100).toFixed(1)) : null);
-        const impDirDoneVal = Number(detMeta.imp_direct_done ?? detFl.impDirectDone ?? detFw.impDirectDone ?? detSs.imp_direct_done ?? 0) || 0;
-        const cyTrkCnt = Number(detMeta.cy_trucks_count ?? detFl.cyTruckCount ?? detSs.cy_trucks_count ?? 0) || 0;
-        const ssTrkCnt = Number(detMeta.shipside_trucks_count ?? detFl.shipsideTruckCount ?? detSs.shipside_trucks_count ?? 0) || 0;
+        const impDirDoneVal = Number(jobSs?.impDirectDone ?? detMeta.imp_direct_done ?? detFl.impDirectDone ?? detFw.impDirectDone ?? detSs.imp_direct_done ?? 0) || 0;
+        const cyTrkCnt = Number(detMeta.cy_trucks_count ?? detSs.cy_trucks_count ?? detFl.cyTruckCount ?? jobSs?.cyTrucksCount ?? det?.truck_wait_stats?.tractor_cycle?.active_trucks_count ?? 0) || 0;
+        const ssTrkCnt = 0;
         addOrMergeCall({
           archive_id: r.archive_id,
           session_id: r.session_id,
@@ -16639,11 +16819,11 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           link: `<button type="button" class="sm mk-link-btn" onclick="document.getElementById('mkCraneTableWrap').scrollIntoView({behavior:'smooth'})">Chi tiết từng cẩu ↓</button>`
         },
         {
-          stt: '8.3', name: 'Tỷ lệ Shipside hàng Xuất (Xuất giao thẳng) & Phân tách Xe CY / Shipside', unit: '% · xe',
+          stt: '8.3', name: 'Tỷ lệ Shipside hàng Xuất (Xuất giao thẳng) & Chờ xe CY / Shipside', unit: '% · phút',
           val: (m.periodShipside && (m.periodShipside.expShipsidePct != null || m.periodShipside.hasWaitSplit))
-            ? `${m.periodShipside.expShipsidePct != null ? m.periodShipside.expShipsidePct + '%' : '—'} (${m.periodShipside.expShipsideDone}/${m.periodShipside.expDoneWithSplit} X · Chờ CY: ${m.periodShipside.waitCyMin}p · SS: ${m.periodShipside.waitShipsideMin}p${m.periodShipside.avgCyTrucks != null ? ` · TB ${m.periodShipside.avgCyTrucks} xe CY / ${m.periodShipside.avgShipsideTrucks} xe SS` : ''})${m.periodShipside.impDirectDone > 0 ? ` (Nhập có ${m.periodShipside.impDirectDone} giao thẳng)` : ''}`
-            : 'Chờ đồng bộ cột Phương án ra',
-          ref: 'Nguồn: Cột "Phương án ra = Xuất giao thẳng" (PL-TOS Thay đổi CV tàu) · Tách riêng chờ xe CY vs bãi ngoài Shipside',
+            ? `${m.periodShipside.expShipsidePct != null ? m.periodShipside.expShipsidePct + '%' : '—'} (${m.periodShipside.expShipsideDone}/${m.periodShipside.expDoneWithSplit} cont X · Chờ CY: ${m.periodShipside.waitCyMin}p · Chờ SS: ${m.periodShipside.waitShipsideMin}p${m.periodShipside.avgCyTrucks != null ? ` · TB ${m.periodShipside.avgCyTrucks} xe kéo CY` : ''})${m.periodShipside.impDirectDone > 0 ? ` (Nhập có ${m.periodShipside.impDirectDone} giao thẳng)` : ''}`
+            : 'Chờ đồng bộ cột Phương án ra / Xe kéo',
+          ref: 'Nguồn: PL-TOS Thay đổi CV tàu (Phương án ra = Xuất giao thẳng & Cột 11 Xe kéo trống) · Không thống kê số lượng xe bãi ngoài do TOS không ghi mã xe ngoài',
           sev: (m.periodShipside && m.periodShipside.expShipsidePct != null) ? (m.periodShipside.expShipsidePct >= 40 ? 'warn' : 'ok') : 'info',
           stTxt: (m.periodShipside && m.periodShipside.expShipsidePct != null) ? `SS ${m.periodShipside.expShipsidePct}%` : 'Đang cập nhật',
           link: `<button type="button" class="sm mk-link-btn" onclick="document.getElementById('mkVesselsTableWrap').scrollIntoView({behavior:'smooth'})">Theo từng tàu ↓</button>`
@@ -17511,8 +17691,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         'Xuất (C)': c.export_done,
         'Xuất Shipside (C)': c.exp_shipside_done || 0,
         'Tỷ lệ Shipside Xuất (%)': c.exp_shipside_pct ?? '',
-        'Xe CY': c.cy_trucks_count || '',
-        'Xe Shipside': c.shipside_trucks_count || '',
+        'Xe kéo nội bãi CY': c.cy_trucks_count || '',
         'Port Stay (h)': c.stayHr ?? '',
         'Port Net (h)': c.netHr ?? '',
         'Idle Time (h)': c.idleHr ?? '',
