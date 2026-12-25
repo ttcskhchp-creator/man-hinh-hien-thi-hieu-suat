@@ -1438,6 +1438,108 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
   background: color-mix(in srgb, var(--cyan) 16%, transparent);
   color: var(--cyan);
 }
+.mk-val-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  white-space: normal;
+  text-align: right;
+  line-height: 1.3;
+  max-width: 260px;
+}
+.mk-val-main {
+  font-weight: 900;
+  font-size: 12.5px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.mk-val-sub {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted);
+  font-family: var(--font, inherit);
+  white-space: normal;
+  line-height: 1.3;
+}
+.mk-tbl td.mk-sc-name {
+  white-space: normal;
+  min-width: 210px;
+  max-width: 310px;
+  line-height: 1.35;
+}
+.mk-tbl tr.mk-sub-row td:first-child {
+  padding-left: 16px;
+  color: var(--cyan);
+}
+.mk-tbl tr.mk-sub-row td.mk-sc-name b {
+  font-weight: 750;
+}
+.mk-q-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 18px !important;
+  min-width: 18px !important;
+  height: 18px !important;
+  min-height: 18px !important;
+  padding: 0 !important;
+  margin-left: 5px;
+  border-radius: 50% !important;
+  border: 1px solid color-mix(in srgb, var(--cyan) 55%, var(--line)) !important;
+  background: color-mix(in srgb, var(--cyan) 12%, var(--bg-elev)) !important;
+  color: var(--cyan) !important;
+  font-size: 10.5px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  cursor: pointer;
+  vertical-align: middle;
+  flex: 0 0 auto;
+  transition: background .14s, color .14s, transform .12s;
+}
+.mk-q-btn:hover {
+  background: var(--cyan) !important;
+  color: #fff !important;
+  transform: scale(1.08);
+}
+.mk-help-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mk-help-sec {
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+}
+.mk-help-sec h4 {
+  margin: 0 0 4px;
+  font-size: 11.5px;
+  font-weight: 900;
+  color: var(--cyan);
+  text-transform: uppercase;
+  letter-spacing: .3px;
+}
+.mk-help-formula {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--bg-elev);
+  border: 1px dashed color-mix(in srgb, var(--cyan) 55%, var(--line));
+  padding: 6px 9px;
+  border-radius: 7px;
+  margin: 4px 0;
+  line-height: 1.45;
+}
+.mk-help-live {
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--cyan) 9%, var(--bg-elev));
+  border: 1px solid color-mix(in srgb, var(--cyan) 35%, var(--line));
+  font-size: 12px;
+}
 body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
   cursor: default !important;
   border-bottom: none !important;
@@ -2434,7 +2536,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           <!-- KHU 1: BẢNG 11 CHỈ SỐ MASTER KPI CHUẨN HÓA (CÓ LINK KẾT HỢP) -->
           <div class="mk-card">
             <div class="mk-card-head">
-              <h3>📋 1. Bảng Chỉ số Master KPI Điều hành Tổng hợp (Cảng Tân Vũ)</h3>
+              <h3>📋 1. Bảng Chỉ số Master KPI Điều hành Tổng hợp (Cảng Tân Vũ) <button type="button" class="mk-q-btn" onclick="event.stopPropagation(); HubMasterKpi.openHelp('tbl_scorecard')" title="Giải thích cách tính &amp; công dụng Bảng Master KPI Tổng hợp">?</button></h3>
               <span class="mk-note">Gom &amp; liên kết các chỉ số trùng sẵn trên Hub/App 1–3 · Chỉ hiển thị chỉ tiêu có đủ dữ liệu thực tế</span>
             </div>
             <div class="mk-tbl-wrap" id="mkScorecardWrap"></div>
@@ -2443,7 +2545,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           <!-- KHU 2: THỐNG KÊ SỐ LƯỢNG TÀU, TỶ SUẤT & THỜI GIAN 5 CẦU BẾN TÂN VŨ (B1–B5) -->
           <div class="mk-card">
             <div class="mk-card-head">
-              <h3>⚓ 2. Thống kê Số lượng Tàu, Tỷ suất &amp; Thời gian theo 5 Cầu bến Tân Vũ (B1 – B5)</h3>
+              <h3>⚓ 2. Thống kê Số lượng Tàu, Tỷ suất &amp; Thời gian theo 5 Cầu bến Tân Vũ (B1 – B5) <button type="button" class="mk-q-btn" onclick="event.stopPropagation(); HubMasterKpi.openHelp('tbl_berths')" title="Giải thích cách tính &amp; công dụng Bảng 5 Cầu bến B1–B5">?</button></h3>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
                 <span class="mk-note" id="mkBerthAvailNote">Đang tính giờ khả dụng...</span>
                 <button type="button" class="sm mk-link-btn" onclick="HubUI.openAppSection('app-berth','planning')">📅 Mở Kế hoạch cầu (App 1) ↗</button>
@@ -2456,7 +2558,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           <!-- KHU 3: DANH MỤC 14 CẨU TÂN VŨ (8 QC · 6 TK) & NĂNG SUẤT BÌNH QUÂN TỪNG CẨU -->
           <div class="mk-card">
             <div class="mk-card-head">
-              <h3>🏗️ 3. Danh mục 14 Cẩu Tân Vũ (8 QC · 6 TK) &amp; Năng suất Bình quân từng Cẩu (CMPH Nhập · Xuất · Chờ xe)</h3>
+              <h3>🏗️ 3. Danh mục 14 Cẩu Tân Vũ (8 QC · 6 TK) &amp; Năng suất Bình quân từng Cẩu (CMPH Nhập · Xuất · Chờ xe) <button type="button" class="mk-q-btn" onclick="event.stopPropagation(); HubMasterKpi.openHelp('tbl_cranes')" title="Giải thích cách tính &amp; công dụng Bảng 14 Cẩu bờ">?</button></h3>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
                 <span class="mk-note" id="mkCraneBenchNote">Định mức: QC 24/22 · TK 20/18 mv/h</span>
                 <button type="button" class="sm mk-link-btn" onclick="HubUI.openAppSection('app-export')">📦 Mở App 2 Điều độ ↗</button>
@@ -2469,14 +2571,14 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           <div class="mk-grid-2">
             <div class="mk-card">
               <div class="mk-card-head">
-                <h3>🧱 4A. Mật độ Bãi &amp; Tỷ lệ Đảo chuyển Bình quân theo Tháng</h3>
+                <h3>🧱 4A. Mật độ Bãi &amp; Tỷ lệ Đảo chuyển Bình quân theo Tháng <button type="button" class="mk-q-btn" onclick="event.stopPropagation(); HubMasterKpi.openHelp('tbl_yard_monthly')" title="Giải thích cách tính &amp; công dụng Bảng Mật độ Bãi &amp; Đảo chuyển theo Tháng">?</button></h3>
                 <button type="button" class="sm mk-link-btn" onclick="HubUI.openAppSection('app-yard','tabJobs')">🧱 Mở App 3 Bãi ↗</button>
               </div>
               <div class="mk-tbl-wrap" id="mkYardMonthlyWrap"></div>
             </div>
             <div class="mk-card">
               <div class="mk-card-head">
-                <h3>⏳ 4B. Dwell Time Bình quân theo từng Loại hàng (Tồn bãi Tân Vũ Live)</h3>
+                <h3>⏳ 4B. Dwell Time Bình quân theo từng Loại hàng (Tồn bãi Tân Vũ Live) <button type="button" class="mk-q-btn" onclick="event.stopPropagation(); HubMasterKpi.openHelp('tbl_dwell')" title="Giải thích cách tính &amp; công dụng Bảng Dwell Time theo Loại hàng">?</button></h3>
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                   <button type="button" class="sm mk-over1y-btn is-zero" id="mkViewOver1YBtn" onclick="HubMasterKpi.openOver1YearModal('ALL')" title="Xem danh sách chi tiết toàn bộ container tồn bãi quá 1 năm (> 365 ngày)">🔍 Cont &gt; 1 năm (0)</button>
                   <button type="button" class="sm mk-link-btn" onclick="HubKpiDashboard.openDetailModal('YARD_CAPACITY')">📊 Chi tiết Sức chứa</button>
@@ -2496,7 +2598,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           <!-- KHU 5: CHI TIẾT TỪNG CHUYẾN TÀU TRONG KỲ LỌC -->
           <div class="mk-card">
             <div class="mk-card-head">
-              <h3>🚢 5. Bảng Chi tiết Thời gian &amp; Năng suất Từng Chuyến Tàu trong Kỳ lọc</h3>
+              <h3>🚢 5. Bảng Chi tiết Thời gian &amp; Năng suất Từng Chuyến Tàu trong Kỳ lọc <button type="button" class="mk-q-btn" onclick="event.stopPropagation(); HubMasterKpi.openHelp('tbl_vessels')" title="Giải thích cách tính &amp; công dụng Bảng Chi tiết Từng Chuyến Tàu">?</button></h3>
               <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
                 <input type="search" id="mkVesselSearch" placeholder="🔎 Tìm tên tàu / chuyến..." oninput="HubMasterKpi.renderVesselsTableOnly()" style="min-height:28px;padding:2px 8px;font-size:11.5px;width:190px;">
                 <span class="mk-note" id="mkVesselCountNote">0 chuyến</span>
@@ -15645,6 +15747,21 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         const s = String(v || '').trim().toUpperCase();
         return Boolean(s && s !== '-' && s !== '—' && s !== 'N/A' && s !== 'NONE' && s !== 'NULL' && s !== '0');
       };
+      const parsePosSimple = (pStr) => {
+        const clean = String(pStr || '').replace(/\D/g, '');
+        if (clean.length < 6) return null;
+        const bay = parseInt(clean.slice(0, 2), 10);
+        const tier = parseInt(clean.slice(4, 6), 10);
+        if (!Number.isFinite(bay) || !Number.isFinite(tier)) return null;
+        return { bay, isDeck: tier >= 80 };
+      };
+      const vnShiftKey = (ms) => {
+        const d = new Date(ms + 7 * 3600000);
+        const p2 = n => String(n).padStart(2, '0');
+        const ca = Math.floor(d.getUTCHours() / 6) + 1;
+        return `${d.getUTCFullYear()}-${p2(d.getUTCMonth() + 1)}-${p2(d.getUTCDate())}_CA${ca}`;
+      };
+
       const hasAnyTruck = rows.some(x => x && String(x.status || 'C').trim().toUpperCase() === 'C' && isValidTrk(x.truck));
 
       const bm = (window.VesselOpsGateway && typeof window.VesselOpsGateway.getBenchmarks === 'function')
@@ -15655,9 +15772,11 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       const tkStd = Number(bm.tk_std_cycle_min || bm.TK_STD_CYCLE_MIN || 2.5);
       const tkWaitTrig = Number(bm.tk_wait_trigger_min || bm.TK_WAIT_TRIGGER_MIN || 3.8);
       const maxWaitGap = Number(bm.max_truck_wait_gap_min || bm.MAX_TRUCK_WAIT_GAP_MIN || 20);
+      const hatchShiftMin = Number(bm.hatch_cover_gap_min || bm.HATCH_COVER_GAP_MIN || 10);
 
       let expDone = 0, expShipsideDone = 0, impDirectDone = 0;
       const cyTrucksSet = new Set();
+      const cyTrucksByShift = new Map();
       const craneEvMap = new Map();
 
       for (let i = 0; i < rows.length; i++) {
@@ -15682,16 +15801,28 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         } else if (isImpDir) {
           impDirectDone += 1;
         }
-        if (trkId && !isExpSs) cyTrucksSet.add(trkId);
+        const ts = this._parseAnyMs(r.done_at);
+        if (trkId && !isExpSs) {
+          cyTrucksSet.add(trkId);
+          if (ts > 0) {
+            const sk = vnShiftKey(ts);
+            if (!cyTrucksByShift.has(sk)) cyTrucksByShift.set(sk, new Set());
+            cyTrucksByShift.get(sk).add(trkId);
+          }
+        }
 
         const cid = String(r.crane || '').trim().toUpperCase();
-        const ts = this._parseAnyMs(r.done_at);
         if (cid && ts > 0) {
           let arr = craneEvMap.get(cid);
           if (!arr) { arr = []; craneEvMap.set(cid, arr); }
-          arr.push({ ts, isShipside: isExpSs, isExp });
+          arr.push({ ts, isShipside: isExpSs, isExp, posObj: parsePosSimple(r.pos) });
         }
       }
+
+      const shiftCounts = Array.from(cyTrucksByShift.values()).map(s => s.size).filter(n => n > 0);
+      const avgShiftCyTrucks = shiftCounts.length
+        ? Number((shiftCounts.reduce((a, b) => a + b, 0) / shiftCounts.length).toFixed(1))
+        : cyTrucksSet.size;
 
       let waitCyMin = 0, waitShipsideMin = 0;
       const byCrane = {};
@@ -15700,15 +15831,31 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         const isTk = cid.startsWith('TK');
         const stdCyc = isTk ? tkStd : qcStd;
         const trig = isTk ? tkWaitTrig : qcWaitTrig;
-        let cCy = 0, cSs = 0, cExpSs = 0;
+        let cCy = 0, cSs = 0, cExpSs = 0, cDown = 0, cWork = 0, cImpWork = 0, cExpWork = 0;
         for (let k = 0; k < evs.length; k++) {
-          if (evs[k].isShipside) cExpSs++;
-          if (k === 0) continue;
-          const gap = (evs[k].ts - evs[k - 1].ts) / 60000;
-          if (gap > trig && gap <= maxWaitGap) {
-            const w = Math.max(0, gap - stdCyc);
-            if (evs[k].isShipside) cSs += w;
-            else cCy += w;
+          const cur = evs[k];
+          if (cur.isShipside) cExpSs++;
+          if (k === 0) {
+            cWork += stdCyc;
+            if (cur.isExp) cExpWork += stdCyc; else cImpWork += stdCyc;
+            continue;
+          }
+          const prev = evs[k - 1];
+          const gap = (cur.ts - prev.ts) / 60000;
+          if (gap <= 0) continue;
+          const isHoldShift = Boolean(prev.posObj && cur.posObj && Math.abs(cur.posObj.bay - prev.posObj.bay) >= 4 && gap >= hatchShiftMin);
+          const isHatchCover = Boolean(prev.posObj && cur.posObj && prev.posObj.isDeck !== cur.posObj.isDeck && gap >= hatchShiftMin);
+          const isDowntime = (gap > maxWaitGap) || isHoldShift || isHatchCover;
+          if (isDowntime) {
+            cDown += gap;
+          } else {
+            cWork += gap;
+            if (cur.isExp) cExpWork += gap; else cImpWork += gap;
+            if (gap > trig) {
+              const w = Math.max(0, gap - stdCyc);
+              if (cur.isShipside) cSs += w;
+              else cCy += w;
+            }
           }
         }
         waitCyMin += cCy;
@@ -15716,6 +15863,11 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         byCrane[cid] = {
           waitCyMin: Number(cCy.toFixed(1)),
           waitShipsideMin: Number(cSs.toFixed(1)),
+          waitTotalMin: Number((cCy + cSs).toFixed(1)),
+          downtimeMin: Number(cDown.toFixed(1)),
+          workingMin: Number(cWork.toFixed(1)),
+          impWorkMin: Number(cImpWork.toFixed(1)),
+          expWorkMin: Number(cExpWork.toFixed(1)),
           expShipsideMoves: cExpSs
         };
       }
@@ -15727,7 +15879,9 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         impDirectDone,
         waitCyMin: Number(waitCyMin.toFixed(1)),
         waitShipsideMin: Number(waitShipsideMin.toFixed(1)),
+        waitTotalMin: Number((waitCyMin + waitShipsideMin).toFixed(1)),
         cyTrucksCount: cyTrucksSet.size,
+        avgShiftCyTrucks,
         byCrane
       };
     },
@@ -15783,7 +15937,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       const jobPaths = [];
       const seenJp = new Set();
       for (const r of rows) {
-        if (!r || !(Number(r.export_done || 0) > 0)) continue;
+        if (!r || !(Number(r.total_moves || 0) > 0)) continue;
         const det = r.storage_path ? this._detailCache.get(r.storage_path) : null;
         const hasV2 = Boolean(r.shipside_calc_v2 || det?.metadata?.shipside_calc_v2 || det?.truck_wait_stats?.shipside_summary?.shipside_calc_v2);
         if (hasV2) continue;
@@ -16058,7 +16212,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
             moves: 0, impMoves: 0, expMoves: 0,
             expShipsideMoves: 0, impDirectMoves: 0,
             workingMin: 0, downtimeMin: 0, waitMin: 0,
-            waitCyMin: 0, waitShipsideMin: 0, hasWaitSplit: false,
+            waitCyMin: 0, waitShipsideMin: 0, hasWaitSplit: false, fromEta: false,
+            impWorkMinExact: 0, expWorkMinExact: 0,
             netMph: 0, grossMph: 0, impMph: 0, expMph: 0
           };
           const mv = Number(c.moves_done ?? c.totalMoves ?? c.moves ?? c.c ?? 0) || 0;
@@ -16075,6 +16230,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           const nMph = Number(c.net_mph ?? c.netMph ?? c.avg_rate ?? 0) || 0;
           const gMph = Number(c.gross_mph ?? c.grossMph ?? 0) || 0;
           if (fromEta || mv >= prev.moves) {
+            if (fromEta) prev.fromEta = true;
             if (mv > 0) prev.moves = mv;
             if (imp > 0 || exp > 0) { prev.impMoves = imp; prev.expMoves = exp; }
             if (expSs > 0) prev.expShipsideMoves = expSs;
@@ -16095,6 +16251,10 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           // Derive workingMin if missing but moves & netMph exist
           if (!(prev.workingMin > 0) && prev.moves > 0 && prev.netMph > 0) {
             prev.workingMin = (prev.moves / prev.netMph) * 60;
+          }
+          // Suy ra downtimeMin chuẩn từ (netMph / grossMph - 1) nếu kho Bot cũ không lưu cột downtime_min
+          if (!(prev.downtimeMin > 0) && prev.workingMin > 0 && prev.grossMph > 0 && prev.netMph > prev.grossMph) {
+            prev.downtimeMin = Number((prev.workingMin * ((prev.netMph / prev.grossMph) - 1)).toFixed(1));
           }
           // Derive waitMin if missing but wait_truck_pct & workingMin exist
           const wPct = Number(c.wait_truck_pct ?? c.waitPct ?? 0) || 0;
@@ -16139,25 +16299,58 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         const jobSs = jpKey ? this._jobsShipsideCache.get(jpKey) : null;
         const hasV2Meta = Boolean(r.shipside_calc_v2 || detMeta.shipside_calc_v2 || detSs.shipside_calc_v2);
 
-        // Nếu file kho cũ chưa có shipside_calc_v2 -> ưu tiên số liệu tính trực tiếp từ jobs_path (chuẩn Cột 11 Xe kéo trống + Phương án ra)
+        // Đồng bộ nhất quán tuyệt đối giữa Tổng chờ xe (waitMin) với (Chờ CY + Chờ Shipside) & nạp thời gian Nhập/Xuất/Downtime thực tế từ jobs_path
         if (jobSs && jobSs.byCrane) {
           craneRows.forEach(cr => {
             const jcr = jobSs.byCrane[cr.id];
-            if (jcr && (!cr.hasWaitSplit || !hasV2Meta)) {
-              cr.waitCyMin = jcr.waitCyMin;
-              cr.waitShipsideMin = jcr.waitShipsideMin;
+            if (!jcr) return;
+            if (!(cr.downtimeMin > 0) && jcr.downtimeMin > 0) cr.downtimeMin = jcr.downtimeMin;
+            if (jcr.impWorkMin > 0) cr.impWorkMinExact = jcr.impWorkMin;
+            if (jcr.expWorkMin > 0) cr.expWorkMinExact = jcr.expWorkMin;
+            if (!cr.hasWaitSplit || !hasV2Meta) {
+              const jTot = (jcr.waitCyMin || 0) + (jcr.waitShipsideMin || 0);
+              // Nếu cẩu đã có waitMin chuẩn từ EquipTruckAnalyticsEngine (đã trừ nhường QC & vị trí khó) -> chia tỷ lệ CY/SS đúng theo tổng chuẩn đó
+              if (cr.fromEta && cr.waitMin > 0 && jTot > 0) {
+                const ratioCy = (jcr.waitCyMin || 0) / jTot;
+                cr.waitCyMin = Number((cr.waitMin * ratioCy).toFixed(1));
+                cr.waitShipsideMin = Number(Math.max(0, cr.waitMin - cr.waitCyMin).toFixed(1));
+              } else {
+                // Kho Bot cũ chỉ lưu stall (>=5p) -> dùng đúng tổng chờ xe chuẩn >3.5p/3.8p đã trừ chuyển hầm & nắp hầm
+                cr.waitCyMin = jcr.waitCyMin;
+                cr.waitShipsideMin = jcr.waitShipsideMin;
+                cr.waitMin = Number(jTot.toFixed(1));
+              }
               cr.expShipsideMoves = jcr.expShipsideMoves || cr.expShipsideMoves || 0;
               cr.hasWaitSplit = true;
             }
           });
         }
+        // Bảo toàn bất biến waitMin === waitCyMin + waitShipsideMin cho mọi cẩu đã tách
+        craneRows.forEach(cr => {
+          if (cr.hasWaitSplit) {
+            const splitSum = Number(((cr.waitCyMin || 0) + (cr.waitShipsideMin || 0)).toFixed(1));
+            cr.waitMin = splitSum;
+          }
+        });
+        const callHasCraneSplit = craneRows.some(cr => cr.hasWaitSplit);
+        const callCraneWaitCy = callHasCraneSplit ? Number(craneRows.reduce((s, cr) => s + (cr.waitCyMin || 0), 0).toFixed(1)) : null;
+        const callCraneWaitSs = callHasCraneSplit ? Number(craneRows.reduce((s, cr) => s + (cr.waitShipsideMin || 0), 0).toFixed(1)) : null;
+        const callCraneWorkMin = craneRows.reduce((s, cr) => s + (cr.workingMin || 0), 0);
+        const effWaitMins = callHasCraneSplit ? Math.round((callCraneWaitCy || 0) + (callCraneWaitSs || 0)) : waitMins;
+        const effWaitPct = (callHasCraneSplit && callCraneWorkMin > 0)
+          ? Number(Math.min(100, (((callCraneWaitCy + callCraneWaitSs) / callCraneWorkMin) * 100)).toFixed(1))
+          : (Number.isFinite(waitPct) ? waitPct : null);
 
-        const waitCyMinVal = hasV2Meta
-          ? (detMeta.wait_cy_min ?? detSs.wait_cy_min ?? detFl.craneWaitCyMin ?? detFw.waitCyMin ?? jobSs?.waitCyMin ?? null)
-          : (jobSs?.waitCyMin ?? detMeta.wait_cy_min ?? detFl.craneWaitCyMin ?? detFw.waitCyMin ?? detSs.wait_cy_min ?? null);
-        const waitSsMinVal = hasV2Meta
-          ? (detMeta.wait_shipside_min ?? detSs.wait_shipside_min ?? detFl.craneWaitShipsideMin ?? detFw.waitShipsideMin ?? jobSs?.waitShipsideMin ?? null)
-          : (jobSs?.waitShipsideMin ?? detMeta.wait_shipside_min ?? detFl.craneWaitShipsideMin ?? detFw.waitShipsideMin ?? detSs.wait_shipside_min ?? null);
+        const waitCyMinVal = callHasCraneSplit
+          ? callCraneWaitCy
+          : (hasV2Meta
+              ? (detMeta.wait_cy_min ?? detSs.wait_cy_min ?? detFl.craneWaitCyMin ?? detFw.waitCyMin ?? jobSs?.waitCyMin ?? null)
+              : (jobSs?.waitCyMin ?? detMeta.wait_cy_min ?? detFl.craneWaitCyMin ?? detFw.waitCyMin ?? detSs.wait_cy_min ?? null));
+        const waitSsMinVal = callHasCraneSplit
+          ? callCraneWaitSs
+          : (hasV2Meta
+              ? (detMeta.wait_shipside_min ?? detSs.wait_shipside_min ?? detFl.craneWaitShipsideMin ?? detFw.waitShipsideMin ?? jobSs?.waitShipsideMin ?? null)
+              : (jobSs?.waitShipsideMin ?? detMeta.wait_shipside_min ?? detFl.craneWaitShipsideMin ?? detFw.waitShipsideMin ?? detSs.wait_shipside_min ?? null));
         const expSsDoneVal = hasV2Meta
           ? (Number(detMeta.exp_shipside_done ?? detSs.exp_shipside_done ?? detFl.expShipsideDone ?? detFw.expShipsideDone ?? jobSs?.expShipsideDone ?? 0) || 0)
           : (Number(jobSs?.expShipsideDone ?? detMeta.exp_shipside_done ?? detFl.expShipsideDone ?? detFw.expShipsideDone ?? detSs.exp_shipside_done ?? 0) || 0);
@@ -16167,9 +16360,22 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         const expSsPctRaw  = hasV2Meta
           ? (detMeta.exp_shipside_pct ?? detSs.exp_shipside_pct ?? detFl.expShipsidePct ?? detFw.expShipsidePct ?? jobSs?.expShipsidePct ?? null)
           : (jobSs?.expShipsidePct ?? detMeta.exp_shipside_pct ?? detFl.expShipsidePct ?? detFw.expShipsidePct ?? detSs.expShipside_pct ?? null);
-        const expSsPctVal  = (expSsPctRaw != null && Number.isFinite(Number(expSsPctRaw))) ? Number(expSsPctRaw) : (expDone > 0 && expSsDoneVal > 0 ? Number(((expSsDoneVal / expDone) * 100).toFixed(1)) : null);
+        const expSsPctVal  = (expSsPctRaw != null && Number.isFinite(Number(expSsPctRaw)))
+          ? Number(expSsPctRaw)
+          : ((hasV2Meta || jobSs) && expDone > 0 ? Number(((expSsDoneVal / expDone) * 100).toFixed(1)) : null);
         const impDirDoneVal = Number(jobSs?.impDirectDone ?? detMeta.imp_direct_done ?? detFl.impDirectDone ?? detFw.impDirectDone ?? detSs.imp_direct_done ?? 0) || 0;
-        const cyTrkCnt = Number(detMeta.cy_trucks_count ?? detSs.cy_trucks_count ?? detFl.cyTruckCount ?? jobSs?.cyTrucksCount ?? det?.truck_wait_stats?.tractor_cycle?.active_trucks_count ?? 0) || 0;
+        // Thống nhất đơn vị Xe kéo CY bình quân / ca (avg_shift_trucks) thay vì trộn lẫn tổng đầu xe toàn chuyến
+        const cyTrkShiftCnt = Number(
+          r.avg_shift_trucks
+          ?? det?.truck_wait_stats?.tractor_cycle?.avg_shift_trucks
+          ?? detFl.avgShiftTrucks
+          ?? jobSs?.avgShiftCyTrucks
+          ?? detMeta.cy_trucks_count
+          ?? detSs.cy_trucks_count
+          ?? 0
+        ) || 0;
+        const cyTrkTotalCnt = Number(jobSs?.cyTrucksCount ?? detFl.cyTruckCount ?? det?.truck_wait_stats?.tractor_cycle?.total_unique_trucks ?? cyTrkShiftCnt) || 0;
+        const cyTrkCnt = cyTrkShiftCnt;
         const ssTrkCnt = 0;
         addOrMergeCall({
           archive_id: r.archive_id,
@@ -16192,8 +16398,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           net_hours: netHrs,
           vessel_gross_mph: Number(r.vessel_gross_mph ?? det?.vessel_gross_mph ?? 0) || (grossHrs > 0 ? totalMoves / grossHrs : 0),
           vessel_net_mph: Number(r.vessel_net_mph ?? det?.vessel_net_mph ?? 0) || (netHrs > 0 ? totalMoves / netHrs : 0),
-          wait_truck_pct: Number.isFinite(waitPct) ? waitPct : null,
-          wait_total_mins: waitMins,
+          wait_truck_pct: effWaitPct,
+          wait_total_mins: effWaitMins,
           wait_cy_min: waitCyMinVal != null ? Number(waitCyMinVal) : null,
           wait_shipside_min: waitSsMinVal != null ? Number(waitSsMinVal) : null,
           exp_shipside_done: expSsDoneVal,
@@ -16201,6 +16407,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           exp_shipside_pct: expSsPctVal,
           imp_direct_done: impDirDoneVal,
           cy_trucks_count: cyTrkCnt,
+          cy_trucks_unique: cyTrkTotalCnt,
           shipside_trucks_count: ssTrkCnt,
           readiness_wait_min: r.readiness_wait_min != null ? Number(r.readiness_wait_min) : null,
           craneRows,
@@ -16329,15 +16536,52 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         : enrichedCalls;
 
       // 2. Per-Berth Statistics (B1 - B5 + Total Tan Vu)
+      // Gộp khoảng thời gian chiếm cầu (Interval Union) trên từng cầu đơn lẻ để tránh cộng đè khi 2 tàu nhỏ đỗ song song
+      const calcPhysicalOccupiedHrs = (subset) => {
+        const byBerthIntv = new Map();
+        let fallbackNoTsHrs = 0;
+        for (const x of subset) {
+          const bKey = x.berth || '_UNASSIGNED';
+          const s0 = this._parseAnyMs(x.atb_at || x.etb_at) || x.startMs || this._parseAnyMs(x.first_move_at);
+          let e0 = this._parseAnyMs(x.atd_at || x.etd_at) || x.endMs || this._parseAnyMs(x.last_move_at);
+          if (e0 <= s0 && x.stayHr > 0 && s0 > 0) e0 = s0 + x.stayHr * 3600000;
+          if (s0 > 0 && e0 > s0) {
+            const ovS = Math.max(s0, startPeriodMs);
+            const ovE = Math.min(e0, endPeriodMs);
+            if (ovE > ovS) {
+              if (!byBerthIntv.has(bKey)) byBerthIntv.set(bKey, []);
+              byBerthIntv.get(bKey).push([ovS, ovE]);
+            }
+          } else if (x.overlapHr > 0) {
+            fallbackNoTsHrs += x.overlapHr;
+          }
+        }
+        let totHrs = fallbackNoTsHrs;
+        for (const arr of byBerthIntv.values()) {
+          arr.sort((a, b) => a[0] - b[0]);
+          let curS = arr[0][0], curE = arr[0][1];
+          for (let i = 1; i < arr.length; i++) {
+            if (arr[i][0] <= curE) curE = Math.max(curE, arr[i][1]);
+            else { totHrs += (curE - curS) / 3600000; curS = arr[i][0]; curE = arr[i][1]; }
+          }
+          totHrs += (curE - curS) / 3600000;
+        }
+        return totHrs;
+      };
+
       const calcBerthAgg = (bLabel, subset, berthSlots) => {
         const callsCnt = subset.length;
         const opsCnt = subset.filter(x => x.total_moves > 0).length;
-        const occHrs = subset.reduce((a, x) => a + (x.overlapHr || 0), 0);
+        const occHrsRaw = calcPhysicalOccupiedHrs(subset);
         const availHrs = availHrsPerBerth * berthSlots;
+        const occHrs = Math.min(availHrs, occHrsRaw);
         const occPct = availHrs > 0 ? Math.min(100, (occHrs / availHrs) * 100) : 0;
-        const stayRows = subset.filter(x => x.stayHr != null && x.stayHr > 0);
-        const netRows = subset.filter(x => x.netHr != null && x.netHr > 0);
-        const idleRows = subset.filter(x => x.idleHr != null);
+        const allStayRows = subset.filter(x => x.stayHr != null && x.stayHr > 0);
+        // Đồng bộ mẫu giữa Port Stay, Port Net và Idle Time để bảo toàn đúng đẳng thức: Port Stay = Port Net + Idle Time!
+        const matchedOpsTimeRows = subset.filter(x => x.stayHr != null && x.stayHr > 0 && x.netHr != null && x.netHr > 0 && x.idleHr != null);
+        const stayRowsForMain = matchedOpsTimeRows.length ? matchedOpsTimeRows : allStayRows;
+        const netRows = matchedOpsTimeRows.length ? matchedOpsTimeRows : subset.filter(x => x.netHr != null && x.netHr > 0);
+        const idleRows = matchedOpsTimeRows.length ? matchedOpsTimeRows : subset.filter(x => x.idleHr != null);
         const rdRows = subset.filter(x => x.readiness_wait_min != null && Number.isFinite(x.readiness_wait_min));
         const totalMoves = subset.reduce((a, x) => a + (x.total_moves || 0), 0);
         const sumStayWithMoves = subset.filter(x => x.total_moves > 0 && x.stayHr > 0).reduce((a, x) => a + x.stayHr, 0);
@@ -16349,10 +16593,12 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         return {
           berth: bLabel,
           callsCnt, opsCnt,
+          matchedTimeCnt: matchedOpsTimeRows.length,
           occHrs: Number(occHrs.toFixed(1)),
           availHrs: Number(availHrs.toFixed(0)),
           occPct: Number(occPct.toFixed(1)),
-          avgStayHr: stayRows.length ? Number((stayRows.reduce((a, x) => a + x.stayHr, 0) / stayRows.length).toFixed(2)) : null,
+          avgStayHr: stayRowsForMain.length ? Number((stayRowsForMain.reduce((a, x) => a + x.stayHr, 0) / stayRowsForMain.length).toFixed(2)) : null,
+          avgStayAllHr: allStayRows.length ? Number((allStayRows.reduce((a, x) => a + x.stayHr, 0) / allStayRows.length).toFixed(2)) : null,
           avgNetHr: netRows.length ? Number((netRows.reduce((a, x) => a + x.netHr, 0) / netRows.length).toFixed(2)) : null,
           avgIdleHr: idleRows.length ? Number((idleRows.reduce((a, x) => a + x.idleHr, 0) / idleRows.length).toFixed(2)) : null,
           avgRdMin: rdRows.length ? Number((rdRows.reduce((a, x) => a + x.readiness_wait_min, 0) / rdRows.length).toFixed(1)) : null,
@@ -16442,8 +16688,14 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
             waitPct: wMin > 0 ? Number((((cr.waitMin || 0) / wMin) * 100).toFixed(1)) : null,
             utilPct: spanM > 0 ? Number(((wMin / spanM) * 100).toFixed(1)) : null
           });
-          // Split active working time between Import and Export using exact impMph/expMph if present, else benchmark-weighted proportion
-          if (imp > 0 && cr.impMph > 0 && exp > 0 && cr.expMph > 0) {
+          // Tách thời gian làm việc thực tế giữa Nhập & Xuất: ưu tiên đo trực tiếp từng nhịp từ _jobs.json.gz -> impMph/expMph -> gia quyền định mức
+          if ((cr.impWorkMinExact > 0 || cr.expWorkMinExact > 0) && wMin > 0) {
+            const totEx = (cr.impWorkMinExact || 0) + (cr.expWorkMinExact || 0);
+            if (totEx > 0) {
+              acc.impWorkMin += wMin * ((cr.impWorkMinExact || 0) / totEx);
+              acc.expWorkMin += wMin * ((cr.expWorkMinExact || 0) / totEx);
+            }
+          } else if (imp > 0 && cr.impMph > 0 && exp > 0 && cr.expMph > 0) {
             acc.impWorkMin += (imp / cr.impMph) * 60;
             acc.expWorkMin += (exp / cr.expMph) * 60;
           } else if (wMin > 0 && (imp + exp) > 0) {
@@ -16580,8 +16832,9 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         ? Number(((periodRehandleJobs / periodTotalJobs) * 100).toFixed(2))
         : (liveJob?.rehandle_rate != null ? Number(liveJob.rehandle_rate) : null);
       const utilValid = yardMonthlyRows.filter(r => r.avgUtilPct != null);
+      const utilWeightedDen = utilValid.reduce((s, r) => s + Math.max(1, Number(r.daysCnt || 1)), 0);
       const periodYardUtilPct = utilValid.length
-        ? Number((utilValid.reduce((s, r) => s + r.avgUtilPct, 0) / utilValid.length).toFixed(1))
+        ? Number((utilValid.reduce((s, r) => s + r.avgUtilPct * Math.max(1, Number(r.daysCnt || 1)), 0) / Math.max(1, utilWeightedDen)).toFixed(1))
         : (liveKpi?.yard_occ_pct != null ? Number(liveKpi.yard_occ_pct) : null);
       // Build day-by-day yard detail list for drilldown popups (4A & Top Cards)
       const dayMap = new Map();
@@ -16630,7 +16883,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       const periodShipside = (() => {
         let expDoneSum = 0, expSsDoneSum = 0, impDirDoneSum = 0;
         let waitCySum = 0, waitSsSum = 0, hasSplitCalls = 0;
-        let cyTrkSum = 0, ssTrkSum = 0, trkCalls = 0;
+        let cyTrkSum = 0, cyUniqSum = 0, trkCalls = 0, uniqCalls = 0;
         for (const c of filteredCalls) {
           if ((c.export_done || 0) > 0 && (c.exp_shipside_pct != null || (c.exp_shipside_done || 0) > 0)) {
             expDoneSum += Number(c.export_done || 0);
@@ -16642,12 +16895,21 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
             waitSsSum += Number(c.wait_shipside_min || 0);
             hasSplitCalls++;
           }
-          if ((c.cy_trucks_count || 0) > 0 || (c.shipside_trucks_count || 0) > 0) {
+          if ((c.cy_trucks_count || 0) > 0) {
             cyTrkSum += Number(c.cy_trucks_count || 0);
-            ssTrkSum += Number(c.shipside_trucks_count || 0);
             trkCalls++;
           }
+          if ((c.cy_trucks_unique || 0) > 0) {
+            cyUniqSum += Number(c.cy_trucks_unique || 0);
+            uniqCalls++;
+          }
         }
+        // Ưu tiên khớp tuyệt đối với tổng 14 cẩu khi cả 14 cẩu đều đã tách CY/SS
+        if (allCraneSummary.hasWaitSplit && (allCraneSummary.waitCyMin + allCraneSummary.waitShipsideMin) > 0) {
+          waitCySum = allCraneSummary.waitCyMin;
+          waitSsSum = allCraneSummary.waitShipsideMin;
+        }
+        const totWaitSplit = waitCySum + waitSsSum;
         return {
           expDoneWithSplit: expDoneSum,
           expShipsideDone: expSsDoneSum,
@@ -16655,9 +16917,19 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           impDirectDone: impDirDoneSum,
           waitCyMin: Number(waitCySum.toFixed(1)),
           waitShipsideMin: Number(waitSsSum.toFixed(1)),
+          waitCyHrs: Number((waitCySum / 60).toFixed(1)),
+          waitShipsideHrs: Number((waitSsSum / 60).toFixed(1)),
+          waitTotalSplitMin: Number(totWaitSplit.toFixed(1)),
+          waitCySharePct: totWaitSplit > 0 ? Number(((waitCySum / totWaitSplit) * 100).toFixed(1)) : null,
+          waitShipsideSharePct: totWaitSplit > 0 ? Number(((waitSsSum / totWaitSplit) * 100).toFixed(1)) : null,
+          waitSplitCalls: hasSplitCalls,
+          avgWaitCyPerCall: hasSplitCalls > 0 ? Number((waitCySum / hasSplitCalls).toFixed(1)) : null,
+          avgWaitShipsidePerCall: hasSplitCalls > 0 ? Number((waitSsSum / hasSplitCalls).toFixed(1)) : null,
           hasWaitSplit: hasSplitCalls > 0 || Boolean(allCraneSummary.hasWaitSplit),
+          cyTruckCalls: trkCalls,
           avgCyTrucks: trkCalls > 0 ? Number((cyTrkSum / trkCalls).toFixed(1)) : null,
-          avgShipsideTrucks: trkCalls > 0 ? Number((ssTrkSum / trkCalls).toFixed(1)) : null
+          avgCyUniqueTrucks: uniqCalls > 0 ? Number((cyUniqSum / uniqCalls).toFixed(1)) : null,
+          avgShipsideTrucks: null
         };
       })();
 
@@ -16676,6 +16948,188 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       this._renderAll(this._lastModel);
     },
 
+    openHelp(key) {
+      const m = this._lastModel || {};
+      const bAgg = m.scopeBerthAgg || {};
+      const crAll = m.allCraneSummary || {};
+      const ps = m.periodShipside || {};
+      const th = Object.assign({}, KPI_TH_DEFAULTS, (window.HubKpiThresholds && HubKpiThresholds.cfg) || {});
+      const box = (title, formula, source, liveTxt, purpose) => ({
+        title: `❓ ${title}`,
+        html: `
+          <div class="mk-help-card">
+            ${liveTxt ? `<div class="mk-help-live"><b>📊 Số liệu kỳ đang lọc:</b> ${liveTxt}</div>` : ''}
+            <div class="mk-help-sec">
+              <h4>📐 Công thức tính chuẩn</h4>
+              <div class="mk-help-formula">${formula}</div>
+            </div>
+            <div class="mk-help-sec">
+              <h4>🗂️ Nguồn dữ liệu tự động</h4>
+              <div>${source}</div>
+            </div>
+            <div class="mk-help-sec">
+              <h4>🎯 Công dụng &amp; Hành động điều hành</h4>
+              <div>${purpose}</div>
+            </div>
+          </div>`
+      });
+
+      const dict = {
+        tbl_scorecard: box(
+          'Bảng 1 · Master KPI Điều hành Tổng hợp (Cảng Tân Vũ)',
+          'Tổng hợp 15 chỉ tiêu lõi chia 4 trục: Thời gian tàu (1, 2, 2.1, 3) · Cầu bến & Bãi (4, 5, 7) · Cẩu bờ & Chờ xe CY/Shipside (6, 8, 8.3.1–8.3.4) · Năng suất tàu (9.1, 9.2).<br>Đẳng thức kiểm soát: <b>Port Stay = Port Net + Idle Time</b> và <b>Chờ xe Tổng = Chờ CY + Chờ Shipside</b>.',
+          'Gộp tự động từ 3 nguồn live: <b>App 1</b> (Cảng vụ HP & Berth Planning), <b>App 2</b> (Kho _archive & Job List PL-TOS), <b>App 3</b> (Tồn bãi, Dwell Time & Đảo chuyển).',
+          `Kỳ ${this._fmtVnDate(m.fromIso)} → ${this._fmtVnDate(m.toIso)} · ${m.filteredCalls?.length || 0} lượt tàu (${bAgg.opsCnt || 0} lượt có SL) · ${(bAgg.totalMoves || 0).toLocaleString('en-US')} moves.`,
+          'Cung cấp bức tranh hiệu suất tổng thể 1 trang cho Lãnh đạo và TT Khai thác & DVKH để nhận diện ngay điểm nghẽn (cầu bến, cẩu bờ, xe kéo CY, hàng Shipside hay tồn bãi) và bấm thẳng vào từng chỉ số để xem danh sách gốc / xuất Excel.'
+        ),
+        tbl_berths: box(
+          'Bảng 2 · Thống kê Số lượng Tàu, Tỷ suất & Thời gian 5 Cầu bến (B1–B5)',
+          '• <b>Giờ chiếm cầu (occHrs):</b> Gộp hợp khoảng thời gian [ATB/ETB → ATD/ETD] cắt trong kỳ lọc trên từng cầu B1–B5 (chống đếm trùng nếu 2 tàu nhỏ đỗ song song).<br>• <b>Tỷ suất cầu (%)</b> = (Giờ chiếm cầu ÷ Giờ khả dụng) × 100%, trong đó Giờ khả dụng/cầu = số giờ thực tế từ đầu kỳ đến hiện tại (hoặc cuối kỳ).<br>• <b>Port Stay = Port Net + Idle</b> (tính trên cùng tập chuyến có sản lượng).',
+          'Hợp nhất Lịch tàu App 1 (Cảng vụ HP), bảng Berth Planning (ATB/ATD thực tế) và Kho sản lượng App 2.',
+          `Tổng 5 cầu Tân Vũ: <b>${m.tanVuTotalBerth?.occPct ?? '—'}%</b> (${m.tanVuTotalBerth?.occHrs ?? 0}h / ${m.tanVuTotalBerth?.availHrs ?? 0}h · ${m.tanVuTotalBerth?.callsCnt ?? 0} lượt tàu).`,
+          'Phát hiện cầu nào quá tải (≥75% Vàng, ≥90% Đỏ) hoặc cầu thấp tải để cân đối lại kế hoạch xếp cầu B1–B5 và tối ưu phân bổ cẩu bờ QC/TK.'
+        ),
+        tbl_cranes: box(
+          'Bảng 3 · Danh mục 14 Cẩu Tân Vũ (8 QC · 6 TK) & Năng suất từng Cẩu',
+          '• <b>CMPH Tổng</b> = Tổng Moves (C) ÷ Giờ làm thực tế (Working Hours — đã trừ chuyển hầm ≥10p, đóng/mở nắp hầm ≥10p và dừng máng >20p).<br>• <b>CMPH Nhập / Xuất:</b> Tính trực tiếp từ thời gian làm việc thực tế của từng pha Nhập / Xuất.<br>• <b>% Đạt ĐM</b> = (Giờ định mức theo cơ cấu N/X ÷ Giờ làm thực tế) × 100%.<br>• <b>Hiệu suất TB (%)</b> = Working Time ÷ (Working Time + Downtime) × 100%.',
+          'Job List trạng thái <code>C</code> (PL-TOS Thay đổi CV tàu) lưu trong Kho App 2 & tệp <code>_jobs.json.gz</code>.',
+          `Đội 14 cẩu: <b>${crAll.cmphNet ?? '—'} mv/h</b> (Đạt ${crAll.achievePct ?? '—'}% ĐM) · Chờ xe: <b>${crAll.waitPct ?? '—'}%</b> (CY ${crAll.waitCyPct ?? 0}% + SS ${crAll.waitShipsidePct ?? 0}%).`,
+          'So sánh hiệu suất giữa từng cẩu QC05–QC12 và TK05–TK10, phát hiện cẩu chạy chậm dưới định mức, cẩu hay gặp sự cố hoặc bị chờ xe nhiều nhất để điều chỉnh phân bổ đầu kéo.'
+        ),
+        tbl_yard_monthly: box(
+          'Bảng 4A · Mật độ Bãi & Tỷ lệ Đảo chuyển Bình quân theo Tháng',
+          '• <b>Mật độ bãi TB (%)</b> = Trung bình theo ngày của (Tổng TEU tồn bãi ÷ Sức chứa thiết kế khả dụng sau khi trừ Block khóa & Bay không xếp được).<br>• <b>Tỷ lệ Đảo chuyển (%)</b> = (Tổng Job Đảo chuyển 3 nhóm ÷ Tổng Job bãi) × 100%.',
+          'App 3 Yard Monitoring (<code>daily_ops_summary</code>, <code>daily_job_stats</code>, <code>monthly_rollup</code> và dữ liệu Live).',
+          `Kỳ lọc: Mật độ TB <b>${m.periodYardUtilPct ?? '—'}%</b> · Đảo chuyển TB <b>${m.periodRestowPct ?? '—'}%</b> (${(m.periodRehandleJobs || 0).toLocaleString('en-US')}/${(m.periodTotalJobs || 0).toLocaleString('en-US')} job).`,
+          'Theo dõi xu hướng căng thẳng sức chứa bãi theo từng tháng và kiểm soát chi phí đảo chuyển vô ích; khi mật độ vượt 70%–85% cần kích hoạt dồn dọn hoặc điều tiết bãi ngoài.'
+        ),
+        tbl_dwell: box(
+          'Bảng 4B · Dwell Time Bình quân theo Loại hàng (Tồn bãi Tân Vũ Live)',
+          '• <b>Dwell Time TB (ngày)</b> = Trung bình cộng số ngày nằm bãi (Hiện tại − Ngày hạ bãi) của toàn bộ container đang tồn trong từng nhóm hàng (Khô, Lạnh, Nguy hiểm IMO, Quá khổ, Vỏ Empty).<br>• Có công tắc <i>Bỏ qua cont &gt; 1 năm (&gt;365 ngày)</i> để loại bỏ nhiễu từ container vô chủ/tồn đọng pháp lý.',
+          'Ảnh chụp tồn bãi thời gian thực mới nhất từ Bot 2 / App 3 (tách theo loại hàng & ngưỡng 30/60/90/365 ngày).',
+          `Tồn &gt; 1 năm hiện tại: <b>${m.over1YearCount || 0} cont</b> (${(m.over1YearTeu || 0).toLocaleString('en-US')} TEU).`,
+          'Kiểm soát tốc độ giải phóng bãi theo từng nhóm hàng, đặc biệt hàng Lạnh cắm điện và hàng tồn lâu >30/>90/>365 ngày để chủ động nhắc hãng tàu/chủ hàng rút container.'
+        ),
+        tbl_vessels: box(
+          'Bảng 5 · Chi tiết Thời gian & Năng suất Từng Chuyến Tàu trong Kỳ lọc',
+          'Mỗi dòng là 1 chuyến tàu độc lập tại B1–B5 với đầy đủ: Moves (Nhập/Xuất), Port Stay, Port Net, Idle, Readiness (ATB→Cont 1), BMPH, PMPH Net, <b>Tỷ lệ Shipside Xuất (%)</b> và <b>Chờ xe tách CY / SS</b>.',
+          'Hợp nhất 3 nguồn (Kho App 2 + Tàu Live + Lịch cầu App 1) theo tên tàu, số chuyến và mốc ngày cập.',
+          `Đang hiển thị <b>${m.filteredCalls?.length || 0} chuyến tàu</b> trong phạm vi lọc.`,
+          'Tra cứu nhanh lịch sử từng chuyến tàu, phát hiện chuyến có Idle cao, Readiness chậm hoặc Shipside cao bất thường; bấm trực tiếp vào từng dòng để mở Popup phân tích 4 tab hoặc xuất Excel.'
+        ),
+        row_1: box(
+          '1 · Thời gian tàu nằm cảng (Port Stay Time)',
+          'Port Stay (h) = ATD (hoặc ETD) − ATB (hoặc ETB).<br>Giá trị kỳ lọc = Trung bình cộng Port Stay trên các chuyến tàu có đủ dữ liệu khai thác (đồng mẫu với Port Net & Idle Time để đảm bảo <b>Port Stay = Port Net + Idle</b>).',
+          'Mốc ATB/ATD thực tế từ Berth Planning (PL-TOS), dự phòng ETB/ETD từ Lịch Cảng vụ HP (App 1).',
+          `<b>${bAgg.avgStayHr ?? '—'} h/tàu</b> (trên ${bAgg.matchedTimeCnt || bAgg.opsCnt || 0} chuyến có SL${bAgg.avgStayAllHr && bAgg.avgStayAllHr !== bAgg.avgStayHr ? ` · TB cả ${bAgg.callsCnt} lượt lịch cầu: ${bAgg.avgStayAllHr}h` : ''}).`,
+          'Đánh giá tổng thời gian tàu chiếm dụng cầu bến Tân Vũ. Chỉ số càng thấp chứng tỏ quay vòng cầu bến càng nhanh, giảm ùn ứ chờ phao.'
+        ),
+        row_2: box(
+          '2 · Thời gian tàu chờ / phi khai thác (Idle Time)',
+          'Idle Time (h) = max(0, Port Stay − Port Net Time).<br>Bao gồm: thời gian chờ làm thủ tục sau khi cập (ATB→Cont 1), thời gian dừng máng/chuyển hầm/đóng mở nắp hầm, thời gian chờ tàu rời sau khi xong container cuối cùng.',
+          'Hiệu số giữa thời gian nằm cầu (Berth Planning/Cảng vụ) và thời gian làm hàng thực tế (App 2 PL-TOS).',
+          `<b>${bAgg.avgIdleHr ?? '—'} h/tàu</b> (Port Stay ${bAgg.avgStayHr ?? '—'}h − Port Net ${bAgg.avgNetHr ?? '—'}h).`,
+          'Định lượng thời gian lãng phí trên cầu bến. Khi vượt ngưỡng Vàng (≥' + th.masterIdleWarn + 'h) hoặc Đỏ (≥' + th.masterIdleRed + 'h) cần kiểm tra ngay khâu đón tàu, chuyển hầm, sự cố cẩu và giải phóng tàu rời.'
+        ),
+        'row_2.1': box(
+          '2.1 · Thời gian sẵn sàng làm hàng (Vessel Readiness)',
+          'Readiness (phút) = Thời điểm hoàn tất Container đầu tiên (Cont 1) − Thời điểm cập cầu thực tế (ATB).',
+          'ATB từ bảng Berth Planning (Bot 1) đối chiếu với mốc <code>first_move_at</code> từ Job List PL-TOS.',
+          `<b>${bAgg.avgRdMin ?? '—'} phút</b> (đo trên ${bAgg.rdCnt || 0} chuyến có đủ mốc ATB).`,
+          'Đo tốc độ triển khai làm hàng ngay sau khi tàu buộc dây cập cầu (thủ tục hải quan, kéo cầu thang, mở nắp hầm, đưa cẩu vào vị trí). Mục tiêu tốt < ' + th.readinessWarn + ' phút.'
+        ),
+        row_3: box(
+          '3 · Thời gian làm hàng thực tế (Port Net Time)',
+          'Port Net (h) = Thời gian thực tế tàu đang xếp/dỡ container (từ Cont đầu đến Cont cuối, đã trừ các khoảng nghỉ toàn tàu / dừng máng dài).',
+          'Tính trực tiếp từ chuỗi thời gian hoàn tất từng container trạng thái <code>C</code> trong Job List PL-TOS (App 2).',
+          `<b>${bAgg.avgNetHr ?? '—'} h/tàu</b> (cùng với Idle ${bAgg.avgIdleHr ?? '—'}h = Port Stay ${bAgg.avgStayHr ?? '—'}h).`,
+          'Phản ánh đúng thời lượng khai thác thuần trên tàu để tính năng suất thực PMPH Net và lập kế hoạch ca làm việc chính xác.'
+        ),
+        row_4: box(
+          '4 · Mức độ sử dụng cầu bến Tân Vũ (Berth Occupancy)',
+          'Berth Occupancy (%) = (Tổng giờ chiếm cầu vật lý thực tế ÷ Tổng giờ khả dụng của số cầu trong phạm vi) × 100%.<br>Giờ chiếm cầu trên mỗi cầu được gộp khoảng (interval union) để không tính đè khi 2 tàu nhỏ đỗ song song.',
+          'Lịch tàu cập/rời thực tế của 5 cầu B1–B5 (App 1 + Berth Planning + App 2).',
+          `<b>${bAgg.occPct ?? '—'}%</b> (${bAgg.occHrs ?? 0}h chiếm / ${bAgg.availHrs ?? 0}h khả dụng · ${bAgg.callsCnt || 0} lượt tàu).`,
+          'Theo thông lệ khai thác cảng (UNCTAD), mức tối ưu là 55%–70%. Dưới 50% là còn dư năng lực tiếp nhận tàu mới; vượt 75%–90% có nguy cơ tàu phải chờ neo ngoài phao.'
+        ),
+        row_5: box(
+          '5 · Tỷ lệ sử dụng bãi (Yard Utilization)',
+          'Yard Utilization (%) = Trung bình gia quyền theo số ngày của (Tổng TEU tồn bãi ÷ Sức chứa thiết kế khả dụng của các Block đang mở).',
+          'Nhật ký chốt KPI hàng ngày của App 3 Yard Monitoring (đã trừ Block khóa ô tô và Bay khóa trong Setting Quy hoạch).',
+          `<b>${m.periodYardUtilPct ?? '—'}%</b> (Live hiện tại: ${(m.liveKpi?.total_teu || 0).toLocaleString('en-US')} TEU).`,
+          'Kiểm soát độ căng của bãi container. Trên 70% bắt đầu tăng đảo chuyển; trên 85% gây tắc nghẽn xe đầu kéo và làm tụt trực tiếp năng suất cẩu bờ.'
+        ),
+        row_6: box(
+          '6 · Hiệu suất sử dụng thiết bị cẩu bờ (Equipment Utilization)',
+          'Equipment Utilization (%) = Tổng giờ làm hàng thực tế (Working Hours) ÷ Tổng giờ vận hành cẩu (Working + Downtime) × 100%.<br>Downtime gồm: dừng máng >20p, chuyển hầm ≥10p, đóng/mở nắp hầm ≥10p và sự cố cẩu.',
+          'Tổng hợp từ 14 cẩu bờ (8 QC + 6 TK) trong toàn bộ chuyến tàu của kỳ lọc (App 2 / Bot 1).',
+          `<b>${crAll.utilPct ?? '—'}%</b> (${crAll.workingHrs ?? 0}h thực làm / ${Number(((crAll.workingMin + crAll.downtimeMin) / 60).toFixed(1))}h tổng phân công).`,
+          'Đo tỷ lệ thời gian cẩu thực sự sinh sản lượng so với thời gian nằm chờ/dừng kỹ thuật, giúp tối ưu công tác bảo trì và giảm thời gian chết khi chuyển hầm.'
+        ),
+        row_7: box(
+          '7 · Tỷ lệ đảo chuyển container (Restow / Rehandle Rate)',
+          'Restow Rate (%) = (Tổng Job Đảo chuyển 3 nhóm ÷ Tổng Job bãi trong kỳ) × 100%.',
+          'Thống kê Job bãi hàng ngày từ Bot 2 / App 3 (<code>daily_job_stats</code>).',
+          `<b>${m.periodRestowPct ?? '—'}%</b> (${(m.periodRehandleJobs || 0).toLocaleString('en-US')} / ${(m.periodTotalJobs || 0).toLocaleString('en-US')} job).`,
+          'Đánh giá chất lượng quy hoạch bãi và xếp hàng. Tỷ lệ đảo chuyển càng thấp giúp giảm hao mòn RTG/RS, tiết kiệm nhiên liệu và rút ngắn thời gian chờ xe đầu kéo.'
+        ),
+        row_8: box(
+          '8 · Năng suất cẩu bờ (CMPH · 8.1 Nhập / 8.2 Xuất)',
+          '• <b>CMPH Tổng</b> = Tổng Moves (C) ÷ Tổng giờ làm thực tế của cẩu.<br>• <b>CMPH Nhập / Xuất</b> = Moves Nhập (hoặc Xuất) ÷ Giờ làm thực tế riêng pha Nhập (hoặc Xuất).<br>• <b>Chờ xe (%)</b> = (Chờ CY + Chờ Shipside) ÷ Giờ làm thực tế × 100%.',
+          'Job List trạng thái <code>C</code> của 14 cẩu bờ (QC05–QC12, TK05–TK10) trên PL-TOS.',
+          `<b>${crAll.cmphNet ?? '—'} mv/h</b> (Nhập: ${crAll.cmphImp ?? '—'} · Xuất: ${crAll.cmphExp ?? '—'} · Đạt ${crAll.achievePct ?? '—'}% ĐM · Chờ xe: ${crAll.waitPct ?? '—'}%).`,
+          'Chỉ số cốt lõi đo năng lực thiết bị tuyến tiền phương. Tách riêng Nhập/Xuất giúp thấy rõ pha nào đang kéo tụt năng suất chung.'
+        ),
+        'row_8.3.1': box(
+          '8.3.1 · Tỷ lệ Shipside hàng Xuất (Xuất giao thẳng)',
+          'Tỷ lệ Shipside Xuất (%) = (Số cont Xuất chạy thẳng Shipside ÷ Tổng số cont Xuất đã xếp) × 100%.<br>Nhận diện 2 tầng từ PL-TOS: <code>Phương án ra = Xuất giao thẳng</code> HOẶC cont Xuất hoàn thành có <code>Cột 11 Xe kéo</code> để trống (khi tàu có xe đầu kéo CY). Hàng nhập giao thẳng không gộp vào mẫu này mà chỉ mở ngoặc ghi chú riêng.',
+          'Màn hình <i>Thay đổi CV tàu</i> trên PL-TOS (Bot 1 / App 2 / Kho <code>_jobs.json.gz</code>).',
+          `<b>${ps.expShipsidePct ?? '—'}%</b> (${(ps.expShipsideDone || 0).toLocaleString('en-US')} / ${(ps.expDoneWithSplit || 0).toLocaleString('en-US')} cont Xuất).`,
+          'Đo mức độ phụ thuộc của sản lượng hàng xuất vào xe bãi ngoài chạy thẳng ra cầu tàu. Tỷ lệ Shipside cao giúp giảm tải bãi Tân Vũ nhưng làm tăng rủi ro cẩu bờ phải chờ xe ngoài do tắc cổng/đường.'
+        ),
+        'row_8.3.2': box(
+          '8.3.2 · Cẩu chờ xe nội bãi (Hàng CY)',
+          'Với mỗi nhịp làm hàng liên tiếp của 1 cẩu có khoảng trễ vượt ngưỡng chờ xe (QC > 3.5p, TK > 3.8p; đã loại trừ chuyển hầm ≥10p, đóng/mở nắp hầm ≥10p và dừng máng >20p): phần trễ vượt chu kỳ chuẩn (<code>gap − 2.2p</code> cho QC, <code>gap − 2.5p</code> cho TK) của container hàng bãi CY (Cột 11 có mã xe) được cộng vào <b>Chờ xe CY</b>.<br>Tỷ lệ % = Chờ CY ÷ Tổng giờ làm thực tế của cẩu.',
+          'Phân tích chuỗi thời gian hoàn tất từng container trên từng cẩu (PL-TOS Job List).',
+          `<b>${ps.waitCyHrs ?? '—'} giờ</b> (${(ps.waitCyMin || 0).toLocaleString('en-US')}p · ${crAll.waitCyPct ?? '—'}% giờ làm · chiếm ${ps.waitCySharePct ?? '—'}% tổng chờ · TB ${ps.avgWaitCyPerCall ?? '—'}p/tàu).`,
+          'Đo trực tiếp hiệu quả phối hợp nội bộ giữa Cẩu bờ – Đầu kéo nội bãi – Cẩu bãi (RTG/RS). Nếu chờ CY cao cần tăng cường xe kéo CY hoặc giảm đảo chuyển bãi.'
+        ),
+        'row_8.3.3': box(
+          '8.3.3 · Cẩu chờ xe bãi ngoài (Shipside)',
+          'Cùng quy tắc tính nhịp chờ xe vượt chuẩn như 8.3.2, nhưng tách riêng cho các container <b>Xuất giao thẳng (Shipside)</b> do xe ngoài chở thẳng vào cầu tàu (Cột 11 trống / Phương án ra = Xuất giao thẳng).<br>Đảm bảo: <b>Chờ CY + Chờ Shipside = Tổng Chờ xe</b>.',
+          'Phân tích chuỗi thời gian hoàn tất từng container trên từng cẩu (PL-TOS Job List).',
+          `<b>${ps.waitShipsideHrs ?? '—'} giờ</b> (${(ps.waitShipsideMin || 0).toLocaleString('en-US')}p · ${crAll.waitShipsidePct ?? '—'}% giờ làm · chiếm ${ps.waitShipsideSharePct ?? '—'}% tổng chờ · TB ${ps.avgWaitShipsidePerCall ?? '—'}p/tàu).`,
+          'Tách bạch trách nhiệm chờ xe do khách quan/bãi ngoài (xe Shipside kẹt cổng, gọi chậm) khỏi vận hành nội bãi CY, làm cơ sở đôn đốc bãi ngoài hạ hàng sớm hoặc siết cắt máng.'
+        ),
+        'row_8.3.4': box(
+          '8.3.4 · Xe kéo nội bãi CY bình quân / ca',
+          'Đếm số mã xe kéo nội bãi CY duy nhất hoạt động trong từng ca 6 tiếng (0–6h, 6–12h, 12–18h, 18–24h) của mỗi tàu, lấy trung bình theo ca rồi bình quân toàn kỳ.<br>Không thống kê số lượng xe bãi ngoài vì PL-TOS để trống Cột 11 đối với hàng Shipside.',
+          'Cột 11 (<code>Xe kéo</code>) trong Job List PL-TOS (App 2 / Bot 1).',
+          `<b>${ps.avgCyTrucks ?? '—'} xe CY / ca</b> (TB trên ${ps.cyTruckCalls || 0} chuyến${ps.avgCyUniqueTrucks ? ` · ${ps.avgCyUniqueTrucks} đầu xe khác nhau/chuyến` : ''}).`,
+          'Giúp điều độ nắm mật độ đầu kéo nội bộ bình quân phục vụ mỗi tàu/ca để đối chiếu với chỉ tiêu chờ xe CY (8.3.2) và cân đối đội xe giữa các tàu đang làm song song.'
+        ),
+        'row_9.1': box(
+          '9.1 · Năng suất tàu tổng hợp (BMPH — Berth Productivity)',
+          'BMPH (mv/h) = Tổng số Container (Moves) ÷ Tổng thời gian tàu nằm cầu (Port Stay = ATD − ATB).<br>Tính gia quyền theo tổng Moves ÷ tổng Port Stay của các chuyến có sản lượng trong kỳ.',
+          'Sản lượng Moves từ App 2 chia cho Port Stay từ Berth Planning / Cảng vụ.',
+          `<b>${bAgg.bmph ?? '—'} mv/h</b> (Ngưỡng tốt ≥ ${th.masterBmphWarn} mv/h).`,
+          'Chỉ số hãng tàu quan tâm nhất vì phản ánh tốc độ giải phóng tàu tổng thể kể cả thời gian chờ thủ tục và dừng nghỉ. Chênh lệch lớn giữa PMPH và BMPH chỉ ra Idle Time đang cao.'
+        ),
+        'row_9.2': box(
+          '9.2 · Năng suất tàu của Cảng (PMPH — Net / Gross)',
+          '• <b>PMPH Net</b> = Tổng Moves ÷ Tổng thời gian làm hàng thuần (Port Net Time — đã trừ nghỉ toàn tàu).<br>• <b>PMPH Gross</b> = Tổng Moves ÷ Tổng thời gian từ Cont đầu đến Cont cuối (Gross Working Time).',
+          'Sản lượng & thời gian khai thác trực tiếp từ Job List PL-TOS (App 2).',
+          `<b>Net ${bAgg.pmphNet ?? '—'} · Gross ${bAgg.pmphGross ?? '—'} mv/h</b> (Ngưỡng tốt ≥ ${th.masterPmphWarn} mv/h).`,
+          'Đánh giá sức mạnh khai thác thực tế của đội cẩu (số cẩu bố trí × năng suất từng cẩu) trong thời gian làm hàng, giúp lập kế hoạch phân bổ số cẩu hợp lý theo kích cỡ tàu.'
+        )
+      };
+
+      const info = dict[key] || dict.tbl_scorecard;
+      if ($('helpTitle')) $('helpTitle').textContent = info.title;
+      if ($('helpBody')) $('helpBody').innerHTML = info.html;
+      if ($('helpModal')) $('helpModal').classList.add('open');
+    },
+
     _sevBadge(sev, label) {
       const cls = sev === 'red' ? 'red' : (sev === 'warn' ? 'warn' : (sev === 'info' ? 'info' : 'ok'));
       return `<span class="mk-badge ${cls}">${label}</span>`;
@@ -16687,7 +17141,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       if (scopeBar) {
         const bTxt = m.bFilter === 'ALL' ? 'Cả 5 cầu Tân Vũ (B1–B5)' : `Riêng cầu ${m.bFilter}`;
         scopeBar.innerHTML = `
-          <div>📅 Kỳ báo cáo: <b>${this._fmtVnDate(m.fromIso)} → ${this._fmtVnDate(m.toIso)}</b> (${m.periodDays} ngày · ${m.availHrsPerBerth.toFixed(0)}h/cầu) · Phạm vi: <b>${bTxt}</b></div>
+          <div>📅 Kỳ báo cáo: <b>${this._fmtVnDate(m.fromIso)} → ${this._fmtVnDate(m.toIso)}</b> (${Number((m.availHrsPerBerth / 24).toFixed(1))} ngày · ${m.availHrsPerBerth.toFixed(0)}h/cầu) · Phạm vi: <b>${bTxt}</b></div>
           <div>🚢 <b>${m.filteredCalls.length}</b> lượt tàu (${m.scopeBerthAgg.opsCnt} lượt có dữ liệu sản lượng) · 📦 <b>${m.scopeBerthAgg.totalMoves.toLocaleString('en-US')}</b> moves · 🕒 Cập nhật: <b>${new Date().toLocaleTimeString('vi-VN', { hour12: false })}</b></div>
         `;
       }
@@ -16809,24 +17263,59 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           link: `<button type="button" class="sm mk-link-btn" onclick="HubKpiDashboard.openDetailModal('YARD_REHANDLE')">Đảo chuyển ↗</button>`
         },
         {
-          stt: '8', name: 'Năng suất cẩu bờ (CMPH) · 8.1 Nhập / 8.2 Xuất · Chờ xe (CY / Shipside)', unit: 'mv/h',
-          val: m.allCraneSummary.cmphNet != null
-            ? `${m.allCraneSummary.cmphNet} mv/h (N: ${m.allCraneSummary.cmphImp ?? '—'} · X: ${m.allCraneSummary.cmphExp ?? '—'} · Chờ: ${m.allCraneSummary.waitPct ?? '—'}%${m.allCraneSummary.hasWaitSplit ? ` [CY:${m.allCraneSummary.waitCyPct ?? 0}% · SS:${m.allCraneSummary.waitShipsidePct ?? 0}%]` : ''})`
-            : '—',
+          stt: '8', name: 'Năng suất cẩu bờ (CMPH · 8.1 Nhập / 8.2 Xuất)', unit: 'mv/h',
+          val: m.allCraneSummary.cmphNet != null ? `${m.allCraneSummary.cmphNet} mv/h` : '—',
+          valHtml: m.allCraneSummary.cmphNet != null
+            ? `<span class="mk-val-stack"><span class="mk-val-main">${m.allCraneSummary.cmphNet} mv/h</span><span class="mk-val-sub">Nhập: ${m.allCraneSummary.cmphImp ?? '—'} · Xuất: ${m.allCraneSummary.cmphExp ?? '—'} · Chờ xe: ${m.allCraneSummary.waitPct ?? '—'}%</span></span>`
+            : '<b>—</b>',
           ref: `ĐM QC ${m.bmQcImp}/${m.bmQcExp} · TK ${m.bmTkImp}/${m.bmTkExp} (Đạt ≥${th.masterCraneAchWarn}% · Đỏ <${th.masterCraneAchRed}%)`,
           sev: m.allCraneSummary.achievePct == null ? 'info' : (m.allCraneSummary.achievePct < th.masterCraneAchRed ? 'red' : (m.allCraneSummary.achievePct < th.masterCraneAchWarn ? 'warn' : 'ok')),
           stTxt: m.allCraneSummary.achievePct != null ? `Đạt ${m.allCraneSummary.achievePct}% ĐM` : '—',
-          link: `<button type="button" class="sm mk-link-btn" onclick="document.getElementById('mkCraneTableWrap').scrollIntoView({behavior:'smooth'})">Chi tiết từng cẩu ↓</button>`
+          link: `<button type="button" class="sm mk-link-btn" onclick="document.getElementById('mkCraneTableWrap').scrollIntoView({behavior:'smooth'})">Chi tiết 14 cẩu ↓</button>`
         },
         {
-          stt: '8.3', name: 'Tỷ lệ Shipside hàng Xuất (Xuất giao thẳng) & Chờ xe CY / Shipside', unit: '% · phút',
-          val: (m.periodShipside && (m.periodShipside.expShipsidePct != null || m.periodShipside.hasWaitSplit))
-            ? `${m.periodShipside.expShipsidePct != null ? m.periodShipside.expShipsidePct + '%' : '—'} (${m.periodShipside.expShipsideDone}/${m.periodShipside.expDoneWithSplit} cont X · Chờ CY: ${m.periodShipside.waitCyMin}p · Chờ SS: ${m.periodShipside.waitShipsideMin}p${m.periodShipside.avgCyTrucks != null ? ` · TB ${m.periodShipside.avgCyTrucks} xe kéo CY` : ''})${m.periodShipside.impDirectDone > 0 ? ` (Nhập có ${m.periodShipside.impDirectDone} giao thẳng)` : ''}`
-            : 'Chờ đồng bộ cột Phương án ra / Xe kéo',
-          ref: 'Nguồn: PL-TOS Thay đổi CV tàu (Phương án ra = Xuất giao thẳng & Cột 11 Xe kéo trống) · Không thống kê số lượng xe bãi ngoài do TOS không ghi mã xe ngoài',
+          stt: '8.3.1', isSub: true, name: 'Tỷ lệ Shipside hàng Xuất (Xuất giao thẳng)', unit: '%',
+          val: (m.periodShipside && m.periodShipside.expShipsidePct != null) ? `${m.periodShipside.expShipsidePct}%` : '—',
+          valHtml: (m.periodShipside && m.periodShipside.expShipsidePct != null)
+            ? `<span class="mk-val-stack"><span class="mk-val-main">${m.periodShipside.expShipsidePct}%</span><span class="mk-val-sub">${m.periodShipside.expShipsideDone.toLocaleString('en-US')} / ${m.periodShipside.expDoneWithSplit.toLocaleString('en-US')} cont Xuất${m.periodShipside.impDirectDone > 0 ? `<br>Nhập có ${m.periodShipside.impDirectDone.toLocaleString('en-US')} giao thẳng` : ''}</span></span>`
+            : '<b>Chờ đồng bộ</b>',
+          ref: 'PL-TOS: Phương án ra = Xuất giao thẳng & Cột 11 Xe kéo trống',
           sev: (m.periodShipside && m.periodShipside.expShipsidePct != null) ? (m.periodShipside.expShipsidePct >= 40 ? 'warn' : 'ok') : 'info',
           stTxt: (m.periodShipside && m.periodShipside.expShipsidePct != null) ? `SS ${m.periodShipside.expShipsidePct}%` : 'Đang cập nhật',
           link: `<button type="button" class="sm mk-link-btn" onclick="document.getElementById('mkVesselsTableWrap').scrollIntoView({behavior:'smooth'})">Theo từng tàu ↓</button>`
+        },
+        {
+          stt: '8.3.2', isSub: true, name: 'Cẩu chờ xe nội bãi (Hàng CY)', unit: 'Giờ · %',
+          val: (m.periodShipside && m.periodShipside.hasWaitSplit) ? `${m.periodShipside.waitCyHrs} giờ` : '—',
+          valHtml: (m.periodShipside && m.periodShipside.hasWaitSplit)
+            ? `<span class="mk-val-stack"><span class="mk-val-main">${m.periodShipside.waitCyHrs.toLocaleString('en-US')} giờ${m.allCraneSummary.waitCyPct != null ? ` (${m.allCraneSummary.waitCyPct}%)` : ''}</span><span class="mk-val-sub">${m.periodShipside.waitCyMin.toLocaleString('en-US')}p${m.periodShipside.waitCySharePct != null ? ` · Chiếm ${m.periodShipside.waitCySharePct}% tổng chờ` : ''}${m.periodShipside.avgWaitCyPerCall != null ? `<br>TB ${m.periodShipside.avgWaitCyPerCall}p / tàu` : ''}</span></span>`
+            : '<b>—</b>',
+          ref: 'Thời gian cẩu bờ chờ đầu kéo nội bãi CY (Cột 11 có mã xe)',
+          sev: (m.allCraneSummary.waitCyPct != null) ? (m.allCraneSummary.waitCyPct >= th.waitPctRed ? 'red' : (m.allCraneSummary.waitCyPct >= th.waitPctWarn ? 'warn' : 'ok')) : 'info',
+          stTxt: (m.periodShipside && m.periodShipside.waitCySharePct != null) ? `${m.periodShipside.waitCySharePct}% tổng chờ` : '—',
+          link: `<button type="button" class="sm mk-link-btn" onclick="document.getElementById('mkCraneTableWrap').scrollIntoView({behavior:'smooth'})">Theo 14 cẩu ↓</button>`
+        },
+        {
+          stt: '8.3.3', isSub: true, name: 'Cẩu chờ xe bãi ngoài (Shipside)', unit: 'Giờ · %',
+          val: (m.periodShipside && m.periodShipside.hasWaitSplit) ? `${m.periodShipside.waitShipsideHrs} giờ` : '—',
+          valHtml: (m.periodShipside && m.periodShipside.hasWaitSplit)
+            ? `<span class="mk-val-stack"><span class="mk-val-main">${m.periodShipside.waitShipsideHrs.toLocaleString('en-US')} giờ${m.allCraneSummary.waitShipsidePct != null ? ` (${m.allCraneSummary.waitShipsidePct}%)` : ''}</span><span class="mk-val-sub">${m.periodShipside.waitShipsideMin.toLocaleString('en-US')}p${m.periodShipside.waitShipsideSharePct != null ? ` · Chiếm ${m.periodShipside.waitShipsideSharePct}% tổng chờ` : ''}${m.periodShipside.avgWaitShipsidePerCall != null ? `<br>TB ${m.periodShipside.avgWaitShipsidePerCall}p / tàu` : ''}</span></span>`
+            : '<b>—</b>',
+          ref: 'Thời gian cẩu bờ chờ xe bãi ngoài chạy thẳng (Xuất giao thẳng)',
+          sev: (m.allCraneSummary.waitShipsidePct != null) ? (m.allCraneSummary.waitShipsidePct >= 10 ? 'warn' : 'ok') : 'info',
+          stTxt: (m.periodShipside && m.periodShipside.waitShipsideSharePct != null) ? `${m.periodShipside.waitShipsideSharePct}% tổng chờ` : '—',
+          link: `<button type="button" class="sm mk-link-btn" onclick="document.getElementById('mkCraneTableWrap').scrollIntoView({behavior:'smooth'})">Theo 14 cẩu ↓</button>`
+        },
+        {
+          stt: '8.3.4', isSub: true, name: 'Xe kéo nội bãi CY bình quân / ca', unit: 'Xe/ca',
+          val: (m.periodShipside && m.periodShipside.avgCyTrucks != null) ? `${m.periodShipside.avgCyTrucks} xe/ca` : '—',
+          valHtml: (m.periodShipside && m.periodShipside.avgCyTrucks != null)
+            ? `<span class="mk-val-stack"><span class="mk-val-main">${m.periodShipside.avgCyTrucks} xe CY / ca</span><span class="mk-val-sub">TB trên ${m.periodShipside.cyTruckCalls} chuyến${m.periodShipside.avgCyUniqueTrucks ? ` · ${m.periodShipside.avgCyUniqueTrucks} đầu xe/chuyến` : ''}<br>Không đo xe ngoài (TOS không ghi mã)</span></span>`
+            : '<b>—</b>',
+          ref: 'Số đầu kéo nội bãi CY bình quân mỗi ca 6h (không gồm xe ngoài Shipside)',
+          sev: 'info',
+          stTxt: (m.periodShipside && m.periodShipside.avgCyTrucks != null) ? `${m.periodShipside.avgCyTrucks} xe/ca` : '—',
+          link: `<button type="button" class="sm mk-link-btn" onclick="document.getElementById('mkVesselsTableWrap').scrollIntoView({behavior:'smooth'})">DS tàu ↓</button>`
         },
         {
           stt: '9.1', name: 'Năng suất tàu tổng hợp (BMPH — Moves / Port Stay)', unit: 'mv/h',
@@ -16854,8 +17343,12 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         '5':   "HubMasterKpi.openDrilldown('YARD_DAYS', 'ALL', 'util')",
         '6':   "HubMasterKpi.openDrilldown('CRANE_CALLS', 'ALL', 'util')",
         '7':   "HubMasterKpi.openDrilldown('YARD_DAYS', 'ALL', 'restow')",
-        '8':   "HubMasterKpi.openDrilldown('CRANE_CALLS', 'ALL', 'cmph')",
-        '9.1': "HubMasterKpi.openDrilldown('VESSELS', '" + m.bFilter + "', 'bmph')",
+        '8':     "HubMasterKpi.openDrilldown('CRANE_CALLS', 'ALL', 'cmph')",
+        '8.3.1': "HubMasterKpi.openDrilldown('VESSELS', '" + m.bFilter + "', 'moves')",
+        '8.3.2': "HubMasterKpi.openDrilldown('CRANE_CALLS', 'ALL', 'wait')",
+        '8.3.3': "HubMasterKpi.openDrilldown('CRANE_CALLS', 'ALL', 'wait')",
+        '8.3.4': "HubMasterKpi.openDrilldown('VESSELS', '" + m.bFilter + "', 'moves')",
+        '9.1':   "HubMasterKpi.openDrilldown('VESSELS', '" + m.bFilter + "', 'bmph')",
         '9.2': "HubMasterKpi.openDrilldown('VESSELS', '" + m.bFilter + "', 'pmph')"
       };
       $('mkScorecardWrap').innerHTML = `
@@ -16866,11 +17359,11 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           <tbody>${scRows.map(r => {
             const onClk = scDrillMap[r.stt] || "HubMasterKpi.openDrilldown('VESSELS', 'ALL', 'date')";
             return `
-            <tr>
+            <tr class="${r.isSub ? 'mk-sub-row' : ''}">
               <td class="mk-num" style="text-align:left!important;"><b>${r.stt}</b></td>
-              <td><b>${r.name}</b></td>
+              <td class="mk-sc-name"><b>${r.name}</b> <button type="button" class="mk-q-btn" onclick="event.stopPropagation(); HubMasterKpi.openHelp('row_${r.stt}')" title="Giải thích công thức tính &amp; công dụng chỉ tiêu ${r.stt}">?</button></td>
               <td style="color:var(--muted);">${r.unit}</td>
-              <td class="mk-num"><span class="mk-num-link" onclick="${onClk}" title="Bấm để xem bảng chi tiết &amp; tải Excel"><b>${r.val}</b></span></td>
+              <td class="mk-num"><span class="mk-num-link" onclick="${onClk}" title="Bấm để xem bảng chi tiết &amp; tải Excel">${r.valHtml || ('<b>' + r.val + '</b>')}</span></td>
               <td style="color:var(--muted);white-space:normal;">${r.ref}</td>
               <td><span class="mk-num-link" style="border-bottom:none;" onclick="${onClk}" title="Bấm xem chi tiết">${this._sevBadge(r.sev, r.stTxt)}</span></td>
               <td>${r.link}</td>
@@ -17639,6 +18132,10 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         { 'STT': '8.1', 'Chỉ tiêu Master KPI': 'Năng suất cẩu hàng Nhập (CMPH - Import)', 'Đơn vị': 'mv/h', 'Giá trị': m.allCraneSummary.cmphImp ?? '', 'Ngưỡng tham chiếu': `QC ${m.bmQcImp} / TK ${m.bmTkImp}` },
         { 'STT': '8.2', 'Chỉ tiêu Master KPI': 'Năng suất cẩu hàng Xuất (CMPH - Export)', 'Đơn vị': 'mv/h', 'Giá trị': m.allCraneSummary.cmphExp ?? '', 'Ngưỡng tham chiếu': `QC ${m.bmQcExp} / TK ${m.bmTkExp}` },
         { 'STT': '8.3', 'Chỉ tiêu Master KPI': 'Thời gian cẩu chờ xe (Tổng hợp)', 'Đơn vị': '% / phút', 'Giá trị': m.allCraneSummary.waitPct != null ? `${m.allCraneSummary.waitPct}% (${m.allCraneSummary.waitMinRound}p)` : '', 'Ngưỡng tham chiếu': `< ${th.waitPctWarn}% (Đỏ ≥ ${th.waitPctRed}%)` },
+        { 'STT': '8.3.1', 'Chỉ tiêu Master KPI': 'Tỷ lệ Shipside hàng Xuất (Xuất giao thẳng)', 'Đơn vị': '%', 'Giá trị': (m.periodShipside && m.periodShipside.expShipsidePct != null) ? `${m.periodShipside.expShipsidePct}% (${m.periodShipside.expShipsideDone}/${m.periodShipside.expDoneWithSplit} cont X)` : '', 'Ngưỡng tham chiếu': 'PL-TOS: Phương án ra = Xuất giao thẳng & Cột 11 Xe kéo trống' },
+        { 'STT': '8.3.2', 'Chỉ tiêu Master KPI': 'Cẩu chờ xe nội bãi (Hàng CY)', 'Đơn vị': 'Giờ / phút', 'Giá trị': (m.periodShipside && m.periodShipside.hasWaitSplit) ? `${m.periodShipside.waitCyHrs}h (${m.periodShipside.waitCyMin}p · ${m.periodShipside.waitCySharePct ?? '—'}% tổng chờ · TB ${m.periodShipside.avgWaitCyPerCall ?? '—'}p/tàu)` : '', 'Ngưỡng tham chiếu': 'Chờ đầu kéo nội bãi CY' },
+        { 'STT': '8.3.3', 'Chỉ tiêu Master KPI': 'Cẩu chờ xe bãi ngoài (Shipside)', 'Đơn vị': 'Giờ / phút', 'Giá trị': (m.periodShipside && m.periodShipside.hasWaitSplit) ? `${m.periodShipside.waitShipsideHrs}h (${m.periodShipside.waitShipsideMin}p · ${m.periodShipside.waitShipsideSharePct ?? '—'}% tổng chờ · TB ${m.periodShipside.avgWaitShipsidePerCall ?? '—'}p/tàu)` : '', 'Ngưỡng tham chiếu': 'Chờ xe bãi ngoài chạy thẳng (Xuất giao thẳng)' },
+        { 'STT': '8.3.4', 'Chỉ tiêu Master KPI': 'Xe kéo nội bãi CY bình quân', 'Đơn vị': 'Xe/tàu', 'Giá trị': (m.periodShipside && m.periodShipside.avgCyTrucks != null) ? `${m.periodShipside.avgCyTrucks} xe/tàu` : '', 'Ngưỡng tham chiếu': 'Chỉ thống kê đầu kéo CY nội bãi (TOS không ghi mã xe ngoài)' },
         { 'STT': '9.1', 'Chỉ tiêu Master KPI': 'Năng suất tàu tổng hợp (BMPH)', 'Đơn vị': 'mv/h', 'Giá trị': m.scopeBerthAgg.bmph ?? '', 'Ngưỡng tham chiếu': `≥ ${th.masterBmphWarn} mv/h (Đỏ < ${th.masterBmphRed})` },
         { 'STT': '9.2', 'Chỉ tiêu Master KPI': 'Năng suất tàu của Cảng (PMPH - Net)', 'Đơn vị': 'mv/h', 'Giá trị': m.scopeBerthAgg.pmphNet ?? '', 'Ngưỡng tham chiếu': `≥ ${th.masterPmphWarn} mv/h (Đỏ < ${th.masterPmphRed} · Gross: ${m.scopeBerthAgg.pmphGross ?? '—'})` }
       ];
