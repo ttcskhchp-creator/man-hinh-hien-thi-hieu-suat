@@ -2292,7 +2292,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
                     <div class="field"><label>Pass OM (tự xóa)</label><input id="b2OmPass" type="password" placeholder="Mật khẩu PL-TOS" autocomplete="new-password" /></div>
                   </div>
                   <div class="bot-group-row">
-                    <button type="button" class="bot-btn primary" data-bot="BOT_YARD" data-perm="RUN_BOT" onclick="BotHub.sendYardRangeBackfill()">📅 Quét bù CV Bãi</button>
+                    <button type="button" class="bot-btn primary" data-bot="BOT_YARD" data-perm="RUN_BOT" onclick="BotHub.sendYardRangeBackfill()" title="Quét bù Màn hình 4 [Thay đổi công việc bãi] theo Từ ngày → Đến ngày">📅 Quét CV Bãi</button>
+                    <button type="button" class="bot-btn success" data-bot="BOT_YARD" data-perm="RUN_BOT" onclick="BotHub.sendGateOutRangeBackfill()" title="Quét riêng Màn hình 3 [Thay đổi công việc cổng] có tích [✓ Ngày ra cổng] theo Từ ngày → Đến ngày để lấy giờ ra cổng (Nâng &amp; Hạ), xong tự trả về không tích">🚪 Quét Cổng ra</button>
                     <button type="button" class="bot-btn" data-bot="BOT_YARD" data-perm="RUN_BOT" data-admin-cmd="1" onclick="BotHub.sendYardConfig()" title="Áp chu kỳ Cổng 90s · Bãi 180s · Xe nâng 300s">⚙️ 90/180/300s</button>
                   </div>
                 </div>
@@ -12054,6 +12055,26 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       const lo = fIso <= tIso ? fIso : tIso;
       const hi = fIso <= tIso ? tIso : fIso;
       this.sendYardCmd('SCRAPE_YARD_JOBS_RANGE', { yardJobsFrom: isoToVn(lo), yardJobsTo: isoToVn(hi) });
+    },
+
+    sendGateOutRangeBackfill() {
+      const fIso = ($('b2YjFromDate')?.value || '').trim();
+      const tIso = ($('b2YjToDate')?.value || fIso).trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fIso) || !/^\d{4}-\d{2}-\d{2}$/.test(tIso)) {
+        toast('Vui lòng chọn đầy đủ Từ ngày → Đến ngày để quét Công việc cổng (Ngày ra cổng)!', 'err');
+        return;
+      }
+      const d1 = new Date(fIso + 'T00:00:00+07:00').getTime();
+      const d2 = new Date(tIso + 'T00:00:00+07:00').getTime();
+      const spanDays = Math.round(Math.abs(d2 - d1) / 86400000) + 1;
+      if (spanDays > 31) {
+        toast(`Chỉ nên quét tối đa 31 ngày mỗi lượt (đang chọn ${spanDays} ngày).`, 'err');
+        return;
+      }
+      const isoToVn = s => { const p = s.split('-'); return `${p[2]}/${p[1]}/${p[0]}`; };
+      const lo = fIso <= tIso ? fIso : tIso;
+      const hi = fIso <= tIso ? tIso : fIso;
+      this.sendYardCmd('SCRAPE_YARD_JOBS_RANGE', { mode: 'GATE_OUT_RANGE', gateOutFrom: isoToVn(lo), gateOutTo: isoToVn(hi) });
     },
 
     openYardTokenModal() {
