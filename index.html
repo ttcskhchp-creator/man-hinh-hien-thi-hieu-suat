@@ -19908,7 +19908,7 @@ window.HubSubNav = (() => {
 </script>
 
 
-<!-- ==================== CHẾ ĐỘ TRÌNH CHIẾU MÀN HÌNH LỚN 300 INCH (EXECUTIVE BI COMMAND WALL v12.95) ==================== -->
+<!-- ==================== CHẾ ĐỘ TRÌNH CHIẾU MÀN HÌNH LỚN 300 INCH (v12.96) ==================== -->
 <style id="chpShowWall300Css">
 #hubShowWallOverlay {
   position: fixed;
@@ -19926,7 +19926,7 @@ window.HubSubNav = (() => {
   --sw-muted: #475569;
   --sw-line: #d6e1ee;
   --sw-shadow: 0 6px 22px rgba(15, 23, 42, 0.08);
-  --sw-bar-bg: rgba(255, 255, 255, 0.94);
+  --sw-bar-bg: rgba(255, 255, 255, 0.95);
   --sw-ticker-bg: #0f2544;
   --sw-ticker-ink: #f8fafc;
   --sw-accent: #0284c7;
@@ -19949,7 +19949,6 @@ window.HubSubNav = (() => {
   --sw-accent: #38bdf8;
 }
 
-/* Top Progress Bar for Auto-Rotation Countdown */
 .sw-prog-rail {
   height: 4px;
   width: 100%;
@@ -19964,13 +19963,12 @@ window.HubSubNav = (() => {
   transition: width 0.9s linear;
 }
 
-/* Top Command Header */
 .sw-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 7px 16px;
+  gap: 8px;
+  padding: 6px 14px;
   background: var(--sw-bar-bg);
   border-bottom: 1px solid var(--sw-line);
   backdrop-filter: blur(10px);
@@ -19988,11 +19986,11 @@ window.HubSubNav = (() => {
   gap: 6px;
   padding: 4px 10px;
   border-radius: 99px;
-  background: linear-gradient(135deg, #0284c7, #2563eb);
+  background: linear-gradient(135deg, #0284c7, #1d4ed8);
   color: #fff;
   font-weight: 900;
-  font-size: clamp(11px, 0.85vw, 15px);
-  letter-spacing: 0.4px;
+  font-size: clamp(11px, 0.82vw, 15px);
+  letter-spacing: 0.3px;
 }
 .sw-live-dot {
   width: 9px;
@@ -20016,7 +20014,7 @@ window.HubSubNav = (() => {
 .sw-clock-box {
   font-family: var(--mono, ui-monospace, monospace);
   font-weight: 900;
-  font-size: clamp(12px, 0.95vw, 18px);
+  font-size: clamp(12px, 0.92vw, 17px);
   padding: 3px 10px;
   border-radius: 8px;
   background: var(--sw-card-soft);
@@ -20030,12 +20028,12 @@ window.HubSubNav = (() => {
   flex-wrap: wrap;
 }
 .sw-scene-pill {
-  padding: 5px 11px;
+  padding: 5px 10px;
   border-radius: 99px;
   border: 1px solid var(--sw-line);
   background: var(--sw-card-soft);
   color: var(--sw-muted);
-  font-size: clamp(10.5px, 0.72vw, 13.5px);
+  font-size: clamp(10.5px, 0.7vw, 13px);
   font-weight: 800;
   cursor: pointer;
   transition: all 0.16s ease;
@@ -20051,17 +20049,17 @@ window.HubSubNav = (() => {
 .sw-controls {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-wrap: wrap;
 }
 .sw-btn, .sw-sel {
-  min-height: 30px;
-  padding: 4px 10px;
+  min-height: 29px;
+  padding: 4px 9px;
   border-radius: 8px;
   border: 1px solid var(--sw-line);
   background: var(--sw-card);
   color: var(--sw-ink);
-  font-size: clamp(10.5px, 0.7vw, 13px);
+  font-size: clamp(10.5px, 0.68vw, 12.5px);
   font-weight: 800;
   cursor: pointer;
 }
@@ -20070,9 +20068,9 @@ window.HubSubNav = (() => {
 .sw-btn.primary { background: #0284c7; color: #fff; border-color: transparent; }
 .sw-countdown {
   font-family: var(--mono, ui-monospace, monospace);
-  font-size: clamp(10.5px, 0.72vw, 13.5px);
+  font-size: clamp(10.5px, 0.7vw, 13px);
   font-weight: 800;
-  padding: 4px 9px;
+  padding: 4px 8px;
   border-radius: 8px;
   background: rgba(245, 158, 11, 0.14);
   border: 1px solid rgba(245, 158, 11, 0.4);
@@ -20081,7 +20079,6 @@ window.HubSubNav = (() => {
 }
 #hubShowWallOverlay[data-wall-theme="dark"] .sw-countdown { color: #fbbf24; }
 
-/* Main Stage Viewport */
 .sw-stage {
   flex: 1 1 auto;
   min-height: 0;
@@ -20104,14 +20101,19 @@ window.HubSubNav = (() => {
   to   { opacity: 1; transform: translateY(0); }
 }
 
-/* Executive BI Hero Cards Row (Power BI Style — Colored Top/Full Accent + Big Readable Numbers) */
+/* Spacious Hero Row (5 cards — wider & easier to read from far away!) */
 .sw-hero-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: clamp(8px, 0.75vw, 14px);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(8px, 0.8vw, 14px);
   flex: 0 0 auto;
 }
-@media (max-width: 1280px) { .sw-hero-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.sw-hero-grid.hero-tanvu {
+  grid-template-columns: 1.45fr 1fr 1fr 1fr 1fr;
+}
+@media (max-width: 1280px) {
+  .sw-hero-grid, .sw-hero-grid.hero-tanvu { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .sw-hero {
   position: relative;
   border-radius: 14px;
@@ -20122,16 +20124,16 @@ window.HubSubNav = (() => {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 4px;
-  min-height: clamp(92px, 11vh, 138px);
+  gap: 5px;
+  min-height: clamp(102px, 12vh, 148px);
 }
 .sw-hero::after {
   content: "";
   position: absolute;
   right: -22px;
   bottom: -24px;
-  width: 96px;
-  height: 96px;
+  width: 98px;
+  height: 98px;
   border-radius: 50%;
   background: rgba(255,255,255,0.12);
   pointer-events: none;
@@ -20147,17 +20149,17 @@ window.HubSubNav = (() => {
   justify-content: space-between;
   align-items: center;
   gap: 6px;
-  font-size: clamp(10px, 0.72vw, 14px);
+  font-size: clamp(10.5px, 0.74vw, 14.5px);
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.35px;
-  opacity: 0.94;
+  opacity: 0.95;
 }
 .sw-hero-pill {
   font-size: clamp(9.5px, 0.65vw, 12px);
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: 99px;
-  background: rgba(0,0,0,0.22);
+  background: rgba(0,0,0,0.24);
   font-weight: 800;
   white-space: nowrap;
 }
@@ -20165,32 +20167,52 @@ window.HubSubNav = (() => {
   font-family: var(--mono, ui-monospace, monospace);
   font-size: clamp(22px, 2.05vw, 44px);
   font-weight: 900;
-  line-height: 1.05;
-  letter-spacing: -0.6px;
+  line-height: 1.06;
+  letter-spacing: -0.5px;
 }
 .sw-hero-sub {
-  font-size: clamp(10px, 0.72vw, 13.5px);
+  font-size: clamp(10.5px, 0.74vw, 14px);
   font-weight: 700;
-  opacity: 0.93;
-  line-height: 1.3;
+  opacity: 0.94;
+  line-height: 1.32;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
 }
+.sw-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.sw-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(255,255,255,0.38);
+  cursor: pointer;
+  transition: width 0.2s;
+}
+.sw-dot.on { width: 16px; background: #fff; }
 
-/* Bento Cards */
 .sw-bento-main {
   flex: 1 1 auto;
   min-height: 0;
   display: grid;
-  grid-template-columns: 1.38fr 1.04fr 0.98fr;
-  gap: clamp(8px, 0.75vw, 14px);
+  grid-template-columns: 1.42fr 1.02fr 0.96fr;
+  gap: clamp(8px, 0.8vw, 14px);
+}
+.sw-bento-region {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1.48fr 1fr;
+  gap: clamp(10px, 0.9vw, 16px);
 }
 .sw-card {
   background: var(--sw-card);
   border: 1px solid var(--sw-line);
   border-radius: 14px;
-  padding: clamp(10px, 0.8vw, 16px);
+  padding: clamp(10px, 0.85vw, 16px);
   box-shadow: var(--sw-shadow);
   display: flex;
   flex-direction: column;
@@ -20206,10 +20228,11 @@ window.HubSubNav = (() => {
   border-bottom: 1px solid var(--sw-line);
   padding-bottom: 6px;
   flex: 0 0 auto;
+  flex-wrap: wrap;
 }
 .sw-card-h h3 {
   margin: 0;
-  font-size: clamp(12px, 0.88vw, 17px);
+  font-size: clamp(12.5px, 0.9vw, 18px);
   font-weight: 900;
   color: var(--sw-ink);
   display: flex;
@@ -20217,7 +20240,7 @@ window.HubSubNav = (() => {
   gap: 6px;
 }
 .sw-tag {
-  font-size: clamp(9.5px, 0.66vw, 12px);
+  font-size: clamp(9.5px, 0.66vw, 12.5px);
   font-weight: 800;
   padding: 2px 8px;
   border-radius: 99px;
@@ -20236,11 +20259,10 @@ window.HubSubNav = (() => {
 .sw-col-stack {
   display: flex;
   flex-direction: column;
-  gap: clamp(8px, 0.75vw, 14px);
+  gap: clamp(8px, 0.8vw, 14px);
   min-height: 0;
 }
 
-/* Gauges & Donuts */
 .sw-gauge-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -20270,13 +20292,12 @@ window.HubSubNav = (() => {
   background: var(--sw-card-soft);
   border: 1px solid var(--sw-line);
   border-radius: 11px;
-  padding: 8px;
+  padding: 8px 10px;
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
-/* Horizontal Progress Bars (5 Berths & Hot Blocks) */
 .sw-hbar-list {
   display: flex;
   flex-direction: column;
@@ -20293,11 +20314,11 @@ window.HubSubNav = (() => {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  font-size: clamp(10.5px, 0.74vw, 14px);
+  font-size: clamp(11px, 0.76vw, 14.5px);
   font-weight: 800;
 }
 .sw-hbar-rail {
-  height: clamp(8px, 0.65vw, 12px);
+  height: clamp(8px, 0.68vw, 13px);
   border-radius: 99px;
   background: rgba(148,163,184,0.20);
   overflow: hidden;
@@ -20305,31 +20326,53 @@ window.HubSubNav = (() => {
 .sw-hbar-fill {
   height: 100%;
   border-radius: 99px;
+  transition: width 0.4s ease;
 }
 
-/* Compact Table for Executive Wall */
 .sw-mini-tbl {
   width: 100%;
   border-collapse: collapse;
-  font-size: clamp(10px, 0.72vw, 13.5px);
+  font-size: clamp(10.5px, 0.74vw, 14px);
 }
 .sw-mini-tbl th {
   text-align: left;
-  padding: 4px 6px;
-  font-size: clamp(9.5px, 0.64vw, 12px);
+  padding: 5px 7px;
+  font-size: clamp(9.5px, 0.65vw, 12px);
   color: var(--sw-muted);
   border-bottom: 1px solid var(--sw-line);
   text-transform: uppercase;
 }
 .sw-mini-tbl td {
-  padding: 5px 6px;
+  padding: 6px 7px;
   border-bottom: 1px dashed var(--sw-line);
   font-weight: 700;
   white-space: nowrap;
 }
 .sw-mini-tbl td.num, .sw-mini-tbl th.num { text-align: right; font-family: var(--mono, ui-monospace, monospace); }
 
-/* Scene 2: 7-Day Gantt Board */
+/* Metric Switch Pills for Regional Comparison */
+.sw-metric-pills {
+  display: inline-flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.sw-mpill {
+  padding: 3px 9px;
+  border-radius: 99px;
+  border: 1px solid var(--sw-line);
+  background: var(--sw-card-soft);
+  color: var(--sw-muted);
+  font-size: clamp(10px, 0.68vw, 12.5px);
+  font-weight: 800;
+  cursor: pointer;
+}
+.sw-mpill.active {
+  background: var(--sw-accent);
+  color: #fff;
+  border-color: transparent;
+}
+
+/* Scene 3: 7-Day Gantt Board */
 .sw-gantt-wrap {
   flex: 1 1 auto;
   min-height: 0;
@@ -20393,7 +20436,7 @@ window.HubSubNav = (() => {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 2px;
+  width: 2.5px;
   background: #ef4444;
   z-index: 4;
   pointer-events: none;
@@ -20418,11 +20461,11 @@ window.HubSubNav = (() => {
 }
 .sw-gantt-bar.working  { background: linear-gradient(90deg, #0284c7, #0ea5e9); }
 .sw-gantt-bar.upcoming { background: linear-gradient(90deg, #d97706, #f59e0b); }
-.sw-gantt-bar.departed { background: linear-gradient(90deg, #475569, #64748b); opacity: 0.82; }
+.sw-gantt-bar.departed { background: linear-gradient(90deg, #475569, #64748b); opacity: 0.84; }
 .sw-gantt-bar.roro     { background: linear-gradient(90deg, #7c3aed, #a855f7); }
 .sw-gantt-bar.bulk     { background: linear-gradient(90deg, #0f766e, #14b8a6); }
 
-/* Scene 3: Tan Vu 980m Berth & 14-Crane Schematic */
+/* Scene 4: Tan Vu 980m Berth & 14-Crane Schematic */
 .sw-quay-map {
   position: relative;
   border-radius: 14px;
@@ -20441,7 +20484,7 @@ window.HubSubNav = (() => {
 }
 .sw-berth-bay {
   border-radius: 12px;
-  border: 1.5px solid rgba(56,189,248,0.35);
+  border: 1.5px solid rgba(56,189,248,0.38);
   background: var(--sw-card);
   padding: 10px 12px;
   display: flex;
@@ -20450,14 +20493,14 @@ window.HubSubNav = (() => {
   min-height: clamp(150px, 21vh, 235px);
   box-shadow: 0 4px 16px rgba(0,0,0,0.12);
 }
-.sw-berth-bay.empty { opacity: 0.72; border-style: dashed; }
+.sw-berth-bay.empty { opacity: 0.74; border-style: dashed; }
 .sw-crane-rail {
   display: grid;
   grid-template-columns: repeat(14, minmax(0, 1fr));
   gap: 4px;
   padding: 6px 8px;
   border-radius: 10px;
-  background: rgba(15, 23, 42, 0.85);
+  background: rgba(15, 23, 42, 0.88);
   color: #f8fafc;
 }
 .sw-crane-chip {
@@ -20478,7 +20521,7 @@ window.HubSubNav = (() => {
 .sw-crane-chip.tk { border-bottom: 3px solid #f59e0b; }
 .sw-crane-chip.qc { border-bottom: 3px solid #38bdf8; }
 
-/* Scene 4 & 5: 3D Stage + Right KPI Rail */
+/* Scene 5 & 6: 3D Stage + Right KPI Rail */
 .sw-3d-layout {
   flex: 1 1 auto;
   min-height: 0;
@@ -20522,10 +20565,10 @@ window.HubSubNav = (() => {
   box-shadow: 0 0 0 2px rgba(2,132,199,0.22);
 }
 
-/* Bottom Persistent Ticker Ribbon */
+/* Bottom Persistent Ticker Ribbon — Smooth & Slow (125s) */
 .sw-ticker {
   flex: 0 0 auto;
-  height: clamp(32px, 3.2vh, 42px);
+  height: clamp(32px, 3.3vh, 42px);
   background: var(--sw-ticker-bg);
   color: var(--sw-ticker-ink);
   display: flex;
@@ -20540,7 +20583,7 @@ window.HubSubNav = (() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  background: linear-gradient(135deg, #0284c7, #2563eb);
+  background: linear-gradient(135deg, #0284c7, #1d4ed8);
   color: #fff;
   font-weight: 900;
   font-size: clamp(10.5px, 0.72vw, 13.5px);
@@ -20554,11 +20597,11 @@ window.HubSubNav = (() => {
 .sw-ticker-track {
   display: inline-flex;
   align-items: center;
-  gap: 28px;
+  gap: 34px;
   padding-left: 24px;
-  font-size: clamp(11px, 0.78vw, 14.5px);
+  font-size: clamp(11.5px, 0.8vw, 15px);
   font-weight: 700;
-  animation: swTickerRun 42s linear infinite;
+  animation: swTickerRun 125s linear infinite;
 }
 .sw-ticker:hover .sw-ticker-track { animation-play-state: paused; }
 @keyframes swTickerRun {
@@ -20567,52 +20610,61 @@ window.HubSubNav = (() => {
 }
 </style>
 
-<div id="hubShowWallOverlay" data-wall-theme="light" role="dialog" aria-label="CHP Command Wall 300 inch">
+<div id="hubShowWallOverlay" data-wall-theme="light" role="dialog" aria-label="Bảng trình chiếu Cảng Hải Phòng">
   <div class="sw-prog-rail"><div class="sw-prog-fill" id="swProgFill"></div></div>
   <div class="sw-topbar">
     <div class="sw-brand">
-      <span class="sw-brand-badge"><span class="sw-live-dot"></span>CHP 300" WALL</span>
-      <span class="sw-title-main" id="swHeaderTitle">CẢNG HẢI PHÒNG · TRUNG TÂM ĐIỀU HÀNH KHAI THÁC TÂN VŨ</span>
+      <span class="sw-brand-badge"><span class="sw-live-dot"></span>CẢNG HẢI PHÒNG</span>
+      <span class="sw-title-main" id="swHeaderTitle">TOÀN CẢNH HỆ THỐNG CẢNG &amp; KHU VỰC HẢI PHÒNG</span>
       <span class="sw-clock-box" id="swClockBox">--:--:--</span>
     </div>
     <div class="sw-scenes" id="swScenePills">
-      <button type="button" class="sw-scene-pill active" data-sc="0" onclick="HubShowWall.goScene(0)">📊 1. Executive BI &amp; KPI</button>
-      <button type="button" class="sw-scene-pill" data-sc="1" onclick="HubShowWall.goScene(1)">📅 2. Lịch tàu 7 ngày</button>
-      <button type="button" class="sw-scene-pill" data-sc="2" onclick="HubShowWall.goScene(2)">⚓ 3. Cầu Tân Vũ &amp; 14 Cẩu</button>
-      <button type="button" class="sw-scene-pill" data-sc="3" onclick="HubShowWall.goScene(3)">🧊 4. 3D Hầm Tàu</button>
-      <button type="button" class="sw-scene-pill" data-sc="4" onclick="HubShowWall.goScene(4)">🏗️ 5. 3D Bãi Container</button>
+      <button type="button" class="sw-scene-pill active" data-sc="0" onclick="HubShowWall.goScene(0)">🌊 1. Toàn cảnh Khu vực</button>
+      <button type="button" class="sw-scene-pill" data-sc="1" onclick="HubShowWall.goScene(1)">📊 2. Khai thác Tân Vũ</button>
+      <button type="button" class="sw-scene-pill" data-sc="2" onclick="HubShowWall.goScene(2)">📅 3. Lịch tàu 7 ngày</button>
+      <button type="button" class="sw-scene-pill" data-sc="3" onclick="HubShowWall.goScene(3)">⚓ 4. Cầu Tân Vũ &amp; 14 Cẩu</button>
+      <button type="button" class="sw-scene-pill" data-sc="4" onclick="HubShowWall.goScene(4)">🧊 5. 3D Hầm Tàu</button>
+      <button type="button" class="sw-scene-pill" data-sc="5" onclick="HubShowWall.goScene(5)">🏗️ 6. 3D Bãi Container</button>
     </div>
     <div class="sw-controls">
-      <span class="sw-countdown" id="swCountdown" title="Thời gian còn lại trước khi tự chuyển ngẫu nhiên sang cảnh tiếp theo">🎲 12:00</span>
-      <select class="sw-sel" id="swCadenceSel" onchange="HubShowWall.setCadence(this.value)" title="Chế độ luân phiên cảnh tự động">
+      <span class="sw-countdown" id="swCountdown" title="Thời gian còn lại trước khi chuyển ngẫu nhiên sang trang khác">🎲 12:00</span>
+      <select class="sw-sel" id="swCadenceSel" onchange="HubShowWall.setCadence(this.value)" title="Chế độ đổi trang tự động">
         <option value="rand_10_15" selected>🎲 Random 10–15p</option>
         <option value="rand_5_10">🎲 Random 5–10p</option>
         <option value="demo_45">⚡ Demo 45 giây</option>
-        <option value="manual">🔒 Khóa cảnh</option>
+        <option value="manual">🔒 Khóa trang</option>
       </select>
       <button type="button" class="sw-btn" id="swPauseBtn" onclick="HubShowWall.togglePause()" title="Tạm dừng / Tiếp tục (Phím Space)">⏸</button>
-      <button type="button" class="sw-btn" onclick="HubShowWall.nextScene(true)" title="Chuyển ngay cảnh ngẫu nhiên tiếp theo (Phím →)">⏭</button>
-      <button type="button" class="sw-btn" id="swThemeBtn" onclick="HubShowWall.toggleWallTheme()" title="Đổi giao diện Executive Sáng / LED Wall Tối">🌌 Tối</button>
-      <button type="button" class="sw-btn" onclick="HubShowWall.refreshData(true)" title="Làm mới toàn bộ dữ liệu Live">🔄</button>
-      <button type="button" class="sw-btn primary" onclick="HubShowWall.toggleFullscreen()" title="Bật/Tắt Toàn màn hình (Phím F)">⛶ Full</button>
-      <button type="button" class="sw-btn danger" onclick="HubShowWall.close()" title="Thoát trình chiếu 300 inch (Phím ESC)">✕ Thoát</button>
+      <button type="button" class="sw-btn" onclick="HubShowWall.nextScene(true)" title="Đổi trang ngẫu nhiên ngay (Phím →)">⏭</button>
+      <button type="button" class="sw-btn" id="swThemeBtn" onclick="HubShowWall.toggleWallTheme()" title="Đổi giao diện Sáng / Tối">🌌 Tối</button>
+      <button type="button" class="sw-btn" onclick="HubShowWall.refreshData(true)" title="Làm mới số liệu">🔄</button>
+      <button type="button" class="sw-btn primary" onclick="HubShowWall.toggleFullscreen()" title="Toàn màn hình (Phím F)">⛶ Full</button>
+      <button type="button" class="sw-btn danger" onclick="HubShowWall.close()" title="Thoát trình chiếu (Phím ESC)">✕ Thoát</button>
     </div>
   </div>
   <div class="sw-stage" id="swStage"></div>
   <div class="sw-ticker">
-    <div class="sw-ticker-badge">⚡ LIVE TELEMETRY</div>
-    <div class="sw-ticker-viewport"><div class="sw-ticker-track" id="swTickerTrack">Đang nạp dữ liệu điều hành Cảng Hải Phòng...</div></div>
+    <div class="sw-ticker-badge">⚓ TRỰC TIẾP</div>
+    <div class="sw-ticker-viewport"><div class="sw-ticker-track" id="swTickerTrack">Đang nạp số liệu điều hành Cảng Hải Phòng...</div></div>
   </div>
 </div>
 
 <script id="chpShowWall300Script">
 window.HubShowWall = (() => {
   const SCENES = [
-    { id: 'bi',     name: 'Executive BI · Master KPI & Khai thác Tổng hợp' },
-    { id: 'gantt7', name: 'Sơ đồ Bến & Lịch tàu 7 Ngày Toàn Khu vực Hải Phòng' },
-    { id: 'tanvu',  name: 'Sơ đồ Tàu cập Bến Tân Vũ 980m · 14 Cẩu bờ · Thủy triều' },
-    { id: 'hold3d', name: 'Mô phỏng 3D Hầm Tàu Trực quan & Tiến độ Làm hàng' },
-    { id: 'yard3d', name: 'Mô phỏng 3D Bãi Container Tân Vũ & Giám sát Cổng' }
+    { id: 'region', name: 'TOÀN CẢNH HỆ THỐNG CẢNG & KHU VỰC HẢI PHÒNG' },
+    { id: 'tanvu',  name: 'HIỆU SUẤT KHAI THÁC & MASTER KPI CẢNG TÂN VŨ' },
+    { id: 'gantt7', name: 'SƠ ĐỒ BẾN & LỊCH TÀU 7 NGÀY (4 NGÀY QUA · HÔM NAY · 2 NGÀY TỚI)' },
+    { id: 'quay',   name: 'SƠ ĐỒ CẦU TÀU TÂN VŨ 980M & 14 CẨU BỜ' },
+    { id: 'hold3d', name: 'MÔ PHỎNG 3D HẦM TÀU' },
+    { id: 'yard3d', name: 'MÔ PHỎNG 3D BÃI CONTAINER TÂN VŨ' }
+  ];
+
+  const REGION_METRICS = [
+    { key: 'dwt',   lbl: 'Trọng tải (DWT)',     unit: 'Tấn',  color: '#0284c7' },
+    { key: 'loa',   lbl: 'Chiều dài (LOA)',     unit: 'm',    color: '#10b981' },
+    { key: 'stay',  lbl: 'Lưu cảng (Port Stay)', unit: 'giờ', color: '#8b5cf6' },
+    { key: 'draft', lbl: 'Mớn nước (Draft)',    unit: 'm',    color: '#f59e0b' }
   ];
 
   const st = {
@@ -20624,9 +20676,13 @@ window.HubShowWall = (() => {
     wallTheme: 'light',
     ganttFilter: 'CHP',
     selected3dVessel: '',
+    heroShipIdx: 0,
+    regionMetricIdx: 0,
+    yardAcked: false,
     nextSwitchAt: 0,
     curDurationMs: 12 * 60 * 1000,
     tickTimer: null,
+    subRotTimer: null,
     refreshTimer: null,
     berth7d: { ts: 0, vessels: [], fromIso: '', toIso: '', loading: false }
   };
@@ -20638,16 +20694,25 @@ window.HubShowWall = (() => {
     const n = Number(v);
     return Number.isFinite(n) ? Math.round(n).toLocaleString('en-US') : '—';
   }
+  function fmtD1(v) {
+    const n = Number(v);
+    return Number.isFinite(n) ? Number(n.toFixed(1)).toLocaleString('en-US') : '—';
+  }
   function todayIsoVn(offsetDays = 0) {
     const d = new Date(Date.now() + 7 * 3600000 + offsetDays * 86400000);
     return d.toISOString().slice(0, 10);
+  }
+  function inferZoneKey(termRaw) {
+    const t = String(termRaw || '').toUpperCase();
+    if (/HICT|HTIT|HHIT|LẠCH HUYỆN|LACH HUYEN|TIL|HATECO/.test(t)) return 'LACH_HUYEN';
+    if (/TÂN VŨ|TAN VU|ĐÌNH VŨ|DINH VU|NAM ĐÌNH VŨ|VIP GREEN|NAM HẢI ĐÌNH VŨ|MIPEC|MPC|EURO|VIMC|PTS/.test(t)) return 'DINH_VU';
+    return 'SONG_CAM';
   }
   function pickDurationMs() {
     if (st.cadence === 'demo_45') return 45 * 1000;
     if (st.cadence === 'rand_5_10') return (300 + Math.floor(Math.random() * 301)) * 1000;
     if (st.cadence === 'manual') return 0;
-    // Mặc định: Random chuẩn 10 đến 15 phút (600s .. 900s)
-    return (600 + Math.floor(Math.random() * 301)) * 1000;
+    return (600 + Math.floor(Math.random() * 301)) * 1000; // Random 10–15 phút
   }
   function pickNextRandomScene() {
     if (!st.bag.length) {
@@ -20676,7 +20741,7 @@ window.HubShowWall = (() => {
     const cdEl = document.getElementById('swCountdown');
     const pfEl = document.getElementById('swProgFill');
     if (st.cadence === 'manual' || st.curDurationMs <= 0) {
-      if (cdEl) cdEl.textContent = '🔒 Khóa cảnh';
+      if (cdEl) cdEl.textContent = '🔒 Khóa trang';
       if (pfEl) pfEl.style.width = '100%';
       return;
     }
@@ -20693,26 +20758,26 @@ window.HubShowWall = (() => {
       const pct = Math.max(0, Math.min(100, ((st.curDurationMs - remMs) / st.curDurationMs) * 100));
       pfEl.style.width = pct.toFixed(1) + '%';
     }
-    if (remMs <= 0) {
-      nextScene(true);
-    }
+    if (remMs <= 0) nextScene(true);
   }
 
-  // ---- SVG CHART BUILDERS (Vector 100% sắc nét trên 4K/8K 300 inch!) ----
-  function svgArcGauge(label, pctVal, color, subText) {
-    const pct = Math.max(0, Math.min(100, Number(pctVal) || 0));
+  // ---- SVG CHART HELPERS ----
+  function svgArcGauge(label, rawVal, color, subText) {
+    const hasNum = rawVal != null && Number.isFinite(Number(rawVal));
+    const numVal = hasNum ? Number(rawVal) : 0;
+    const drawPct = Math.max(0, Math.min(100, numVal)); // Chỉ kẹp độ dài cung <= 100%, con số vẫn hiện đúng thực tế (VD 117.1%)!
     const r = 42, cx = 56, cy = 54;
     const len = Math.PI * r;
-    const dash = (pct / 100) * len;
+    const dash = (drawPct / 100) * len;
     return `
       <div class="sw-gauge-box">
-        <svg viewBox="0 0 112 68" style="width:min(130px, 100%);height:auto;overflow:visible;">
+        <svg viewBox="0 0 112 68" style="width:min(134px, 100%);height:auto;overflow:visible;">
           <path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="11" stroke-linecap="round"/>
           <path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="${color}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${dash.toFixed(1)} ${len.toFixed(1)}"/>
-          <text x="${cx}" y="${cy - 8}" text-anchor="middle" fill="currentColor" style="font-size:17px;font-weight:900;font-family:monospace;">${pctVal != null ? pct.toFixed(1) + '%' : '—'}</text>
+          <text x="${cx}" y="${cy - 8}" text-anchor="middle" fill="currentColor" style="font-size:16.5px;font-weight:900;font-family:monospace;">${hasNum ? numVal.toFixed(1) + '%' : '—'}</text>
           <text x="${cx}" y="${cy + 9}" text-anchor="middle" fill="var(--sw-muted)" style="font-size:8.5px;font-weight:700;">${escS(subText)}</text>
         </svg>
-        <div style="font-size:clamp(10px,0.7vw,13px);font-weight:800;color:var(--sw-ink);margin-top:2px;">${escS(label)}</div>
+        <div style="font-size:clamp(10.5px,0.72vw,13.5px);font-weight:800;color:var(--sw-ink);margin-top:2px;">${escS(label)}</div>
       </div>`;
   }
 
@@ -20722,24 +20787,23 @@ window.HubShowWall = (() => {
     let offset = 0;
     const arcs = total > 0 ? segments.map(seg => {
       const v = Math.max(0, Number(seg.val) || 0);
-      const frac = v / total;
-      const dash = frac * c;
+      const dash = (v / total) * c;
       const html = `<circle cx="44" cy="44" r="${r}" fill="none" stroke="${seg.color}" stroke-width="12" stroke-dasharray="${dash.toFixed(1)} ${c.toFixed(1)}" stroke-dashoffset="${(-offset).toFixed(1)}" transform="rotate(-90 44 44)"/>`;
       offset += dash;
       return html;
     }).join('') : `<circle cx="44" cy="44" r="${r}" fill="none" stroke="rgba(148,163,184,0.25)" stroke-width="12"/>`;
     return `
       <div class="sw-donut-box">
-        <svg viewBox="0 0 88 88" style="width:clamp(74px,5.2vw,106px);height:auto;flex:0 0 auto;">
+        <svg viewBox="0 0 88 88" style="width:clamp(74px,5.4vw,108px);height:auto;flex:0 0 auto;">
           ${arcs}
           <text x="44" y="42" text-anchor="middle" fill="currentColor" style="font-size:13px;font-weight:900;font-family:monospace;">${escS(centerVal)}</text>
           <text x="44" y="54" text-anchor="middle" fill="var(--sw-muted)" style="font-size:7.5px;font-weight:700;">${escS(centerSub)}</text>
         </svg>
         <div style="display:flex;flex-direction:column;gap:4px;min-width:0;flex:1;">
-          <div style="font-size:clamp(10.5px,0.74vw,13.5px);font-weight:900;color:var(--sw-ink);">${escS(title)}</div>
+          <div style="font-size:clamp(11px,0.76vw,14px);font-weight:900;color:var(--sw-ink);">${escS(title)}</div>
           ${segments.map(seg => {
             const p = total > 0 ? Math.round((Math.max(0, Number(seg.val) || 0) / total) * 100) : 0;
-            return `<div style="display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:clamp(9.5px,0.68vw,12.5px);font-weight:700;">
+            return `<div style="display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:clamp(10px,0.7vw,13px);font-weight:700;">
               <span style="display:inline-flex;align-items:center;gap:5px;color:var(--sw-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><i style="width:9px;height:9px;border-radius:3px;background:${seg.color};display:inline-block;flex:0 0 auto;"></i>${escS(seg.lbl)}</span>
               <span style="font-family:monospace;color:var(--sw-ink);font-weight:800;">${seg.disp || `${p}%`}</span>
             </div>`;
@@ -20751,13 +20815,13 @@ window.HubShowWall = (() => {
   function svg14CranesComboChart(craneList, bmQc, bmTk) {
     const list = (Array.isArray(craneList) && craneList.length) ? craneList : [];
     if (!list.length) {
-      return '<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--sw-muted);font-weight:700;">Đang nạp năng suất 14 Cẩu bờ Tân Vũ...</div>';
+      return '<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--sw-muted);font-weight:700;">Đang nạp năng suất 14 Cẩu bờ...</div>';
     }
     const maxVal = Math.max(36, ...list.map(c => Number(c.cmphNet || 0)));
-    const W = 720, H = 225, padL = 34, padR = 12, padT = 22, padB = 38;
+    const W = 740, H = 225, padL = 34, padR = 14, padT = 22, padB = 38;
     const plotW = W - padL - padR, plotH = H - padT - padB;
     const step = plotW / list.length;
-    const barW = Math.max(16, step * 0.56);
+    const barW = Math.max(18, step * 0.56);
     const yOf = v => padT + plotH - (Math.min(maxVal, Math.max(0, v)) / maxVal) * plotH;
 
     const gridYs = [0, 10, 20, 30, Math.round(maxVal)].filter((v, i, a) => a.indexOf(v) === i);
@@ -20767,12 +20831,12 @@ window.HubShowWall = (() => {
               <text x="${padL - 5}" y="${y + 3}" text-anchor="end" fill="var(--sw-muted)" style="font-size:9px;font-family:monospace;">${gv}</text>`;
     }).join('');
 
-    const qcLineY = yOf(bmQc || 23);
-    const tkLineY = yOf(bmTk || 19);
+    const qcLineY = yOf(bmQc || 24);
+    const tkLineY = yOf(bmTk || 20);
 
     const barsHtml = list.map((c, idx) => {
       const val = Number(c.cmphNet || 0);
-      const bm = c.type === 'TK' ? (bmTk || 19) : (bmQc || 23);
+      const bm = c.type === 'TK' ? (bmTk || 20) : (bmQc || 24);
       const x = padL + idx * step + (step - barW) / 2;
       const y = yOf(val);
       const h = Math.max(2, padT + plotH - y);
@@ -20780,33 +20844,32 @@ window.HubShowWall = (() => {
       const wPct = c.waitPct != null ? `${Math.round(c.waitPct)}%` : '';
       return `
         <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="5" fill="${col}"/>
-        <text x="${(x + barW / 2).toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle" fill="currentColor" style="font-size:9.5px;font-weight:900;font-family:monospace;">${val > 0 ? val.toFixed(1) : '—'}</text>
-        <text x="${(x + barW / 2).toFixed(1)}" y="${H - 20}" text-anchor="middle" fill="currentColor" style="font-size:9.5px;font-weight:900;font-family:monospace;">${escS(c.id)}</text>
-        <text x="${(x + barW / 2).toFixed(1)}" y="${H - 7}" text-anchor="middle" fill="${Number(c.waitPct) >= 30 ? '#ef4444' : 'var(--sw-muted)'}" style="font-size:8px;font-weight:700;">${wPct ? '⏳' + wPct : ''}</text>`;
+        <text x="${(x + barW / 2).toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle" fill="currentColor" style="font-size:9.8px;font-weight:900;font-family:monospace;">${val > 0 ? val.toFixed(1) : '—'}</text>
+        <text x="${(x + barW / 2).toFixed(1)}" y="${H - 20}" text-anchor="middle" fill="currentColor" style="font-size:9.8px;font-weight:900;font-family:monospace;">${escS(c.id)}</text>
+        <text x="${(x + barW / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="${Number(c.waitPct) >= 30 ? '#ef4444' : 'var(--sw-muted)'}" style="font-size:8.2px;font-weight:700;">${wPct ? '⏳' + wPct : ''}</text>`;
     }).join('');
 
     return `
-      <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:100%;max-height:260px;">
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:100%;max-height:265px;">
         ${gridHtml}
         <line x1="${padL}" y1="${qcLineY.toFixed(1)}" x2="${W - padR}" y2="${qcLineY.toFixed(1)}" stroke="#0284c7" stroke-width="1.6" stroke-dasharray="6,4"/>
-        <text x="${W - padR - 2}" y="${(qcLineY - 4).toFixed(1)}" text-anchor="end" fill="#0284c7" style="font-size:8.5px;font-weight:900;">ĐM QC ${bmQc} mv/h</text>
-        <line x1="${padL}" y1="${tkLineY.toFixed(1)}" x2="${W - padR}" y2="${tkLineY.toFixed(1)}" stroke="#f59e0b" stroke-width="1.4" stroke-dasharray="4,4"/>
-        <text x="${W - padR - 2}" y="${(tkLineY - 4).toFixed(1)}" text-anchor="end" fill="#d97706" style="font-size:8.5px;font-weight:900;">ĐM TK ${bmTk} mv/h</text>
+        <line x1="${padL}" y1="${tkLineY.toFixed(1)}" x2="${W - padR}" y2="${tkLineY.toFixed(1)}" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4,4"/>
         ${barsHtml}
       </svg>`;
   }
 
+  // ---- DATA FETCH FOR 7-DAY SCHEDULE (4 NGÀY CŨ + HÔM NAY + 2 NGÀY TỚI = ĐỦ 7 NGÀY KÍN LỊCH!) ----
   async function fetch7DayBerths(force = false) {
     if (st.berth7d.loading) return;
     if (!force && st.berth7d.ts && (Date.now() - st.berth7d.ts) < 120000 && st.berth7d.vessels.length) return;
     st.berth7d.loading = true;
     try {
-      const fromIso = todayIsoVn(-1);
-      const toIso = todayIsoVn(5);
+      const fromIso = todayIsoVn(-4);
+      const toIso = todayIsoVn(2);
       st.berth7d.fromIso = fromIso;
       st.berth7d.toIso = toIso;
       const url = `${HubKpiDashboard.ENDPOINTS.berthsApi}?from=${fromIso}&to=${toIso}&include_departed=1&t=${Date.now()}`;
-      const res = await HubKpiDashboard.fetchJsonTimeout(url, 11000);
+      const res = await HubKpiDashboard.fetchJsonTimeout(url, 12000);
       if (res && Array.isArray(res.vessels) && res.vessels.length) {
         st.berth7d.vessels = res.vessels;
         st.berth7d.ts = Date.now();
@@ -20821,6 +20884,125 @@ window.HubShowWall = (() => {
     finally { st.berth7d.loading = false; }
   }
 
+  // Xây danh sách tàu Tân Vũ để chạy đảo từng tàu trên thẻ Hero (KHÔNG gộp trung bình %!)
+  function getTanVuLiveHeroShips(s) {
+    const out = [];
+    const seen = new Set();
+    const normK = x => String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const detailed = Array.isArray(s.vesselsDetailed) ? s.vesselsDetailed : [];
+    const slots = Array.isArray(s.berthSlots) ? s.berthSlots : [];
+    const movs = Array.isArray(s.portMovementsAll) ? s.portMovementsAll : [];
+
+    detailed.forEach(v => {
+      if (!v || !v.vessel_name) return;
+      const k = normK(v.vessel_name);
+      if (seen.has(k)) return;
+      seen.add(k);
+      const pm = movs.find(x => normK(x.vessel_name) === k && /TÂN VŨ|TAN VU/i.test(String(x.terminal || '')));
+      const crCnt = Number(v.activeCr || (Array.isArray(v.craneIds) ? v.craneIds.length : 0) || 0);
+      const crNames = Array.isArray(v.craneIds) && v.craneIds.length ? v.craneIds.join(', ') : '';
+      out.push({
+        kind: 'CONT_LIVE',
+        name: v.vessel_name,
+        berth: v.berth || 'TV',
+        pct: v.pct,
+        done: v.done,
+        tot: v.tot,
+        craneCount: crCnt,
+        craneNames,
+        netMph: v.netMph,
+        m60: v.m60,
+        waitPct: v.waitPct,
+        slaPct: v.slaPct,
+        loa: pm?.loa || 0,
+        draft: pm?.draft || 0,
+        dwt: pm?.dwt_mt || 0
+      });
+    });
+
+    // Bổ sung tàu đang đỗ tại cầu B1–B5 (kể cả Ro-Ro / Hàng rời như HYPERION LEADER chưa có job container)
+    slots.forEach(sl => {
+      if (!sl || !sl.vessel || (sl.status !== 'WORKING' && sl.status !== 'CARGO_DONE')) return;
+      const k = normK(sl.vessel);
+      if (seen.has(k)) return;
+      seen.add(k);
+      const pm = movs.find(x => normK(x.vessel_name) === k && /TÂN VŨ|TAN VU/i.test(String(x.terminal || '')));
+      out.push({
+        kind: sl.pct != null ? 'CONT_SLOT' : 'BERTH_ONLY',
+        name: sl.vessel,
+        berth: sl.code || 'TV',
+        pct: sl.pct,
+        meta: sl.meta || '',
+        loa: pm?.loa || 0,
+        draft: pm?.draft || 0,
+        dwt: pm?.dwt_mt || 0,
+        etb: pm?.etb || '',
+        etd: pm?.etd || ''
+      });
+    });
+
+    // Nếu cả 5 cầu đang trống hoặc vừa xong -> lấy tàu vừa hoàn tất trong 24h gần nhất
+    if (!out.length && Array.isArray(s.vesselsRecentDone) && s.vesselsRecentDone.length) {
+      s.vesselsRecentDone.slice(0, 4).forEach(v => {
+        out.push({
+          kind: 'RECENT_DONE',
+          name: v.vessel_name,
+          berth: v.berth || 'TV',
+          pct: v.pct ?? 100,
+          done: v.done,
+          tot: v.tot,
+          craneCount: Array.isArray(v.craneIds) ? v.craneIds.length : 0,
+          craneNames: Array.isArray(v.craneIds) ? v.craneIds.join(', ') : '',
+          netMph: v.netMph,
+          waitPct: v.waitPct
+        });
+      });
+    }
+    return out;
+  }
+
+  function buildTanVuShipHeroHtml(s) {
+    const ships = getTanVuLiveHeroShips(s);
+    if (!ships.length) {
+      return `
+        <div class="sw-hero-top"><span>🚢 TÀU TẠI CẦU TÂN VŨ</span><span class="sw-hero-pill">5 cầu sẵn sàng</span></div>
+        <div class="sw-hero-val" style="font-size:clamp(18px,1.45vw,30px);">Chờ tàu cập cầu</div>
+        <div class="sw-hero-sub"><span>Chưa có tàu container đang làm hàng</span><span>Theo dõi lịch tàu sắp cập tại trang Lịch 7 ngày</span></div>`;
+    }
+    const idx = st.heroShipIdx % ships.length;
+    const sh = ships[idx];
+    const dotsHtml = ships.length > 1
+      ? `<span class="sw-dots">${ships.map((_, i) => `<i class="sw-dot ${i === idx ? 'on' : ''}" onclick="HubShowWall.setHeroShip(${i})"></i>`).join('')}</span>`
+      : '';
+
+    if (sh.kind === 'CONT_LIVE' || sh.kind === 'RECENT_DONE') {
+      const statusTag = sh.kind === 'RECENT_DONE'
+        ? `Vừa xong · ${sh.berth}`
+        : `${sh.berth}${sh.craneCount > 0 ? ` · ${sh.craneCount} cẩu` : ''}`;
+      return `
+        <div class="sw-hero-top">
+          <span>🚢 ${escS(sh.name)}</span>
+          <span style="display:inline-flex;align-items:center;gap:6px;">${dotsHtml}<span class="sw-hero-pill">${escS(statusTag)}</span></span>
+        </div>
+        <div class="sw-hero-val">${sh.pct != null ? sh.pct + '%' : 'Đang làm'} <span style="font-size:0.46em;opacity:.92;">(${fmtN(sh.done)}/${fmtN(sh.tot)} mv)</span></div>
+        <div class="sw-hero-sub">
+          <span>⚡ Net: ${sh.netMph ?? '—'} mv/h${sh.m60 ? ` · 60p: ${sh.m60} mv/h` : ''} · Chờ xe: ${sh.waitPct ?? '—'}%</span>
+          <span>${sh.craneNames ? `🏗️ Cẩu: ${escS(sh.craneNames)}` : (sh.slaPct != null ? `🚛 SLA xe kéo: ${sh.slaPct}%` : `Tàu ${idx + 1}/${ships.length} tại Tân Vũ`)}</span>
+        </div>`;
+    }
+
+    return `
+      <div class="sw-hero-top">
+        <span>🚢 ${escS(sh.name)}</span>
+        <span style="display:inline-flex;align-items:center;gap:6px;">${dotsHtml}<span class="sw-hero-pill">Cầu ${escS(sh.berth)} · Đang đỗ</span></span>
+      </div>
+      <div class="sw-hero-val" style="font-size:clamp(20px,1.7vw,36px);">${sh.pct != null ? `${sh.pct}%` : 'Đang khai thác'}</div>
+      <div class="sw-hero-sub">
+        <span>📏 LOA ${sh.loa || '—'}m · Mớn ${sh.draft || '—'}m${sh.dwt ? ` · ${fmtN(sh.dwt)} DWT` : ''}</span>
+        <span>🕒 ${escS(sh.meta || (sh.etd ? 'ETD ' + HubKpiDashboard.fmtDateTimeShort(sh.etd) : 'Tàu ngoài container / Ro-Ro tại cầu'))}</span>
+      </div>`;
+  }
+
   function updateTickerRibbon() {
     const el = document.getElementById('swTickerTrack');
     if (!el) return;
@@ -20829,31 +21011,226 @@ window.HubShowWall = (() => {
     const cr = m.allCraneSummary || {};
     const bAgg = m.scopeBerthAgg || {};
     const t = s.tide || {};
-    const vList = (s.vesselsDetailed || []).slice(0, 6).map(v =>
-      `🚢 ${v.vessel_name} (${v.berth}): ${v.pct}% · ${v.done}/${v.tot} mv · Net ${v.netMph || '—'} mv/h · Chờ ${v.waitPct ?? '—'}%`
+    const ships = getTanVuLiveHeroShips(s).map(sh =>
+      sh.pct != null
+        ? `🚢 ${sh.name} (${sh.berth}): ${sh.pct}%${sh.tot ? ` · ${fmtN(sh.done)}/${fmtN(sh.tot)} mv` : ''}${sh.netMph ? ` · Net ${sh.netMph} mv/h` : ''}`
+        : `🚢 ${sh.name} (${sh.berth}): Đang tại cầu · LOA ${sh.loa || '—'}m`
     );
     const items = [
-      `⚓ CẢNG HẢI PHÒNG: ${s.portWorking ?? '—'} tàu đang làm · Khu vực HP: ${s.areaWorking ?? '—'} tàu`,
+      `⚓ CẢNG HẢI PHÒNG: ${s.portWorking ?? '—'} tàu đang làm · Khu vực HP: ${s.areaWorking ?? '—'} tàu (Thị phần ${s.phpSharePct ?? '—'}%)`,
       `🌊 TRIỀU HÒN DẤU: Đỉnh ${t.highVal || '—'}m (${t.highTime || '—'}) · Ròng ${t.lowVal || '—'}m (${t.lowTime || '—'})`,
-      `🏗️ CMPH 14 CẨU: ${cr.cmphNet ?? '—'} mv/h (Nhập ${cr.cmphImp ?? '—'} · Xuất ${cr.cmphExp ?? '—'} · Chờ xe ${cr.waitPct ?? '—'}%)`,
-      `📊 MASTER KPI: Tỷ suất B1–B5 ${bAgg.occPct ?? '—'}% · Port Stay ${bAgg.avgStayHr ?? '—'}h · Readiness ${bAgg.avgRdMin ?? '—'}p`,
+      `🏗️ CẨU BỜ TÂN VŨ: ${cr.cmphNet ?? '—'} mv/h (Nhập ${cr.cmphImp ?? '—'} · Xuất ${cr.cmphExp ?? '—'} · Chờ xe ${cr.waitPct ?? '—'}%)`,
+      `📊 MASTER KPI: Tỷ suất B1–B5 ${bAgg.occPct ?? '—'}% · Lưu cầu TB ${bAgg.avgStayHr ?? '—'}h · Sẵn sàng ${bAgg.avgRdMin ?? '—'}p`,
       `🧱 BÃI TÂN VŨ: ${fmtN(s.totalCont)} cont (${fmtN(s.totalTeu)} TEU) · Mật độ ${s.yardOccPct ?? '—'}% · Đảo chuyển ${s.rehandlePct ?? '—'}%`,
-      ...vList
+      ...ships
     ];
-    const seg = items.map(x => `<span>${escS(x)}</span>`).join('<span style="opacity:.4;">◆</span>');
-    el.innerHTML = seg + '<span style="opacity:.4;">◆</span>' + seg;
+    const seg = items.map(x => `<span>${escS(x)}</span>`).join('<span style="opacity:.38;">◆</span>');
+    el.innerHTML = seg + '<span style="opacity:.38;">◆</span>' + seg;
   }
 
-  // ---- SCENE 1: EXECUTIVE BI DASHBOARD (POWER BI STYLE FOR 300" LED WALL) ----
-  function renderScene1BI() {
+  // ---- SCENE 1: TOÀN CẢNH HỆ THỐNG CẢNG HẢI PHÒNG & SO SÁNH KHU VỰC (DWT / LOA / PORT STAY / MỚN) ----
+  function buildRegionalComparisonHtml(s) {
+    const met = REGION_METRICS[st.regionMetricIdx % REGION_METRICS.length];
+    const rawMovs = Array.isArray(s.portMovementsAll) ? s.portMovementsAll : [];
+    const activeMovs = rawMovs.filter(x => x && x.status === 'WORKING');
+    const pool = activeMovs.length >= 4 ? activeMovs : rawMovs.filter(x => x && x.status !== 'UPCOMING');
+    const finalPool = pool.length ? pool : rawMovs;
+
+    const enriched = finalPool.map(v => {
+      const t1 = HubKpiDashboard.parseTimeMs(v.etb);
+      const t2 = HubKpiDashboard.parseTimeMs(v.etd);
+      const stayHr = (t1 > 0 && t2 > t1)
+        ? Number(((t2 - t1) / 3600000).toFixed(1))
+        : (t1 > 0 && v.status === 'WORKING' ? Number(Math.max(1, (Date.now() - t1) / 3600000).toFixed(1)) : 0);
+      return {
+        ...v,
+        zone: inferZoneKey(v.terminal),
+        dwt: Number(v.dwt_mt || 0),
+        loa: Number(v.loa || 0),
+        draft: Number(v.draft || 0),
+        stay: stayHr
+      };
+    });
+
+    const zones = [
+      { key: 'LACH_HUYEN', name: 'Lạch Huyện (HICT · HTIT · HHIT)', color: '#0284c7' },
+      { key: 'DINH_VU',    name: 'Đình Vũ · Tân Vũ',                color: '#10b981' },
+      { key: 'SONG_CAM',   name: 'Sông Cấm (Chùa Vẽ · Hoàng Diệu)', color: '#8b5cf6' }
+    ].map(z => {
+      const list = enriched.filter(x => x.zone === z.key);
+      const vals = list.map(x => x[met.key]).filter(n => n > 0);
+      const sum = vals.reduce((a, b) => a + b, 0);
+      const avg = vals.length ? (sum / vals.length) : 0;
+      const max = vals.length ? Math.max(...vals) : 0;
+      return { ...z, count: list.length, sum, avg, max };
+    });
+
+    const useSum = (met.key === 'dwt' || met.key === 'loa');
+    const maxZoneMetric = Math.max(1, ...zones.map(z => useSum ? z.sum : z.avg));
+
+    const topShips = [...enriched]
+      .filter(x => x[met.key] > 0)
+      .sort((a, b) => b[met.key] - a[met.key])
+      .slice(0, 7);
+
+    return `
+      <div class="sw-card-h">
+        <h3>📊 So sánh Tàu theo Khu vực · <span style="color:${met.color};">${escS(met.lbl)}</span></h3>
+        <div class="sw-metric-pills">
+          ${REGION_METRICS.map((rm, idx) => `<button type="button" class="sw-mpill ${idx === st.regionMetricIdx ? 'active' : ''}" onclick="HubShowWall.setRegionMetric(${idx})">${escS(rm.lbl)}</button>`).join('')}
+        </div>
+      </div>
+      <div class="sw-hbar-list" style="flex:0 0 auto;gap:9px;margin:2px 0 4px;">
+        ${zones.map(z => {
+          const primary = useSum ? z.sum : z.avg;
+          const pct = Math.min(100, Math.round((primary / maxZoneMetric) * 100));
+          const valTxt = met.key === 'dwt'
+            ? `Tổng ${fmtN(z.sum)} T · TB ${fmtN(z.avg)} T/tàu`
+            : (met.key === 'loa'
+                ? `Tổng ${fmtN(z.sum)} m · TB ${fmtD1(z.avg)} m · Max ${fmtD1(z.max)} m`
+                : (met.key === 'stay'
+                    ? `TB ${fmtD1(z.avg)} giờ/tàu · Lâu nhất ${fmtD1(z.max)} giờ`
+                    : `TB ${fmtD1(z.avg)} m · Sâu nhất ${fmtD1(z.max)} m`));
+          return `
+            <div class="sw-hbar-item">
+              <div class="sw-hbar-top">
+                <span>${escS(z.name)} <small style="color:var(--sw-muted);">(${z.count} tàu)</small></span>
+                <span style="font-family:monospace;color:${z.color};">${valTxt}</span>
+              </div>
+              <div class="sw-hbar-rail" style="height:clamp(10px,0.85vw,15px);"><div class="sw-hbar-fill" style="width:${Math.max(4, pct)}%;background:${z.color};"></div></div>
+            </div>`;
+        }).join('')}
+      </div>
+      <div style="font-size:clamp(11px,0.78vw,14px);font-weight:900;color:var(--sw-ink);margin-top:4px;">🏆 Top tàu dẫn đầu khu vực theo ${escS(met.lbl)}</div>
+      <div style="overflow:auto;flex:1;">
+        <table class="sw-mini-tbl">
+          <thead>
+            <tr>
+              <th>#</th><th>Tên tàu</th><th>Cảng / Cầu</th>
+              <th class="num" style="${met.key==='dwt'?'color:#0284c7;':''}">Trọng tải (DWT)</th>
+              <th class="num" style="${met.key==='loa'?'color:#10b981;':''}">LOA (m)</th>
+              <th class="num" style="${met.key==='draft'?'color:#f59e0b;':''}">Mớn (m)</th>
+              <th class="num" style="${met.key==='stay'?'color:#8b5cf6;':''}">Port Stay</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${topShips.length ? topShips.map((v, i) => `
+              <tr>
+                <td style="color:var(--sw-muted);">${i + 1}</td>
+                <td><b>${escS(v.vessel_name)}</b> ${v.is_php ? '<span class="sw-tag ok" style="font-size:9px;padding:1px 5px;">CHP</span>' : ''}</td>
+                <td>${escS(v.terminal)} ${v.berth ? `<span class="sw-tag">${escS(v.berth)}</span>` : ''}</td>
+                <td class="num" style="${met.key==='dwt'?'color:#0284c7;font-weight:900;':''}">${v.dwt > 0 ? fmtN(v.dwt) + ' T' : '—'}</td>
+                <td class="num" style="${met.key==='loa'?'color:#10b981;font-weight:900;':''}">${v.loa > 0 ? fmtD1(v.loa) + ' m' : '—'}</td>
+                <td class="num" style="${met.key==='draft'?'color:#f59e0b;font-weight:900;':''}">${v.draft > 0 ? fmtD1(v.draft) + ' m' : '—'}</td>
+                <td class="num" style="${met.key==='stay'?'color:#8b5cf6;font-weight:900;':''}">${v.stay > 0 ? fmtD1(v.stay) + ' h' : '—'}</td>
+              </tr>`).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--sw-muted);padding:14px;">Đang tổng hợp dữ liệu tàu khu vực...</td></tr>'}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  function renderScene1Region() {
+    const s = HubKpiDashboard.lastSummary || {};
+    const t = s.tide || {};
+    const zc = s.areaZoneCounts || { LACH_HUYEN: 0, DINH_VU: 0, SONG_CAM: 0 };
+    const phpRows = Array.isArray(s.phpBerthRows) ? s.phpBerthRows : [];
+    const aHeavy = s.areaHeavyStats || {};
+    const pHeavy = s.portHeavyStats || {};
+    const movsWorking = (s.portMovementsAll || []).filter(x => x && x.status === 'WORKING');
+    const sumDwtArea = movsWorking.reduce((a, x) => a + (Number(x.dwt_mt) || 0), 0);
+    const sumDwtPhp  = movsWorking.filter(x => x.is_php).reduce((a, x) => a + (Number(x.dwt_mt) || 0), 0);
+
+    return `
+      <div class="sw-scene-fade">
+        <div class="sw-hero-grid">
+          <div class="sw-hero c-blue">
+            <div class="sw-hero-top"><span>🏛️ CẢNG HẢI PHÒNG</span><span class="sw-hero-pill">5 Chi nhánh</span></div>
+            <div class="sw-hero-val">${s.portWorking ?? '—'} <span style="font-size:0.46em;">tàu đang làm</span></div>
+            <div class="sw-hero-sub"><span>📥 Đến 24h: ${s.portArr24 ?? 0} · 📤 Rời 24h: ${s.portDep24 ?? 0}</span><span>📏 Tổng LOA: ${fmtN(s.portTotalLoa)}m · Tàu ≥300m: ${s.portLarge300 ?? 0}</span></div>
+          </div>
+          <div class="sw-hero c-teal">
+            <div class="sw-hero-top"><span>🌊 TOÀN KHU VỰC HP</span><span class="sw-hero-pill">Thị phần CHP ${s.phpSharePct ?? '—'}%</span></div>
+            <div class="sw-hero-val">${s.areaWorking ?? '—'} <span style="font-size:0.46em;">tàu đang làm</span></div>
+            <div class="sw-hero-sub"><span>Lạch Huyện: ${zc.LACH_HUYEN} · Đình Vũ: ${zc.DINH_VU} · Sông Cấm: ${zc.SONG_CAM}</span><span>📥 Đến 24h: ${s.areaArr24 ?? 0} · 📤 Rời 24h: ${s.areaDep24 ?? 0}</span></div>
+          </div>
+          <div class="sw-hero c-purple">
+            <div class="sw-hero-top"><span>⚓ HIỆU SUẤT BẾN CHP</span><span class="sw-hero-pill">${s.phpBusyBerths ?? 0}/${s.phpTotalBerths ?? 14} cầu</span></div>
+            <div class="sw-hero-val">${s.phpBerthUtilPct ?? '—'}%</div>
+            <div class="sw-hero-sub"><span>⏱ Lưu cầu TB: ${s.phpAvgStayHrs ?? '—'} giờ/tàu</span><span>🕒 Chiếm cầu 24h: ${s.phpOccHours24h ?? '—'} giờ</span></div>
+          </div>
+          <div class="sw-hero c-green">
+            <div class="sw-hero-top"><span>⚖️ TRỌNG TẢI KHU VỰC</span><span class="sw-hero-pill">Cỡ lớn</span></div>
+            <div class="sw-hero-val">${sumDwtArea > 0 ? Math.round(sumDwtArea / 1000).toLocaleString('en-US') + 'K' : '—'} <span style="font-size:0.42em;">DWT</span></div>
+            <div class="sw-hero-sub"><span>🏛️ Cảng HP: ${sumDwtPhp > 0 ? Math.round(sumDwtPhp / 1000).toLocaleString('en-US') + 'K DWT' : '—'}</span><span>🌊 Mớn sâu nhất: ${aHeavy.maxDraft ? aHeavy.maxDraft + 'm' : '—'}</span></div>
+          </div>
+          <div class="sw-hero c-coral">
+            <div class="sw-hero-top"><span>🌊 TRIỀU HÒN DẤU</span><span class="sw-hero-pill">${parseFloat(t.lowVal) <= 0.6 ? 'Nước ròng thấp' : 'Ổn định'}</span></div>
+            <div class="sw-hero-val">${t.highVal || '—'}m <span style="font-size:0.45em;">(${t.highTime || '—'})</span></div>
+            <div class="sw-hero-sub"><span>▼ Nước ròng: ${t.lowVal || '—'}m (${t.lowTime || '—'})</span><span>${pHeavy.maxDraft ? `Mớn lớn nhất CHP: ${pHeavy.maxDraft}m` : 'Cập nhật tự động hàng ngày'}</span></div>
+          </div>
+        </div>
+
+        <div class="sw-bento-region">
+          <div class="sw-card" id="swRegionCompareCard">
+            ${buildRegionalComparisonHtml(s)}
+          </div>
+          <div class="sw-col-stack">
+            <div class="sw-card" style="flex:1.05;">
+              <div class="sw-card-h">
+                <h3>🏛️ Hiệu suất Cầu bến các Chi nhánh Cảng Hải Phòng</h3>
+                <span class="sw-tag ok">TB ${s.phpBerthUtilPct ?? '—'}%</span>
+              </div>
+              <div class="sw-hbar-list">
+                ${(phpRows.length ? phpRows : [
+                  { port: 'HTIT', berthCount: 2, busyNow: 0, util24hPct: 0, avgStayHrs: 0 },
+                  { port: 'TÂN VŨ', berthCount: 5, busyNow: 0, util24hPct: 0, avgStayHrs: 0 },
+                  { port: 'ĐÌNH VŨ', berthCount: 2, busyNow: 0, util24hPct: 0, avgStayHrs: 0 },
+                  { port: 'CHÙA VẼ', berthCount: 5, busyNow: 0, util24hPct: 0, avgStayHrs: 0 }
+                ]).map((r, i) => {
+                  const cols = ['#0284c7', '#10b981', '#f59e0b', '#8b5cf6'];
+                  const pct = Math.min(100, Number(r.util24hPct) || 0);
+                  return `
+                    <div class="sw-hbar-item">
+                      <div class="sw-hbar-top">
+                        <span>⚓ <b>${escS(r.port)}</b> <small style="color:var(--sw-muted);">(${r.busyNow}/${r.berthCount} cầu · Stay TB ${r.avgStayHrs || '—'}h)</small></span>
+                        <span style="font-family:monospace;color:${cols[i % 4]};">${pct}%</span>
+                      </div>
+                      <div class="sw-hbar-rail"><div class="sw-hbar-fill" style="width:${Math.max(4, pct)}%;background:${cols[i % 4]};"></div></div>
+                    </div>`;
+                }).join('')}
+              </div>
+            </div>
+            <div class="sw-card" style="flex:0.95;">
+              <div class="sw-card-h">
+                <h3>🍩 Phân bổ Tàu theo Khu vực &amp; Thị phần Cảng HP</h3>
+                <span class="sw-tag">${s.areaWorking ?? 0} tàu khu vực</span>
+              </div>
+              <div class="sw-donut-row">
+                ${svgDonutRing('Cụm cảng Khu vực', [
+                  { lbl: 'Lạch Huyện', val: zc.LACH_HUYEN || 0, color: '#0284c7', disp: `${zc.LACH_HUYEN} tàu` },
+                  { lbl: 'Đình Vũ',    val: zc.DINH_VU || 0,    color: '#10b981', disp: `${zc.DINH_VU} tàu` },
+                  { lbl: 'Sông Cấm',   val: zc.SONG_CAM || 0,   color: '#8b5cf6', disp: `${zc.SONG_CAM} tàu` }
+                ], fmtN(s.areaWorking), 'Đang làm')}
+                ${svgDonutRing('Thị phần Cảng HP', [
+                  { lbl: 'Cảng Hải Phòng', val: s.portWorking || 0, color: '#0284c7', disp: `${s.portWorking ?? 0} tàu` },
+                  { lbl: 'Cảng khác',      val: Math.max(0, (s.areaWorking || 0) - (s.portWorking || 0)), color: '#94a3b8', disp: `${Math.max(0, (s.areaWorking || 0) - (s.portWorking || 0))} tàu` }
+                ], `${s.phpSharePct ?? 0}%`, 'Cảng HP')}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  // ---- SCENE 2: HIỆU SUẤT KHAI THÁC & MASTER KPI RIÊNG CẢNG TÂN VŨ ----
+  function renderScene2TanVu() {
     const s = HubKpiDashboard.lastSummary || {};
     const m = (window.HubMasterKpi && HubMasterKpi._lastModel) || {};
     const cr = m.allCraneSummary || {};
     const bAgg = m.scopeBerthAgg || {};
     const ps = m.periodShipside || {};
-    const t = s.tide || {};
     const waitEq = s.waitEquip || {};
-    const activeVsls = (s.vesselsDetailed || []);
+    const ships = getTanVuLiveHeroShips(s);
     const berthRows = Array.isArray(m.berthRows) ? m.berthRows : [];
     const hotBlks = Array.isArray(s.hotBlocks) ? s.hotBlocks.slice(0, 5) : [];
 
@@ -20864,46 +21241,42 @@ window.HubShowWall = (() => {
 
     return `
       <div class="sw-scene-fade">
-        <div class="sw-hero-grid">
-          <div class="sw-hero c-coral">
-            <div class="sw-hero-top"><span>🚢 TÀU &amp; CẦU TÂN VŨ</span><span class="sw-hero-pill">${s.workingCranes || 0}/${s.totalWorkedCranes || 14} Cẩu</span></div>
-            <div class="sw-hero-val">${s.vesselsCount ?? activeVsls.length} tàu <span style="font-size:0.52em;opacity:.9;">(${s.vesselPct ?? 0}%)</span></div>
-            <div class="sw-hero-sub"><span>📦 ${fmtN(s.sumDone)} / ${fmtN(s.sumTotal)} moves · 60p: ${s.sum60mMph ?? 0} mv/h</span><span>⚡ Net toàn cầu: ${s.sumNetMph ?? 0} mv/h · SLA ${s.hubSlaPct ?? '—'}%</span></div>
+        <div class="sw-hero-grid hero-tanvu">
+          <div class="sw-hero c-coral" id="swTanVuShipHero">
+            ${buildTanVuShipHeroHtml(s)}
           </div>
           <div class="sw-hero c-green">
-            <div class="sw-hero-top"><span>🏗️ CMPH 14 CẨU BỜ</span><span class="sw-hero-pill">${cr.achievePct != null ? `Đạt ${cr.achievePct}% ĐM` : 'Master'}</span></div>
+            <div class="sw-hero-top"><span>🏗️ CMPH 14 CẨU BỜ</span><span class="sw-hero-pill">${cr.achievePct != null ? `Đạt ${cr.achievePct}% ĐM` : 'Tân Vũ'}</span></div>
             <div class="sw-hero-val">${cr.cmphNet ?? '—'} <span style="font-size:0.45em;">mv/h</span></div>
-            <div class="sw-hero-sub"><span>📥 Nhập: ${cr.cmphImp ?? '—'} mv/h${cr.waitImpPct != null ? ` (Chờ ${cr.waitImpPct}%)` : ''}</span><span>📤 Xuất: ${cr.cmphExp ?? '—'} mv/h${cr.waitExpPct != null ? ` (Chờ ${cr.waitExpPct}%)` : ''}</span></div>
+            <div class="sw-hero-sub"><span>📥 Nhập: ${cr.cmphImp ?? '—'} mv/h${cr.waitImpPct != null ? ` · Chờ ${cr.waitImpPct}%` : ''}</span><span>📤 Xuất: ${cr.cmphExp ?? '—'} mv/h${cr.waitExpPct != null ? ` · Chờ ${cr.waitExpPct}%` : ''}</span></div>
           </div>
           <div class="sw-hero c-blue">
-            <div class="sw-hero-top"><span>⚓ TỶ SUẤT CẦU B1–B5</span><span class="sw-hero-pill">${bAgg.callsCnt ?? 0} chuyến</span></div>
-            <div class="sw-hero-val">${bAgg.occPct ?? s.phpBerthUtilPct ?? '—'}%</div>
-            <div class="sw-hero-sub"><span>⏱ Stay: ${bAgg.avgStayHr ?? '—'}h · Net: ${bAgg.avgNetHr ?? '—'}h · Idle: ${bAgg.avgIdleHr ?? '—'}h</span><span>🚀 Sẵn sàng ATB→C1: ${bAgg.avgRdMin ?? s.berthReadiness?.avgMin ?? '—'} phút</span></div>
+            <div class="sw-hero-top"><span>⚓ TỶ SUẤT B1–B5</span><span class="sw-hero-pill">${bAgg.callsCnt ?? 0} chuyến</span></div>
+            <div class="sw-hero-val">${bAgg.occPct ?? '—'}%</div>
+            <div class="sw-hero-sub"><span>⏱ Stay: ${bAgg.avgStayHr ?? '—'}h · Net: ${bAgg.avgNetHr ?? '—'}h · Idle: ${bAgg.avgIdleHr ?? '—'}h</span><span>🚀 Sẵn sàng: ${bAgg.avgRdMin ?? s.berthReadiness?.avgMin ?? '—'} phút · PMPH ${bAgg.pmphNet ?? '—'}</span></div>
           </div>
           <div class="sw-hero c-amber">
-            <div class="sw-hero-top"><span>🧱 TỒN BÃI &amp; SỨC CHỨA</span><span class="sw-hero-pill">${s.over85Cnt || 0} Blk ≥85%</span></div>
+            <div class="sw-hero-top"><span>🧱 TỒN BÃI TÂN VŨ</span><span class="sw-hero-pill">${s.over85Cnt || 0} Blk ≥85%</span></div>
             <div class="sw-hero-val">${fmtN(s.totalTeu)} <span style="font-size:0.45em;">TEU</span></div>
-            <div class="sw-hero-sub"><span>📦 ${fmtN(s.totalCont)} cont · Mật độ ${s.yardOccPct ?? '—'}% · TB ${s.avgTier ?? '—'}T</span><span>❄️ Lạnh: ${fmtN(s.rfCont)} · ☢️ DG: ${fmtN(s.dgCont)} · Lưu TB ${s.avgDwell ?? '—'}n</span></div>
+            <div class="sw-hero-sub"><span>📦 ${fmtN(s.totalCont)} cont · Đầy ${s.yardOccPct ?? '—'}% · TB ${s.avgTier ?? '—'} tầng</span><span>❄️ Lạnh: ${fmtN(s.rfCont)} · ☢️ DG: ${fmtN(s.dgCont)} · Lưu ${s.avgDwell ?? '—'}n</span></div>
           </div>
           <div class="sw-hero c-purple">
             <div class="sw-hero-top"><span>🔄 ĐẢO CHUYỂN &amp; CỔNG</span><span class="sw-hero-pill">${s.trucksActive ?? 0} xe cổng</span></div>
             <div class="sw-hero-val">${s.rehandlePct ?? m.periodRestowPct ?? '—'}%</div>
-            <div class="sw-hero-sub"><span>🔧 ${fmtN(s.rehandleAll)} / ${fmtN(s.jobsTotal)} job ngày</span><span>🚚 TB Nâng/Hạ: ${waitEq.avgAll != null ? waitEq.avgAll + 'p' : '—'} (F:${waitEq.avgF ?? '—'}p · E:${waitEq.avgE ?? '—'}p)</span></div>
-          </div>
-          <div class="sw-hero c-teal">
-            <div class="sw-hero-top"><span>🌊 CẢNG HP &amp; TRIỀU</span><span class="sw-hero-pill">CHP ${s.phpSharePct ?? '—'}%</span></div>
-            <div class="sw-hero-val">${s.portWorking ?? '—'} / ${s.areaWorking ?? '—'} <span style="font-size:0.42em;">tàu</span></div>
-            <div class="sw-hero-sub"><span>🌊 Đỉnh ${t.highVal || '—'}m (${t.highTime || '—'}) · Ròng ${t.lowVal || '—'}m (${t.lowTime || '—'})</span><span>📏 LOA CHP: ${fmtN(s.portTotalLoa)}m · BMPH ${bAgg.bmph ?? '—'} / PMPH ${bAgg.pmphNet ?? '—'}</span></div>
+            <div class="sw-hero-sub"><span>🔧 ${fmtN(s.rehandleAll)} / ${fmtN(s.jobsTotal)} job ngày</span><span>🚚 Nâng/Hạ: ${waitEq.avgAll != null ? waitEq.avgAll + 'p' : '—'} (F:${waitEq.avgF ?? '—'}p · E:${waitEq.avgE ?? '—'}p)</span></div>
           </div>
         </div>
 
         <div class="sw-bento-main">
-          <!-- Cột Trái (Lớn): Biểu đồ 14 Cẩu bờ + Bảng Đội tàu Live -->
           <div class="sw-col-stack">
             <div class="sw-card" style="flex:1.15;">
               <div class="sw-card-h">
-                <h3>🏗️ Năng suất Bình quân 14 Cẩu bờ Tân Vũ (CMPH &amp; Chờ xe %)</h3>
-                <span class="sw-tag ${Number(cr.achievePct) >= 100 ? 'ok' : 'warn'}">Đội 14 cẩu: ${cr.cmphNet ?? '—'} mv/h · Chờ chung ${cr.waitPct ?? '—'}%</span>
+                <h3>🏗️ Năng suất 14 Cẩu bờ Tân Vũ (CMPH &amp; Chờ xe)</h3>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                  <span class="sw-tag" style="color:#0284c7;border-color:#0284c7;">--- ĐM QC ${m.bmQcImp || 24}</span>
+                  <span class="sw-tag" style="color:#d97706;border-color:#f59e0b;">--- ĐM TK ${m.bmTkImp || 20}</span>
+                  <span class="sw-tag ok">TB ${cr.cmphNet ?? '—'} mv/h · Chờ ${cr.waitPct ?? '—'}%</span>
+                </div>
               </div>
               <div style="flex:1;min-height:0;display:flex;align-items:center;">
                 ${svg14CranesComboChart(m.craneList, m.bmQcImp || 24, m.bmTkImp || 20)}
@@ -20911,46 +21284,45 @@ window.HubShowWall = (() => {
             </div>
             <div class="sw-card" style="flex:0.85;">
               <div class="sw-card-h">
-                <h3>🚢 Đội tàu đang Khai thác Live tại Tân Vũ (App 2 Gateway)</h3>
-                <span class="sw-tag ok">${activeVsls.length} tàu đang làm</span>
+                <h3>🚢 Tiến độ tàu đang làm hàng</h3>
+                <span class="sw-tag ok">${ships.length} tàu</span>
               </div>
               <div style="overflow:auto;flex:1;">
                 <table class="sw-mini-tbl">
-                  <thead><tr><th>Tàu / Cầu</th><th class="num">Tiến độ</th><th class="num">Moves (C/Tổng)</th><th class="num">NS Net/60p</th><th class="num">Chờ xe</th><th class="num">Xe Med/P90</th><th class="num">SLA</th></tr></thead>
+                  <thead><tr><th>Tàu / Cầu</th><th class="num">Hoàn thành</th><th class="num">Sản lượng</th><th class="num">Cẩu chạy</th><th class="num">NS Net</th><th class="num">Chờ xe</th><th class="num">SLA</th></tr></thead>
                   <tbody>
-                    ${activeVsls.length ? activeVsls.slice(0, 6).map(v => `
+                    ${ships.length ? ships.slice(0, 6).map(sh => `
                       <tr>
-                        <td><b>${escS(v.vessel_name)}</b> <span class="sw-tag" style="margin-left:4px;">${escS(v.berth)}</span></td>
-                        <td class="num" style="color:${v.pct >= 90 ? '#10b981' : '#0284c7'};">${v.pct}%</td>
-                        <td class="num">${fmtN(v.done)} / ${fmtN(v.tot)}</td>
-                        <td class="num">${v.netMph ?? '—'} / <b>${v.m60 ?? '—'}</b></td>
-                        <td class="num" style="color:${Number(v.waitPct) >= 25 ? '#ef4444' : '#10b981'};">${v.waitPct != null ? v.waitPct + '%' : '—'}</td>
-                        <td class="num">${v.truckMed ?? '—'}p / ${v.truckP90 ?? '—'}p</td>
-                        <td class="num" style="color:${Number(v.slaPct) >= 70 ? '#10b981' : '#f59e0b'};">${v.slaPct != null ? v.slaPct + '%' : '—'}</td>
-                      </tr>`).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--sw-muted);padding:14px;">Hiện chưa có tàu container đang làm hàng tại Tân Vũ.</td></tr>'}
+                        <td><b>${escS(sh.name)}</b> <span class="sw-tag" style="margin-left:4px;">${escS(sh.berth)}</span></td>
+                        <td class="num" style="color:${sh.pct >= 90 ? '#10b981' : '#0284c7'};">${sh.pct != null ? sh.pct + '%' : 'Tại cầu'}</td>
+                        <td class="num">${sh.tot ? `${fmtN(sh.done)} / ${fmtN(sh.tot)}` : (sh.loa ? `LOA ${sh.loa}m` : '—')}</td>
+                        <td class="num">${sh.craneCount > 0 ? `${sh.craneCount} cẩu` : '—'}</td>
+                        <td class="num">${sh.netMph ?? '—'}</td>
+                        <td class="num" style="color:${Number(sh.waitPct) >= 25 ? '#ef4444' : '#10b981'};">${sh.waitPct != null ? sh.waitPct + '%' : '—'}</td>
+                        <td class="num">${sh.slaPct != null ? sh.slaPct + '%' : '—'}</td>
+                      </tr>`).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--sw-muted);padding:14px;">Hiện chưa có tàu đang làm hàng tại Tân Vũ.</td></tr>'}
                   </tbody>
                 </table>
               </div>
             </div>
           </div>
 
-          <!-- Cột Giữa: 4 Đồng hồ Gauge + 2 Biểu đồ Donut Đôi -->
           <div class="sw-col-stack">
             <div class="sw-card" style="flex:1.05;">
               <div class="sw-card-h">
-                <h3>🎯 Chỉ số Mục tiêu &amp; Ngưỡng An toàn (Master KPI)</h3>
-                <span class="sw-tag">4 Chỉ tiêu lõi</span>
+                <h3>🎯 Chỉ số Mục tiêu Tân Vũ</h3>
+                <span class="sw-tag">4 Chỉ tiêu chính</span>
               </div>
               <div class="sw-gauge-grid">
                 ${svgArcGauge('Đạt Định mức Cẩu bờ', cr.achievePct, Number(cr.achievePct) >= 100 ? '#10b981' : '#f59e0b', `CMPH ${cr.cmphNet ?? '—'} mv/h`)}
-                ${svgArcGauge('Tỷ suất Cầu B1–B5', bAgg.occPct ?? s.phpBerthUtilPct, Number(bAgg.occPct) >= 75 ? '#f59e0b' : '#0284c7', `${bAgg.occHrs ?? '—'}h / ${bAgg.availHrs ?? '—'}h`)}
+                ${svgArcGauge('Tỷ suất Cầu B1–B5', bAgg.occPct, Number(bAgg.occPct) >= 75 ? '#f59e0b' : '#0284c7', `${bAgg.occHrs ?? '—'}h / ${bAgg.availHrs ?? '—'}h`)}
                 ${svgArcGauge('Sử dụng Bãi Tân Vũ', s.yardOccPct ?? m.periodYardUtilPct, Number(s.yardOccPct) >= 80 ? '#ef4444' : (Number(s.yardOccPct) >= 70 ? '#f59e0b' : '#10b981'), `${fmtN(s.totalTeu)} TEU`)}
                 ${svgArcGauge('Tỷ lệ Đảo chuyển', s.rehandlePct ?? m.periodRestowPct, Number(s.rehandlePct) >= 40 ? '#ef4444' : '#8b5cf6', `${fmtN(s.rehandleAll)} job ĐC`)}
               </div>
             </div>
             <div class="sw-card" style="flex:0.95;">
               <div class="sw-card-h">
-                <h3>🍩 Phân tách Cơ cấu Nhập/Xuất &amp; CY/Shipside</h3>
+                <h3>🍩 Cơ cấu Nhập/Xuất &amp; CY/Shipside</h3>
                 <span class="sw-tag">Shipside ${ps.expShipsidePct ?? '—'}%</span>
               </div>
               <div class="sw-donut-row">
@@ -20958,19 +21330,18 @@ window.HubShowWall = (() => {
                   { lbl: 'Nhập tàu', val: impMv || 50, color: '#0284c7', disp: fmtN(impMv) },
                   { lbl: 'Xuất tàu', val: expMv || 50, color: '#10b981', disp: fmtN(expMv) }
                 ], fmtN(impMv + expMv), 'Moves')}
-                ${svgDonutRing('Cẩu chờ xe CY vs SS', [
+                ${svgDonutRing('Cẩu chờ xe CY / SS', [
                   { lbl: 'Nội bãi CY', val: cyWaitMin || 1, color: '#f59e0b', disp: `${Math.round(cyWaitMin)}p` },
-                  { lbl: 'Shipside ngoài', val: ssWaitMin || 0, color: '#ef4444', disp: `${Math.round(ssWaitMin)}p` }
-                ], `${cyWaitPct}%`, 'CY Share')}
+                  { lbl: 'Shipside',   val: ssWaitMin || 0, color: '#ef4444', disp: `${Math.round(ssWaitMin)}p` }
+                ], `${cyWaitPct}%`, 'Tỷ trọng CY')}
               </div>
             </div>
           </div>
 
-          <!-- Cột Phải: Hiệu suất 5 Cầu B1-B5 + Top Block nóng & Hệ thống CHP -->
           <div class="sw-col-stack">
             <div class="sw-card" style="flex:1.08;">
               <div class="sw-card-h">
-                <h3>⚓ Tỷ suất &amp; Năng suất 5 Cầu Tân Vũ (B1–B5)</h3>
+                <h3>⚓ Tỷ suất 5 Cầu Tân Vũ (B1–B5)</h3>
                 <span class="sw-tag ok">PMPH ${bAgg.pmphNet ?? '—'}</span>
               </div>
               <div class="sw-hbar-list">
@@ -20980,7 +21351,7 @@ window.HubShowWall = (() => {
                   return `
                     <div class="sw-hbar-item">
                       <div class="sw-hbar-top">
-                        <span>⚓ Cầu <b>${escS(br.berth)}</b> <small style="color:var(--sw-muted);font-weight:700;">(${br.callsCnt || 0} tàu · Stay ${br.avgStayHr ?? '—'}h)</small></span>
+                        <span>⚓ Cầu <b>${escS(br.berth)}</b> <small style="color:var(--sw-muted);">(${br.callsCnt || 0} tàu · Stay ${br.avgStayHr ?? '—'}h)</small></span>
                         <span style="font-family:monospace;color:${colors[i % 5]};">${pct}% · PMPH ${br.pmphNet ?? '—'}</span>
                       </div>
                       <div class="sw-hbar-rail"><div class="sw-hbar-fill" style="width:${Math.max(4, pct)}%;background:${colors[i % 5]};"></div></div>
@@ -20990,8 +21361,8 @@ window.HubShowWall = (() => {
             </div>
             <div class="sw-card" style="flex:0.92;">
               <div class="sw-card-h">
-                <h3>🔥 Điểm nóng Bãi Tân Vũ &amp; Chuẩn hóa Khai thác</h3>
-                <span class="sw-tag ${hotBlks.length ? 'crit' : 'ok'}">${hotBlks.length ? `${hotBlks.length} Block nóng` : 'Bãi thoáng'}</span>
+                <h3>🔥 Block mật độ cao</h3>
+                <span class="sw-tag ${hotBlks.length ? 'crit' : 'ok'}">${s.over85Cnt || hotBlks.length} block ≥85%</span>
               </div>
               <div class="sw-hbar-list">
                 ${hotBlks.length ? hotBlks.map(hb => {
@@ -21005,13 +21376,7 @@ window.HubShowWall = (() => {
                       </div>
                       <div class="sw-hbar-rail"><div class="sw-hbar-fill" style="width:${p}%;background:${col};"></div></div>
                     </div>`;
-                }).join('') : `
-                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-                    <div class="sw-gauge-box"><div style="font-size:11px;color:var(--sw-muted);font-weight:800;">TRỐNG 20' / 40'</div><div style="font-size:18px;font-weight:900;color:#10b981;font-family:monospace;">+${fmtN(s.free20)} / +${fmtN(s.free40)}</div></div>
-                    <div class="sw-gauge-box"><div style="font-size:11px;color:var(--sw-muted);font-weight:800;">XE KÉO CY / CA</div><div style="font-size:18px;font-weight:900;color:#0284c7;font-family:monospace;">${ps.avgCyTrucksPerShift ?? '—'} xe/ca</div></div>
-                    <div class="sw-gauge-box"><div style="font-size:11px;color:var(--sw-muted);font-weight:800;">TÀU BMPH / PMPH</div><div style="font-size:18px;font-weight:900;color:#8b5cf6;font-family:monospace;">${bAgg.bmph ?? '—'} / ${bAgg.pmphNet ?? '—'}</div></div>
-                    <div class="sw-gauge-box"><div style="font-size:11px;color:var(--sw-muted);font-weight:800;">XE CỔNG ĐANG MỞ</div><div style="font-size:18px;font-weight:900;color:#f59e0b;font-family:monospace;">${s.trucksActive ?? 0} xe</div></div>
-                  </div>`}
+                }).join('') : '<div style="color:var(--sw-muted);text-align:center;font-weight:700;">✅ Toàn bãi dưới ngưỡng 85%</div>'}
               </div>
             </div>
           </div>
@@ -21019,10 +21384,10 @@ window.HubShowWall = (() => {
       </div>`;
   }
 
-  // ---- SCENE 2: 7-DAY BERTH SCHEDULE GANTT (APP 1 LIVE 7 DAYS) ----
-  function renderScene2Gantt7() {
+  // ---- SCENE 3: LỊCH TÀU 7 NGÀY (4 NGÀY CŨ + HÔM NAY + 2 NGÀY TỚI) ----
+  function renderScene3Gantt7() {
     const raw = st.berth7d.vessels || [];
-    const fromIso = st.berth7d.fromIso || todayIsoVn(-1);
+    const fromIso = st.berth7d.fromIso || todayIsoVn(-4);
     const startMs = Date.parse(`${fromIso}T00:00:00+07:00`);
     const totalMs = 7 * 86400000;
     const endMs = startMs + totalMs;
@@ -21031,7 +21396,7 @@ window.HubShowWall = (() => {
     const nowPct = Math.max(0, Math.min(100, ((nowMs - startMs) / totalMs) * 100));
 
     const days = Array.from({ length: 7 }, (_, i) => {
-      const iso = todayIsoVn(-1 + i);
+      const iso = todayIsoVn(-4 + i);
       const dObj = new Date(`${iso}T12:00:00+07:00`);
       const wd = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][dObj.getUTCDay()];
       return { iso, lbl: `${wd} · ${iso.slice(8, 10)}/${iso.slice(5, 7)}`, isToday: iso === todayStr };
@@ -21082,7 +21447,7 @@ window.HubShowWall = (() => {
       return `
         <div class="sw-gantt-term-hdr">
           <span>⚓ CẢNG ${escS(term)}</span>
-          <span>${berthsSorted.length} cầu bến · ${termCnt} lượt tàu (7 ngày)</span>
+          <span>${berthsSorted.length} cầu · ${termCnt} lượt tàu</span>
         </div>
         ${berthsSorted.map(b => {
           const list = bm.get(b) || [];
@@ -21100,7 +21465,8 @@ window.HubShowWall = (() => {
             else if (t1 > nowMs) cls = 'upcoming';
             if (cls !== 'departed' && /RO-?RO|RORO|PCTC|Ô TÔ/.test(vt)) cls = 'roro';
             else if (cls !== 'departed' && /RỜI|BULK|THIẾT BỊ|TỔNG HỢP/.test(vt)) cls = 'bulk';
-            const pctStr = v.ops_progress?.pct != null ? ` ${v.ops_progress.pct}%` : '';
+            const hasRealOps = Boolean(v.ops_progress && Number(v.ops_progress.total || 0) > 0 && v.ops_progress.pct != null);
+            const pctStr = hasRealOps ? ` ${v.ops_progress.pct}%` : '';
             const drStr = v.draft ? ` · ${v.draft}m` : '';
             const tip = `${v.vessel} (${b}) · ETB: ${HubKpiDashboard.fmtDateTimeShort(v.etb)} → ETD: ${HubKpiDashboard.fmtDateTimeShort(v.etd)} · LOA ${v.loa || '?'}m${drStr}`;
             return `<div class="sw-gantt-bar ${cls}" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%;" title="${escS(tip)}">${escS(v.vessel)}${pctStr}${drStr}</div>`;
@@ -21120,16 +21486,16 @@ window.HubShowWall = (() => {
       <div class="sw-scene-fade">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;flex:0 0 auto;">
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <span class="sw-tag ok" style="font-size:12.5px;padding:5px 12px;">📅 Cửa sổ 7 ngày: ${escS(days[0].lbl)} → ${escS(days[6].lbl)}</span>
+            <span class="sw-tag ok" style="font-size:12.5px;padding:5px 12px;">📅 7 ngày: ${escS(days[0].lbl)} → ${escS(days[6].lbl)} (4 ngày qua · Hôm nay · 2 ngày tới)</span>
             <span class="sw-tag" style="font-size:12.5px;padding:5px 12px;">🚢 Tổng: <b>${filtered.length}</b> lượt (Tân Vũ: <b>${tv7}</b>)</span>
             <span class="sw-tag ok" style="font-size:12.5px;padding:5px 12px;">🟢 Đang cầu: ${working7}</span>
             <span class="sw-tag warn" style="font-size:12.5px;padding:5px 12px;">🟡 Sắp cập: ${upcoming7}</span>
             <span class="sw-tag" style="font-size:12.5px;padding:5px 12px;">⚪ Đã rời: ${departed7}</span>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
-            <button type="button" class="sw-btn ${st.ganttFilter === 'TANVU' ? 'primary' : ''}" onclick="HubShowWall.setGanttFilter('TANVU')">⚓ Riêng Tân Vũ (B1–B5)</button>
+            <button type="button" class="sw-btn ${st.ganttFilter === 'TANVU' ? 'primary' : ''}" onclick="HubShowWall.setGanttFilter('TANVU')">⚓ Riêng Tân Vũ</button>
             <button type="button" class="sw-btn ${st.ganttFilter === 'CHP' ? 'primary' : ''}" onclick="HubShowWall.setGanttFilter('CHP')">🏛️ Hệ thống Cảng HP</button>
-            <button type="button" class="sw-btn ${st.ganttFilter === 'ALL' ? 'primary' : ''}" onclick="HubShowWall.setGanttFilter('ALL')">🌊 Toàn Khu vực HP</button>
+            <button type="button" class="sw-btn ${st.ganttFilter === 'ALL' ? 'primary' : ''}" onclick="HubShowWall.setGanttFilter('ALL')">🌊 Toàn Khu vực</button>
           </div>
         </div>
         <div class="sw-gantt-wrap">
@@ -21139,18 +21505,20 @@ window.HubShowWall = (() => {
               ${days.map(d => `<div class="sw-gantt-day-cell ${d.isToday ? 'today' : ''}">${escS(d.lbl)}${d.isToday ? ' ★' : ''}</div>`).join('')}
             </div>
           </div>
-          ${raw.length ? rowsHtml : '<div style="padding:36px;text-align:center;color:var(--sw-muted);font-size:15px;font-weight:700;">Đang tải lịch tàu 7 ngày từ App 1 (/api/berths)...</div>'}
+          ${raw.length ? rowsHtml : '<div style="padding:36px;text-align:center;color:var(--sw-muted);font-size:15px;font-weight:700;">Đang tải lịch tàu 7 ngày...</div>'}
         </div>
       </div>`;
   }
 
-  // ---- SCENE 3: TAN VU 980M QUAY MAP + 14 CRANES RAIL + TIDE & TRUCK PERFORMANCE ----
-  function renderScene3TanVuBerth() {
+  // ---- SCENE 4: SƠ ĐỒ CẦU TÀU TÂN VŨ 980M & 14 CẨU BỜ ----
+  function renderScene4TanVuQuay() {
     const s = HubKpiDashboard.lastSummary || {};
-    const m = (window.HubMasterKpi && HubMasterKpi._lastModel) || {};
-    const bSlots = s.berthSlots || { B1: null, B2: null, B3: null, B4: null, B5: null };
-    const upSlots = s.tvUpcomingSlots || {};
+    const bSlotsArr = Array.isArray(s.berthSlots) ? s.berthSlots : [];
+    const upSlotsArr = Array.isArray(s.tvUpcomingSlots) ? s.tvUpcomingSlots : [];
     const vDet = s.vesselsDetailed || [];
+    const movs = s.portMovementsAll || [];
+    const normK = x => String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+
     const activeCrMap = new Map();
     vDet.forEach(v => {
       (v.cranesChart || []).forEach(c => {
@@ -21171,51 +21539,53 @@ window.HubShowWall = (() => {
     const t = s.tide || {};
     const highV = parseFloat(t.highVal) || 3.8;
     const lowV = parseFloat(t.lowVal) || 0.6;
+
     const berthCards = berthMeta.map(bm => {
-      const cur = bSlots[bm.id];
-      const nxt = upSlots[bm.id];
-      if (!cur) {
+      const slot = bSlotsArr.find(x => x && x.code === bm.id) || null;
+      const hasCur = Boolean(slot && slot.vessel && (slot.status === 'WORKING' || slot.status === 'CARGO_DONE'));
+      const nxt = (slot && slot.vessel && slot.status === 'UPCOMING') ? slot : (upSlotsArr.find(x => x && x.code === bm.id) || null);
+      if (!hasCur) {
         return `
           <div class="sw-berth-bay empty">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <b style="font-size:15px;color:var(--sw-accent);">⚓ CẦU ${bm.id}</b>
               <span class="sw-tag">${bm.meter}</span>
             </div>
-            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--sw-muted);text-align:center;gap:4px;">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--sw-muted);text-align:center;gap:5px;">
               <div style="font-size:15px;font-weight:900;">Trống cầu</div>
-              ${nxt ? `<div style="font-size:11.5px;color:#d97706;font-weight:800;">Sắp cập: ${escS(nxt.vessel)} (${HubKpiDashboard.fmtDateTimeShort(nxt.etb)})</div>` : '<div style="font-size:11px;">Sẵn sàng tiếp nhận tàu</div>'}
+              ${nxt ? `<div style="font-size:11.5px;color:#d97706;font-weight:800;">Sắp cập: ${escS(nxt.vessel)}<br>${escS(nxt.meta || '')}</div>` : '<div style="font-size:11px;">Sẵn sàng tiếp nhận tàu</div>'}
             </div>
           </div>`;
       }
-      const det = vDet.find(x => x.berth === bm.id || x.vessel_name === cur.vessel) || null;
-      const pct = det ? det.pct : (cur.ops_progress?.pct ?? null);
-      const done = det ? det.done : (cur.ops_progress?.done ?? null);
-      const tot = det ? det.tot : (cur.ops_progress?.total ?? null);
+      const det = vDet.find(x => x.berth === bm.id || normK(x.vessel_name) === normK(slot.vessel)) || null;
+      const pm = movs.find(x => normK(x.vessel_name) === normK(slot.vessel) && /TÂN VŨ|TAN VU/i.test(String(x.terminal || ''))) || null;
+      const pct = det ? det.pct : slot.pct;
+      const done = det ? det.done : null;
+      const tot = det ? det.tot : null;
       return `
         <div class="sw-berth-bay">
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <b style="font-size:15px;color:var(--sw-accent);">⚓ CẦU ${bm.id}</b>
             <span class="sw-tag ok">${bm.meter}</span>
           </div>
-          <div style="font-size:clamp(13px,1vw,18px);font-weight:900;color:var(--sw-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${escS(cur.vessel)}">🚢 ${escS(cur.vessel)}</div>
-          <div style="font-size:11px;color:var(--sw-muted);font-weight:700;">LOA ${cur.loa || '—'}m · Mớn ${cur.draft || '—'}m · ${escS(cur.vessel_type || 'Container')}</div>
+          <div style="font-size:clamp(13px,1vw,18px);font-weight:900;color:var(--sw-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${escS(slot.vessel)}">🚢 ${escS(slot.vessel)}</div>
+          <div style="font-size:11px;color:var(--sw-muted);font-weight:700;">LOA ${pm?.loa || '—'}m · Mớn ${pm?.draft || '—'}m${pm?.dwt_mt ? ` · ${fmtN(pm.dwt_mt)}T` : ''}</div>
           ${pct != null ? `
             <div style="display:flex;justify-content:space-between;font-family:monospace;font-size:12px;font-weight:900;">
-              <span style="color:#10b981;">Tiến độ: ${pct}%</span>
-              <span>${fmtN(done)} / ${fmtN(tot)} mv</span>
+              <span style="color:#10b981;">Hoàn thành: ${pct}%</span>
+              <span>${tot ? `${fmtN(done)}/${fmtN(tot)} mv` : ''}</span>
             </div>
             <div class="sw-hbar-rail"><div class="sw-hbar-fill" style="width:${Math.min(100, pct)}%;background:linear-gradient(90deg,#0284c7,#10b981);"></div></div>
-          ` : ''}
+          ` : `<div style="font-size:11.5px;color:#0284c7;font-weight:800;">${escS(slot.meta || 'Đang khai thác tại cầu')}</div>`}
           <div style="margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:10.5px;font-weight:800;font-family:monospace;">
             <span class="sw-tag">Net: ${det?.netMph ?? '—'}</span>
             <span class="sw-tag ${Number(det?.waitPct) >= 25 ? 'crit' : 'ok'}">Chờ: ${det?.waitPct ?? '—'}%</span>
             <span class="sw-tag">Xe: ${det?.truckMed ?? '—'}p</span>
-            <span class="sw-tag">ETD: ${HubKpiDashboard.fmtDateTimeShort(cur.etd).slice(0, 11)}</span>
+            <span class="sw-tag">${escS(slot.meta ? slot.meta.slice(0, 14) : 'Đang cầu')}</span>
           </div>
         </div>`;
     }).join('');
 
-    // Build smooth 24h sine-like tide curve SVG
     const tidePts = [];
     for (let h = 0; h <= 24; h++) {
       const x = 28 + (h / 24) * 320;
@@ -21231,7 +21601,7 @@ window.HubShowWall = (() => {
       <div class="sw-scene-fade">
         <div class="sw-quay-map">
           <div style="display:flex;justify-content:space-between;align-items:center;color:#e0f2fe;font-weight:900;font-size:clamp(11px,0.85vw,15px);">
-            <span>🌊 TUYẾN LUỒNG SÔNG CẤM · BẾN CẢNG TÂN VŨ (980,6m · 5 CẦU BẾN B1–B5)</span>
+            <span>🌊 BẾN CẢNG TÂN VŨ (980,6m · 5 CẦU B1–B5)</span>
             <span>◄ THƯỢNG LƯU (B1) ────────── HẠ LƯU / CỬA BIỂN (B5) ►</span>
           </div>
           <div class="sw-quay-berths">${berthCards}</div>
@@ -21239,7 +21609,7 @@ window.HubShowWall = (() => {
             ${CRANE_RAIL_14.map(cid => {
               const act = activeCrMap.get(cid);
               const isTk = cid.startsWith('TK');
-              return `<div class="sw-crane-chip ${isTk ? 'tk' : 'qc'} ${act ? 'active' : ''}" title="${act ? `${cid} đang làm ${act.vsl} (${act.mph} mv/h)` : `${cid} đang rảnh`}">
+              return `<div class="sw-crane-chip ${isTk ? 'tk' : 'qc'} ${act ? 'active' : ''}" title="${act ? `${cid} đang làm ${act.vsl} (${act.mph} mv/h)` : `${cid} đang nghỉ`}">
                 <div>${cid}</div>
                 <div style="font-size:8.5px;opacity:.9;">${act ? `${act.mph}mv` : '—'}</div>
               </div>`;
@@ -21249,8 +21619,8 @@ window.HubShowWall = (() => {
 
         <div style="flex:1;min-height:0;display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:clamp(8px,0.75vw,14px);">
           <div class="sw-card">
-            <div class="sw-card-h"><h3>🌊 Thủy triều Trạm Hòn Dấu &amp; An toàn Mớn nước</h3><span class="sw-tag ${lowV <= 0.6 ? 'crit' : 'ok'}">Ròng ${t.lowVal || '—'}m</span></div>
-            <div style="display:flex;align-items:center;gap:12px;flex:1;">
+            <div class="sw-card-h"><h3>🌊 Thủy triều Hòn Dấu</h3><span class="sw-tag ${lowV <= 0.6 ? 'crit' : 'ok'}">Ròng ${t.lowVal || '—'}m</span></div>
+            <div style="display:flex;align-items:center;flex:1;">
               <svg viewBox="0 0 365 110" style="width:100%;height:auto;max-height:150px;">
                 <defs><linearGradient id="swTideGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0284c7" stop-opacity="0.45"/><stop offset="100%" stop-color="#0284c7" stop-opacity="0.03"/></linearGradient></defs>
                 <polygon points="28,96 ${tidePts.join(' ')} 348,96" fill="url(#swTideGrad)"/>
@@ -21262,7 +21632,7 @@ window.HubShowWall = (() => {
           </div>
 
           <div class="sw-card">
-            <div class="sw-card-h"><h3>🚛 Chu kỳ Đầu kéo &amp; SLA theo Tàu</h3><span class="sw-tag ok">SLA TB ${s.hubSlaPct ?? '—'}%</span></div>
+            <div class="sw-card-h"><h3>🚛 Chu kỳ Đầu kéo &amp; SLA</h3><span class="sw-tag ok">SLA TB ${s.hubSlaPct ?? '—'}%</span></div>
             <div class="sw-hbar-list">
               ${vDet.length ? vDet.slice(0, 5).map(v => {
                 const med = Number(v.truckMed) || 0;
@@ -21272,23 +21642,23 @@ window.HubShowWall = (() => {
                   <div class="sw-hbar-top"><span>${escS(v.vessel_name)} (${escS(v.berth)})</span><span style="font-family:monospace;color:${col};">Med ${v.truckMed ?? '—'}p · P90 ${v.truckP90 ?? '—'}p · SLA ${v.slaPct ?? '—'}%</span></div>
                   <div class="sw-hbar-rail"><div class="sw-hbar-fill" style="width:${Math.max(8, pct)}%;background:${col};"></div></div>
                 </div>`;
-              }).join('') : '<div style="color:var(--sw-muted);text-align:center;">Chưa có dữ liệu đầu kéo live.</div>'}
+              }).join('') : '<div style="color:var(--sw-muted);text-align:center;font-weight:700;">Chưa có dữ liệu đầu kéo đang chạy.</div>'}
             </div>
           </div>
 
           <div class="sw-card">
-            <div class="sw-card-h"><h3>🕒 Tàu Sắp cập Cảng Tân Vũ (24h tới)</h3><span class="sw-tag warn">${upcomingList.length} chuyến</span></div>
+            <div class="sw-card-h"><h3>🕒 Tàu Sắp cập Tân Vũ</h3><span class="sw-tag warn">${upcomingList.length} chuyến</span></div>
             <div style="overflow:auto;flex:1;">
               <table class="sw-mini-tbl">
                 <thead><tr><th>Tàu</th><th>Cầu</th><th class="num">ETB</th><th class="num">LOA / Mớn</th></tr></thead>
                 <tbody>
                   ${upcomingList.length ? upcomingList.map(u => `
                     <tr>
-                      <td><b>${escS(u.vessel)}</b></td>
+                      <td><b>${escS(u.vessel_name || u.vessel)}</b></td>
                       <td><span class="sw-tag">${escS(u.berth || 'TV')}</span></td>
                       <td class="num">${HubKpiDashboard.fmtDateTimeShort(u.etb)}</td>
                       <td class="num">${u.loa || '—'}m · ${u.draft || '—'}m</td>
-                    </tr>`).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--sw-muted);padding:16px;">Chưa có thêm tàu container dự kiến cập trong 24h tới.</td></tr>'}
+                    </tr>`).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--sw-muted);padding:16px;">Chưa có tàu sắp cập trong 24h tới.</td></tr>'}
                 </tbody>
               </table>
             </div>
@@ -21297,10 +21667,10 @@ window.HubShowWall = (() => {
       </div>`;
   }
 
-  // ---- SCENE 4: 3D VESSEL HOLD EMBED + LIVE SIDE KPI RAIL ----
-  function renderScene4Hold3D() {
+  // ---- SCENE 5: 3D HẦM TÀU ----
+  function renderScene5Hold3D() {
     const s = HubKpiDashboard.lastSummary || {};
-    const vList = s.vesselsDetailed || [];
+    const vList = (s.vesselsDetailed && s.vesselsDetailed.length) ? s.vesselsDetailed : (s.vesselsRecentDone || []);
     const pick = vList.find(v => v.session_id === st.selected3dVessel) || vList[0] || null;
     if (pick) st.selected3dVessel = pick.session_id;
     const theme = st.wallTheme === 'dark' ? 'dark' : 'light';
@@ -21322,8 +21692,8 @@ window.HubShowWall = (() => {
           </div>
           <div class="sw-side-rail">
             <div class="sw-card" style="flex:0 0 auto;">
-              <div class="sw-card-h"><h3>🧊 3D Hầm Tàu Trực quan</h3><span class="sw-tag ok">${vList.length} tàu tại cầu</span></div>
-              <div style="font-size:11.5px;color:var(--sw-muted);line-height:1.4;">Bấm chọn bất kỳ tàu bên dưới để chuyển ngay góc nhìn 3D Hầm Tàu (tự xoay &amp; tự chuyển tàu mỗi 3 phút).</div>
+              <div class="sw-card-h"><h3>🧊 3D Hầm Tàu</h3><span class="sw-tag ok">${vList.length} tàu</span></div>
+              <div style="font-size:11.5px;color:var(--sw-muted);line-height:1.4;">Tự xoay 3D &amp; chuyển tàu mỗi 3 phút. Bấm chọn nhanh tàu bên dưới để soi hầm.</div>
             </div>
             ${vList.length ? vList.map(v => `
               <div class="sw-vsl-pick ${pick && pick.session_id === v.session_id ? 'active' : ''}" onclick="HubShowWall.select3dVessel('${escS(v.session_id)}')">
@@ -21338,44 +21708,59 @@ window.HubShowWall = (() => {
                   <span>⏳ Chờ: <b style="color:${Number(v.waitPct)>=25?'#ef4444':'#10b981'};">${v.waitPct ?? '—'}%</b></span>
                   <span>🚛 Xe: ${v.truckMed ?? '—'}p (SLA ${v.slaPct ?? '—'}%)</span>
                 </div>
-              </div>`).join('') : '<div class="sw-card" style="color:var(--sw-muted);text-align:center;">Chưa có tàu đang làm hàng.</div>'}
+              </div>`).join('') : '<div class="sw-card" style="color:var(--sw-muted);text-align:center;">Chưa có dữ liệu tàu 3D.</div>'}
           </div>
         </div>
       </div>`;
   }
 
-  // ---- SCENE 5: 3D CONTAINER YARD LIVE (APP 3) + SIDE YARD KPI RAIL ----
-  function renderScene5Yard3D() {
+  // ---- SCENE 6: 3D BÃI CONTAINER (SSO CHUẨN PORTAL_AUTH_SYNC + MỞ THẲNG TAB 3D!) ----
+  function pushYardWallSsoAnd3D(fr) {
+    if (!fr || !fr.contentWindow) return;
+    try {
+      if (window.HubAuth && HubAuth.session) {
+        const caps = HubAuth.getCapabilities(HubAuth.session);
+        const enrichedSession = {
+          ...HubAuth.session,
+          capabilities: caps,
+          hub_url: window.location.origin
+        };
+        let yardRole = YARD_ROLE_MAP[HubAuth.session.role_code] || 'VIEWER';
+        if (!caps.can_use_bot && !caps.can_edit_data) yardRole = 'VIEWER';
+        fr.contentWindow.postMessage({
+          type: 'PORTAL_AUTH_SYNC',
+          token: HubAuth.getYardBotToken() || HubAuth.session.token || '',
+          hub_url: window.location.origin,
+          capabilities: caps,
+          session: enrichedSession,
+          user: { ...enrichedSession, role: yardRole }
+        }, '*');
+      }
+      fr.contentWindow.postMessage({ type: 'PORTAL_SWITCH_TAB', tab: 'tab3d', startTour: true }, '*');
+    } catch (_) {}
+  }
+
+  function renderScene6Yard3D() {
     const s = HubKpiDashboard.lastSummary || {};
     const waitEq = s.waitEquip || {};
     const hotBlks = Array.isArray(s.hotBlocks) ? s.hotBlocks.slice(0, 6) : [];
     const yardBase = (window.HubFrames && HubFrames.urls && HubFrames.urls.yard) ? HubFrames.urls.yard : CFG.DEFAULT_URLS.yard;
     const sep = yardBase.includes('?') ? '&' : '?';
     const yardSrc = `${yardBase}${sep}tab=tab3d&wall300=1`;
+    st.yardAcked = false;
 
     setTimeout(() => {
       const fr = document.getElementById('swYard3dFrame');
       if (!fr) return;
-      const sendYard3dInit = () => {
-        try {
-          if (window.HubAuth && HubAuth.session && fr.contentWindow) {
-            fr.contentWindow.postMessage({
-              type: 'CHP_AUTH_SYNC',
-              username: HubAuth.session.username,
-              full_name: HubAuth.session.full_name,
-              role: YARD_ROLE_MAP[HubAuth.session.role] || 'VIEWER',
-              hub_role: HubAuth.session.role,
-              token: HubAuth.getYardBotToken ? HubAuth.getYardBotToken() : ''
-            }, '*');
-          }
-          if (fr.contentWindow) {
-            fr.contentWindow.postMessage({ type: 'PORTAL_SWITCH_TAB', tab: 'tab3d', startTour: true }, '*');
-          }
-        } catch (_) {}
-      };
       fr.onload = () => {
-        sendYard3dInit();
-        setTimeout(sendYard3dInit, 1800);
+        pushYardWallSsoAnd3D(fr);
+        [400, 1100, 2400, 4200].forEach(ms => {
+          setTimeout(() => {
+            if (!st.open || st.sceneIdx !== 5) return;
+            const fNow = document.getElementById('swYard3dFrame');
+            if (fNow) pushYardWallSsoAnd3D(fNow);
+          }, ms);
+        });
       };
     }, 30);
 
@@ -21387,12 +21772,12 @@ window.HubShowWall = (() => {
           </div>
           <div class="sw-side-rail">
             <div class="sw-hero c-amber" style="min-height:auto;padding:12px 14px;">
-              <div class="sw-hero-top"><span>🧱 TỒN BÃI TÂN VŨ LIVE</span><span class="sw-hero-pill">${s.yardOccPct ?? '—'}%</span></div>
+              <div class="sw-hero-top"><span>🧱 TỒN BÃI TÂN VŨ</span><span class="sw-hero-pill">${s.yardOccPct ?? '—'}%</span></div>
               <div class="sw-hero-val" style="font-size:clamp(22px,1.9vw,36px);">${fmtN(s.totalTeu)} TEU</div>
               <div class="sw-hero-sub"><span>${fmtN(s.totalCont)} cont · TB ${s.avgTier ?? '—'} tầng · Lưu ${s.avgDwell ?? '—'} ngày</span></div>
             </div>
             <div class="sw-card" style="flex:0 0 auto;">
-              <div class="sw-card-h"><h3>⚙️ Chỉ số Bãi &amp; Cổng Realtime</h3><span class="sw-tag ok">${s.trucksActive ?? 0} xe cổng</span></div>
+              <div class="sw-card-h"><h3>⚙️ Chỉ số Bãi &amp; Cổng</h3><span class="sw-tag ok">${s.trucksActive ?? 0} xe cổng</span></div>
               <div class="sw-gauge-grid">
                 ${svgArcGauge('Mật độ Bãi', s.yardOccPct, Number(s.yardOccPct)>=80?'#ef4444':'#10b981', `${fmtN(s.free20)} / ${fmtN(s.free40)} trống`)}
                 ${svgArcGauge('Đảo chuyển ngày', s.rehandlePct, Number(s.rehandlePct)>=40?'#ef4444':'#8b5cf6', `${fmtN(s.rehandleAll)}/${fmtN(s.jobsTotal)}`)}
@@ -21403,7 +21788,7 @@ window.HubShowWall = (() => {
               </div>
             </div>
             <div class="sw-card" style="flex:1 1 auto;">
-              <div class="sw-card-h"><h3>🔥 Block mật độ cao (≥85%)</h3><span class="sw-tag ${hotBlks.length ? 'crit' : 'ok'}">${s.over85Cnt || 0} block</span></div>
+              <div class="sw-card-h"><h3>🔥 Block mật độ cao</h3><span class="sw-tag ${hotBlks.length ? 'crit' : 'ok'}">${s.over85Cnt || 0} block ≥85%</span></div>
               <div class="sw-hbar-list">
                 ${hotBlks.length ? hotBlks.map(hb => {
                   const p = Math.min(100, Number(hb.occPct || hb.occ || 0));
@@ -21427,15 +21812,34 @@ window.HubShowWall = (() => {
       b.classList.toggle('active', Number(b.dataset.sc) === st.sceneIdx);
     });
     const hdr = document.getElementById('swHeaderTitle');
-    if (hdr) hdr.textContent = `CẢNG HẢI PHÒNG · ${SCENES[st.sceneIdx].name.toUpperCase()}`;
+    if (hdr) hdr.textContent = SCENES[st.sceneIdx].name;
 
-    if (st.sceneIdx === 0) stage.innerHTML = renderScene1BI();
-    else if (st.sceneIdx === 1) stage.innerHTML = renderScene2Gantt7();
-    else if (st.sceneIdx === 2) stage.innerHTML = renderScene3TanVuBerth();
-    else if (st.sceneIdx === 3) stage.innerHTML = renderScene4Hold3D();
-    else stage.innerHTML = renderScene5Yard3D();
+    if (st.sceneIdx === 0) stage.innerHTML = renderScene1Region();
+    else if (st.sceneIdx === 1) stage.innerHTML = renderScene2TanVu();
+    else if (st.sceneIdx === 2) stage.innerHTML = renderScene3Gantt7();
+    else if (st.sceneIdx === 3) stage.innerHTML = renderScene4TanVuQuay();
+    else if (st.sceneIdx === 4) stage.innerHTML = renderScene5Hold3D();
+    else stage.innerHTML = renderScene6Yard3D();
 
     updateTickerRibbon();
+  }
+
+  // Đảo thẻ phụ tự động (mỗi 7s: đảo tàu tại cầu Tân Vũ ở Trang 2 & đảo tiêu chí so sánh DWT/LOA/Port Stay/Mớn ở Trang 1)
+  function stepSubRotations() {
+    if (!st.open || st.paused || document.hidden) return;
+    const s = HubKpiDashboard.lastSummary || {};
+    if (st.sceneIdx === 0) {
+      st.regionMetricIdx = (st.regionMetricIdx + 1) % REGION_METRICS.length;
+      const box = document.getElementById('swRegionCompareCard');
+      if (box) box.innerHTML = buildRegionalComparisonHtml(s);
+    } else if (st.sceneIdx === 1) {
+      const ships = getTanVuLiveHeroShips(s);
+      if (ships.length > 1) {
+        st.heroShipIdx = (st.heroShipIdx + 1) % ships.length;
+        const heroEl = document.getElementById('swTanVuShipHero');
+        if (heroEl) heroEl.innerHTML = buildTanVuShipHeroHtml(s);
+      }
+    }
   }
 
   async function refreshData(manual = false) {
@@ -21445,11 +21849,10 @@ window.HubShowWall = (() => {
       if (window.HubMasterKpi && typeof HubMasterKpi.ensureLoaded === 'function') tasks.push(HubMasterKpi.ensureLoaded(manual));
       await Promise.allSettled(tasks);
       if (st.open) {
-        // Chỉ re-render trực tiếp trên cảnh SVG/Data (0, 1, 2); giữ nguyên iframe 3D (3, 4) để không bị giật camera!
-        if (st.sceneIdx <= 2) renderCurrentScene();
+        if (st.sceneIdx <= 3) renderCurrentScene();
         else updateTickerRibbon();
       }
-      if (manual) toast('✅ Đã làm mới toàn bộ số liệu Trình chiếu 300 inch!', 'ok');
+      if (manual) toast('✅ Đã làm mới toàn bộ số liệu trình chiếu!', 'ok');
     } catch (_) {}
   }
 
@@ -21457,8 +21860,8 @@ window.HubShowWall = (() => {
     st.sceneIdx = ((idx % SCENES.length) + SCENES.length) % SCENES.length;
     armRotationTimer();
     renderCurrentScene();
-    if (st.sceneIdx === 1 && !st.berth7d.vessels.length) {
-      fetch7DayBerths(true).then(() => { if (st.open && st.sceneIdx === 1) renderCurrentScene(); });
+    if (st.sceneIdx === 2 && !st.berth7d.vessels.length) {
+      fetch7DayBerths(true).then(() => { if (st.open && st.sceneIdx === 2) renderCurrentScene(); });
     }
   }
 
@@ -21490,17 +21893,29 @@ window.HubShowWall = (() => {
     const tb = document.getElementById('swThemeBtn');
     if (tb) tb.textContent = st.wallTheme === 'dark' ? '☀️ Sáng' : '🌌 Tối';
     try { localStorage.setItem('chp_show_wall_theme', st.wallTheme); } catch (_) {}
-    if (st.sceneIdx === 3) renderCurrentScene();
+    if (st.sceneIdx === 4) renderCurrentScene();
   }
 
   function setGanttFilter(f) {
     st.ganttFilter = f || 'CHP';
-    if (st.sceneIdx === 1) renderCurrentScene();
+    if (st.sceneIdx === 2) renderCurrentScene();
+  }
+
+  function setRegionMetric(idx) {
+    st.regionMetricIdx = ((Number(idx) || 0) % REGION_METRICS.length + REGION_METRICS.length) % REGION_METRICS.length;
+    const box = document.getElementById('swRegionCompareCard');
+    if (box) box.innerHTML = buildRegionalComparisonHtml(HubKpiDashboard.lastSummary || {});
+  }
+
+  function setHeroShip(idx) {
+    st.heroShipIdx = Math.max(0, Number(idx) || 0);
+    const heroEl = document.getElementById('swTanVuShipHero');
+    if (heroEl) heroEl.innerHTML = buildTanVuShipHeroHtml(HubKpiDashboard.lastSummary || {});
   }
 
   function select3dVessel(sid) {
     st.selected3dVessel = sid || '';
-    if (st.sceneIdx === 3) renderCurrentScene();
+    if (st.sceneIdx === 4) renderCurrentScene();
   }
 
   function toggleFullscreen() {
@@ -21512,11 +21927,23 @@ window.HubShowWall = (() => {
     }
   }
 
+  function onWallMessage(ev) {
+    const d = ev && ev.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'YARD_AUTH_ACK' || (d.type === 'CHP_AUTH_ACK' && d.app === 'YARD_3D')) {
+      st.yardAcked = true;
+      const fr = document.getElementById('swYard3dFrame');
+      if (fr && fr.contentWindow && st.open && st.sceneIdx === 5) {
+        try { fr.contentWindow.postMessage({ type: 'PORTAL_SWITCH_TAB', tab: 'tab3d', startTour: true }, '*'); } catch (_) {}
+      }
+    }
+  }
+
   function onWallKeydown(e) {
     if (!st.open) return;
-    if (e.key === 'Escape') { close(); }
-    else if (e.key === 'ArrowRight') { nextScene(false); }
-    else if (e.key === 'ArrowLeft') { goScene(st.sceneIdx - 1); }
+    if (e.key === 'Escape') close();
+    else if (e.key === 'ArrowRight') nextScene(false);
+    else if (e.key === 'ArrowLeft') goScene(st.sceneIdx - 1);
     else if (e.key === ' ' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) { e.preventDefault(); togglePause(); }
     else if (e.key === 'f' || e.key === 'F') { if (!/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) toggleFullscreen(); }
   }
@@ -21535,6 +21962,8 @@ window.HubShowWall = (() => {
     st.open = true;
     st.paused = false;
     st.bag = [];
+    st.heroShipIdx = 0;
+    st.regionMetricIdx = 0;
     st.sceneIdx = Math.max(0, Math.min(SCENES.length - 1, Number(startScene) || 0));
     ov.classList.add('open');
     document.body.style.overflow = 'hidden';
@@ -21545,9 +21974,12 @@ window.HubShowWall = (() => {
 
     if (st.tickTimer) clearInterval(st.tickTimer);
     st.tickTimer = setInterval(updateCountdownUI, 1000);
+    if (st.subRotTimer) clearInterval(st.subRotTimer);
+    st.subRotTimer = setInterval(stepSubRotations, 8000);
     if (st.refreshTimer) clearInterval(st.refreshTimer);
     st.refreshTimer = setInterval(() => { if (st.open && !document.hidden) refreshData(false); }, 90000);
     window.addEventListener('keydown', onWallKeydown);
+    window.addEventListener('message', onWallMessage);
   }
 
   function close() {
@@ -21556,8 +21988,10 @@ window.HubShowWall = (() => {
     if (ov) ov.classList.remove('open');
     document.body.style.overflow = '';
     if (st.tickTimer) { clearInterval(st.tickTimer); st.tickTimer = null; }
+    if (st.subRotTimer) { clearInterval(st.subRotTimer); st.subRotTimer = null; }
     if (st.refreshTimer) { clearInterval(st.refreshTimer); st.refreshTimer = null; }
     window.removeEventListener('keydown', onWallKeydown);
+    window.removeEventListener('message', onWallMessage);
     if (document.fullscreenElement && document.exitFullscreen) {
       document.exitFullscreen().catch(() => {});
     }
@@ -21565,7 +21999,7 @@ window.HubShowWall = (() => {
     if (stage) stage.innerHTML = '';
   }
 
-  return { open, close, goScene, nextScene, setCadence, togglePause, toggleWallTheme, setGanttFilter, select3dVessel, toggleFullscreen, refreshData };
+  return { open, close, goScene, nextScene, setCadence, togglePause, toggleWallTheme, setGanttFilter, setRegionMetric, setHeroShip, select3dVessel, toggleFullscreen, refreshData };
 })();
 </script>
 
