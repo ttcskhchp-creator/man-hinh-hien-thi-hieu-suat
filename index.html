@@ -2176,6 +2176,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
                 <button type="button" class="bot-btn warning" data-fleet-cmd="1" data-fleet-bot="BOT_YARD" onclick="BotFleet.dispatchKey('STOP_B2',['14','3'],'BOT_YARD')"><span class="fleet-key-tag">14·3</span>⏹ B2</button>
                 <button type="button" class="bot-btn warning" data-fleet-cmd="1" data-fleet-bot="BOT_CSKH" onclick="BotFleet.dispatchKey('STOP_B3',['14','4'],'BOT_CSKH')"><span class="fleet-key-tag">14·4</span>⏹ B3</button>
                 <button type="button" class="bot-btn warning" data-fleet-cmd="1" data-fleet-admin="1" onclick="BotFleet.dispatchKey('CLEAR_LOCK',['12','2'],'SYSTEM')" title="Gỡ khóa điều phối khẩn cấp (--clear-lock)"><span class="fleet-key-tag">12·2</span>🔓 Khóa</button>
+                <button type="button" class="bot-btn danger" data-fleet-cmd="1" data-fleet-admin="1" onclick="BotFleet.rebootTargetPc()" title="Khởi động lại nhanh máy tính Windows đang chọn (dừng sạch Bot, nhả Lease rồi Reboot sau 6s — chỉ Admin)"><span class="fleet-key-tag">PC</span>💻 Reset máy</button>
               </div>
 
               <details class="bot-more">
@@ -11571,8 +11572,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       const isHighAdmin = ['SUPER_ADMIN', 'OPS_ADMIN'].includes(HubAuth.session?.role_code);
       const forceLease = isHighAdmin && Boolean($('fleetForceLease')?.checked);
 
-      if (actionCode === 'CLEAR_LOCK' && !isHighAdmin) {
-        toast('⛔ Chỉ SUPER_ADMIN / OPS_ADMIN được gỡ khóa OM từ xa.', 'err');
+      if ((actionCode === 'CLEAR_LOCK' || actionCode === 'REBOOT_PC') && !isHighAdmin) {
+        toast('⛔ Chỉ SUPER_ADMIN / OPS_ADMIN được thực hiện thao tác hệ thống từ xa này.', 'err');
         return;
       }
       if (!HubAuth.session || HubAuth.isViewer() || (!HubAuth.hasPerm('*') && !HubAuth.hasPerm('RUN_BOT'))) {
@@ -11605,6 +11606,28 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       } catch (e) {
         toast('Lỗi đẩy phím cụm máy: ' + (e.message || e), 'err');
       }
+    },
+
+    async rebootTargetPc() {
+      if (this.missingSql) {
+        toast('Chưa chạy 04_CHP_BOT_FLEET_COORDINATOR.sql trên Supabase Chính!', 'err');
+        return;
+      }
+      const isHighAdmin = ['SUPER_ADMIN', 'OPS_ADMIN'].includes(HubAuth.session?.role_code);
+      if (!isHighAdmin) {
+        toast('⛔ Chỉ SUPER_ADMIN / OPS_ADMIN được phép Reset nhanh máy tính từ xa.', 'err');
+        return;
+      }
+      const targetNode = $('fleetTargetNode')?.value || 'ANY';
+      if (targetNode === 'ANY') {
+        toast('⚠️ Vui lòng chọn đích danh 1 máy tính trong ô "Máy đích" trước khi bấm Reset máy!', 'err');
+        const sel = $('fleetTargetNode');
+        if (sel) sel.focus();
+        return;
+      }
+      const okConfirm = confirm(`⚠️ XÁC NHẬN RESET NHANH MÁY TÍNH [${targetNode}]?\n\n• Agent sẽ tự dừng sạch các Bot trên máy này, nhả Lease (máy dự phòng tự tiếp quản nếu bật Failover) và khởi động lại Windows sau 6 giây.\n• Lưu ý: Hãy bật sẵn mục [11] Tự khởi động ngầm cùng Windows trên máy trạm để Bot tự chạy lại sau khi máy lên.`);
+      if (!okConfirm) return;
+      await this.dispatchKey('REBOOT_PC', ['REBOOT_PC'], 'SYSTEM', { delay_sec: 6 }, true);
     },
 
     sendTailLog() {
@@ -14761,15 +14784,17 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       this.applyCardSeverity('kpiCardBerthEff', 'kpiSevBerthEff', sevBerth);
       this.setCardText('hkBerthEffPct', `${s.phpBerthUtilPct.toFixed(1)}%`);
       if ($('hkBerthEffPct')) $('hkBerthEffPct').style.color = berthCol;
-      this.setCardText('hkBerthBusyChip', `${s.phpBusyBerths}/${s.phpTotalBerths} cầu`);
+      const phpCalls24h = (s.phpBerthRows || []).reduce((a, r) => a + (Number(r.calls24h) || 0), 0);
+      const phpCapHrs24 = (s.phpTotalBerths || 14) * 24;
+      this.setCardText('hkBerthBusyChip', `${phpCalls24h} lượt · ${s.phpOccHours24h}h/${phpCapHrs24}h`);
       if ($('hkBerthEffBar')) {
         $('hkBerthEffBar').style.width = `${Math.min(100, s.phpBerthUtilPct)}%`;
         $('hkBerthEffBar').style.background = berthCol;
       }
       const bRowBy = (pk) => (s.phpBerthRows || []).find(r => r.port === pk);
       const rTv = bRowBy('TÂN VŨ'), rHt = bRowBy('HTIT'), rDv = bRowBy('ĐÌNH VŨ'), rCv = bRowBy('CHÙA VẼ');
-      const stayLabel = s.phpAvgStayHrs > 0 ? `TB ${s.phpAvgStayHrs}h · ` : '';
-      this.setCardText('hkBerthEffSub', `${stayLabel}TV:${rTv?.busyNow || 0}/5 · HTIT:${rHt?.busyNow || 0}/2 · ĐV:${rDv?.busyNow || 0}/2 · CV:${rCv?.busyNow || 0}/5`);
+      const stayLabel = s.phpAvgStayHrs > 0 ? `Stay TB ${s.phpAvgStayHrs}h · ` : '';
+      this.setCardText('hkBerthEffSub', `${stayLabel}TV:${rTv?.calls24h || 0}l (${rTv?.occHours24h || 0}h) · HTIT:${rHt?.calls24h || 0}l (${rHt?.occHours24h || 0}h) · ĐV:${rDv?.calls24h || 0}l · CV:${rCv?.calls24h || 0}l`);
 
       // 4. Toàn khu vực Cảng Hải Phòng (Lạch Huyện · Đình Vũ · Sông Cấm + Thị phần CHP)
       this.setCardText('hkAreaWorking', `${this.fmtNum(s.areaWorking)} tàu làm hàng`);
@@ -21189,10 +21214,12 @@ window.HubShowWall = (() => {
           port: k, berthCount: a.berthCount, calls: a.calls,
           utilPct: capH > 0 ? Number(Math.min(100, (a.occHrs / capH) * 100).toFixed(1)) : 0,
           avgStayHrs: a.stayCnt > 0 ? Number((a.staySum / a.stayCnt).toFixed(1)) : 0,
-          occHrs: Number(a.occHrs.toFixed(1))
+          occHrs: Number(a.occHrs.toFixed(1)),
+          capHrs: Math.round(capH)
         };
       });
       const phpOccSum = phpBerthRows.reduce((s, x) => s + x.occHrs, 0);
+      const phpCapHrs30d = Math.round(14 * periodHrs);
       const phpUtil30d = Number(Math.min(100, (phpOccSum / (14 * periodHrs)) * 100).toFixed(1));
       const phpStayDen = phpBerthRows.reduce((s, x) => s + (x.avgStayHrs > 0 ? x.calls : 0), 0);
       const phpAvgStay30d = phpStayDen > 0 ? Number((phpBerthRows.reduce((s, x) => s + (x.avgStayHrs * x.calls), 0) / phpStayDen).toFixed(1)) : 0;
@@ -21201,7 +21228,7 @@ window.HubShowWall = (() => {
         fromIso, toIso,
         portCalls, areaCalls, portLoa, areaLoa, portDwt, areaDwt, portLarge300,
         phpSharePct: areaCalls > 0 ? Number(((portCalls / areaCalls) * 100).toFixed(1)) : 0,
-        zoneCnt, phpBerthRows, phpUtil30d, phpAvgStay30d, phpOccHrs: Number(phpOccSum.toFixed(1)),
+        zoneCnt, phpBerthRows, phpUtil30d, phpAvgStay30d, phpOccHrs: Number(phpOccSum.toFixed(1)), phpCapHrs: phpCapHrs30d,
         maxLoaShip, maxDraftShip,
         vessels: normalizedVessels
       };
@@ -21333,7 +21360,9 @@ window.HubShowWall = (() => {
     const phpShareVal  = is30d ? r30.phpSharePct : (s.phpSharePct ?? '—');
     const phpUtilVal   = is30d ? r30.phpUtil30d : (s.phpBerthUtilPct ?? '—');
     const phpStayVal   = is30d ? r30.phpAvgStay30d : (s.phpAvgStayHrs ?? '—');
-    const phpOccVal    = is30d ? r30.phpOccHrs : (s.phpOccHours24h ?? '—');
+    const phpOccVal    = is30d ? r30.phpOccHrs : (s.phpOccHours24h ?? 0);
+    const phpCapVal    = is30d ? (r30.phpCapHrs || 10080) : ((s.phpTotalBerths || 14) * 24);
+    const phpCallsVal  = is30d ? (r30.phpBerthRows || []).reduce((a, r) => a + (Number(r.calls) || 0), 0) : (Array.isArray(s.phpBerthRows) ? s.phpBerthRows : []).reduce((a, r) => a + (Number(r.calls24h) || 0), 0);
 
     return `
       <div class="sw-scene-fade">
@@ -21367,9 +21396,9 @@ window.HubShowWall = (() => {
             </div>
           </div>
           <div class="sw-hero c-purple">
-            <div class="sw-hero-top"><span>⚓ HIỆU SUẤT BẾN</span><span class="sw-hero-pill">${is30d ? 'TB 30 ngày' : `${s.phpBusyBerths ?? 0}/${s.phpTotalBerths ?? 14} cầu`}</span></div>
+            <div class="sw-hero-top"><span>⚓ HIỆU SUẤT BẾN</span><span class="sw-hero-pill">${fmtN(phpCallsVal)} lượt · ${is30d ? '30 ngày' : '24h'}</span></div>
             <div class="sw-hero-val">${phpUtilVal}%</div>
-            <div class="sw-hero-sub"><span>⏱ Stay TB: ${phpStayVal} giờ</span><span>🕒 Chiếm cầu: ${fmtN(phpOccVal)} giờ</span></div>
+            <div class="sw-hero-sub"><span>🕒 Chiếm cầu: <b>${fmtD1(phpOccVal)}h / ${fmtN(phpCapVal)}h</b></span><span>⏱ Stay TB: ${phpStayVal}h${!is30d ? ` · Đang cầu: ${s.phpBusyBerths ?? 0}/${s.phpTotalBerths ?? 14}` : ''}</span></div>
           </div>
           <div class="sw-hero c-green">
             <div class="sw-hero-top"><span>⚖️ TRỌNG TẢI &amp; KÍCH THƯỚC KHU VỰC</span><span class="sw-hero-pill">LOA ${fmtN(sumLoaArea)}m</span></div>
@@ -21392,14 +21421,18 @@ window.HubShowWall = (() => {
               <div class="sw-card-h"><h3>🏛️ Hiệu suất Cầu bến Cảng Hải Phòng</h3><span class="sw-tag ok">${is30d ? '30 ngày' : 'Hôm nay'} · TB ${phpUtilVal}%</span></div>
               <div class="sw-hbar-list">
                 ${(phpRows.length ? phpRows : [
-                  { port: 'HTIT', berthCount: 2, busyNow: 0, util24hPct: 0, avgStayHrs: 0 },
-                  { port: 'TÂN VŨ', berthCount: 5, busyNow: 0, util24hPct: 0, avgStayHrs: 0 },
-                  { port: 'ĐÌNH VŨ', berthCount: 2, busyNow: 0, util24hPct: 0, avgStayHrs: 0 },
-                  { port: 'CHÙA VẼ', berthCount: 5, busyNow: 0, util24hPct: 0, avgStayHrs: 0 }
+                  { port: 'HTIT', berthCount: 2, busyNow: 0, calls24h: 0, occHours24h: 0, capHrs24: 48, util24hPct: 0, avgStayHrs: 0 },
+                  { port: 'TÂN VŨ', berthCount: 5, busyNow: 0, calls24h: 0, occHours24h: 0, capHrs24: 120, util24hPct: 0, avgStayHrs: 0 },
+                  { port: 'ĐÌNH VŨ', berthCount: 2, busyNow: 0, calls24h: 0, occHours24h: 0, capHrs24: 48, util24hPct: 0, avgStayHrs: 0 },
+                  { port: 'CHÙA VẼ', berthCount: 5, busyNow: 0, calls24h: 0, occHours24h: 0, capHrs24: 120, util24hPct: 0, avgStayHrs: 0 }
                 ]).map((r, i) => {
                   const cols = ['#0284c7', '#10b981', '#f59e0b', '#8b5cf6'];
                   const pct = Math.min(100, Number(is30d ? r.utilPct : r.util24hPct) || 0);
-                  const meta = is30d ? `${r.calls} lượt · Stay ${r.avgStayHrs || '—'}h` : `${r.busyNow}/${r.berthCount} cầu · Stay ${r.avgStayHrs || '—'}h`;
+                  const callsCnt = is30d ? (Number(r.calls) || 0) : (Number(r.calls24h) || 0);
+                  const occH = is30d ? (Number(r.occHrs) || 0) : (Number(r.occHours24h) || 0);
+                  const capH = is30d ? (Number(r.capHrs) || (r.berthCount * 720)) : (Number(r.capHrs24) || (r.berthCount * 24));
+                  const liveTag = (!is30d && Number(r.busyNow) > 0) ? ` · Đang cầu: ${r.busyNow}` : '';
+                  const meta = `${callsCnt} lượt · ${fmtD1(occH)}h / ${fmtN(capH)}h · Stay TB ${r.avgStayHrs || '—'}h${liveTag}`;
                   return `<div class="sw-hbar-item">
                     <div class="sw-hbar-top"><span>⚓ <b>${escS(r.port)}</b> <small style="color:var(--sw-muted);">(${meta})</small></span><span style="font-family:monospace;color:${cols[i % 4]};">${pct}%</span></div>
                     <div class="sw-hbar-rail"><div class="sw-hbar-fill" style="width:${Math.max(4, pct)}%;background:${cols[i % 4]};"></div></div>
