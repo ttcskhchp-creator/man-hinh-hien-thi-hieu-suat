@@ -1048,8 +1048,16 @@ body.role-viewer .hub-move-pill { cursor: default !important; }
 body.role-viewer .hub-berth-slot { cursor: default !important; }
 body.role-viewer .hub-berth-acts .primary { display: none !important; }
 body.role-viewer .internal-center-only { display: none !important; }
+body:not(.can-internal-any) .internal-center-only,
+body:not(.can-internal-any) #sideInternalWrap,
+body:not(.can-internal-any) #cardHubInternalCenter { display: none !important; }
+body:not(.can-internal-cskh-monthly) .internal-cskh-monthly-only { display: none !important; }
+body:not(.can-bot-admin) .bot-admin-only,
+body:not(.can-bot-admin) #view-bots { display: none !important; }
+body:not(.can-ctrl-or-admin) .ctrl-admin-sec-only { display: none !important; }
 body:not(.can-admin-audit) .admin-audit-only { display: none !important; }
 body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
+.perm-hidden { display: none !important; }
 
 /* ==================== v19.19: KHU VỰC NỘI BỘ TRUNG TÂM (CSKH 24/7 · BC TỔNG HỢP THÁNG · DSU) ==================== */
 .hub-internal-grid {
@@ -1641,8 +1649,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         </button>
       </div>
 
-      <div class="hub-sec-lbl">Điều khiển &amp; Quản trị</div>
-      <button type="button" class="hub-nav-btn" data-tab="bots" onclick="HubUI.switchTab('bots')">
+      <div class="hub-sec-lbl ctrl-admin-sec-only">Điều khiển &amp; Quản trị</div>
+      <button type="button" class="hub-nav-btn bot-admin-only" id="navBotsBtn" data-tab="bots" onclick="HubUI.switchTab('bots')">
         <span>🤖</span><span>Ra lệnh Hệ thống 3 Bot</span><span class="hub-nav-pill" id="navBotQueuePill">0</span>
       </button>
       <button type="button" class="hub-nav-btn admin-audit-only" data-tab="admin" id="navAdminBtn" onclick="HubUI.switchTab('admin')">
@@ -2710,7 +2718,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         <label>Phân quyền chi tiết cho từng tài khoản (Mặc định Sửa · Xóa · Setting App 3 từ cấp OPS_ADMIN trở lên — Admin có thể tích riêng cho từng người)</label>
         <div class="chk-row" id="umCapsRow">
           <label class="chk-pill"><input type="checkbox" id="umCapView" value="VIEW_OPS" checked /> 👁️ Được Xem</label>
-          <label class="chk-pill"><input type="checkbox" id="umCapBot" value="RUN_BOT" checked /> 🤖 Dùng Bot</label>
+          <label class="chk-pill"><input type="checkbox" id="umCapBot" value="RUN_BOT" /> 🤖 Dùng Bot (Chỉ Admin)</label>
           <label class="chk-pill"><input type="checkbox" id="umCapEdit" value="EDIT_DATA" /> ✏️ Sửa dữ liệu</label>
           <label class="chk-pill"><input type="checkbox" id="umCapDelete" value="DELETE_DATA" /> 🗑️ Xóa dữ liệu</label>
           <label class="chk-pill"><input type="checkbox" id="umCapApp3Set" value="APP3_SETTINGS" /> ⚙️ Setting App 3</label>
@@ -2729,12 +2737,13 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           <label class="chk-pill"><input type="checkbox" value="BERTH_DAILY" checked /> 🚢 Lịch tàu &amp; Cầu bến</label>
           <label class="chk-pill"><input type="checkbox" value="VESSEL_EXPORT" checked /> 📦 Điều độ Hàng Xuất</label>
           <label class="chk-pill"><input type="checkbox" value="YARD_3D" checked /> 🧱 Giám sát Bãi 2D/3D</label>
-          <label class="chk-pill"><input type="checkbox" value="CSKH_PORTAL" checked /> 🎧 CSKH 24/7 (Nội bộ)</label>
-          <label class="chk-pill"><input type="checkbox" value="MONTHLY_REPORT" checked /> 📊 Báo cáo Tháng (Nội bộ)</label>
+          <label class="chk-pill"><input type="checkbox" value="CSKH_PORTAL" /> 🎧 CSKH 24/7 (Nội bộ)</label>
+          <label class="chk-pill"><input type="checkbox" value="MONTHLY_REPORT" /> 📊 Báo cáo Tháng (Nội bộ)</label>
+          <label class="chk-pill"><input type="checkbox" value="DSU_WORK" /> 📋 DSU Công việc &amp; Chat (Nội bộ)</label>
         </div>
       </div>
       <div class="field">
-        <label>Phạm vi Bot được ra lệnh (allowed_bots)</label>
+        <label>Phạm vi Bot được ra lệnh (Chỉ cấp Admin: SUPER_ADMIN / OPS_ADMIN)</label>
         <div class="chk-row" id="umBotsRow">
           <label class="chk-pill"><input type="checkbox" value="BOT_VESSEL" checked /> Bot 1 (Tàu)</label>
           <label class="chk-pill"><input type="checkbox" value="BOT_YARD" checked /> Bot 2 (Bãi)</label>
@@ -10666,7 +10675,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         can_view: c ? Boolean(c.can_view) : (isAll || (hasPermList ? perms.includes('VIEW_OPS') : true)),
         can_view_detail: !viewerLocked && (c ? (c.can_view_detail !== false) : true),
         can_export_excel: !viewerLocked && (c ? (c.can_export_excel !== false) : true),
-        can_use_bot: !viewerLocked && (c && c.can_use_bot !== undefined ? Boolean(c.can_use_bot) : (isAll || (hasPermList ? perms.includes('RUN_BOT') : ['SUPER_ADMIN', 'OPS_ADMIN', 'SHIFT_DISPATCHER'].includes(role)))),
+        can_use_bot: !viewerLocked && (isAll || ['SUPER_ADMIN', 'OPS_ADMIN', 'ADMIN'].includes(role)) && (c && c.can_use_bot !== undefined ? Boolean(c.can_use_bot) : (isAll || (hasPermList ? perms.includes('RUN_BOT') : true))),
         can_edit_data: !viewerLocked && (c && c.can_edit_data !== undefined ? Boolean(c.can_edit_data) : (isAll || (hasPermList ? (perms.includes('EDIT_DATA') || perms.includes('EDIT_VESSEL') || perms.includes('EDIT_BENCHMARKS')) : isOpsAdminUp))),
         can_delete_data: !viewerLocked && (c && c.can_delete_data !== undefined ? Boolean(c.can_delete_data) : (isAll || (hasPermList ? (perms.includes('DELETE_DATA') || perms.includes('DELETE_SESSION') || perms.includes('DELETE_ARCHIVE')) : isOpsAdminUp))),
         can_app3_settings: !viewerLocked && (c && c.can_app3_settings !== undefined ? Boolean(c.can_app3_settings) : (isAll || (hasPermList ? (perms.includes('APP3_SETTINGS') || isOpsAdminUp) : isOpsAdminUp)))
@@ -10690,15 +10699,22 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       if (this.yardToken) return this.yardToken;
       if (!sess || this.isViewer(sess) || !sess.username) return '';
       const role = String(sess.role_code || sess.role || '').toUpperCase();
-      if (this.isAdmin(sess) || (this.canBot('BOT_YARD') && ['SHIFT_DISPATCHER', 'OPERATOR', 'MANAGER'].includes(role))) {
+      if (this.isAdmin(sess) && this.canBot('BOT_YARD')) {
         return `ADMIN_SSO:${role || 'SUPER_ADMIN'}:${sess.username}`;
       }
       return '';
     },
 
+    isBotAdmin(sess = this.session) {
+      if (!sess || !this.isAdmin(sess)) return false;
+      const perms = Array.isArray(sess.permissions) ? sess.permissions : [];
+      if (perms.includes('*') || String(sess.role_code || '').toUpperCase() === 'SUPER_ADMIN') return true;
+      return !perms.length || perms.includes('RUN_BOT');
+    },
+
     canBot(botCode) {
-      if (!this.session || this.isViewer(this.session)) return false;
-      if (this.isAdmin(this.session)) return true;
+      if (!this.session || this.isViewer(this.session) || !this.isAdmin(this.session)) return false;
+      if (this.hasPerm('*') || String(this.session.role_code || '').toUpperCase() === 'SUPER_ADMIN') return true;
       return this.hasPerm('RUN_BOT') && (this.session.allowed_bots || []).includes(botCode);
     },
 
@@ -10739,7 +10755,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
     applySessionUI() {
       const gate = $('loginGate');
       if (!this.session) {
-        document.body.classList.remove('role-viewer', 'can-admin-audit', 'can-admin-edit');
+        document.body.classList.remove('role-viewer', 'can-admin-audit', 'can-admin-edit', 'can-bot-admin', 'can-ctrl-or-admin', 'can-internal-any', 'can-internal-cskh-monthly');
         gate.classList.remove('hidden');
         return;
       }
@@ -10781,57 +10797,51 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       });
       if ($('ovAppsCount')) $('ovAppsCount').textContent = `${okApps}/3 Phân hệ`;
 
-      // Khóa/mở khu vực Nội bộ Trung tâm:
-      // - CSKH 24/7 & Báo cáo Tổng hợp Tháng: ẩn với VIEWER + kiểm tra quyền RBAC allowed_apps
-      // - DSU Công việc & Chat: ẩn với VIEWER, dùng hệ thống tài khoản riêng của DSU (không cần set quyền allowed_apps trên Hub)
+      // Ẩn hoàn toàn từng mục Nội bộ Trung tâm (CSKH 24/7, Báo cáo Tổng hợp Tháng, DSU Công việc & Chat) nếu tài khoản chưa được phân quyền
       const isViewerSession = this.isViewer();
+      const allowCskh    = !isViewerSession && this.canApp('CSKH_PORTAL');
+      const allowMonthly = !isViewerSession && this.canApp('MONTHLY_REPORT');
+      const allowDsu     = !isViewerSession && this.canApp('DSU_WORK');
       [
-        ['CSKH_PORTAL',    'ovAppStatusCskh',    'navInternalCskh',    'cardInternalCskh'],
-        ['MONTHLY_REPORT', 'ovAppStatusMonthly', 'navInternalMonthly', 'cardInternalMonthly']
-      ].forEach(([code, stId, navId, cardId]) => {
-        const allow = !isViewerSession && this.canApp(code);
+        [allowCskh,    'ovAppStatusCskh',    'navInternalCskh',    'cardInternalCskh'],
+        [allowMonthly, 'ovAppStatusMonthly', 'navInternalMonthly', 'cardInternalMonthly'],
+        [allowDsu,     'ovAppStatusDsu',     'navInternalDsu',     'cardInternalDsu']
+      ].forEach(([allow, stId, navId, cardId]) => {
         if ($(stId)) {
-          $(stId).textContent = allow ? 'Được cấp quyền' : 'Đã khóa';
+          $(stId).textContent = allow ? 'Được cấp quyền' : 'Đã ẩn';
           $(stId).className = allow ? 'badge ok' : 'badge err';
         }
-        if ($(navId))  $(navId).classList.toggle('role-locked', !allow);
-        if ($(cardId)) $(cardId).classList.toggle('role-locked', !allow);
+        if ($(navId))  { $(navId).classList.toggle('perm-hidden', !allow);  $(navId).classList.toggle('role-locked', !allow); }
+        if ($(cardId)) { $(cardId).classList.toggle('perm-hidden', !allow); $(cardId).classList.toggle('role-locked', !allow); }
       });
+      document.body.classList.toggle('can-internal-any', allowCskh || allowMonthly || allowDsu);
+      document.body.classList.toggle('can-internal-cskh-monthly', allowCskh || allowMonthly);
 
-      const allowDsu = !isViewerSession;
-      if ($('ovAppStatusDsu')) {
-        $('ovAppStatusDsu').textContent = allowDsu ? 'Tài khoản DSU riêng' : 'Ẩn với Viewer';
-        $('ovAppStatusDsu').className = allowDsu ? 'badge ok' : 'badge err';
-      }
-      if ($('navInternalDsu'))  $('navInternalDsu').classList.toggle('role-locked', !allowDsu);
-      if ($('cardInternalDsu')) $('cardInternalDsu').classList.toggle('role-locked', !allowDsu);
-
-      // Khóa/mở nút Bot theo quyền
-      const isHighAdmin = ['SUPER_ADMIN', 'OPS_ADMIN'].includes(s.role_code);
+      // Siết chặt toàn bộ quyền & giao diện điều khiển Bot chỉ dành cho Admin (SUPER_ADMIN / OPS_ADMIN / ADMIN)
+      const isHighAdmin = !isViewerSession && this.isAdmin(s);
+      const canAnyBot = isHighAdmin && this.isBotAdmin(s);
+      document.body.classList.toggle('can-bot-admin', canAnyBot);
       document.querySelectorAll('#view-bots button[data-bot]').forEach(btn => {
         const botCode = btn.getAttribute('data-bot');
-        const needHigh = btn.getAttribute('data-admin-cmd') === '1';
-        const allow = this.canBot(botCode) && (!needHigh || isHighAdmin);
+        const allow = canAnyBot && this.canBot(botCode);
         btn.classList.toggle('role-locked', !allow);
       });
-      const canAnyBot = !isViewerSession && (this.hasPerm('*') || this.hasPerm('RUN_BOT'));
       document.querySelectorAll('#cardBotFleet [data-fleet-cmd]').forEach(el => {
         const bCode = el.getAttribute('data-fleet-bot');
-        const needHigh = el.getAttribute('data-fleet-admin') === '1';
-        const allow = (bCode ? this.canBot(bCode) : canAnyBot) && (!needHigh || isHighAdmin);
+        const allow = canAnyBot && (bCode ? this.canBot(bCode) : true);
         el.classList.toggle('role-locked', !allow);
       });
       if ($('fleetForceLease')) {
-        $('fleetForceLease').disabled = !isHighAdmin;
-        if (!isHighAdmin) $('fleetForceLease').checked = false;
+        $('fleetForceLease').disabled = !canAnyBot;
+        if (!canAnyBot) $('fleetForceLease').checked = false;
       }
       const ssoBadge = $('botSsoModeBadge');
       if (ssoBadge) {
-        if (isViewerSession || !canAnyBot) {
-          ssoBadge.textContent = '👁️ Chỉ xem Telemetry';
-          ssoBadge.className = 'badge warn';
+        if (!canAnyBot) {
+          ssoBadge.textContent = '⛔ Chỉ dành cho Admin';
+          ssoBadge.className = 'badge err';
         } else {
-          ssoBadge.textContent = `🟢 Phiên Hub (${s.username} · ${s.role_code}) · Không cần PIN`;
+          ssoBadge.textContent = `🟢 Phiên Admin Hub (${s.username} · ${s.role_code})`;
           ssoBadge.className = 'badge ok';
         }
       }
@@ -10841,6 +10851,10 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       const canEditAdmin = this.canEditAdminAudit(s);
       document.body.classList.toggle('can-admin-audit', canViewAdmin);
       document.body.classList.toggle('can-admin-edit', canEditAdmin);
+      document.body.classList.toggle('can-ctrl-or-admin', canAnyBot || canViewAdmin);
+      if (!canAnyBot && window.HubUI && HubUI.currentTab === 'bots') {
+        HubUI.switchTab('overview', { fromPopState: true });
+      }
       if ($('navAdminBtn')) $('navAdminBtn').classList.toggle('role-locked', !canViewAdmin);
       if ($('btnNewUser'))  $('btnNewUser').classList.toggle('role-locked', !canEditAdmin);
       if ($('adminPermBadge')) {
@@ -11130,7 +11144,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         },
         dsu: {
           appCode: 'DSU_WORK',
-          checkAllowedApps: false,
+          checkAllowedApps: true,
           requireHubPin: false,
           title: 'DSU Công việc & Chat Nội bộ',
           openMsg: '↗ Đang mở [DSU Công việc & Chat Nội bộ] ở tab mới (đăng nhập bằng tài khoản DSU riêng).',
@@ -11242,7 +11256,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           const reqPerm = String(d.required_perm || '').toUpperCase();
           const reqAct  = String(d.action || '').toUpperCase();
           const isBotReq = reqPerm === 'RUN_BOT' || /^(BOT_|RUN_BOT|START_BOT|STOP_BOT|RESTART_OM|KILL_OM|RUN_ONCE|PAUSE|RESUME|ARCHIVE_NOW|START_LOGIN|STOP_OM|RUN_CANGVU|FLEET_)/.test(reqAct);
-          if (isBotReq && !HubAuth.isViewer() && (HubAuth.hasPerm('*') || HubAuth.hasPerm('RUN_BOT'))) {
+          if (isBotReq && HubAuth.isBotAdmin()) {
             ev.source.postMessage({
               type: 'CHP_PIN_VERIFY_RES',
               request_id: d.request_id,
@@ -11311,9 +11325,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
     lastNotifiedCritKey: '',
 
     canResolve() {
-      if (HubAuth.isViewer()) return false;
-      const role = String(HubAuth.session?.role_code || '').toUpperCase();
-      return ['SUPER_ADMIN', 'OPS_ADMIN', 'SHIFT_DISPATCHER'].includes(role) || HubAuth.hasPerm('RUN_BOT');
+      return HubAuth.isBotAdmin();
     },
 
     ingest(cloudDoc, live) {
@@ -11465,6 +11477,10 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
     },
 
     goToBotsTab(botId = '') {
+      if (!HubAuth.isBotAdmin()) {
+        toast('⛔ Chỉ tài khoản Admin mới được mở mục Ra lệnh Hệ thống 3 Bot.', 'err');
+        return;
+      }
       HubUI.closeModal('botInboxModal');
       HubUI.switchTab('bots');
       const cardId = botId === 'BOT_VESSEL' ? 'cardBot1' : (botId === 'BOT_YARD' ? 'cardBot2' : (botId === 'BOT_CSKH' ? 'cardBot3' : ''));
@@ -11654,8 +11670,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       const leases = Array.isArray(st.leases) ? st.leases : [];
       const cmds = Array.isArray(st.commands) ? st.commands : [];
       const nodeMap = new Map(nodes.map(n => [n.node_id, n]));
-      const isHighAdmin = ['SUPER_ADMIN', 'OPS_ADMIN'].includes(HubAuth.session?.role_code);
-      const canRunAny = !HubAuth.isViewer() && (HubAuth.hasPerm('*') || HubAuth.hasPerm('RUN_BOT'));
+      const isHighAdmin = HubAuth.isBotAdmin();
+      const canRunAny = isHighAdmin;
 
       let onlineCnt = 0, deadCnt = 0;
       nodes.forEach(n => {
@@ -11800,8 +11816,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       if (['BOT_VESSEL', 'BOT_YARD', 'BOT_CSKH'].includes(botScope)) {
         return await HubAuth.verifyPinForBot(botScope, actionCode, label);
       }
-      if (!HubAuth.hasPerm('*') && !HubAuth.hasPerm('RUN_BOT')) {
-        throw new Error(`Tài khoản ${HubAuth.session.username} chưa được cấp quyền RUN_BOT.`);
+      if (!HubAuth.isBotAdmin()) {
+        throw new Error(`Chỉ tài khoản Admin (SUPER_ADMIN / OPS_ADMIN) mới có quyền điều khiển Bot.`);
       }
       // Điều phối Cụm Máy theo phiên Hub đã đăng nhập — không hỏi lại PIN
       return { pin: '', bypassPin: true, actor: `${HubAuth.session.username}(${HubAuth.session.role_code})` };
@@ -11820,8 +11836,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         toast('⛔ Chỉ SUPER_ADMIN / OPS_ADMIN được thực hiện thao tác hệ thống từ xa này.', 'err');
         return;
       }
-      if (!HubAuth.session || HubAuth.isViewer() || (!HubAuth.hasPerm('*') && !HubAuth.hasPerm('RUN_BOT'))) {
-        toast('⛔ Tài khoản chưa được cấp quyền RUN_BOT.', 'err');
+      if (!HubAuth.isBotAdmin()) {
+        toast('⛔ Chỉ tài khoản Admin mới có quyền điều khiển Bot từ xa.', 'err');
         return;
       }
 
@@ -12557,7 +12573,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       const ROLE_DEFAULT_CAPS = {
         SUPER_ADMIN:      { view: true, bot: true,  edit: true,  del: true,  app3Set: true,  adminView: true,  adminEdit: true  },
         OPS_ADMIN:        { view: true, bot: true,  edit: true,  del: true,  app3Set: true,  adminView: false, adminEdit: false },
-        SHIFT_DISPATCHER: { view: true, bot: true,  edit: false, del: false, app3Set: false, adminView: false, adminEdit: false },
+        SHIFT_DISPATCHER: { view: true, bot: false, edit: false, del: false, app3Set: false, adminView: false, adminEdit: false },
         FIELD_OPERATOR:   { view: true, bot: false, edit: false, del: false, app3Set: false, adminView: false, adminEdit: false },
         VIEWER:           { view: true, bot: false, edit: false, del: false, app3Set: false, adminView: false, adminEdit: false }
       };
@@ -12569,7 +12585,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         const eff = Array.isArray(u.effective_perms) ? u.effective_perms : (Array.isArray(u.custom_perms) ? u.custom_perms : null);
         const def = ROLE_DEFAULT_CAPS[u.role_code] || ROLE_DEFAULT_CAPS.VIEWER;
         const canView = eff ? (eff.includes('*') || eff.includes('VIEW_OPS')) : def.view;
-        const canBot  = eff ? (eff.includes('*') || eff.includes('RUN_BOT')) : def.bot;
+        const canBot  = ['SUPER_ADMIN', 'OPS_ADMIN'].includes(String(u.role_code || '').toUpperCase()) && (eff ? (eff.includes('*') || eff.includes('RUN_BOT')) : def.bot);
         const canEdit = eff ? (eff.includes('*') || eff.includes('EDIT_DATA') || eff.includes('EDIT_VESSEL') || eff.includes('EDIT_BENCHMARKS')) : def.edit;
         const canDel  = eff ? (eff.includes('*') || eff.includes('DELETE_DATA') || eff.includes('DELETE_SESSION') || eff.includes('DELETE_ARCHIVE')) : def.del;
         const canApp3Set = eff ? (eff.includes('*') || eff.includes('APP3_SETTINGS') || ['SUPER_ADMIN', 'OPS_ADMIN'].includes(u.role_code)) : def.app3Set;
@@ -12631,11 +12647,23 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       if (which === 'view' && !v.checked) e.checked = false;
     },
 
+    syncBotAdminChecks(roleCode) {
+      const allowBotRole = ['SUPER_ADMIN', 'OPS_ADMIN'].includes(String(roleCode || '').toUpperCase());
+      if ($('umCapBot')) {
+        $('umCapBot').disabled = !allowBotRole;
+        if (!allowBotRole) $('umCapBot').checked = false;
+      }
+      document.querySelectorAll('#umBotsRow input').forEach(cb => {
+        cb.disabled = !allowBotRole;
+        if (!allowBotRole) cb.checked = false;
+      });
+    },
+
     presetCapsByRole(roleCode) {
       const map = {
         SUPER_ADMIN:      { view: true, bot: true,  edit: true,  del: true,  app3Set: true,  adminView: true,  adminEdit: true  },
         OPS_ADMIN:        { view: true, bot: true,  edit: true,  del: true,  app3Set: true,  adminView: false, adminEdit: false },
-        SHIFT_DISPATCHER: { view: true, bot: true,  edit: false, del: false, app3Set: false, adminView: false, adminEdit: false },
+        SHIFT_DISPATCHER: { view: true, bot: false, edit: false, del: false, app3Set: false, adminView: false, adminEdit: false },
         FIELD_OPERATOR:   { view: true, bot: false, edit: false, del: false, app3Set: false, adminView: false, adminEdit: false },
         VIEWER:           { view: true, bot: false, edit: false, del: false, app3Set: false, adminView: false, adminEdit: false }
       };
@@ -12645,6 +12673,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       if ($('umCapEdit')) $('umCapEdit').checked = c.edit;
       if ($('umCapDelete')) $('umCapDelete').checked = c.del;
       if ($('umCapApp3Set')) $('umCapApp3Set').checked = c.app3Set;
+      this.syncBotAdminChecks(roleCode);
       const lockAdmin = roleCode === 'VIEWER';
       if ($('umCapAdminView')) { $('umCapAdminView').checked = c.adminView; $('umCapAdminView').disabled = lockAdmin; }
       if ($('umCapAdminEdit')) { $('umCapAdminEdit').checked = c.adminEdit; $('umCapAdminEdit').disabled = lockAdmin; }
@@ -12665,8 +12694,9 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       $('umActive').value = (!u || u.is_active) ? '1' : '0';
       $('umNewPass').value = '';
       $('umNewPin').value = '';
-      const apps = u && Array.isArray(u.allowed_apps) ? u.allowed_apps : ['BERTH_DAILY', 'VESSEL_EXPORT', 'YARD_3D', 'CSKH_PORTAL', 'MONTHLY_REPORT'];
-      const bots = u && Array.isArray(u.allowed_bots) ? u.allowed_bots : ['BOT_VESSEL', 'BOT_YARD'];
+      const apps = u && Array.isArray(u.allowed_apps) ? u.allowed_apps : ['BERTH_DAILY', 'VESSEL_EXPORT', 'YARD_3D'];
+      const isBotRoleInit = ['SUPER_ADMIN', 'OPS_ADMIN'].includes(roleVal);
+      const bots = isBotRoleInit ? (u && Array.isArray(u.allowed_bots) ? u.allowed_bots : ['BOT_VESSEL', 'BOT_YARD']) : [];
       document.querySelectorAll('#umAppsRow input').forEach(cb => { cb.checked = apps.includes(cb.value); });
       document.querySelectorAll('#umBotsRow input').forEach(cb => { cb.checked = bots.includes(cb.value); });
       const eff = u && (Array.isArray(u.effective_perms) ? u.effective_perms : (Array.isArray(u.custom_perms) ? u.custom_perms : null));
@@ -12691,6 +12721,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           if ($('umCapAdminEdit')) $('umCapAdminEdit').checked = hasAdmEdit;
         }
       }
+      this.syncBotAdminChecks(roleVal);
       $('userModal').classList.add('open');
     },
 
@@ -12705,14 +12736,15 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       const pin = await PinPrompt.ask('👑 Xác nhận Quản trị Admin', `Nhập mã PIN cá nhân của [${HubAuth.session.username}] để lưu tài khoản [${targetUser}]:`);
       if (!pin) return;
       const roleVal = $('umRole').value;
+      const allowBotSave = ['SUPER_ADMIN', 'OPS_ADMIN'].includes(roleVal);
       const allowedAppsRaw = Array.from(document.querySelectorAll('#umAppsRow input:checked')).map(cb => cb.value);
-      const allowedBots = Array.from(document.querySelectorAll('#umBotsRow input:checked')).map(cb => cb.value);
+      const allowedBots = allowBotSave ? Array.from(document.querySelectorAll('#umBotsRow input:checked')).map(cb => cb.value) : [];
       const customPerms = [];
       const grantAdminEdit = roleVal !== 'VIEWER' && (roleVal === 'SUPER_ADMIN' || Boolean($('umCapAdminEdit')?.checked));
       const grantAdminView = roleVal !== 'VIEWER' && (grantAdminEdit || Boolean($('umCapAdminView')?.checked));
       if (roleVal === 'SUPER_ADMIN') customPerms.push('*');
       if ($('umCapView')?.checked) { customPerms.push('VIEW_OPS'); if (roleVal !== 'VIEWER') customPerms.push('EXPORT_EXCEL'); }
-      if ($('umCapBot')?.checked)  customPerms.push('RUN_BOT');
+      if (allowBotSave && $('umCapBot')?.checked) customPerms.push('RUN_BOT');
       if ($('umCapEdit')?.checked) {
         customPerms.push('EDIT_DATA', 'EDIT_VESSEL', 'EDIT_BERTH', 'EDIT_BENCHMARKS', 'CALL_CARGO');
       } else if (roleVal === 'FIELD_OPERATOR') {
@@ -12926,6 +12958,12 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
 
     switchTab(tab, opts = {}) {
       let safeTab = TAB_TITLES[tab] ? tab : 'overview';
+      if (safeTab === 'bots' && !HubAuth.isBotAdmin()) {
+        if (!opts.fromPopState && HubAuth.session) {
+          toast('⛔ Chỉ tài khoản Admin (SUPER_ADMIN / OPS_ADMIN) mới được truy cập mục Ra lệnh Hệ thống 3 Bot.', 'err');
+        }
+        safeTab = 'overview';
+      }
       if (safeTab === 'admin' && !HubAuth.canViewAdminAudit()) {
         if (!opts.fromPopState && HubAuth.session) {
           toast('⛔ Chỉ tài khoản có quyền Quản trị (Admin) mới được truy cập mục Tài khoản · PIN · Audit.', 'err');
@@ -20019,7 +20057,7 @@ html[data-ui=basic] #basicAdvNote{display:flex}
         <button type="button" class="hl-tile" style="--c:#2563eb" onclick="HubUI.switchTab('app-berth')"><span class="hl-ico">🚢</span><span class="hl-txt"><b>Xem lịch tàu &amp; cầu bến</b><small>Tàu nào cập cầu, giờ nào, đang làm tới đâu</small></span></button>
         <button type="button" class="hl-tile" style="--c:#059669" onclick="HubUI.switchTab('app-export')"><span class="hl-ico">📦</span><span class="hl-txt"><b>Điều độ hàng xuất</b><small>Lập kế hoạch &amp; theo dõi container xuất</small></span></button>
         <button type="button" class="hl-tile" style="--c:#7c3aed" onclick="HubUI.switchTab('app-yard')"><span class="hl-ico">🧱</span><span class="hl-txt"><b>Xem bãi &amp; tìm container</b><small>Sơ đồ 2D/3D, vị trí, tồn bãi</small></span></button>
-        <button type="button" class="hl-tile internal-center-only" style="--c:#0ea5e9" onclick="HubInternal.open('cskh')"><span class="hl-ico">🎧</span><span class="hl-txt"><b>Báo cáo CSKH &amp; Tháng</b><small>Mở trang báo cáo nội bộ</small></span></button>
+        <button type="button" id="hlInternalCskhMonthly" class="hl-tile internal-cskh-monthly-only" style="--c:#0ea5e9" onclick="HubInternal.open(HubAuth.canApp('CSKH_PORTAL') ? 'cskh' : 'monthly')"><span class="hl-ico">🎧</span><span class="hl-txt"><b>Báo cáo CSKH &amp; Tháng</b><small>Mở trang báo cáo nội bộ</small></span></button>
       </div>
       <div class="hl-legend">
         <span>📖 <b>Cách đọc thẻ:</b> số liệu chuyển <b style="color:var(--amber)">vàng</b> = chú ý, <b style="color:var(--red)">đỏ</b> = cần xử lý.</span>
@@ -20071,6 +20109,7 @@ html[data-ui=basic] #basicAdvNote{display:flex}
       let m = $('hubMoreMenu');
       if (!m) { m = document.createElement('div'); m.id = 'hubMoreMenu'; document.body.appendChild(m); }
       const canAdmin = document.body.classList.contains('can-admin-audit');
+      const canBotAdmin = document.body.classList.contains('can-bot-admin');
       const items = [
         ['sec', 'Điều hành'],
         ['🔄', 'Làm mới số liệu', () => HubKpiDashboard.refresh(true)],
@@ -20078,8 +20117,8 @@ html[data-ui=basic] #basicAdvNote{display:flex}
         ['📥', 'Xuất Excel Hub', () => HubKpiDashboard.exportHubExcel()],
         ['🧮', 'Đồng bộ định mức từ App 2', () => HubKpiDashboard.syncBenchmarksNow()],
         ['hr'],
-        ['sec', 'Hệ thống'],
-        ['🤖', 'Ra lệnh hệ thống 3 Bot', () => HubUI.switchTab('bots')],
+        (canBotAdmin || canAdmin) ? ['sec', 'Hệ thống'] : null,
+        canBotAdmin ? ['🤖', 'Ra lệnh hệ thống 3 Bot', () => HubUI.switchTab('bots')] : null,
         canAdmin ? ['🔐', 'Tài khoản · PIN · Audit', () => HubUI.switchTab('admin')] : null,
         ['hr'],
         ['sec', 'Tài khoản & trợ giúp'],
