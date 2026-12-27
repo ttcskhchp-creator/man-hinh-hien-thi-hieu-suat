@@ -1178,11 +1178,11 @@
       if (!validHits.length) return otherActiveCount > 0 ? { noYield: true, otherActiveCount } : null;
       const top = validHits.sort((a, b) => (b.hardCount - a.hardCount) || (b.sameHold - a.sameHold) || (b.count - a.count))[0];
       const bayList = Array.from(top.bays).sort().slice(0, 3).join(',');
-      const kind = top.isTk ? 'NHƯỜNG_CHÂN_TK' : ((selfIsTk || selfIsLow) ? 'NHƯỜNG_QC_RÀ' : 'NHƯỜNG_CHÂN_25M');
+      const kind = top.isTk ? 'NHƯỜNG_CHÂN_TK' : ((selfIsTk || selfIsLow) ? 'NHƯỜNG_QC_RÀ' : 'NHƯỜNG_CHÂN_CẨU');
       return { kind, otherActiveCount, note: `${top.craneId} làm Bay ${bayList} (${top.count} cont${top.sameHold ? ', cùng hầm' : `, cách ${top.minDist}m`})` };
     };
 
-    // 1. Cẩu bờ (QC/TK) + Vị trí khó + Nhịp dừng giải trình (Nhường QC rà / Chân 25m)
+    // 1. Cẩu bờ (QC/TK) + Vị trí khó + Nhịp dừng giải trình (Nhường chân cẩu)
     const cranes = [];
     const craneIntervals = [];
     const stopEvents = [];
@@ -1293,7 +1293,7 @@
         } else {
           longStops++;
           downtimeMin += gapMin;
-          if (kind === 'NHƯỜNG_QC_RÀ' || kind === 'NHƯỜNG_CHÂN_25M' || kind === 'NHƯỜNG_CHÂN_TK' || kind === 'NHƯỜNG_KẸP_2_ĐẦU') nhuongQcStops++;
+          if (['NHƯỜNG_QC_RÀ','NHƯỜNG_CHÂN_CẨU','NHƯỜNG_CHÂN_25M','NHƯỜNG_CHÂN_TK','NHƯỜNG_KẸP_2_ĐẦU'].includes(kind)) nhuongQcStops++;
           else if (kind === 'CHUYỂN_HẦM') stopChuyenHam++;
           else if (kind === 'ĐÓNG_MỞ_NẮP_HẦM') stopNapHam++;
           else stopDungMang++;
@@ -1544,7 +1544,7 @@
       highDeck: hardPositions.filter(x => x.isHardDeck).length,
       sharedSweep: hardPositions.filter(x => x.isSharedSweepBay).length
     };
-    const nhuongQcCnt = stopEvents.filter(x => ['NHƯỜNG_QC_RÀ','NHƯỜNG_CHÂN_25M','NHƯỜNG_CHÂN_TK','NHƯỜNG_KẸP_2_ĐẦU'].includes(x.kind)).length;
+    const nhuongQcCnt = stopEvents.filter(x => ['NHƯỜNG_QC_RÀ','NHƯỜNG_CHÂN_CẨU','NHƯỜNG_CHÂN_25M','NHƯỜNG_CHÂN_TK','NHƯỜNG_KẸP_2_ĐẦU'].includes(x.kind)).length;
     const stopSummary = {
       total: stopEvents.length,
       nhuongQcCnt,
@@ -2294,8 +2294,8 @@
       const isOne = kind === 'CRANE_STOPS' && id;
       title = isOne ? `⏸️ Nhịp dừng & Nhường QC 25m — Cẩu ${id}` : `⏸️ Nhịp dừng giải trình & Nhường QC 25m — ${r.vesselName}`;
       rows = isOne ? (r.stopEvents || []).filter(x => x.craneId === id) : (r.stopEvents || []);
-      const nq = rows.filter(x => x.kind === 'NHƯỜNG_QC_RÀ' || x.kind === 'NHƯỜNG_CHÂN_25M').length;
-      sub = `Tổng ${rows.length} sự kiện · Nhường QC/25m: ${nq} (0p chờ xe) · Đã tách khỏi chờ xe & NS thực làm`;
+      const nq = rows.filter(x => ['NHƯỜNG_QC_RÀ','NHƯỜNG_CHÂN_CẨU','NHƯỜNG_CHÂN_25M','NHƯỜNG_CHÂN_TK','NHƯỜNG_KẸP_2_ĐẦU'].includes(x.kind)).length;
+      sub = `Tổng ${rows.length} sự kiện · Nhường chân cẩu: ${nq} (0p chờ xe) · Đã tách khỏi chờ xe & NS thực làm`;
       chip = initialChip || 'ALL'; filenameTag = isOne ? `Nhip_Dung_${id}` : 'Nhip_Dung_Toan_Tau';
     }
 
@@ -2404,7 +2404,7 @@
           currentFiltered.map((x, i) => `<tr><td>${i + 1}</td><td><b>${escHtml(x.cntr)}</b> (${escHtml(x.size)})</td><td>${x.ioTag}</td><td><b>${escHtml(x.craneId)}</b></td><td><b>${escHtml(x.pos)}</b></td><td><span class="vog-pill dual">${escHtml(x.hardLabel)}</span></td><td class="vog-num">${x.allowMin}p</td><td class="vog-num"><b>${fmtVal(x.actualGapMin, 'p')}</b></td><td>${x.ts ? fmtClockVn(x.ts) : escHtml(x.doneAt)}</td><td style="white-space:normal;min-width:180px;">${escHtml(x.reasonText)}</td></tr>`).join('') || '<tr><td colspan="10" style="text-align:center;color:#64748b;">Không có cont vị trí khó khớp.</td></tr>'
         }</tbody></table>`;
       } else if (mode === 'STOP_EVENTS') {
-        const isYldG = k => ['NHƯỜNG_QC_RÀ','NHƯỜNG_CHÂN_25M','NHƯỜNG_CHÂN_TK','NHƯỜNG_KẸP_2_ĐẦU'].includes(k);
+        const isYldG = k => ['NHƯỜNG_QC_RÀ','NHƯỜNG_CHÂN_CẨU','NHƯỜNG_CHÂN_25M','NHƯỜNG_CHÂN_TK','NHƯỜNG_KẸP_2_ĐẦU'].includes(k);
         const nqCnt = rows.filter(x => isYldG(x.kind)).length;
         chips = [
           { k: 'ALL', l: `Tất cả (${rows.length})` },
@@ -2426,7 +2426,7 @@
           return true;
         });
         tblHtml = `<table class="vog-tbl"><thead><tr><th>#</th><th>Cẩu</th><th>Loại dừng</th><th>Bắt đầu → Kết thúc</th><th class="vog-num">Thời lượng</th><th>Vị trí trước → sau</th><th>Giải trình</th></tr></thead><tbody>${
-          currentFiltered.map((x, i) => `<tr><td>${i + 1}</td><td><b>${escHtml(x.craneId)}</b></td><td><span class="vog-pill ${x.kind === 'NHƯỜNG_QC_RÀ' || x.kind === 'NHƯỜNG_CHÂN_25M' ? 'dual' : 'warn'}">${escHtml(x.kind)}</span></td><td>${fmtClockVn(x.startTs)} → <b>${fmtClockVn(x.endTs)}</b></td><td class="vog-num" style="font-weight:900;">${x.durationMin}p</td><td>${escHtml(x.prevPos)} → ${escHtml(x.curPos)}</td><td style="white-space:normal;min-width:220px;">${escHtml(x.reason)}</td></tr>`).join('') || '<tr><td colspan="7" style="text-align:center;color:#64748b;">Không có nhịp dừng khớp.</td></tr>'
+          currentFiltered.map((x, i) => `<tr><td>${i + 1}</td><td><b>${escHtml(x.craneId)}</b></td><td><span class="vog-pill ${['NHƯỜNG_QC_RÀ','NHƯỜNG_CHÂN_CẨU','NHƯỜNG_CHÂN_25M','NHƯỜNG_CHÂN_TK','NHƯỜNG_KẸP_2_ĐẦU'].includes(x.kind) ? 'dual' : 'warn'}">${escHtml(x.kind)}</span></td><td>${fmtClockVn(x.startTs)} → <b>${fmtClockVn(x.endTs)}</b></td><td class="vog-num" style="font-weight:900;">${x.durationMin}p</td><td>${escHtml(x.prevPos)} → ${escHtml(x.curPos)}</td><td style="white-space:normal;min-width:220px;">${escHtml(x.reason)}</td></tr>`).join('') || '<tr><td colspan="7" style="text-align:center;color:#64748b;">Không có nhịp dừng khớp.</td></tr>'
         }</tbody></table>`;
       } else {
         chips = [
