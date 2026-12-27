@@ -21449,65 +21449,82 @@ window.HubShowWall = (() => {
       });
     }
 
+    const prepareList = (arr, isPrimary) => (Array.isArray(arr) ? arr : [])
+      .map(raw => {
+        const r = unpackApp1HistoryRow(raw);
+        if (!r) return null;
+        const t1 = HubKpiDashboard.parseTimeMs(r.etb);
+        const t2Raw = r.etd ? HubKpiDashboard.parseTimeMs(r.etd) : 0;
+        const hasRealEtd = Boolean(t1 > 0 && t2Raw >= t1 + 30 * 60000 && (t2Raw - t1) <= 14 * 86400000);
+        const stayHr = hasRealEtd ? ((t2Raw - t1) / 3600000) : 0;
+        const isSynth3h = Boolean(hasRealEtd && stayHr >= 2.85 && stayHr <= 3.15 && !r.ops_progress);
+        const t2Eff = hasRealEtd ? t2Raw : (t1 + 18 * 3600000);
+        if (t2Eff < startMs || t1 > endMs) return null;
+        const core = normWallVesselCore(r.vessel);
+        const term = normWallPortKey(r.terminal);
+        if (!core || !term) return null;
+        const cat = catByCore.get(core) || {};
+        if (!r.loa && Number(cat.loa) > 0) r.loa = Number(cat.loa);
+        if (!r.dwt && cat.dwt) r.dwt = String(cat.dwt);
+        if (!r.draft && Number(cat.draft) > 0) r.draft = Number(cat.draft);
+        if (!r.vessel_type && (cat.vessel_type || cat.type)) r.vessel_type = String(cat.vessel_type || cat.type);
+        r.terminal = term;
+        const score = (isPrimary ? 25 : 0) + (hasRealEtd && !isSynth3h ? 20 : 0) + (!isSynth3h ? 10 : 0) + (r.ops_progress ? 8 : 0) + (r.loa > 0 ? 2 : 0) + (r.draft > 0 ? 1 : 0);
+        return { r, core, term, t1, t2Raw: hasRealEtd ? t2Raw : 0, t2Eff, hasRealEtd, isSynth3h, isPrimary, score };
+      })
+      .filter(Boolean);
+
+    // Sắp xếp các bản ghi đầy đủ (có cả ETB thật + ETD thật, không phải bản lùi 3h) hấp thụ TRƯỚC để chặn sạch mọi bản sao lệch 24h!
+    const allItems = [
+      ...prepareList(primaryLiveRows, true),
+      ...prepareList(historyRows, false)
+    ].sort((a, b) => (b.score - a.score) || (a.t1 - b.t1));
+
     const out = [];
     const idxByKey = new Map();
-    const absorb = (rawRow, isPrimary) => {
-      const r = unpackApp1HistoryRow(rawRow);
-      if (!r) return;
-      const t1 = HubKpiDashboard.parseTimeMs(r.etb);
-      const t2Raw = r.etd ? HubKpiDashboard.parseTimeMs(r.etd) : 0;
-      const t2Eff = (t2Raw > t1) ? t2Raw : (t1 + 20 * 3600000);
-      if (t2Eff < startMs || t1 > endMs) return;
-
-      const core = normWallVesselCore(r.vessel);
-      const term = normWallPortKey(r.terminal);
-      if (!core || !term) return;
-      const cat = catByCore.get(core) || {};
-      if (!r.loa && Number(cat.loa) > 0) r.loa = Number(cat.loa);
-      if (!r.dwt && cat.dwt) r.dwt = String(cat.dwt);
-      if (!r.draft && Number(cat.draft) > 0) r.draft = Number(cat.draft);
-      if (!r.vessel_type && (cat.vessel_type || cat.type)) r.vessel_type = String(cat.vessel_type || cat.type);
-      r.terminal = term;
-
-      const gk = `${core}|${term}`;
+    for (let idx = 0; idx < allItems.length; idx++) {
+      const it = allItems[idx];
+      const gk = `${it.core}|${it.term}`;
       const bucket = idxByKey.get(gk);
-      let hitIdx = -1;
+      let hitPos = -1;
       if (bucket) {
         for (let i = 0; i < bucket.length; i++) {
-          if (Math.abs(bucket[i].t1 - t1) <= 18 * 3600000) { hitIdx = bucket[i].idx; break; }
+          const b = bucket[i];
+          const closeEtb = Math.abs(b.t1 - it.t1) <= 26 * 3600000;
+          const closeEtd = it.hasRealEtd && b.hasRealEtd && Math.abs(b.t2Raw - it.t2Raw) <= 14 * 3600000;
+          const overlaps = (it.t1 < b.t2Eff && it.t2Eff > b.t1);
+          if (closeEtb || closeEtd || overlaps) { hitPos = i; break; }
         }
       }
-      if (hitIdx === -1) {
-        const newIdx = out.length;
-        out.push(r);
-        if (!bucket) idxByKey.set(gk, [{ idx: newIdx, t1 }]);
-        else bucket.push({ idx: newIdx, t1 });
+      if (hitPos === -1) {
+        const outIdx = out.length;
+        out.push(it.r);
+        const meta = { outIdx, t1: it.t1, t2Raw: it.t2Raw, t2Eff: it.t2Eff, hasRealEtd: it.hasRealEtd, isSynth3h: it.isSynth3h };
+        if (!bucket) idxByKey.set(gk, [meta]);
+        else bucket.push(meta);
       } else {
-        const prev = out[hitIdx];
-        // Bản Primary (API / Live) luôn ưu tiên giữ, chỉ điền bù các trường còn thiếu từ bản History
-        if (isPrimary) {
-          out[hitIdx] = {
-            ...prev, ...r,
-            berth: r.berth || prev.berth,
-            etd: r.etd || prev.etd,
-            loa: r.loa || prev.loa,
-            dwt: r.dwt || prev.dwt,
-            draft: Math.max(r.draft || 0, prev.draft || 0),
-            ops_progress: r.ops_progress || prev.ops_progress
-          };
-        } else {
-          if (!prev.berth && r.berth) prev.berth = r.berth;
-          if (!prev.etd && r.etd) prev.etd = r.etd;
-          if (!prev.loa && r.loa) prev.loa = r.loa;
-          if (!prev.dwt && r.dwt) prev.dwt = r.dwt;
-          if ((r.draft || 0) > (prev.draft || 0)) prev.draft = r.draft;
-          if (!prev.vessel_type && r.vessel_type) prev.vessel_type = r.vessel_type;
+        const bMeta = bucket[hitPos];
+        const prev = out[bMeta.outIdx];
+        // Chỉ điền bù các trường còn thiếu vào bản chuẩn nhất, không nhân đôi tàu!
+        if (bMeta.isSynth3h && !it.isSynth3h && it.t1 < bMeta.t1) {
+          prev.etb = it.r.etb;
+          bMeta.t1 = it.t1;
+          bMeta.isSynth3h = false;
         }
+        if (!prev.etd && it.r.etd) {
+          prev.etd = it.r.etd;
+          bMeta.t2Raw = it.t2Raw;
+          bMeta.t2Eff = it.t2Eff;
+          bMeta.hasRealEtd = true;
+        }
+        if (!prev.berth && it.r.berth) prev.berth = it.r.berth;
+        if (!prev.loa && it.r.loa) prev.loa = it.r.loa;
+        if (!prev.dwt && it.r.dwt) prev.dwt = it.r.dwt;
+        if ((it.r.draft || 0) > (prev.draft || 0)) prev.draft = it.r.draft;
+        if (!prev.vessel_type && it.r.vessel_type) prev.vessel_type = it.r.vessel_type;
+        if (!prev.ops_progress && it.r.ops_progress) prev.ops_progress = it.r.ops_progress;
       }
-    };
-
-    (Array.isArray(primaryLiveRows) ? primaryLiveRows : []).forEach(x => absorb(x, true));
-    (Array.isArray(historyRows) ? historyRows : []).forEach(x => absorb(x, false));
+    }
     return out;
   }
 
@@ -22915,7 +22932,192 @@ window.HubShowWall = (() => {
       </div>`;
   }
 
-  // ---- SCENE 3: LỊCH TÀU 7 NGÀY — PHÂN THEO THỨ TỰ 3 KHU VỰC (LẠCH HUYỆN · ĐÌNH VŨ · SÔNG CẤM) ----
+  // ---- BỘ SẮP XẾP CẦU BẾN CHỐNG CHÉP ĐÈ CHO LỊCH 7 NGÀY (TÂN VŨ ĐÚNG LUẬT RIÊNG · CẢNG KHÁC CHIA ĐỀU + LOA) ----
+  const WALL_PORT_BERTHS = {
+    'TÂN VŨ': ['B1', 'B2', 'B3', 'B4', 'B5'],
+    'HTIT': ['B3', 'B4'],
+    'HHIT': ['B5', 'B6'],
+    'HICT': ['B1', 'B2'],
+    'ĐÌNH VŨ': ['B1', 'B2'],
+    'NAM ĐÌNH VŨ': ['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7'],
+    'XĂNG DẦU NAM ĐÌNH VŨ': ['B1', 'B2', 'B3'],
+    'EURO ĐÌNH VŨ': ['B1', 'B2', 'B3'],
+    'CHÙA VẼ': ['B1', 'B2', 'B3', 'B4', 'B5'],
+    'HOÀNG DIỆU': ['B1', 'B2'],
+    'VIP GREENPORT': ['B1', 'B2'],
+    'GREENPORT': ['B1', 'B2'],
+    'NAM HẢI ĐÌNH VŨ': ['B1', 'B2'],
+    'MIPEC': ['B1', 'B2'],
+    'CẢNG 128': ['B1', 'B2', 'B3'],
+    'ĐOẠN XÁ': ['B1'], 'NAM HẢI': ['B1'], 'PTS ĐÌNH VŨ': ['B1'],
+    'HẢI AN': ['B1'], 'TÂN CẢNG 189': ['B1'], 'VIMC': ['B1']
+  };
+
+  function allocateWall7DayBerthsClean(vesselsList, startMs, nowMs, app1LiveIndex, app1TvBerthByCore, liveTvVsls) {
+    const normVK = x => String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const byTerm = new Map();
+
+    vesselsList.forEach(v => {
+      if (!v || !v.vessel) return;
+      const term = normWallPortKey(v.terminal || 'KHÁC');
+      const vCore = normVK(v.vessel);
+      let vCopy = { ...v, terminal: term };
+      const t1 = HubKpiDashboard.parseTimeMs(v.etb || v.atb) || startMs;
+      const rawT2 = HubKpiDashboard.parseTimeMs(v.etd || v.atd);
+      const hasRealEtd = Boolean(rawT2 >= t1 + 30 * 60000 && (rawT2 - t1) <= 14 * 86400000);
+      const t2 = hasRealEtd ? rawT2 : (t1 + 18 * 3600000);
+      const isCurrentOrUpcoming = !v.is_departed && t2 > (nowMs - 2 * 3600000);
+
+      let lockedBerth = '';
+      if (isCurrentOrUpcoming) {
+        const lvCands = app1LiveIndex.get(vCore) || [];
+        const lvHit = lvCands.find(x => normWallPortKey(x.term) === term && (!x.etbMs || !t1 || Math.abs(x.etbMs - t1) <= 24 * 3600000));
+        if (lvHit && lvHit.berth) {
+          lockedBerth = lvHit.berth;
+          if (lvHit.etb) vCopy.etb = lvHit.etb;
+          if (lvHit.etd) vCopy.etd = lvHit.etd;
+          if (lvHit.draft > 0 && !vCopy.draft) vCopy.draft = lvHit.draft;
+        }
+        if (term === 'TÂN VŨ') {
+          const app1Hit = app1TvBerthByCore.get(vCore);
+          const detHit = liveTvVsls.find(x => normVK(x.vessel_name) === vCore);
+          if (!lockedBerth && app1Hit && app1Hit.berth) lockedBerth = app1Hit.berth;
+          if (detHit) vCopy.ops_progress = { pct: detHit.pct, total: detHit.tot, done: detHit.done };
+        }
+      }
+
+      const vt = String(vCopy.vessel_type || '').toUpperCase();
+      const isRoRo = /(RO-?RO|RORO|PCTC|Ô\s*TÔ|O\s*TO|VEHICLES|CAR\s*CARRIER)/i.test(vt);
+      const isBulk = !isRoRo && /(RỜI|ROI|BULK|SẮT|THÉP|TỔNG\s*HỢP|THIẾT\s*BỊ|PROJECT|HEAVY|DẦU|HÓA\s*CHẤT|LỎNG|KHÍ|GAS|TANKER|XI\s*MĂNG|KHÁCH)/i.test(vt);
+      const loa = Number(vCopy.loa) || 0;
+
+      if (!byTerm.has(term)) byTerm.set(term, []);
+      byTerm.get(term).push({
+        v: vCopy, term, t1, t2, hasRealEtd, loa, isRoRo, isBulk,
+        lockedBerth: lockedBerth && /^B\d+$/.test(lockedBerth) ? lockedBerth : '',
+        rawBerth: String(vCopy.berth || '').trim().toUpperCase()
+      });
+    });
+
+    const outMap = new Map();
+    for (const [term, items] of byTerm.entries()) {
+      const realBerths = WALL_PORT_BERTHS[term] ? [...WALL_PORT_BERTHS[term]] : ['B1'];
+      const ascBerths = [...realBerths].sort((a, b) => (parseInt(a.replace(/\D/g, ''), 10) || 0) - (parseInt(b.replace(/\D/g, ''), 10) || 0));
+      const bm = new Map(ascBerths.map(b => [b, []]));
+      const sched = new Map(ascBerths.map(b => [b, []]));
+
+      const checkOv = (bCode, t1, t2, hasRealEtd) => {
+        const list = sched.get(bCode) || [];
+        let ov = 0;
+        for (let i = 0; i < list.length; i++) {
+          const sl = list[i];
+          const gapA = sl.hasRealEtd ? 0 : 900000;
+          const gapB = hasRealEtd ? 0 : 900000;
+          if (t1 < (sl.t2 + gapA) && t2 > (sl.t1 - gapB)) ov++;
+        }
+        return { ov, occ: list.length };
+      };
+
+      if (term === 'TÂN VŨ') {
+        // Luật riêng Cảng Tân Vũ: Khóa App 1 live trước -> Ro-Ro (B5→B4) -> Hàng rời (B4→B5) -> Cont theo LOA (>170m B1-B3, 150-170m B2-B4, <150m B3-B5)
+        items.sort((a, b) => {
+          const lockA = a.lockedBerth ? 0 : 1, lockB = b.lockedBerth ? 0 : 1;
+          if (lockA !== lockB) return lockA - lockB;
+          const pA = a.isRoRo ? 1 : (a.isBulk ? 2 : (a.loa > 170 ? 3 : (a.loa >= 150 ? 4 : 5)));
+          const pB = b.isRoRo ? 1 : (b.isBulk ? 2 : (b.loa > 170 ? 3 : (b.loa >= 150 ? 4 : 5)));
+          if (pA !== pB) return pA - pB;
+          return a.t1 - b.t1;
+        });
+
+        items.forEach(it => {
+          let chosen = '';
+          const prefOrder = it.isRoRo
+            ? ['B5', 'B4', 'B3', 'B2', 'B1']
+            : (it.isBulk
+                ? ['B4', 'B5', 'B3', 'B2', 'B1']
+                : (it.loa > 170
+                    ? ['B1', 'B2', 'B3', 'B4', 'B5']
+                    : (it.loa >= 150
+                        ? ['B2', 'B3', 'B4', 'B1', 'B5']
+                        : ['B3', 'B4', 'B5', 'B2', 'B1'])));
+
+          // 1. Giữ đúng cầu App 1 live nếu không trùng giờ trên cầu đó
+          if (it.lockedBerth && ascBerths.includes(it.lockedBerth) && checkOv(it.lockedBerth, it.t1, it.t2, it.hasRealEtd).ov === 0) {
+            chosen = it.lockedBerth;
+          }
+          // 2. Nếu tàu lịch sử đã có cầu hợp lệ trong nhóm ưu tiên đầu & không trùng giờ -> giữ cầu cũ để ổn định
+          if (!chosen && it.rawBerth && prefOrder.slice(0, 3).includes(it.rawBerth) && checkOv(it.rawBerth, it.t1, it.t2, it.hasRealEtd).ov === 0) {
+            chosen = it.rawBerth;
+          }
+          // 3. Chọn cầu đầu tiên không trùng giờ theo đúng thứ tự luật Tân Vũ
+          if (!chosen) {
+            chosen = prefOrder.find(b => checkOv(b, it.t1, it.t2, it.hasRealEtd).ov === 0) || '';
+          }
+          // 4. Dự phòng nếu cả 5 cầu đều kín cùng lúc -> chọn cầu ít trùng nhất theo thứ tự ưu tiên
+          if (!chosen) {
+            chosen = prefOrder
+              .map((b, idx) => ({ b, idx, ...checkOv(b, it.t1, it.t2, it.hasRealEtd) }))
+              .sort((a, b) => (a.ov - b.ov) || (a.occ - b.occ) || (a.idx - b.idx))[0].b;
+          }
+          it.v.berth = chosen;
+          bm.get(chosen).push(it.v);
+          sched.get(chosen).push({ t1: it.t1, t2: it.t2, hasRealEtd: it.hasRealEtd });
+        });
+      } else {
+        // Cảng ngoài Tân Vũ: chia đều giữa các cầu trống, tàu LOA lớn ưu tiên cầu số cao hơn
+        const loas = items.map(x => x.loa).filter(n => n > 0);
+        const minLoa = loas.length ? Math.min(...loas) : 0;
+        const maxLoa = loas.length ? Math.max(...loas) : 0;
+        const nB = ascBerths.length;
+
+        items.sort((a, b) => {
+          const dbA = Math.floor(a.t1 / (12 * 3600000)), dbB = Math.floor(b.t1 / (12 * 3600000));
+          if (dbA !== dbB) return dbA - dbB;
+          if (a.loa !== b.loa) return b.loa - a.loa;
+          return a.t1 - b.t1;
+        });
+
+        items.forEach(it => {
+          let chosen = ascBerths[0];
+          if (nB > 1) {
+            let ratio = 0;
+            if (it.loa > 0) {
+              ratio = (maxLoa > minLoa + 8) ? Math.max(0, Math.min(1, (it.loa - minLoa) / (maxLoa - minLoa))) : (it.loa >= 170 ? 0.8 : 0.3);
+            }
+            const idealIdx = it.loa > 0 ? Math.round(ratio * (nB - 1)) : 0;
+            const cands = ascBerths.map((b, idx) => ({
+              b, idx, ...checkOv(b, it.t1, it.t2, it.hasRealEtd),
+              loaDist: Math.abs(idx - idealIdx),
+              hiBias: ratio >= 0.5 ? (nB - 1 - idx) : idx
+            }));
+            const free = cands.filter(x => x.ov === 0);
+            if (free.length) {
+              const empty = free.filter(x => x.occ === 0);
+              if (empty.length) {
+                empty.sort((a, b) => (a.loaDist - b.loaDist) || (a.hiBias - b.hiBias));
+                chosen = empty[0].b;
+              } else {
+                const minOcc = Math.min(...free.map(x => x.occ));
+                const bal = free.filter(x => x.occ <= minOcc + 1);
+                bal.sort((a, b) => (a.loaDist - b.loaDist) || (a.occ - b.occ) || (a.hiBias - b.hiBias));
+                chosen = bal[0].b;
+              }
+            } else {
+              cands.sort((a, b) => (a.ov - b.ov) || (a.loaDist - b.loaDist) || (a.occ - b.occ) || (a.hiBias - b.hiBias));
+              chosen = cands[0].b;
+            }
+          }
+          it.v.berth = chosen;
+          bm.get(chosen).push(it.v);
+          sched.get(chosen).push({ t1: it.t1, t2: it.t2, hasRealEtd: it.hasRealEtd });
+        });
+      }
+      outMap.set(term, bm);
+    }
+    return outMap;
+  }
+
+  // ---- SCENE 3: LỊCH TÀU 7 NGÀY — PHÂN THEO THỨ TỰ 3 KHU VỰC (CHỐNG TRÙNG & CHỐNG CHÉP ĐÈ TUYỆT ĐỐI) ----
   function renderScene3Gantt7() {
     const raw = st.berth7d.vessels || [];
     const fromIso = st.berth7d.fromIso || todayIsoVn(-4);
@@ -22931,13 +23133,12 @@ window.HubShowWall = (() => {
     const CHP_TERMS = ['TÂN VŨ', 'HTIT', 'ĐÌNH VŨ', 'CHÙA VẼ', 'HOÀNG DIỆU'];
     const filtered = raw.filter(v => {
       if (!v || !v.vessel) return false;
-      const t = String(v.terminal || '').toUpperCase();
-      if (st.ganttFilter === 'TANVU') return t.includes('TÂN VŨ') || t.includes('TAN VU');
-      if (st.ganttFilter === 'CHP') return CHP_TERMS.some(k => t.includes(k));
+      const t = normWallPortKey(v.terminal || '');
+      if (st.ganttFilter === 'TANVU') return t === 'TÂN VŨ';
+      if (st.ganttFilter === 'CHP') return CHP_TERMS.includes(t);
       return true;
     });
 
-    // Đồng bộ 100% cầu bến từ chính App 1 Live (berth_allocation_live.json) + berthSlots + vesselsDetailed!
     const sLive = HubKpiDashboard.lastSummary || {};
     const liveTvSlots = Array.isArray(sLive.berthSlots) ? sLive.berthSlots : [];
     const liveTvVsls = Array.isArray(sLive.vesselsDetailed) ? sLive.vesselsDetailed : [];
@@ -22966,55 +23167,7 @@ window.HubShowWall = (() => {
       }
     });
 
-    const byTermBerth = new Map();
-    filtered.forEach(v => {
-      let term = String(v.terminal || 'KHÁC').toUpperCase();
-      let berth = String(v.berth || 'B1').toUpperCase();
-      let vCopy = v;
-      const vCore = normVK(v.vessel);
-      const t1Chk = HubKpiDashboard.parseTimeMs(v.etb || v.atb);
-      const t2Chk = HubKpiDashboard.parseTimeMs(v.etd || v.atd);
-      const isCurrentOrUpcoming = !v.is_departed && (!t2Chk || t2Chk > nowMs - 2 * 3600000);
-
-      // Ưu tiên số 1: Khớp trực tiếp bản chụp App 1 Live (berth_allocation_live.json) trong ±24h -> khớp 100% cầu B1–B5 của App 1!
-      const lvCands = app1LiveIndex.get(vCore) || [];
-      const lvHit = isCurrentOrUpcoming ? lvCands.find(x => {
-        const sameTerm = (term.includes('TÂN VŨ') || term.includes('TAN VU'))
-          ? (x.term.includes('TÂN VŨ') || x.term.includes('TAN VU'))
-          : (x.term === term);
-        if (!sameTerm) return false;
-        return !x.etbMs || !t1Chk || Math.abs(x.etbMs - t1Chk) <= 24 * 3600000;
-      }) : null;
-      if (lvHit && lvHit.berth) {
-        berth = lvHit.berth;
-        vCopy = {
-          ...vCopy,
-          berth,
-          ...(lvHit.etb ? { etb: lvHit.etb } : {}),
-          ...(lvHit.etd ? { etd: lvHit.etd } : {}),
-          ...(lvHit.draft > 0 && !vCopy.draft ? { draft: lvHit.draft } : {})
-        };
-      }
-
-      if (term.includes('TÂN VŨ') || term.includes('TAN VU')) {
-        term = 'TÂN VŨ';
-        const app1Hit = app1TvBerthByCore.get(vCore);
-        const detHit = liveTvVsls.find(x => normVK(x.vessel_name) === vCore);
-        if (isCurrentOrUpcoming) {
-          if (!lvHit && app1Hit && app1Hit.berth) {
-            berth = app1Hit.berth;
-            vCopy = { ...vCopy, berth };
-          }
-          if (detHit) {
-            vCopy = { ...vCopy, ops_progress: { pct: detHit.pct, total: detHit.tot, done: detHit.done } };
-          }
-        }
-      }
-      if (!byTermBerth.has(term)) byTermBerth.set(term, new Map());
-      const bm = byTermBerth.get(term);
-      if (!bm.has(berth)) bm.set(berth, []);
-      bm.get(berth).push(vCopy);
-    });
+    const byTermBerth = allocateWall7DayBerthsClean(filtered, startMs, nowMs, app1LiveIndex, app1TvBerthByCore, liveTvVsls);
     if (st.ganttFilter !== 'CHP' || CHP_TERMS.includes('TÂN VŨ')) {
       if (!byTermBerth.has('TÂN VŨ')) byTermBerth.set('TÂN VŨ', new Map());
       ['B1','B2','B3','B4','B5'].forEach(b => { if (!byTermBerth.get('TÂN VŨ').has(b)) byTermBerth.get('TÂN VŨ').set(b, []); });
@@ -23022,10 +23175,13 @@ window.HubShowWall = (() => {
 
     let working7 = 0, upcoming7 = 0, departed7 = 0, tv7 = 0;
     filtered.forEach(v => {
-      if (String(v.terminal || '').toUpperCase().includes('TÂN VŨ')) tv7++;
-      if (v.is_departed) departed7++;
-      else if (v.is_at_berth || v.status === 'AT_BERTH' || v.status === 'WORKING') working7++;
-      else upcoming7++;
+      if (normWallPortKey(v.terminal || '') === 'TÂN VŨ') tv7++;
+      const t1 = HubKpiDashboard.parseTimeMs(v.etb || v.atb) || 0;
+      const rawT2 = HubKpiDashboard.parseTimeMs(v.etd || v.atd);
+      const t2 = (rawT2 > t1 + 1800000) ? rawT2 : (t1 + 18 * 3600000);
+      if (v.is_departed || (t2 > 0 && t2 < nowMs)) departed7++;
+      else if (t1 > nowMs) upcoming7++;
+      else working7++;
     });
 
     const renderPortBlock = (term) => {
@@ -23036,26 +23192,48 @@ window.HubShowWall = (() => {
         <div class="sw-gantt-term-hdr"><span>⚓ CẢNG ${escS(term)}</span><span>${berthsSorted.length} cầu · ${termCnt} lượt tàu</span></div>
         ${berthsSorted.map(b => {
           const list = bm.get(b) || [];
-          const bars = list.map(v => {
+          // Dựng danh sách thanh có tọa độ & tự chia hàng phụ (tracks) nếu 2 tàu buộc phải chung 1 cầu 1-bến -> KHÔNG BAO GIỜ CHÉP ĐÈ CHỮ!
+          const items = list.map(v => {
             const t1 = HubKpiDashboard.parseTimeMs(v.etb || v.atb) || startMs;
             const rawT2 = HubKpiDashboard.parseTimeMs(v.etd || v.atd);
             const t2 = (rawT2 > t1 + 1800000) ? rawT2 : (t1 + 18 * 3600000);
-            if (t2 < startMs || t1 > endMs) return '';
+            if (t2 < startMs || t1 > endMs) return null;
             const c1 = Math.max(startMs, t1), c2 = Math.min(endMs, t2);
-            const left = ((c1 - startMs) / totalMs) * 100, width = Math.max(2.6, ((c2 - c1) / totalMs) * 100);
+            const left = ((c1 - startMs) / totalMs) * 100;
+            const width = Math.max(2.8, ((c2 - c1) / totalMs) * 100);
+            return { v, t1, t2, left, right: left + width, width };
+          }).filter(Boolean).sort((a, b2) => a.left - b2.left);
+
+          const trackEnds = [];
+          items.forEach(it => {
+            let trIdx = trackEnds.findIndex(endPct => it.left >= endPct - 0.15);
+            if (trIdx === -1) {
+              trIdx = trackEnds.length;
+              trackEnds.push(it.right);
+            } else {
+              trackEnds[trIdx] = Math.max(trackEnds[trIdx], it.right);
+            }
+            it.trackIdx = trIdx;
+          });
+          const numTracks = Math.max(1, trackEnds.length);
+          const rowH = numTracks === 1 ? 34 : (numTracks * 28 + 6);
+
+          const bars = items.map(it => {
+            const v = it.v;
             const vt = String(v.vessel_type || '').toUpperCase();
             let cls = 'working';
-            if (v.is_departed || t2 < nowMs) cls = 'departed';
-            else if (t1 > nowMs) cls = 'upcoming';
+            if (v.is_departed || it.t2 < nowMs) cls = 'departed';
+            else if (it.t1 > nowMs) cls = 'upcoming';
             if (cls !== 'departed' && /RO-?RO|RORO|PCTC|Ô TÔ/.test(vt)) cls = 'roro';
             else if (cls !== 'departed' && /RỜI|BULK|THIẾT BỊ|TỔNG HỢP/.test(vt)) cls = 'bulk';
             const hasRealOps = Boolean(v.ops_progress && Number(v.ops_progress.total || 0) > 0 && v.ops_progress.pct != null);
             const pctStr = hasRealOps ? ` ${v.ops_progress.pct}%` : '';
             const drStr = v.draft ? ` · ${v.draft}m` : '';
             const tip = `${v.vessel} (${b}) · ETB: ${HubKpiDashboard.fmtDateTimeShort(v.etb)} → ETD: ${HubKpiDashboard.fmtDateTimeShort(v.etd)} · LOA ${v.loa || '?'}m${drStr}`;
-            return `<div class="sw-gantt-bar ${cls}" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%;" title="${escS(tip)}">${escS(v.vessel)}${pctStr}${drStr}</div>`;
+            const topStyle = numTracks === 1 ? 'top:4px;bottom:4px;' : `top:${4 + it.trackIdx * 28}px;height:24px;bottom:auto;`;
+            return `<div class="sw-gantt-bar ${cls}" style="left:${it.left.toFixed(2)}%;width:${it.width.toFixed(2)}%;${topStyle}" title="${escS(tip)}">${escS(v.vessel)}${pctStr}${drStr}</div>`;
           }).join('');
-          return `<div class="sw-gantt-row"><div class="sw-gantt-lbl"><span>Cầu ${escS(b)}</span><span class="sw-tag">${list.length}</span></div><div class="sw-gantt-lane"><div class="sw-gantt-now" style="left:${nowPct.toFixed(2)}%;"></div>${bars}</div></div>`;
+          return `<div class="sw-gantt-row"><div class="sw-gantt-lbl"><span>Cầu ${escS(b)}</span><span class="sw-tag">${items.length}</span></div><div class="sw-gantt-lane" style="min-height:${rowH}px;height:${rowH}px;"><div class="sw-gantt-now" style="left:${nowPct.toFixed(2)}%;"></div>${bars}</div></div>`;
         }).join('')}`;
     };
 
