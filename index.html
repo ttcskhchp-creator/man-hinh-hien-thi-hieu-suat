@@ -20650,10 +20650,12 @@ window.HubSubNav = (() => {
   .sw-bento-main,
   .sw-bento-region,
   .sw-bento-hot {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .sw-card {
-    overflow: visible;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
   }
   .sw-mk-grid4 {
     grid-template-rows: auto;
@@ -20665,10 +20667,10 @@ window.HubSubNav = (() => {
     grid-template-columns: repeat(7, minmax(0, 1fr));
   }
   .sw-quay-bottom-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .sw-3d-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .sw-3d-frame-box {
     height: 56vh;
@@ -20705,7 +20707,7 @@ window.HubSubNav = (() => {
   .sw-hero-grid,
   .sw-hero-grid.hero-region,
   .sw-hero-grid.hero-tanvu {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 7px;
   }
   .sw-hero { min-height: 88px; padding: 9px 11px; border-radius: 12px; }
@@ -20720,7 +20722,12 @@ window.HubSubNav = (() => {
   .sw-hbar-grid2,
   .sw-quay-berths,
   .sw-side-rail {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sw-donut-box {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
   }
   .sw-gauge-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -20762,6 +20769,159 @@ window.HubSubNav = (() => {
   .sw-ticker-track { font-size: 11.5px; gap: 26px; }
 }
 
+/* ===== v13.05: KÉO NGANG THANH MENU CỬA SỔ + TỰ ROLL CẢ TRANG ĐT/MTB + SỬA CẮT CHỮ MOBILE ===== */
+#hubShowWallOverlay,
+#hubShowWallOverlay * {
+  box-sizing: border-box;
+}
+#hubShowWallOverlay .sw-topbar {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.sw-scenes-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 320px;
+  position: relative;
+}
+.sw-scenes-arrow {
+  display: none;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 26px;
+  padding: 0;
+  border-radius: 99px;
+  border: 1px solid var(--sw-line);
+  background: var(--sw-card);
+  color: var(--sw-accent);
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.10);
+}
+.sw-scenes-wrap.has-overflow .sw-scenes-arrow {
+  display: inline-flex;
+}
+.sw-scenes-arrow:hover {
+  border-color: var(--sw-accent);
+  background: var(--sw-card-soft);
+}
+#hubShowWallOverlay .sw-scenes {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  scrollbar-width: none;
+  padding: 2px 4px;
+  cursor: grab;
+  user-select: none;
+}
+#hubShowWallOverlay .sw-scenes.is-dragging {
+  cursor: grabbing;
+}
+#hubShowWallOverlay .sw-scenes::-webkit-scrollbar {
+  display: none;
+}
+#hubShowWallOverlay .sw-scene-pill {
+  flex: 0 0 auto;
+}
+#hubShowWallOverlay.sw-fs-active:not(.sw-fs-peek) .sw-scenes-wrap {
+  display: none !important;
+}
+
+.sw-quay-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  color: #e0f2fe;
+  font-weight: 900;
+  font-size: clamp(11px, 0.85vw, 15px);
+}
+
+@media (max-width: 1180px) {
+  #hubShowWallOverlay .sw-topbar {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+  }
+  #hubShowWallOverlay .sw-brand {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .sw-scenes-wrap {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  #hubShowWallOverlay .sw-controls {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+    scrollbar-width: none;
+    padding: 1px 6px 2px 0;
+  }
+  #hubShowWallOverlay .sw-controls::-webkit-scrollbar { display: none; }
+  #hubShowWallOverlay .sw-controls > * { flex: 0 0 auto; }
+
+  #hubShowWallOverlay .sw-stage {
+    overflow-y: auto;
+    overflow-x: hidden;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+  }
+  #hubShowWallOverlay .sw-scene-fade {
+    padding-bottom: 20px;
+  }
+}
+
+@media (max-width: 767px) {
+  #hubShowWallOverlay .sw-hbar-top {
+    flex-wrap: wrap;
+    gap: 2px 8px;
+  }
+  .sw-quay-hdr {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    font-size: 11.5px;
+  }
+  .sw-quay-dash {
+    display: none;
+  }
+  .sw-scenes-arrow {
+    width: 22px;
+    height: 24px;
+    font-size: 13px;
+  }
+}
+
 </style>
 
 <div id="hubShowWallOverlay" data-wall-theme="light" role="dialog" aria-label="Màn hình trình chiếu Cảng Hải Phòng">
@@ -20773,14 +20933,18 @@ window.HubSubNav = (() => {
       <span class="sw-title-main" id="swHeaderTitle">TOÀN CẢNH HỆ THỐNG CẢNG &amp; KHU VỰC HẢI PHÒNG</span>
       <span class="sw-clock-box" id="swClockBox">--:--:--</span>
     </div>
-    <div class="sw-scenes" id="swScenePills">
-      <button type="button" class="sw-scene-pill active" data-sc="0" onclick="HubShowWall.goScene(0)">🌊 1. Toàn cảnh Khu vực</button>
-      <button type="button" class="sw-scene-pill" data-sc="1" onclick="HubShowWall.goScene(1)">📊 2. Khai thác Tân Vũ</button>
-      <button type="button" class="sw-scene-pill" data-sc="2" onclick="HubShowWall.goScene(2)">📅 3. Lịch tàu 7 ngày</button>
-      <button type="button" class="sw-scene-pill" data-sc="3" onclick="HubShowWall.goScene(3)">⚓ 4. Cầu Tân Vũ &amp; 14 Cẩu</button>
-      <button type="button" class="sw-scene-pill" data-sc="4" onclick="HubShowWall.goScene(4)">🧊 5. 3D Hầm Tàu</button>
-      <button type="button" class="sw-scene-pill" data-sc="5" onclick="HubShowWall.goScene(5)">🏗️ 6. 3D Bãi Container</button>
-      <button type="button" class="sw-scene-pill" data-sc="6" onclick="HubShowWall.goScene(6)">🔥 7. Điểm nóng Bãi</button>
+    <div class="sw-scenes-wrap" id="swScenesWrap">
+      <button type="button" class="sw-scenes-arrow" id="swScenesLeftBtn" onclick="HubShowWall.scrollScenesMenu(-220)" title="Kéo trái thanh chọn màn hình" aria-label="Kéo trái">‹</button>
+      <div class="sw-scenes" id="swScenePills">
+        <button type="button" class="sw-scene-pill active" data-sc="0" onclick="HubShowWall.goScene(0)">🌊 1. Toàn cảnh Khu vực</button>
+        <button type="button" class="sw-scene-pill" data-sc="1" onclick="HubShowWall.goScene(1)">📊 2. Khai thác Tân Vũ</button>
+        <button type="button" class="sw-scene-pill" data-sc="2" onclick="HubShowWall.goScene(2)">📅 3. Lịch tàu 7 ngày</button>
+        <button type="button" class="sw-scene-pill" data-sc="3" onclick="HubShowWall.goScene(3)">⚓ 4. Cầu Tân Vũ &amp; 14 Cẩu</button>
+        <button type="button" class="sw-scene-pill" data-sc="4" onclick="HubShowWall.goScene(4)">🧊 5. 3D Hầm Tàu</button>
+        <button type="button" class="sw-scene-pill" data-sc="5" onclick="HubShowWall.goScene(5)">🏗️ 6. 3D Bãi Container</button>
+        <button type="button" class="sw-scene-pill" data-sc="6" onclick="HubShowWall.goScene(6)">🔥 7. Điểm nóng Bãi</button>
+      </div>
+      <button type="button" class="sw-scenes-arrow" id="swScenesRightBtn" onclick="HubShowWall.scrollScenesMenu(220)" title="Kéo phải thanh chọn màn hình" aria-label="Kéo phải">›</button>
     </div>
     <div class="sw-controls">
       <span class="sw-countdown" id="swCountdown" title="Thời gian còn lại trước khi chuyển ngẫu nhiên sang trang khác">🎲 12:00</span>
@@ -20792,6 +20956,7 @@ window.HubSubNav = (() => {
       </select>
       <button type="button" class="sw-btn" id="swPauseBtn" onclick="HubShowWall.togglePause()" title="Tạm dừng / Tiếp tục (Phím Space)">⏸</button>
       <button type="button" class="sw-btn" onclick="HubShowWall.nextScene(true)" title="Đổi trang ngẫu nhiên ngay (Phím →)">⏭</button>
+      <button type="button" class="sw-btn primary" id="swStageRollBtn" onclick="HubShowWall.toggleStageAutoScroll()" title="Bật / Tắt tự động cuộn dọc cả trang khi màn hình nhỏ không hiển thị hết nội dung">↕ Tự cuộn</button>
       <button type="button" class="sw-btn" id="swThemeBtn" onclick="HubShowWall.toggleWallTheme()" title="Đổi giao diện Sáng / Tối">🌌 Tối</button>
       <button type="button" class="sw-btn" onclick="HubShowWall.refreshData(true)" title="Làm mới số liệu">🔄</button>
       <button type="button" class="sw-btn primary" id="swFullBtn" onclick="HubShowWall.toggleFullscreen()" title="Toàn màn hình &amp; ẩn nút chức năng (Phím F)">⛶ Full</button>
@@ -20861,6 +21026,10 @@ window.HubShowWall = (() => {
     tickerOffsetPx: 0,
     tickerHover: false,
     lastTickerSig: '',
+    stageAutoScroll: true,
+    stageUserInteracting: false,
+    stagePauseUntil: 0,
+    stageScrollFloat: 0,
     ganttAutoScroll: true,
     ganttHover: false,
     ganttPauseUntil: 0,
@@ -21110,7 +21279,225 @@ window.HubShowWall = (() => {
     return out;
   }
 
-  // ---- DATA FETCH FOR 7-DAY SCHEDULE (4 NGÀY QUA + HÔM NAY + 2 NGÀY TỚI) ----
+  // ---- BỘ ĐỌC KHO LỊCH SỬ THÁNG APP 1 (port-documents/history/YYYY-MM.json + fallback port_calls_history + vessel_catalog.json) ----
+  const _app1HistCache = { catTs: 0, catalog: null };
+
+  function listYearMonthsRange(fromIso, toIso) {
+    const out = [];
+    if (!fromIso || !toIso || fromIso > toIso) return out;
+    let y = parseInt(fromIso.slice(0, 4), 10), m = parseInt(fromIso.slice(5, 7), 10);
+    const ey = parseInt(toIso.slice(0, 4), 10), em = parseInt(toIso.slice(5, 7), 10);
+    while (y < ey || (y === ey && m <= em)) {
+      out.push(`${y}-${String(m).padStart(2, '0')}`);
+      m++; if (m > 12) { m = 1; y++; }
+      if (out.length >= 14) break;
+    }
+    return out;
+  }
+
+  function normWallVesselCore(raw) {
+    return String(raw || '').toUpperCase()
+      .replace(/\(\s*SB\s*\)/g, '')
+      .replace(/^(?:M\/V|MV|M\.V\.|MT|M\/T|MS|TÀU|TAU)[\s.\-:]+/i, '')
+      .replace(/[^A-Z0-9]/g, '');
+  }
+
+  function isWallTugOrServiceVessel(vObj) {
+    const name = String(vObj?.vessel || vObj?.vessel_name || vObj?.v || '').trim().toUpperCase();
+    if (!name) return true;
+    const na = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/Đ/g, 'D');
+    const vt = String(vObj?.vessel_type || vObj?.vt || '').trim().toUpperCase();
+    const loa = Number(vObj?.loa ?? vObj?.l ?? 0) || 0;
+    if (/(TUG|LAI DAT|TAU LAI|PILOT|HOA TIEU|CONG VU|CANG VU|CANH SAT BIEN|HAI QUAN|KIEM NGU|CUU HO|SAR\s*\d|DREDG|NAO VET|PHAO TIEU|DONG TAU|SUA CHUA)/.test(na + ' ' + vt)) return true;
+    if (/^(HP|TB|QN|HD|NB|ND|SG|DN|VN)\s*[-]?\s*\d{3,5}$/.test(na) && loa > 0 && loa < 45) return true;
+    return false;
+  }
+
+  function normWallPortKey(raw) {
+    const up = String(raw || '').trim().toUpperCase();
+    const na = up.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/Đ/g, 'D');
+    if (!na) return 'KHÁC';
+    if ((na.includes('HTIT') || /\bTIL\b/.test(na) || na.includes('BEN 3') || na.includes('BEN 4')) && !na.includes('HHIT') && !na.includes('HICT') && (na.includes('HTIT') || /\bTIL\b/.test(na) || na.includes('LACH HUYEN'))) return 'HTIT';
+    if (na.includes('HHIT') || na.includes('HATECO')) return 'HHIT';
+    if (na.includes('HICT') || na.includes('TC-HICT') || na.includes('TAN CANG HICT')) return 'HICT';
+    if (na.includes('TAN VU')) return 'TÂN VŨ';
+    if (na.includes('CHUA VE')) return 'CHÙA VẼ';
+    if (na.includes('HOANG DIEU')) return 'HOÀNG DIỆU';
+    if (na.includes('XANG DAU')) return 'XĂNG DẦU NAM ĐÌNH VŨ';
+    if (na.includes('NAM DINH VU') || na.includes('NDV')) return 'NAM ĐÌNH VŨ';
+    if (na.includes('NAM HAI DINH VU') || na.includes('NHDV')) return 'NAM HẢI ĐÌNH VŨ';
+    if (na.includes('EURO')) return 'EURO ĐÌNH VŨ';
+    if (na.includes('VIP GREEN') || na.includes('VGP')) return 'VIP GREENPORT';
+    if (na.includes('GREEN PORT') || na.includes('GREENPORT')) return 'GREENPORT';
+    if (na.includes('PTS DINH VU') || na.includes('PTSC')) return 'PTS ĐÌNH VŨ';
+    if (na.includes('MIPEC') || na.includes('MPC')) return 'MIPEC';
+    if (na.includes('DOAN XA')) return 'ĐOẠN XÁ';
+    if (na.includes('HAI AN')) return 'HẢI AN';
+    if (na.includes('189')) return 'TÂN CẢNG 189';
+    if (na.includes('128')) return 'CẢNG 128';
+    if (na.includes('NAM HAI')) return 'NAM HẢI';
+    if (na.includes('DINH VU') && !na.includes('NAM DINH VU') && !na.includes('NAM HAI') && !na.includes('EURO') && !na.includes('PTS')) return 'ĐÌNH VŨ';
+    return up;
+  }
+
+  function unpackApp1HistoryRow(r) {
+    if (!r || typeof r !== 'object') return null;
+    const v = String(r.v || r.vessel || r.vessel_name || '').trim().toUpperCase();
+    const eb = String(r.eb || r.etb || r.atb || '').trim();
+    if (!v || !eb) return null;
+    const t1 = HubKpiDashboard.parseTimeMs(eb);
+    if (!t1) return null;
+    const edRaw = String(r.ed || r.etd || r.atd || '').trim();
+    const t2 = edRaw ? HubKpiDashboard.parseTimeMs(edRaw) : 0;
+    const validEd = (t2 >= t1 + 30 * 60000 && (t2 - t1) <= 14 * 86400000) ? edRaw : '';
+    const out = {
+      vessel: v,
+      operator: String(r.op || r.operator || '').trim(),
+      terminal: normWallPortKey(r.t || r.terminal || r.port || ''),
+      berth: String(r.b || r.berth || '').trim().toUpperCase(),
+      loa: Number(r.l ?? r.loa ?? r.length_m) || 0,
+      dwt: String(r.dw ?? r.dwt ?? r.dwt_mt ?? '').trim(),
+      vessel_type: String(r.vt || r.vessel_type || '').trim(),
+      teu: Number(r.tu ?? r.teu) || 0,
+      draft_in: Number(r.di ?? r.draft_in) || 0,
+      draft_out: Number(r.do ?? r.draft_out) || 0,
+      draft: Math.max(Number(r.dr ?? r.draft) || 0, Number(r.di ?? r.draft_in) || 0, Number(r.do ?? r.draft_out) || 0),
+      etb: eb,
+      etd: validEd,
+      is_departed: Boolean(r.is_departed || (validEd && t2 < Date.now())),
+      is_at_berth: Boolean(r.is_at_berth),
+      status: String(r.status || '').toUpperCase(),
+      ops_progress: r.ops_progress || null
+    };
+    if (isWallTugOrServiceVessel(out)) return null;
+    return out;
+  }
+
+  async function fetchApp1UnifiedHistoryDirect(fromIso, toIso) {
+    const portUrl = (window.CFG && CFG.PORT_URL) ? CFG.PORT_URL : 'https://cyxjnexehyoblzwzrmsu.supabase.co';
+    const portKey = (window.CFG && CFG.PORT_KEY) ? CFG.PORT_KEY : 'sb_publishable_ZQdpAmhE4LLfsbKGsRiHIw_ShoTsfIe';
+    const bucketBase = `${portUrl}/storage/v1/object/public/port-documents`;
+    const padFrom = todayIsoVn(Math.round((Date.parse(`${fromIso}T12:00:00+07:00`) - Date.now()) / 86400000) - 2);
+    const months = listYearMonthsRange(padFrom < fromIso ? padFrom : fromIso, toIso);
+    if (!months.length) return { rows: [], catalog: _app1HistCache.catalog || {} };
+
+    const needCat = !_app1HistCache.catalog || (Date.now() - _app1HistCache.catTs) > 600000;
+    const reqs = months.map(ym => HubKpiDashboard.fetchJsonTimeout(`${bucketBase}/history/${ym}.json?v=${Math.floor(Date.now() / 60000)}`, 8500));
+    if (needCat) reqs.push(HubKpiDashboard.fetchJsonTimeout(`${bucketBase}/vessel_catalog.json?v=${Math.floor(Date.now() / 120000)}`, 7000));
+    const resArr = await Promise.all(reqs);
+
+    if (needCat) {
+      const catDoc = resArr.pop();
+      if (catDoc && typeof catDoc === 'object') {
+        _app1HistCache.catalog = catDoc;
+        _app1HistCache.catTs = Date.now();
+      }
+    }
+
+    const out = [];
+    const missingMonths = [];
+    resArr.forEach((doc, idx) => {
+      const arr = Array.isArray(doc?.rows) ? doc.rows : (Array.isArray(doc) ? doc : null);
+      if (arr && arr.length) {
+        arr.forEach(r => { const u = unpackApp1HistoryRow(r); if (u) out.push(u); });
+      } else {
+        missingMonths.push(months[idx]);
+      }
+    });
+
+    if (missingMonths.length) {
+      const legFrom = `${missingMonths[0]}-01T00:00:00+07:00`;
+      const legTo = `${toIso}T23:59:59+07:00`;
+      try {
+        const legRes = await fetch(`${portUrl}/rest/v1/port_calls_history?select=*&etb=gte.${encodeURIComponent(legFrom)}&etb=lte.${encodeURIComponent(legTo)}&order=etb.desc&limit=2500`, {
+          headers: { apikey: portKey, Authorization: `Bearer ${portKey}` },
+          cache: 'no-store'
+        });
+        if (legRes.ok) {
+          const legJson = await legRes.json();
+          if (Array.isArray(legJson)) legJson.forEach(r => { const u = unpackApp1HistoryRow(r); if (u) out.push(u); });
+        }
+      } catch (_) {}
+    }
+
+    return { rows: out, catalog: _app1HistCache.catalog || {} };
+  }
+
+  function mergeAndDedupApp1Calls(primaryLiveRows, historyRows, fromIso, toIso, catalogObj = {}) {
+    const startMs = Date.parse(`${fromIso}T00:00:00+07:00`);
+    const endMs = Date.parse(`${toIso}T23:59:59+07:00`);
+    const catByCore = new Map();
+    if (catalogObj && typeof catalogObj === 'object') {
+      Object.entries(catalogObj).forEach(([k, val]) => {
+        if (!val || typeof val !== 'object') return;
+        const ck = normWallVesselCore(k);
+        if (ck && !catByCore.has(ck)) catByCore.set(ck, val);
+      });
+    }
+
+    const out = [];
+    const idxByKey = new Map();
+    const absorb = (rawRow, isPrimary) => {
+      const r = unpackApp1HistoryRow(rawRow);
+      if (!r) return;
+      const t1 = HubKpiDashboard.parseTimeMs(r.etb);
+      const t2Raw = r.etd ? HubKpiDashboard.parseTimeMs(r.etd) : 0;
+      const t2Eff = (t2Raw > t1) ? t2Raw : (t1 + 20 * 3600000);
+      if (t2Eff < startMs || t1 > endMs) return;
+
+      const core = normWallVesselCore(r.vessel);
+      const term = normWallPortKey(r.terminal);
+      if (!core || !term) return;
+      const cat = catByCore.get(core) || {};
+      if (!r.loa && Number(cat.loa) > 0) r.loa = Number(cat.loa);
+      if (!r.dwt && cat.dwt) r.dwt = String(cat.dwt);
+      if (!r.draft && Number(cat.draft) > 0) r.draft = Number(cat.draft);
+      if (!r.vessel_type && (cat.vessel_type || cat.type)) r.vessel_type = String(cat.vessel_type || cat.type);
+      r.terminal = term;
+
+      const gk = `${core}|${term}`;
+      const bucket = idxByKey.get(gk);
+      let hitIdx = -1;
+      if (bucket) {
+        for (let i = 0; i < bucket.length; i++) {
+          if (Math.abs(bucket[i].t1 - t1) <= 18 * 3600000) { hitIdx = bucket[i].idx; break; }
+        }
+      }
+      if (hitIdx === -1) {
+        const newIdx = out.length;
+        out.push(r);
+        if (!bucket) idxByKey.set(gk, [{ idx: newIdx, t1 }]);
+        else bucket.push({ idx: newIdx, t1 });
+      } else {
+        const prev = out[hitIdx];
+        // Bản Primary (API / Live) luôn ưu tiên giữ, chỉ điền bù các trường còn thiếu từ bản History
+        if (isPrimary) {
+          out[hitIdx] = {
+            ...prev, ...r,
+            berth: r.berth || prev.berth,
+            etd: r.etd || prev.etd,
+            loa: r.loa || prev.loa,
+            dwt: r.dwt || prev.dwt,
+            draft: Math.max(r.draft || 0, prev.draft || 0),
+            ops_progress: r.ops_progress || prev.ops_progress
+          };
+        } else {
+          if (!prev.berth && r.berth) prev.berth = r.berth;
+          if (!prev.etd && r.etd) prev.etd = r.etd;
+          if (!prev.loa && r.loa) prev.loa = r.loa;
+          if (!prev.dwt && r.dwt) prev.dwt = r.dwt;
+          if ((r.draft || 0) > (prev.draft || 0)) prev.draft = r.draft;
+          if (!prev.vessel_type && r.vessel_type) prev.vessel_type = r.vessel_type;
+        }
+      }
+    };
+
+    (Array.isArray(primaryLiveRows) ? primaryLiveRows : []).forEach(x => absorb(x, true));
+    (Array.isArray(historyRows) ? historyRows : []).forEach(x => absorb(x, false));
+    return out;
+  }
+
+  // ---- DATA FETCH FOR 7-DAY SCHEDULE (4 NGÀY QUA + HÔM NAY + 2 NGÀY TỚI · GHÉP KHO THÁNG APP 1) ----
   async function fetch7DayBerths(force = false) {
     if (st.berth7d.loading) return;
     if (!force && st.berth7d.ts && (Date.now() - st.berth7d.ts) < 120000 && st.berth7d.vessels.length) return;
@@ -21120,17 +21507,21 @@ window.HubShowWall = (() => {
       st.berth7d.fromIso = fromIso; st.berth7d.toIso = toIso;
       const url = `${HubKpiDashboard.ENDPOINTS.berthsApi}?from=${fromIso}&to=${toIso}&include_departed=1&t=${Date.now()}`;
       const liveUrl = `${HubKpiDashboard.ENDPOINTS.berthFallback}?t=${Date.now()}`;
-      const [res, liveRes] = await Promise.all([
+      const [res, liveRes, histPack] = await Promise.all([
         HubKpiDashboard.fetchJsonTimeout(url, 12000),
-        HubKpiDashboard.fetchJsonTimeout(liveUrl, 7000)
+        HubKpiDashboard.fetchJsonTimeout(liveUrl, 7000),
+        fetchApp1UnifiedHistoryDirect(fromIso, toIso)
       ]);
       if (liveRes && Array.isArray(liveRes.vessels) && liveRes.vessels.length) {
         st.berth7d.app1LiveVessels = liveRes.vessels;
       }
-      if (res && Array.isArray(res.vessels) && res.vessels.length) {
-        st.berth7d.vessels = res.vessels; st.berth7d.ts = Date.now();
-      } else if (liveRes && Array.isArray(liveRes.vessels) && liveRes.vessels.length) {
-        st.berth7d.vessels = liveRes.vessels; st.berth7d.ts = Date.now();
+      const primaryRows = (res && Array.isArray(res.vessels) && res.vessels.length)
+        ? res.vessels
+        : (Array.isArray(liveRes?.vessels) ? liveRes.vessels : []);
+      const merged7d = mergeAndDedupApp1Calls(primaryRows, histPack.rows || [], fromIso, toIso, histPack.catalog || {});
+      if (merged7d.length) {
+        st.berth7d.vessels = merged7d;
+        st.berth7d.ts = Date.now();
       }
     } catch (_) {}
     finally { st.berth7d.loading = false; }
@@ -21345,6 +21736,35 @@ window.HubShowWall = (() => {
         }
       }
 
+      // 4. Tự động roll dọc CẢ TRANG (#swStage) trên điện thoại / máy tính bảng / TV nhỏ khi nội dung dài hơn màn hình!
+      if (st.stageAutoScroll && !st.stageUserInteracting && !st.paused && !document.hidden) {
+        const stg = document.getElementById('swStage');
+        if (stg && stg.scrollHeight > stg.clientHeight + 10) {
+          const maxStage = stg.scrollHeight - stg.clientHeight;
+          if (Math.abs(stg.scrollTop - Math.round(st.stageScrollFloat)) > 5) {
+            st.stageScrollFloat = stg.scrollTop;
+          }
+          if (now >= st.stagePauseUntil) {
+            st.stageScrollFloat += 24 * dt;
+            if (st.stageScrollFloat >= maxStage) {
+              st.stageScrollFloat = maxStage;
+              stg.scrollTop = Math.round(maxStage);
+              if (!stg.dataset.atEnd) {
+                stg.dataset.atEnd = '1';
+                st.stagePauseUntil = now + 3200;
+              } else {
+                stg.dataset.atEnd = '';
+                st.stageScrollFloat = 0;
+                stg.scrollTop = 0;
+                st.stagePauseUntil = now + 2800;
+              }
+            } else {
+              stg.scrollTop = Math.round(st.stageScrollFloat);
+            }
+          }
+        }
+      }
+
       st.rafId = requestAnimationFrame(tick);
     };
     st.rafId = requestAnimationFrame(tick);
@@ -21382,7 +21802,7 @@ window.HubShowWall = (() => {
     }
   }
 
-  // ---- TẢI & TỔNG HỢP SỐ LIỆU KHU VỰC 1 THÁNG GẦN NHẤT (30 NGÀY) CHO TRANG 1 ----
+  // ---- TẢI & TỔNG HỢP SỐ LIỆU KHU VỰC 1 THÁNG GẦN NHẤT (30 NGÀY · ĐỒNG BỘ 100% KHO THÁNG APP 1) ----
   async function fetch30DayRegionData(force = false) {
     if (st.region30d.loading) return;
     if (!force && st.region30d.ts && (Date.now() - st.region30d.ts) < 300000 && st.region30d.stats) return;
@@ -21390,25 +21810,15 @@ window.HubShowWall = (() => {
     try {
       const fromIso = todayIsoVn(-29), toIso = todayIsoVn(0);
       const url = `${HubKpiDashboard.ENDPOINTS.berthsApi}?from=${fromIso}&to=${toIso}&include_departed=1&t=${Date.now()}`;
-      const res = await HubKpiDashboard.fetchJsonTimeout(url, 15000);
-      const list = Array.isArray(res?.vessels) ? res.vessels : [];
+      const [apiRes, histPack] = await Promise.all([
+        HubKpiDashboard.fetchJsonTimeout(url, 15000),
+        fetchApp1UnifiedHistoryDirect(fromIso, toIso)
+      ]);
+      const apiRows = Array.isArray(apiRes?.vessels) ? apiRes.vessels : [];
+      const list = mergeAndDedupApp1Calls(apiRows, histPack.rows || [], fromIso, toIso, histPack.catalog || {});
       if (!list.length) return;
 
       const PHP_BERTHS_MAP = { 'HTIT': 2, 'TÂN VŨ': 5, 'ĐÌNH VŨ': 2, 'CHÙA VẼ': 5 };
-      const normP = (raw) => {
-        const up = String(raw || '').trim().toUpperCase();
-        const na = up.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/Đ/g, 'D');
-        if ((na.includes('HTIT') || /TIL/.test(na)) && !na.includes('HHIT') && !na.includes('HICT')) return 'HTIT';
-        if (na.includes('HHIT')) return 'HHIT';
-        if (na.includes('HICT')) return 'HICT';
-        if (na.includes('TAN VU')) return 'TÂN VŨ';
-        if (na.includes('CHUA VE')) return 'CHÙA VẼ';
-        if (na.includes('HOANG DIEU')) return 'HOÀNG DIỆU';
-        if (na.includes('NAM DINH VU') || na.includes('NDV')) return 'NAM ĐÌNH VŨ';
-        if (na.includes('DINH VU') && !na.includes('EURO') && !na.includes('NAM HAI') && !na.includes('PTS')) return 'ĐÌNH VŨ';
-        return up || 'KHÁC';
-      };
-
       const startMs = Date.parse(`${fromIso}T00:00:00+07:00`), endMs = Date.now();
       const periodHrs = Math.max(24, (endMs - startMs) / 3600000);
       const phpAcc = {};
@@ -21420,19 +21830,20 @@ window.HubShowWall = (() => {
       const normalizedVessels = [];
 
       list.forEach(v => {
-        if (!v || !(v.vessel || v.vessel_name)) return;
-        const vName = String(v.vessel || v.vessel_name).trim().toUpperCase();
-        const term = String(v.terminal || v.port || 'HP').trim().toUpperCase();
-        const pk = normP(term);
+        if (!v || !v.vessel) return;
+        const vName = String(v.vessel).trim().toUpperCase();
+        const pk = normWallPortKey(v.terminal);
         const isPhp = Boolean(PHP_BERTHS_MAP[pk] || pk === 'HOÀNG DIỆU');
-        const zone = inferZoneKey(term);
-        const loa = Number(v.loa || v.length_m || 0) || 0;
-        const rawDwt = Number(String(v.dwt || v.dwt_mt || '').replace(/[^\d.]/g, '')) || 0;
+        const zone = inferZoneKey(pk);
+        const loa = Number(v.loa || 0) || 0;
+        const rawDwt = Number(String(v.dwt || '').replace(/[^\d.]/g, '')) || 0;
         const dwt = rawDwt > 0 ? rawDwt : (loa >= 290 ? 110000 : (loa >= 220 ? 50000 : (loa >= 170 ? 22000 : (loa > 0 ? 10000 : 0))));
         const draft = Number(Math.max(Number(v.draft) || 0, Number(v.draft_in) || 0, Number(v.draft_out) || 0).toFixed(2));
-        const t1 = HubKpiDashboard.parseTimeMs(v.etb || v.atb);
-        const rawT2 = HubKpiDashboard.parseTimeMs(v.etd || v.atd);
-        const t2 = (t1 > 0 && rawT2 > t1 + 1800000 && (rawT2 - t1) <= 14 * 86400000) ? rawT2 : (t1 > 0 ? Math.min(endMs, t1 + 18 * 3600000) : 0);
+        const t1 = HubKpiDashboard.parseTimeMs(v.etb);
+        const rawT2 = v.etd ? HubKpiDashboard.parseTimeMs(v.etd) : 0;
+        // Giờ lưu cầu mặc định khi thiếu ETD: 18h (tàu Container/tổng hợp), khớp chuẩn api/berths.js
+        const hasRealEtd = Boolean(t1 > 0 && rawT2 >= t1 + 30 * 60000 && (rawT2 - t1) <= 14 * 86400000);
+        const t2 = hasRealEtd ? rawT2 : (t1 > 0 ? Math.min(endMs, t1 + 18 * 3600000) : 0);
         const stayHr = (t1 > 0 && t2 > t1) ? Number(((t2 - t1) / 3600000).toFixed(1)) : 0;
 
         areaCalls++;
@@ -21449,12 +21860,14 @@ window.HubShowWall = (() => {
             if (t1 > 0 && t2 > t1) {
               const ov1 = Math.max(startMs, t1), ov2 = Math.min(endMs, t2);
               if (ov2 > ov1) phpAcc[pk].occHrs += (ov2 - ov1) / 3600000;
-              phpAcc[pk].staySum += stayHr;
-              phpAcc[pk].stayCnt++;
+              if (hasRealEtd || stayHr > 0) {
+                phpAcc[pk].staySum += stayHr;
+                phpAcc[pk].stayCnt++;
+              }
             }
           }
         }
-        const rec = { vessel_name: vName, terminal: term, berth: String(v.berth || ''), is_php: isPhp, zone, loa, dwt_mt: dwt, draft, stay: stayHr, etb: v.etb || '', etd: v.etd || '' };
+        const rec = { vessel_name: vName, terminal: pk, berth: String(v.berth || ''), is_php: isPhp, zone, loa, dwt_mt: dwt, draft, stay: stayHr, etb: v.etb || '', etd: v.etd || '' };
         normalizedVessels.push(rec);
         if (loa > (maxLoaShip?.loa || 0)) maxLoaShip = rec;
         if (draft > (maxDraftShip?.draft || 0)) maxDraftShip = rec;
@@ -21463,11 +21876,12 @@ window.HubShowWall = (() => {
       const phpBerthRows = ['HTIT', 'TÂN VŨ', 'ĐÌNH VŨ', 'CHÙA VẼ'].map(k => {
         const a = phpAcc[k];
         const capH = a.berthCount * periodHrs;
+        const clampedOcc = Math.min(capH, a.occHrs);
         return {
           port: k, berthCount: a.berthCount, calls: a.calls,
-          utilPct: capH > 0 ? Number(Math.min(100, (a.occHrs / capH) * 100).toFixed(1)) : 0,
+          utilPct: capH > 0 ? Number(Math.min(100, (clampedOcc / capH) * 100).toFixed(1)) : 0,
           avgStayHrs: a.stayCnt > 0 ? Number((a.staySum / a.stayCnt).toFixed(1)) : 0,
-          occHrs: Number(a.occHrs.toFixed(1)),
+          occHrs: Number(clampedOcc.toFixed(1)),
           capHrs: Math.round(capH)
         };
       });
@@ -21695,15 +22109,20 @@ window.HubShowWall = (() => {
             <div class="sw-card" style="flex:0.95;">
               <div class="sw-card-h"><h3>🍩 Phân bổ Tàu Khu vực &amp; Thị phần Cảng HP</h3><span class="sw-tag">${areaCountVal} ${is30d ? 'lượt' : 'tàu'}</span></div>
               <div class="sw-donut-row">
-                ${svgDonutRing('Cụm cảng Khu vực', [
-                  { lbl: 'Lạch Huyện', val: zc.LACH_HUYEN || 0, color: '#0284c7', disp: `${zc.LACH_HUYEN}` },
-                  { lbl: 'Đình Vũ',    val: zc.DINH_VU || 0,    color: '#10b981', disp: `${zc.DINH_VU}` },
-                  { lbl: 'Sông Cấm',   val: zc.SONG_CAM || 0,   color: '#8b5cf6', disp: `${zc.SONG_CAM}` }
-                ], fmtN(areaCountVal), is30d ? '30 ngày' : 'Đang làm')}
-                ${svgDonutRing('Thị phần Cảng HP', [
-                  { lbl: 'Cảng Hải Phòng', val: Number(portCountVal) || 0, color: '#0284c7', disp: `${portCountVal}` },
-                  { lbl: 'Cảng khác',      val: Math.max(0, (Number(areaCountVal) || 0) - (Number(portCountVal) || 0)), color: '#94a3b8', disp: `${Math.max(0, (Number(areaCountVal) || 0) - (Number(portCountVal) || 0))}` }
-                ], `${phpShareVal}%`, 'Cảng HP')}
+                ${(() => {
+                  const totA = Math.max(1, Number(areaCountVal) || 0);
+                  const pctOf = v => Math.round(((Number(v) || 0) / totA) * 100);
+                  const otherCnt = Math.max(0, (Number(areaCountVal) || 0) - (Number(portCountVal) || 0));
+                  return svgDonutRing('Cụm cảng Khu vực', [
+                    { lbl: 'Lạch Huyện', val: zc.LACH_HUYEN || 0, color: '#0284c7', disp: `${fmtN(zc.LACH_HUYEN)} (${pctOf(zc.LACH_HUYEN)}%)` },
+                    { lbl: 'Đình Vũ',    val: zc.DINH_VU || 0,    color: '#10b981', disp: `${fmtN(zc.DINH_VU)} (${pctOf(zc.DINH_VU)}%)` },
+                    { lbl: 'Sông Cấm',   val: zc.SONG_CAM || 0,   color: '#8b5cf6', disp: `${fmtN(zc.SONG_CAM)} (${pctOf(zc.SONG_CAM)}%)` }
+                  ], fmtN(areaCountVal), is30d ? '30 ngày' : 'Đang làm')
+                  + svgDonutRing('Thị phần Cảng HP', [
+                    { lbl: 'Cảng Hải Phòng', val: Number(portCountVal) || 0, color: '#0284c7', disp: `${fmtN(portCountVal)} (${phpShareVal}%)` },
+                    { lbl: 'Cảng khác',      val: otherCnt, color: '#94a3b8', disp: `${fmtN(otherCnt)} (${(100 - (Number(phpShareVal) || 0)).toFixed(1)}%)` }
+                  ], `${phpShareVal}%`, 'Cảng HP');
+                })()}
               </div>
             </div>
           </div>
@@ -22719,8 +23138,8 @@ window.HubShowWall = (() => {
     return `
       <div class="sw-scene-fade">
         <div class="sw-quay-map">
-          <div style="display:flex;justify-content:space-between;align-items:center;color:#e0f2fe;font-weight:900;font-size:clamp(11px,0.85vw,15px);">
-            <span>🌊 BẾN CẢNG TÂN VŨ (980,6m · 5 CẦU B1–B5)</span><span>◄ THƯỢNG LƯU (B1) ────────── HẠ LƯU / CỬA BIỂN (B5) ►</span>
+          <div class="sw-quay-hdr">
+            <span>🌊 BẾN CẢNG TÂN VŨ (980,6m · 5 CẦU B1–B5)</span><span>◄ THƯỢNG LƯU (B1) <span class="sw-quay-dash">──────────</span> → HẠ LƯU / CỬA BIỂN (B5) ►</span>
           </div>
           <div class="sw-quay-berths">${berthCards}</div>
           <div class="sw-crane-rail">
@@ -22997,9 +23416,109 @@ window.HubShowWall = (() => {
       </div>`;
   }
 
-  function renderCurrentScene() {
+
+  function syncScenesOverflowUi() {
+    const wrap = document.getElementById('swScenesWrap');
+    const sc = document.getElementById('swScenePills');
+    if (!wrap || !sc) return;
+    const hasOv = (sc.scrollWidth - sc.clientWidth) > 8;
+    wrap.classList.toggle('has-overflow', hasOv);
+  }
+
+  function centerActiveScenePill() {
+    const sc = document.getElementById('swScenePills');
+    if (!sc) return;
+    const act = sc.querySelector('.sw-scene-pill.active');
+    if (!act) return;
+    const targetLeft = Math.max(0, act.offsetLeft - (sc.clientWidth - act.offsetWidth) / 2);
+    try {
+      sc.scrollTo({ left: targetLeft, behavior: 'smooth' });
+    } catch (_) {
+      sc.scrollLeft = targetLeft;
+    }
+    syncScenesOverflowUi();
+  }
+
+  function scrollScenesMenu(deltaPx = 220) {
+    const sc = document.getElementById('swScenePills');
+    if (!sc) return;
+    try {
+      sc.scrollBy({ left: Number(deltaPx) || 220, behavior: 'smooth' });
+    } catch (_) {
+      sc.scrollLeft += Number(deltaPx) || 220;
+    }
+  }
+
+  function bindHorizontalDragScroll(el) {
+    if (!el || el.dataset.hDragBound === '1') return;
+    el.dataset.hDragBound = '1';
+    let dragging = false, moved = false, startX = 0, startLeft = 0;
+    el.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      dragging = true;
+      moved = false;
+      startX = e.clientX;
+      startLeft = el.scrollLeft;
+      el.classList.add('is-dragging');
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      if (Math.abs(dx) > 5) moved = true;
+      el.scrollLeft = startLeft - dx;
+    }, { passive: true });
+    window.addEventListener('mouseup', () => {
+      if (!dragging) return;
+      dragging = false;
+      el.classList.remove('is-dragging');
+      if (moved) {
+        const stopClick = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
+        el.addEventListener('click', stopClick, { capture: true, once: true });
+        setTimeout(() => el.removeEventListener('click', stopClick, { capture: true }), 80);
+      }
+    });
+    el.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && (el.scrollWidth > el.clientWidth + 4)) {
+        e.preventDefault();
+        el.scrollLeft += e.deltaY;
+      }
+    }, { passive: false });
+  }
+
+  function bindStageScrollInteraction() {
+    const stg = document.getElementById('swStage');
+    if (!stg || stg.dataset.rollBound === '1') return;
+    stg.dataset.rollBound = '1';
+    const pauseFromUser = (ms = 5500) => {
+      st.stageScrollFloat = stg.scrollTop;
+      st.stagePauseUntil = performance.now() + ms;
+    };
+    stg.addEventListener('touchstart', () => { st.stageUserInteracting = true; }, { passive: true });
+    stg.addEventListener('touchend', () => { st.stageUserInteracting = false; pauseFromUser(5500); }, { passive: true });
+    stg.addEventListener('touchcancel', () => { st.stageUserInteracting = false; pauseFromUser(4500); }, { passive: true });
+    stg.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') st.stageUserInteracting = true; }, { passive: true });
+    stg.addEventListener('pointerup', () => { st.stageUserInteracting = false; pauseFromUser(5500); }, { passive: true });
+    stg.addEventListener('wheel', () => { pauseFromUser(5500); }, { passive: true });
+  }
+
+  function toggleStageAutoScroll() {
+    st.stageAutoScroll = !st.stageAutoScroll;
+    const b = document.getElementById('swStageRollBtn');
+    if (b) {
+      b.classList.toggle('primary', st.stageAutoScroll);
+      b.textContent = st.stageAutoScroll ? '↕ Tự cuộn' : '⏸ Dừng cuộn';
+    }
+    if (st.stageAutoScroll) {
+      const stg = document.getElementById('swStage');
+      if (stg) st.stageScrollFloat = stg.scrollTop;
+      st.stagePauseUntil = performance.now() + 800;
+    }
+  }
+
+  function renderCurrentScene(preserveStageScroll = false) {
     const stage = document.getElementById('swStage');
     if (!stage) return;
+    const savedStageTop = preserveStageScroll ? stage.scrollTop : 0;
     document.querySelectorAll('#swScenePills .sw-scene-pill').forEach(b => b.classList.toggle('active', Number(b.dataset.sc) === st.sceneIdx));
     const hdr = document.getElementById('swHeaderTitle');
     if (hdr) hdr.textContent = SCENES[st.sceneIdx].name;
@@ -23016,6 +23535,16 @@ window.HubShowWall = (() => {
       stage.innerHTML = `<div class="sw-card" style="margin:auto;padding:28px;max-width:600px;text-align:center;"><h3>⚠️ Đang nạp lại giao diện trang ${st.sceneIdx + 1}</h3><div style="color:var(--sw-muted);font-size:12px;">${escS(renderErr?.message || renderErr)}</div></div>`;
     }
 
+    if (preserveStageScroll && savedStageTop > 0) {
+      stage.scrollTop = savedStageTop;
+      st.stageScrollFloat = savedStageTop;
+    } else {
+      stage.scrollTop = 0;
+      stage.dataset.atEnd = '';
+      st.stageScrollFloat = 0;
+      st.stagePauseUntil = performance.now() + 2600;
+    }
+    requestAnimationFrame(() => centerActiveScenePill());
     updateTickerRibbon(false);
   }
 
@@ -23056,7 +23585,7 @@ window.HubShowWall = (() => {
 
   function onMasterKpiUpdated() {
     if (!st.open) return;
-    if (st.sceneIdx === 1 || st.sceneIdx === 6) renderCurrentScene();
+    if (st.sceneIdx === 1 || st.sceneIdx === 6) renderCurrentScene(true);
     else updateTickerRibbon(false);
   }
 
@@ -23123,7 +23652,7 @@ window.HubShowWall = (() => {
       await Promise.allSettled(tasks);
       if (st.open) {
         if (st.sceneIdx === 4 || st.sceneIdx === 5) updateTickerRibbon(false);
-        else renderCurrentScene();
+        else renderCurrentScene(true);
       }
       if (manual) safeToast('✅ Đã làm mới toàn bộ số liệu trình chiếu!', 'ok');
     } catch (_) {}
@@ -23338,8 +23867,15 @@ window.HubShowWall = (() => {
       tkWrap.addEventListener('mouseenter', () => { st.tickerHover = true; });
       tkWrap.addEventListener('mouseleave', () => { st.tickerHover = false; });
     }
+    bindHorizontalDragScroll(document.getElementById('swScenePills'));
+    bindHorizontalDragScroll(document.querySelector('#hubShowWallOverlay .sw-controls'));
+    bindStageScrollInteraction();
+
     st.tickerOffsetPx = 0;
     st.tickerHover = false;
+    st.stageUserInteracting = false;
+    st.stageScrollFloat = 0;
+    st.stagePauseUntil = performance.now() + 2600;
     st.ganttHover = false;
     st.alertRollHover = false;
     st.ganttPauseUntil = performance.now() + 2500;
@@ -23360,6 +23896,7 @@ window.HubShowWall = (() => {
     window.addEventListener('keydown', onWallKeydown);
     window.addEventListener('message', onWallMessage);
     window.addEventListener('mousemove', onWallMouseMove, { passive: true });
+    window.addEventListener('resize', syncScenesOverflowUi, { passive: true });
     document.addEventListener('fullscreenchange', onFullscreenChange);
     document.addEventListener('webkitfullscreenchange', onFullscreenChange);
   }
@@ -23376,13 +23913,14 @@ window.HubShowWall = (() => {
     window.removeEventListener('keydown', onWallKeydown);
     window.removeEventListener('message', onWallMessage);
     window.removeEventListener('mousemove', onWallMouseMove);
+    window.removeEventListener('resize', syncScenesOverflowUi);
     document.removeEventListener('fullscreenchange', onFullscreenChange);
     document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
     if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
     const stage = document.getElementById('swStage'); if (stage) stage.innerHTML = '';
   }
 
-  return { open, close, goScene, nextScene, setCadence, togglePause, toggleWallTheme, setGanttFilter, setRegionMetric, setRegionPeriod, toggleRegionAutoPeriod, setTanVuPeriod, toggleTanVuAutoPeriod, toggleGanttAutoScroll, setGanttHover, setAlertRollHover, setTideDay, setHeroShip, select3dVessel, stepCardPage, stepHeroPage, setHover, onMasterKpiUpdated, cycleTickerSpeed, toggleFullscreen, peekFsControls, onTopbarTap, refreshData };
+  return { open, close, goScene, nextScene, setCadence, togglePause, toggleWallTheme, setGanttFilter, setRegionMetric, setRegionPeriod, toggleRegionAutoPeriod, setTanVuPeriod, toggleTanVuAutoPeriod, toggleGanttAutoScroll, toggleStageAutoScroll, scrollScenesMenu, setGanttHover, setAlertRollHover, setTideDay, setHeroShip, select3dVessel, stepCardPage, stepHeroPage, setHover, onMasterKpiUpdated, cycleTickerSpeed, toggleFullscreen, peekFsControls, onTopbarTap, refreshData };
 })();
 </script>
 
