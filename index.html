@@ -1613,8 +1613,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       <button type="button" class="hub-nav-btn" data-tab="master-kpi" id="navMasterKpiBtn" onclick="HubUI.switchTab('master-kpi')" title="Trang Master tổng hợp toàn bộ chỉ số Tàu · Cầu B1–B5 · 14 Cẩu · Bãi · Dwell Time &amp; Xuất Excel">
         <span>📈</span><span>Master KPI Tổng hợp</span><span class="hub-nav-pill" id="navMasterKpiPill">B1–B5</span>
       </button>
-      <button type="button" class="hub-nav-btn" id="navShowWall300Btn" onclick="HubShowWall.open()" title="Chế độ Trình chiếu Show diễn Số liệu Màn hình lớn 300 inch — Luân phiên ngẫu nhiên 10–15 phút">
-        <span>📺</span><span>Trình chiếu 300 inch</span><span class="hub-nav-pill" style="background:linear-gradient(135deg,#0284c7,#7c3aed);color:#fff;">LED</span>
+      <button type="button" class="hub-nav-btn" id="navShowWall300Btn" onclick="HubShowWall.open()" title="Mở Màn hình trình chiếu tổng hợp (TV / LED / Máy tính bảng / Điện thoại) — Luân phiên ngẫu nhiên 10–15 phút">
+        <span>📺</span><span>Màn hình trình chiếu</span><span class="hub-nav-pill" style="background:linear-gradient(135deg,#0284c7,#7c3aed);color:#fff;">SHOW</span>
       </button>
 
       <div class="hub-sec-lbl">3 Ứng dụng Khai thác (SSO)</div>
@@ -1685,7 +1685,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
             <button type="button" class="danger" onclick="HubAuth.logoutAll()">🚪 Thoát / Logout</button>
           </div>
         </div>
-        <button type="button" class="sm" id="btnShowWall300" onclick="HubShowWall.open()" title="Bật chế độ Trình chiếu Màn hình lớn 300 inch (Executive BI + Lịch 7 ngày + Cầu Tân Vũ + 3D Tàu + 3D Bãi · Đổi cảnh random 10–15p)" style="background:linear-gradient(135deg,#0284c7,#7c3aed);color:#fff;border-color:transparent;font-weight:800;box-shadow:0 2px 10px rgba(124,58,237,.32);">📺 Màn hình 300"</button>
+        <button type="button" class="sm" id="btnShowWall300" onclick="HubShowWall.open()" title="Mở Màn hình trình chiếu tổng hợp (TV / LED / Máy tính bảng / Điện thoại · Đổi trang ngẫu nhiên 10–15p)" style="background:linear-gradient(135deg,#0284c7,#7c3aed);color:#fff;border-color:transparent;font-weight:800;box-shadow:0 2px 10px rgba(124,58,237,.32);">📺 Màn hình trình chiếu</button>
         <button type="button" class="sm" id="btnTheme" onclick="HubUI.toggleTheme()" title="Đổi Sáng / Tối">☀️</button>
       </div>
     </header>
@@ -20079,7 +20079,7 @@ window.HubSubNav = (() => {
 </script>
 
 
-<!-- ==================== CHẾ ĐỘ TRÌNH CHIẾU MÀN HÌNH LỚN 300 INCH (v12.97) ==================== -->
+<!-- ==================== MÀN HÌNH TRÌNH CHIẾU TỔNG HỢP (TV / LED / MTB / ĐIỆN THOẠI · v13.04) ==================== -->
 <style id="chpShowWall300Css">
 #hubShowWallOverlay {
   position: fixed;
@@ -20512,11 +20512,262 @@ window.HubSubNav = (() => {
   0%   { transform: translateX(0); }
   100% { transform: translateX(-50%); }
 }
+
+/* ===== v13.04: FULLSCREEN ẨN TOÀN BỘ NÚT CHỨC NĂNG (TỰ HIỆN KHI RÊ CHUỘT MÉP TRÊN / CHẠM TIÊU ĐỀ) ===== */
+.sw-fs-sensor {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 18px;
+  z-index: 12050;
+}
+#hubShowWallOverlay.sw-fs-active .sw-fs-sensor {
+  display: block;
+}
+#hubShowWallOverlay.sw-fs-active:not(.sw-fs-peek) .sw-topbar {
+  padding: 4px 14px;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+}
+#hubShowWallOverlay.sw-fs-active:not(.sw-fs-peek) .sw-brand {
+  width: 100%;
+  justify-content: space-between;
+}
+#hubShowWallOverlay.sw-fs-active:not(.sw-fs-peek) .sw-scenes,
+#hubShowWallOverlay.sw-fs-active:not(.sw-fs-peek) .sw-controls,
+#hubShowWallOverlay.sw-fs-active:not(.sw-fs-peek) .sw-sub-actions,
+#hubShowWallOverlay.sw-fs-active:not(.sw-fs-peek) .sw-pager-btn,
+#hubShowWallOverlay.sw-fs-active:not(.sw-fs-peek) .sw-metric-pills {
+  display: none !important;
+}
+#hubShowWallOverlay.sw-fs-active:not(.sw-fs-peek) .sw-hero-pager {
+  pointer-events: none;
+  opacity: 0.72;
+}
+#hubShowWallOverlay.sw-fs-active.sw-fs-peek .sw-topbar {
+  box-shadow: 0 8px 26px rgba(15, 23, 42, 0.28);
+  z-index: 12040;
+}
+
+/* Sub-toolbar & Quay bottom grid classes */
+.sw-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: 0 0 auto;
+}
+.sw-sub-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.sw-quay-bottom-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  gap: clamp(8px, 0.75vw, 14px);
+}
+
+/* ===== v13.04: TỐI ƯU HIỂN THỊ CHO TV NHỎ / LAPTOP (HD 1366x768 · FHD THẤP · <= 1440px hoặc <= 840px cao) ===== */
+@media (max-height: 840px), (max-width: 1440px) {
+  .sw-topbar { padding: 5px 10px; gap: 6px; }
+  .sw-stage {
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .sw-scene-fade { flex: 0 0 auto; min-height: 100%; }
+  .sw-hero { min-height: 94px; padding: 8px 11px; }
+  .sw-hero-val { font-size: clamp(19px, 1.75vw, 32px); }
+  .sw-card { padding: 9px 11px; }
+  .sw-berth-bay { min-height: 140px; padding: 8px 10px; }
+}
+
+/* ===== v13.04: TỐI ƯU HIỂN THỊ CHO MÁY TÍNH BẢNG (TABLET <= 1180px) ===== */
+@media (max-width: 1180px) {
+  .sw-topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 6px 10px;
+  }
+  .sw-brand {
+    justify-content: space-between;
+    width: 100%;
+    min-width: 0;
+  }
+  .sw-title-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 13px;
+  }
+  .sw-scenes {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 1px;
+  }
+  .sw-scenes::-webkit-scrollbar { display: none; }
+  .sw-controls {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .sw-controls::-webkit-scrollbar { display: none; }
+
+  .sw-stage {
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+  .sw-scene-fade { flex: 0 0 auto; min-height: auto; }
+
+  .sw-hero-grid,
+  .sw-hero-grid.hero-region,
+  .sw-hero-grid.hero-tanvu {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sw-hero-grid.hero-region > .sw-hero:nth-child(4),
+  .sw-hero-grid.hero-tanvu > .sw-hero:first-child,
+  .sw-hero-grid:not(.hero-region):not(.hero-tanvu) > .sw-hero:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .sw-bento-main,
+  .sw-bento-region,
+  .sw-bento-hot {
+    grid-template-columns: 1fr;
+  }
+  .sw-card {
+    overflow: visible;
+  }
+  .sw-mk-grid4 {
+    grid-template-rows: auto;
+  }
+  .sw-quay-berths {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .sw-crane-rail {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .sw-quay-bottom-grid {
+    grid-template-columns: 1fr;
+  }
+  .sw-3d-layout {
+    grid-template-columns: 1fr;
+  }
+  .sw-3d-frame-box {
+    height: 56vh;
+    min-height: 330px;
+    flex: 0 0 auto;
+  }
+  .sw-side-rail {
+    overflow-y: visible;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .sw-side-rail > .sw-hero,
+  .sw-side-rail > .sw-card:last-child {
+    grid-column: 1 / -1;
+  }
+  #swYard3dAlertRoll {
+    max-height: 260px;
+  }
+}
+
+/* ===== v13.04: TỐI ƯU HIỂN THỊ CHO ĐIỆN THOẠI (MOBILE <= 767px) ===== */
+@media (max-width: 767px) {
+  .sw-topbar { padding: 5px 8px; gap: 5px; }
+  .sw-brand { gap: 6px; }
+  .sw-brand-badge { padding: 3px 8px; font-size: 10.5px; }
+  .sw-title-main { font-size: 11.5px; }
+  .sw-clock-box { font-size: 10.5px; padding: 2px 6px; }
+  .sw-scene-pill { padding: 4px 8px; font-size: 11px; }
+  .sw-btn, .sw-sel { min-height: 27px; padding: 3px 7px; font-size: 11px; }
+  .sw-countdown { font-size: 10.5px; padding: 3px 7px; }
+
+  .sw-stage { padding: 7px; gap: 7px; }
+  .sw-hero-grid,
+  .sw-hero-grid.hero-region,
+  .sw-hero-grid.hero-tanvu {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  .sw-hero { min-height: 88px; padding: 9px 11px; border-radius: 12px; }
+  .sw-hero-val { font-size: 24px; }
+  .sw-hero-sub { font-size: 11px; }
+  .sw-hero-sub span { white-space: normal; }
+
+  .sw-card { padding: 9px 10px; border-radius: 12px; }
+  .sw-card-h h3 { font-size: 12.5px; }
+  .sw-mk-grid4,
+  .sw-donut-row,
+  .sw-hbar-grid2,
+  .sw-quay-berths,
+  .sw-side-rail {
+    grid-template-columns: 1fr;
+  }
+  .sw-gauge-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sw-donut-box {
+    flex-direction: row;
+    padding: 8px;
+  }
+  .sw-crane-rail {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+    padding: 5px;
+  }
+  .sw-quay-map { padding: 9px; gap: 8px; }
+  .sw-berth-bay { min-height: 118px; }
+
+  /* Lịch 7 ngày trên điện thoại: giữ đủ 7 cột vuốt ngang mượt không bị bóp nát */
+  .sw-gantt-wrap {
+    overflow: auto;
+    max-height: 68vh;
+  }
+  .sw-gantt-head,
+  .sw-gantt-row,
+  .sw-gantt-zone-hdr,
+  .sw-gantt-term-hdr {
+    min-width: 760px;
+  }
+  .sw-gantt-head,
+  .sw-gantt-row {
+    grid-template-columns: 108px 1fr;
+  }
+
+  .sw-3d-frame-box {
+    height: 50vh;
+    min-height: 270px;
+  }
+  .sw-ticker { height: 32px; }
+  .sw-ticker-badge { padding: 0 9px; font-size: 10.5px; }
+  .sw-ticker-track { font-size: 11.5px; gap: 26px; }
+}
+
 </style>
 
-<div id="hubShowWallOverlay" data-wall-theme="light" role="dialog" aria-label="Bảng trình chiếu Cảng Hải Phòng">
+<div id="hubShowWallOverlay" data-wall-theme="light" role="dialog" aria-label="Màn hình trình chiếu Cảng Hải Phòng">
+  <div class="sw-fs-sensor" id="swFsSensor" onmouseenter="HubShowWall.peekFsControls()" onclick="HubShowWall.peekFsControls()"></div>
   <div class="sw-prog-rail"><div class="sw-prog-fill" id="swProgFill"></div></div>
-  <div class="sw-topbar">
+  <div class="sw-topbar" id="swTopbar" onclick="HubShowWall.onTopbarTap(event)">
     <div class="sw-brand">
       <span class="sw-brand-badge"><span class="sw-live-dot"></span>CẢNG HẢI PHÒNG</span>
       <span class="sw-title-main" id="swHeaderTitle">TOÀN CẢNH HỆ THỐNG CẢNG &amp; KHU VỰC HẢI PHÒNG</span>
@@ -20543,7 +20794,7 @@ window.HubSubNav = (() => {
       <button type="button" class="sw-btn" onclick="HubShowWall.nextScene(true)" title="Đổi trang ngẫu nhiên ngay (Phím →)">⏭</button>
       <button type="button" class="sw-btn" id="swThemeBtn" onclick="HubShowWall.toggleWallTheme()" title="Đổi giao diện Sáng / Tối">🌌 Tối</button>
       <button type="button" class="sw-btn" onclick="HubShowWall.refreshData(true)" title="Làm mới số liệu">🔄</button>
-      <button type="button" class="sw-btn primary" onclick="HubShowWall.toggleFullscreen()" title="Toàn màn hình (Phím F)">⛶ Full</button>
+      <button type="button" class="sw-btn primary" id="swFullBtn" onclick="HubShowWall.toggleFullscreen()" title="Toàn màn hình &amp; ẩn nút chức năng (Phím F)">⛶ Full</button>
       <button type="button" class="sw-btn danger" onclick="HubShowWall.close()" title="Thoát trình chiếu (Phím ESC)">✕ Thoát</button>
     </div>
   </div>
@@ -20587,6 +20838,8 @@ window.HubShowWall = (() => {
 
   const st = {
     open: false,
+    isFullscreen: false,
+    fsPeekTimer: null,
     sceneIdx: 0,
     bag: [],
     cadence: 'rand_10_15',
@@ -21366,12 +21619,11 @@ window.HubShowWall = (() => {
 
     return `
       <div class="sw-scene-fade">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;flex:0 0 auto;">
+        <div class="sw-subbar">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <span class="sw-tag ${is30d ? 'warn' : 'ok'}" style="font-size:12px;padding:4px 10px;">🗓️ Đang hiển thị: <b>${escS(perBadge)}</b></span>
-
           </div>
-          <div style="display:flex;align-items:center;gap:5px;">
+          <div class="sw-sub-actions">
             <button type="button" class="sw-btn ${!is30d ? 'primary' : ''}" onclick="HubShowWall.setRegionPeriod('TODAY', false)">📅 Hôm nay</button>
             <button type="button" class="sw-btn ${is30d ? 'primary' : ''}" onclick="HubShowWall.setRegionPeriod('30D', false)">🗓️ 1 Tháng gần nhất${r30 ? ` (${r30.areaCalls} lượt)` : ' (Đang nạp...)'}</button>
             <button type="button" class="sw-btn ${st.regionAutoToggle ? 'primary' : ''}" onclick="HubShowWall.toggleRegionAutoPeriod()" title="Tự động luân phiên giữa Hôm nay và 1 Tháng gần nhất">${st.regionAutoToggle ? '🔄 Tự đảo Kỳ: BẬT' : '🔒 Tự đảo Kỳ: TẮT'}</button>
@@ -22197,9 +22449,9 @@ window.HubShowWall = (() => {
     const isToday = Boolean(m._isToday);
     return `
       <div class="sw-scene-fade">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;flex:0 0 auto;">
+        <div class="sw-subbar">
           <span class="sw-tag ${isToday ? 'ok' : 'warn'}" style="font-size:12px;padding:4px 10px;">🗓️ Đang hiển thị: <b>${escS(m._periodBadge)}</b></span>
-          <div style="display:flex;align-items:center;gap:5px;">
+          <div class="sw-sub-actions">
             <button type="button" class="sw-btn ${isToday ? 'primary' : ''}" onclick="HubShowWall.setTanVuPeriod('TODAY', false)">📅 Hôm nay (1 ngày)</button>
             <button type="button" class="sw-btn ${!isToday ? 'primary' : ''}" onclick="HubShowWall.setTanVuPeriod('30D', false)">🗓️ 1 Tháng gần nhất</button>
             <button type="button" class="sw-btn ${st.tanVuAutoToggle ? 'primary' : ''}" onclick="HubShowWall.toggleTanVuAutoPeriod()" title="Tự động luân phiên giữa 1 ngày hiện tại và 1 tháng gần nhất">${st.tanVuAutoToggle ? '🔄 Tự đảo Kỳ: BẬT' : '🔒 Tự đảo Kỳ: TẮT'}</button>
@@ -22392,15 +22644,15 @@ window.HubShowWall = (() => {
 
     return `
       <div class="sw-scene-fade">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;flex:0 0 auto;">
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <span class="sw-tag ok" style="font-size:12.5px;padding:5px 12px;">📅 7 ngày: ${escS(days[0].lbl)} → ${escS(days[6].lbl)} (4 ngày qua · Hôm nay · 2 ngày tới)</span>
-            <span class="sw-tag" style="font-size:12.5px;padding:5px 12px;">🚢 Tổng: <b>${filtered.length}</b> lượt (Tân Vũ: <b>${tv7}</b>)</span>
-            <span class="sw-tag ok" style="font-size:12.5px;padding:5px 12px;">🟢 Đang cầu: ${working7}</span>
-            <span class="sw-tag warn" style="font-size:12.5px;padding:5px 12px;">🟡 Sắp cập: ${upcoming7}</span>
-            <span class="sw-tag" style="font-size:12.5px;padding:5px 12px;">⚪ Đã rời: ${departed7}</span>
+        <div class="sw-subbar">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <span class="sw-tag ok" style="font-size:12px;padding:4px 10px;">📅 7 ngày: ${escS(days[0].lbl)} → ${escS(days[6].lbl)}</span>
+            <span class="sw-tag" style="font-size:12px;padding:4px 10px;">🚢 Tổng: <b>${filtered.length}</b> lượt (Tân Vũ: <b>${tv7}</b>)</span>
+            <span class="sw-tag ok" style="font-size:12px;padding:4px 10px;">🟢 Đang cầu: ${working7}</span>
+            <span class="sw-tag warn" style="font-size:12px;padding:4px 10px;">🟡 Sắp cập: ${upcoming7}</span>
+            <span class="sw-tag" style="font-size:12px;padding:4px 10px;">⚪ Đã rời: ${departed7}</span>
           </div>
-          <div style="display:flex;gap:6px;align-items:center;">
+          <div class="sw-sub-actions">
             <button type="button" class="sw-btn ${st.ganttFilter === 'TANVU' ? 'primary' : ''}" onclick="HubShowWall.setGanttFilter('TANVU')">⚓ Riêng Tân Vũ</button>
             <button type="button" class="sw-btn ${st.ganttFilter === 'CHP' ? 'primary' : ''}" onclick="HubShowWall.setGanttFilter('CHP')">🏛️ Hệ thống Cảng HP</button>
             <button type="button" class="sw-btn ${st.ganttFilter === 'ALL' ? 'primary' : ''}" onclick="HubShowWall.setGanttFilter('ALL')">🌊 Toàn Khu vực</button>
@@ -22478,7 +22730,7 @@ window.HubShowWall = (() => {
             }).join('')}
           </div>
         </div>
-        <div style="flex:1;min-height:0;display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:clamp(8px,0.75vw,14px);">
+        <div class="sw-quay-bottom-grid">
           <div class="sw-card" id="swQuayTideCard">${buildTideCardSvgHtml(s)}</div>
           <div class="sw-card">
             <div class="sw-card-h"><h3>🚛 Chu kỳ Đầu kéo &amp; SLA</h3><span class="sw-tag ok">SLA TB ${s.hubSlaPct ?? '—'}%</span></div>
@@ -22969,10 +23221,81 @@ window.HubShowWall = (() => {
   }
   function setGanttHover(v) { st.ganttHover = Boolean(v); }
   function setAlertRollHover(v) { st.alertRollHover = Boolean(v); }
+  function applyFullscreenVisualState(active) {
+    const ov = document.getElementById('hubShowWallOverlay');
+    const fb = document.getElementById('swFullBtn');
+    st.isFullscreen = Boolean(active);
+    if (ov) {
+      ov.classList.toggle('sw-fs-active', st.isFullscreen);
+      if (!st.isFullscreen) ov.classList.remove('sw-fs-peek');
+    }
+    if (fb) fb.textContent = st.isFullscreen ? '⛶ Thu gọn' : '⛶ Full';
+    if (!st.isFullscreen && st.fsPeekTimer) {
+      clearTimeout(st.fsPeekTimer);
+      st.fsPeekTimer = null;
+    }
+  }
+
+  function peekFsControls(durationMs = 4500) {
+    if (!st.open || !st.isFullscreen) return;
+    const ov = document.getElementById('hubShowWallOverlay');
+    if (!ov) return;
+    ov.classList.add('sw-fs-peek');
+    if (st.fsPeekTimer) clearTimeout(st.fsPeekTimer);
+    st.fsPeekTimer = setTimeout(() => {
+      if (st.isFullscreen) ov.classList.remove('sw-fs-peek');
+    }, durationMs);
+  }
+
+  function onTopbarTap(ev) {
+    if (!st.open || !st.isFullscreen) return;
+    const ov = document.getElementById('hubShowWallOverlay');
+    if (!ov) return;
+    // Nếu đang ẩn nút chức năng -> chạm vào thanh tiêu đề để hiện tạm nút điều khiển
+    if (!ov.classList.contains('sw-fs-peek')) {
+      ev.stopPropagation();
+      peekFsControls(5500);
+    } else if (!ev.target.closest('button, select, input')) {
+      ov.classList.remove('sw-fs-peek');
+    }
+  }
+
+  function onWallMouseMove(ev) {
+    if (!st.open || !st.isFullscreen) return;
+    if (ev.clientY <= 56) {
+      peekFsControls(4500);
+    }
+  }
+
+  function onFullscreenChange() {
+    if (!st.open) return;
+    const nativeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    applyFullscreenVisualState(nativeFs);
+  }
+
   function toggleFullscreen() {
     const ov = document.getElementById('hubShowWallOverlay');
-    if (!document.fullscreenElement) { if (ov && ov.requestFullscreen) ov.requestFullscreen().catch(() => {}); }
-    else if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    const nativeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    if (!st.isFullscreen && !nativeFs) {
+      applyFullscreenVisualState(true);
+      const reqFn = ov && (ov.requestFullscreen || ov.webkitRequestFullscreen);
+      if (reqFn) {
+        try {
+          const p = reqFn.call(ov);
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (_) {}
+      }
+      safeToast('⛶ Đã bật Toàn màn hình & ẩn nút chức năng (rê chuột lên mép trên hoặc chạm tiêu đề để hiện lại)', 'info');
+    } else {
+      applyFullscreenVisualState(false);
+      const exitFn = document.exitFullscreen || document.webkitExitFullscreen;
+      if (nativeFs && exitFn) {
+        try {
+          const p = exitFn.call(document);
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (_) {}
+      }
+    }
   }
 
   function onWallMessage(ev) {
@@ -22988,7 +23311,10 @@ window.HubShowWall = (() => {
   }
   function onWallKeydown(e) {
     if (!st.open) return;
-    if (e.key === 'Escape') close();
+    if (e.key === 'Escape') {
+      if (st.isFullscreen) { toggleFullscreen(); return; }
+      close();
+    }
     else if (e.key === 'ArrowRight') nextScene(false);
     else if (e.key === 'ArrowLeft') goScene(st.sceneIdx - 1);
     else if (e.key === ' ' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) { e.preventDefault(); togglePause(); }
@@ -23030,12 +23356,17 @@ window.HubShowWall = (() => {
     st.subRotTimer = setInterval(stepSubRotations, 9000);
     if (st.refreshTimer) clearInterval(st.refreshTimer);
     st.refreshTimer = setInterval(() => { if (st.open && !document.hidden) refreshData(false); }, 90000);
+    applyFullscreenVisualState(false);
     window.addEventListener('keydown', onWallKeydown);
     window.addEventListener('message', onWallMessage);
+    window.addEventListener('mousemove', onWallMouseMove, { passive: true });
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
   }
   function close() {
     const ov = document.getElementById('hubShowWallOverlay');
     st.open = false; st.lastTickerSig = '';
+    applyFullscreenVisualState(false);
     if (ov) ov.classList.remove('open');
     document.body.style.overflow = '';
     if (st.rafId) { cancelAnimationFrame(st.rafId); st.rafId = 0; }
@@ -23044,11 +23375,14 @@ window.HubShowWall = (() => {
     if (st.refreshTimer) { clearInterval(st.refreshTimer); st.refreshTimer = null; }
     window.removeEventListener('keydown', onWallKeydown);
     window.removeEventListener('message', onWallMessage);
+    window.removeEventListener('mousemove', onWallMouseMove);
+    document.removeEventListener('fullscreenchange', onFullscreenChange);
+    document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
     if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
     const stage = document.getElementById('swStage'); if (stage) stage.innerHTML = '';
   }
 
-  return { open, close, goScene, nextScene, setCadence, togglePause, toggleWallTheme, setGanttFilter, setRegionMetric, setRegionPeriod, toggleRegionAutoPeriod, setTanVuPeriod, toggleTanVuAutoPeriod, toggleGanttAutoScroll, setGanttHover, setAlertRollHover, setTideDay, setHeroShip, select3dVessel, stepCardPage, stepHeroPage, setHover, onMasterKpiUpdated, cycleTickerSpeed, toggleFullscreen, refreshData };
+  return { open, close, goScene, nextScene, setCadence, togglePause, toggleWallTheme, setGanttFilter, setRegionMetric, setRegionPeriod, toggleRegionAutoPeriod, setTanVuPeriod, toggleTanVuAutoPeriod, toggleGanttAutoScroll, setGanttHover, setAlertRollHover, setTideDay, setHeroShip, select3dVessel, stepCardPage, stepHeroPage, setHover, onMasterKpiUpdated, cycleTickerSpeed, toggleFullscreen, peekFsControls, onTopbarTap, refreshData };
 })();
 </script>
 
