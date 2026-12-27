@@ -16226,7 +16226,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       const tkStd = Number(bm.tk_std_cycle_min || bm.TK_STD_CYCLE_MIN || 2.5);
       const tkWaitTrig = Number(bm.tk_wait_trigger_min || bm.TK_WAIT_TRIGGER_MIN || 3.8);
       const maxWaitGap = Number(bm.max_truck_wait_gap_min || bm.MAX_TRUCK_WAIT_GAP_MIN || 20);
-      const hatchShiftMin = Number(bm.hatch_cover_gap_min || bm.HATCH_COVER_GAP_MIN || 10);
+      const holdShiftMin = Number(bm.hold_shift_gap_min || bm.HOLD_SHIFT_GAP_MIN || 10);
+      const hatchCoverMin = Number(bm.hatch_cover_gap_min || bm.HATCH_COVER_GAP_MIN || 6);
 
       let expDone = 0, expShipsideDone = 0, impDirectDone = 0;
       const cyTrucksSet = new Set();
@@ -16269,7 +16270,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         if (cid && ts > 0) {
           let arr = craneEvMap.get(cid);
           if (!arr) { arr = []; craneEvMap.set(cid, arr); }
-          arr.push({ ts, isShipside: isExpSs, isExp, posObj: parsePosSimple(r.pos) });
+          arr.push({ ts, isShipside: isExpSs, isExternal: Boolean(isExpSs || isImpDir), isExp, posObj: parsePosSimple(r.pos) });
         }
       }
 
@@ -16278,14 +16279,14 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         ? Number((shiftCounts.reduce((a, b) => a + b, 0) / shiftCounts.length).toFixed(1))
         : cyTrucksSet.size;
 
-      let waitCyMin = 0, waitShipsideMin = 0;
+      let waitCyMin = 0, waitShipsideMin = 0, waitCyOnlyMin = 0, waitShipsideOnlyMin = 0, waitIoSwitchMin = 0, waitMixedMin = 0;
       const byCrane = {};
       for (const [cid, evs] of craneEvMap.entries()) {
         evs.sort((a, b) => a.ts - b.ts);
         const isTk = cid.startsWith('TK');
         const stdCyc = isTk ? tkStd : qcStd;
         const trig = isTk ? tkWaitTrig : qcWaitTrig;
-        let cCy = 0, cSs = 0, cImpW = 0, cExpW = 0, cExpSs = 0, cDown = 0, cWork = 0, cImpWork = 0, cExpWork = 0;
+        let cCy = 0, cSs = 0, cCyOnly = 0, cSsOnly = 0, cIoSw = 0, cMix = 0, cImpW = 0, cExpW = 0, cExpSs = 0, cDown = 0, cWork = 0, cImpWork = 0, cExpWork = 0;
         for (let k = 0; k < evs.length; k++) {
           const cur = evs[k];
           if (cur.isShipside) cExpSs++;
@@ -16297,9 +16298,11 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           const prev = evs[k - 1];
           const gap = (cur.ts - prev.ts) / 60000;
           if (gap <= 0) continue;
-          const isHoldShift = Boolean(prev.posObj && cur.posObj && Math.abs(cur.posObj.bay - prev.posObj.bay) >= 4 && gap >= hatchShiftMin);
-          const isHatchCover = Boolean(prev.posObj && cur.posObj && prev.posObj.isDeck !== cur.posObj.isDeck && gap >= hatchShiftMin);
-          const isDowntime = (gap > maxWaitGap) || isHoldShift || isHatchCover;
+          const sameHold = Boolean(prev.posObj && cur.posObj && Math.abs(cur.posObj.bay - prev.posObj.bay) <= 2);
+          const deckDiff = Boolean(prev.posObj && cur.posObj && prev.posObj.isDeck !== cur.posObj.isDeck);
+          const isHatchCover = Boolean(sameHold && deckDiff && gap >= hatchCoverMin && gap <= Math.max(30, maxWaitGap + 15));
+          const isHoldShift = Boolean(prev.posObj && cur.posObj && Math.abs(cur.posObj.bay - prev.posObj.bay) >= 4 && gap >= (deckDiff ? hatchCoverMin : holdShiftMin) && gap <= Math.max(35, maxWaitGap + 20));
+          const isDowntime = isHatchCover || isHoldShift || (gap > maxWaitGap);
           if (isDowntime) {
             cDown += gap;
           } else {
@@ -16308,16 +16311,23 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
             if (gap > trig) {
               const w = Math.max(0, gap - stdCyc);
               if (cur.isExp) cExpW += w; else cImpW += w;
-              if (cur.isShipside) cSs += w;
-              else cCy += w;
+              if (cur.isExternal) cSs += w; else cCy += w;
+              if (prev.isExp !== cur.isExp) cIoSw += w;
+              else if (Boolean(prev.isExternal) !== Boolean(cur.isExternal)) cMix += w;
+              else if (cur.isExternal) cSsOnly += w;
+              else cCyOnly += w;
             }
           }
         }
-        waitCyMin += cCy;
-        waitShipsideMin += cSs;
+        waitCyMin += cCy; waitShipsideMin += cSs;
+        waitCyOnlyMin += cCyOnly; waitShipsideOnlyMin += cSsOnly; waitIoSwitchMin += cIoSw; waitMixedMin += cMix;
         byCrane[cid] = {
           waitCyMin: Number(cCy.toFixed(1)),
           waitShipsideMin: Number(cSs.toFixed(1)),
+          waitCyOnlyMin: Number(cCyOnly.toFixed(1)),
+          waitShipsideOnlyMin: Number(cSsOnly.toFixed(1)),
+          waitIoSwitchMin: Number(cIoSw.toFixed(1)),
+          waitMixedMin: Number(cMix.toFixed(1)),
           waitImpMin: Number(cImpW.toFixed(1)),
           waitExpMin: Number(cExpW.toFixed(1)),
           waitTotalMin: Number((cCy + cSs).toFixed(1)),
@@ -16336,6 +16346,10 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         impDirectDone,
         waitCyMin: Number(waitCyMin.toFixed(1)),
         waitShipsideMin: Number(waitShipsideMin.toFixed(1)),
+        waitCyOnlyMin: Number(waitCyOnlyMin.toFixed(1)),
+        waitShipsideOnlyMin: Number(waitShipsideOnlyMin.toFixed(1)),
+        waitIoSwitchMin: Number(waitIoSwitchMin.toFixed(1)),
+        waitMixedMin: Number(waitMixedMin.toFixed(1)),
         waitTotalMin: Number((waitCyMin + waitShipsideMin).toFixed(1)),
         cyTrucksCount: cyTrucksSet.size,
         avgShiftCyTrucks,

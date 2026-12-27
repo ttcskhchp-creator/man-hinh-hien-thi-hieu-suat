@@ -51,6 +51,7 @@
     hard_imp_min: 5.0, hard_exp_min: 10.0,
     hard_row_from: 11, hard_deck_tier_min: 4,
     low_qc_ids: 'QC05,QC06',
+    qc_leg_span_m: 25.0, tk_leg_span_m: 16.0, tk_slew_offset_m: 14.0, hatch_cover_gap_min: 6.0, crane_leg_widths: '',
     truck_imp_mph: 4.5, truck_exp_mph: 4.0,
     wait_tolerance_min: 1.3, stall_gap_min: 5.0,
     max_truck_wait_gap_min: 20.0, hold_shift_gap_min: 10.0,
@@ -68,6 +69,7 @@
     HARD_IMP_MPH: 12.0, HARD_EXP_MPH: 6.0,
     HARD_ROW_FROM: 11, HARD_DECK_TIER_MIN: 4,
     LOW_QC_IDS: 'QC05,QC06',
+    QC_LEG_SPAN_M: 25.0, TK_LEG_SPAN_M: 16.0, TK_SLEW_OFFSET_M: 14.0, HATCH_COVER_GAP_MIN: 6.0, CRANE_LEG_WIDTHS_MAP: {},
     TRUCK_IMP_MPH: 4.5, TRUCK_EXP_MPH: 4.0,
     QC_IMP_CYCLE_MIN: 2.14, QC_EXP_CYCLE_MIN: 2.31,
     TK_IMP_CYCLE_MIN: 2.40, TK_EXP_CYCLE_MIN: 2.61,
@@ -148,6 +150,18 @@
       this.HARD_ROW_FROM = Math.round(this._clamp(cfg.hard_row_from, 9, 14, d.hard_row_from));
       this.HARD_DECK_TIER_MIN = Math.round(this._clamp(cfg.hard_deck_tier_min, 3, 6, d.hard_deck_tier_min));
       this.LOW_QC_IDS = this.normalizeLowQcListStr(cfg.low_qc_ids || d.low_qc_ids);
+      this.QC_LEG_SPAN_M = this._clamp(cfg.qc_leg_span_m, 10, 50, d.qc_leg_span_m);
+      this.TK_LEG_SPAN_M = this._clamp(cfg.tk_leg_span_m, 6, 40, d.tk_leg_span_m);
+      this.TK_SLEW_OFFSET_M = this._clamp(cfg.tk_slew_offset_m, 4, 26, d.tk_slew_offset_m);
+      this.HATCH_COVER_GAP_MIN = this._clamp(cfg.hatch_cover_gap_min, 3, 20, d.hatch_cover_gap_min);
+      this.CRANE_LEG_WIDTHS_MAP = {};
+      String(cfg.crane_leg_widths || '').split(/[,;\n]+/).forEach(tok => {
+        const m = tok.trim().match(/^([A-Za-z0-9_-]+)\s*[:=]\s*(\d+(?:[.,]\d+)?)$/);
+        if (m) {
+          const num = parseFloat(m[2].replace(',', '.'));
+          if (Number.isFinite(num) && num >= 6 && num <= 60) this.CRANE_LEG_WIDTHS_MAP[this.normalizeCraneId(m[1])] = num;
+        }
+      });
       this.TRUCK_IMP_MPH = this._clamp(cfg.truck_imp_mph, 1, 20, d.truck_imp_mph);
       this.TRUCK_EXP_MPH = this._clamp(cfg.truck_exp_mph, 1, 20, d.truck_exp_mph);
       this.WAIT_TOLERANCE_MIN = this._clamp(cfg.wait_tolerance_min, 0.2, 5, d.wait_tolerance_min);
@@ -335,7 +349,44 @@
       return { dir: isImp ? 'IMP' : (isExp ? 'EXP' : 'MIX'), targetMph, stdCycle: Number((60 / Math.max(0.5, targetMph)).toFixed(1)) };
     },
 
-    classifyCraneGap(craneId, gapMin, prevPos, curPos, deckTierMin = 80, ioDir = '', hardInfo = null) {
+    getCraneLegWidthM(cid) {
+      const k = this.normalizeCraneId(cid);
+      if (k && Number.isFinite(this.CRANE_LEG_WIDTHS_MAP[k])) return this.CRANE_LEG_WIDTHS_MAP[k];
+      return this.isTkCraneId(k) ? (this.TK_LEG_SPAN_M || 16) : (this.QC_LEG_SPAN_M || 25);
+    },
+
+    evaluateBayClearance(bayA, bayB, cidA = '', cidB = '') {
+      const a = parseInt(bayA, 10), b = parseInt(bayB, 10);
+      if (isNaN(a) || isNaN(b) || a <= 0 || b <= 0) return { valid: false, sameHold: false, canWorkSimultaneously: true, distM: 999 };
+      const pitch40 = Math.abs(b - a) / 4;
+      const distM = Number((pitch40 * 13.7).toFixed(1));
+      const sameHold = pitch40 < 0.75;
+      const aTk = this.isTkCraneId(cidA), bTk = this.isTkCraneId(cidB);
+      const wA = this.getCraneLegWidthM(cidA), wB = this.getCraneLegWidthM(cidB);
+      const slewM = this.TK_SLEW_OFFSET_M || 14;
+      if (!aTk && !bTk) {
+        const req = (wA + wB) / 2;
+        return { valid: true, sameHold, distM, canWorkSimultaneously: !sameHold && distM >= req && (req < 20 || (pitch40 - 1) >= 0.95) };
+      }
+      if (aTk !== bTk) {
+        const wQc = aTk ? wB : wA, wTk = aTk ? wA : wB;
+        const req = Math.max(wQc / 2, (wQc + wTk) / 2 - slewM);
+        return { valid: true, sameHold, distM, canWorkSimultaneously: !sameHold && distM >= req };
+      }
+      const req = Math.max(8, ((wA + wB) / 2) - slewM * 0.65);
+      return { valid: true, sameHold, distM, canWorkSimultaneously: !sameHold && distM >= req };
+    },
+
+    classifyWaitSubtype(prevIo = '', curIo = '', prevExt = false, curExt = false) {
+      const a = String(prevIo || '').toUpperCase().startsWith('E') ? 'EXP' : (prevIo ? 'IMP' : '');
+      const b = String(curIo || '').toUpperCase().startsWith('E') ? 'EXP' : (curIo ? 'IMP' : '');
+      if (a && b && a !== b) return { waitCategory: 'WAIT_IO_SWITCH', kindCode: 'CHỜ_CHUYỂN_NHẬP_XUẤT' };
+      if (Boolean(prevExt) !== Boolean(curExt)) return { waitCategory: 'WAIT_MIXED', kindCode: 'CHỜ_XE_XEN_KẼ' };
+      if (Boolean(curExt)) return { waitCategory: 'WAIT_SHIPSIDE', kindCode: 'CHỜ_XE_BÃI_NGOÀI' };
+      return { waitCategory: 'WAIT_CY', kindCode: 'CHỜ_XE_NỘI_BỘ' };
+    },
+
+    classifyCraneGap(craneId, gapMin, prevPos, curPos, deckTierMin = 80, ioDir = '', hardInfo = null, extraCtx = null) {
       const baseRule = this.getCraneRule(craneId, ioDir);
       const isHard = Boolean(hardInfo && hardInfo.isHard);
       const effStdCycle = isHard ? hardInfo.allowMin : baseRule.stdCycle;
@@ -343,21 +394,31 @@
       const rule = { ...baseRule, stdCycle: effStdCycle, waitTrigger: effWaitTrigger, isHard };
       const pPrev = this.parseBayDeck(prevPos, deckTierMin);
       const pCur = this.parseBayDeck(curPos, deckTierMin);
+      const sameHold = Boolean(pPrev && pCur && Math.abs(pCur.bayNum - pPrev.bayNum) <= 2);
       const movedHold = Boolean(pPrev && pCur && Math.abs(pCur.bayNum - pPrev.bayNum) >= 4);
-      const swappedHatch = Boolean(pPrev && pCur && Math.abs(pCur.bayNum - pPrev.bayNum) <= 2 && pPrev.isDeck !== pCur.isDeck);
-      if (gapMin > this.MAX_TRUCK_WAIT_GAP_MIN) {
-        return { kind: 'DỪNG_MÁNG_NGHỈ', isDowntime: true, isWait: false, isStall: false, isHardPos: isHard, waitExcess: 0, rule };
+      const deckChanged = Boolean(pPrev && pCur && pPrev.isDeck !== pCur.isDeck);
+      const swappedHatch = Boolean(sameHold && deckChanged);
+      const hatchMin = Math.max(3, Number(this.HATCH_COVER_GAP_MIN) || 6.0);
+      const hatchMax = Math.max(30, this.MAX_TRUCK_WAIT_GAP_MIN + 15);
+      const holdMax = Math.max(35, this.MAX_TRUCK_WAIT_GAP_MIN + 20);
+      const hatchAction = swappedHatch ? (pPrev.isDeck && !pCur.isDeck ? 'MỞ_NẮP_HẦM' : 'ĐÓNG_NẮP_HẦM') : '';
+      if (swappedHatch && gapMin >= hatchMin && gapMin <= hatchMax) {
+        return { kind: 'ĐÓNG_MỞ_NẮP_HẦM', hatchAction, sameHold, movedHold, swappedHatch, isDowntime: true, isWait: false, isStall: false, isHardPos: isHard, waitExcess: 0, waitCategory: '', rule };
       }
-      if ((movedHold || swappedHatch) && gapMin >= this.HOLD_SHIFT_GAP_MIN) {
-        return { kind: movedHold ? 'CHUYỂN_HẦM' : 'ĐÓNG_MỞ_NẮP_HẦM', isDowntime: true, isWait: false, isStall: false, isHardPos: isHard, waitExcess: 0, rule };
+      if (movedHold && gapMin >= (deckChanged ? hatchMin : this.HOLD_SHIFT_GAP_MIN) && gapMin <= holdMax) {
+        return { kind: 'CHUYỂN_HẦM', hatchAction: deckChanged ? 'KÈM_NẮP_HẦM' : '', sameHold, movedHold, swappedHatch: deckChanged, isDowntime: true, isWait: false, isStall: false, isHardPos: isHard, waitExcess: 0, waitCategory: '', rule };
+      }
+      if (gapMin > this.MAX_TRUCK_WAIT_GAP_MIN) {
+        return { kind: 'DỪNG_MÁNG_NGHỈ', hatchAction, sameHold, movedHold, swappedHatch, isDowntime: true, isWait: false, isStall: false, isHardPos: isHard, waitExcess: 0, waitCategory: '', rule };
       }
       if (gapMin > rule.waitTrigger) {
         const waitExcess = Math.max(0, gapMin - rule.stdCycle);
         const isStall = gapMin >= this.STALL_GAP_MIN;
-        const kind = isHard ? 'VỊ_TRÍ_KHÓ_CHỜ_XE' : (gapMin >= 10 ? 'CHỜ_XE_NẶNG' : (isStall ? 'CHỜ_XE_5_10P' : 'CHỜ_XE_NHẸ'));
-        return { kind, isDowntime: false, isWait: true, isStall, isHardPos: isHard, waitExcess, rule };
+        const ws = this.classifyWaitSubtype(extraCtx?.prevIo || '', extraCtx?.curIo || ioDir || '', Boolean(extraCtx?.prevExternal), Boolean(extraCtx?.curExternal));
+        const kind = isHard ? 'VỊ_TRÍ_KHÓ_CHỜ_XE' : ws.kindCode;
+        return { kind, waitCategory: ws.waitCategory, hatchAction, sameHold, movedHold, swappedHatch, isDowntime: false, isWait: true, isStall, isHardPos: isHard, waitExcess, rule };
       }
-      return { kind: isHard ? 'VỊ_TRÍ_KHÓ_ĐẠT' : 'NHỊP_CHUẨN', isDowntime: false, isWait: false, isStall: false, isHardPos: isHard, waitExcess: 0, rule };
+      return { kind: isHard ? 'VỊ_TRÍ_KHÓ_ĐẠT' : 'NHỊP_CHUẨN', hatchAction, sameHold, movedHold, swappedHatch, isDowntime: false, isWait: false, isStall: false, isHardPos: isHard, waitExcess: 0, waitCategory: '', rule };
     }
   };
   OPS_BENCHMARKS.recalcDerived();
@@ -1045,21 +1106,23 @@
     // Trục thời gian QC (phát hiện NHƯỜNG_QC_RÀ & NHƯỜNG_CHÂN_25M khi |ΔBay| < 8 tương đương < 25m / < 1 bay 40' trống)
     const qcTimeline = [];
     for (const [cidTmp, ceTmp] of craneEventsMap.entries()) {
-      if (OPS_BENCHMARKS.isTkCraneId(cidTmp)) continue;
-      const isHighTmp = OPS_BENCHMARKS.isHighQcCraneId(cidTmp);
+      const isTkTmp = OPS_BENCHMARKS.isTkCraneId(cidTmp);
+      const isHighTmp = !isTkTmp && OPS_BENCHMARKS.isHighQcCraneId(cidTmp);
       for (let i = 0; i < ceTmp.events.length; i++) {
         const ev = ceTmp.events[i];
         const p6 = OPS_BENCHMARKS.parseBayDeck(ev.pos, deckTierMin);
         if (ev.ts > 0 && p6 && p6.bayNum) {
-          qcTimeline.push({ ts: ev.ts, craneId: cidTmp, isHighQc: isHighTmp, bayNum: p6.bayNum, bay: p6.bay });
+          qcTimeline.push({ ts: ev.ts, craneId: cidTmp, isTk: isTkTmp, isHighQc: isHighTmp, bayNum: p6.bayNum, bay: p6.bay, isHard: Boolean(ev.hardInfo?.isHard) });
         }
       }
     }
     qcTimeline.sort((a, b) => a.ts - b.ts);
-    const findInterferingQc = (selfCid, startTs, endTs, selfBayA, selfBayB) => {
-      if (!qcTimeline.length || (!selfBayA && !selfBayB)) return null;
+    const findInterferingQc = (selfCid, startTs, endTs, selfBayA, selfBayB, gapCtx = null) => {
+      if (!qcTimeline.length) return null;
+      const gapMin = (endTs - startTs) / 60000;
       const selfIsTk = OPS_BENCHMARKS.isTkCraneId(selfCid);
-      const selfIsLow = OPS_BENCHMARKS.isLowQcCraneId(selfCid);
+      const selfIsLow = !selfIsTk && OPS_BENCHMARKS.isLowQcCraneId(selfCid);
+      const refBay = selfBayB || selfBayA || 0;
       const loT = startTs - 120000, hiT = endTs + 120000;
       let l = 0, rIdx = qcTimeline.length - 1, firstIdx = qcTimeline.length;
       while (l <= rIdx) {
@@ -1067,31 +1130,56 @@
         if (qcTimeline[mid].ts >= loT) { firstIdx = mid; rIdx = mid - 1; } else { l = mid + 1; }
       }
       const hits = new Map();
+      const sameHoldFinishers = new Map();
+      let otherActiveCount = 0, leftN = null, rightN = null;
       for (let i = firstIdx; i < qcTimeline.length; i++) {
         const q = qcTimeline[i];
         if (q.ts > hiT) break;
         if (q.craneId === selfCid) continue;
-        if (selfIsLow && !q.isHighQc) continue;
-        const clashA = selfBayA > 0 && Math.abs(selfBayA - q.bayNum) < 8;
-        const clashB = selfBayB > 0 && Math.abs(selfBayB - q.bayNum) < 8;
+        if (q.ts >= startTs && q.ts <= endTs) otherActiveCount++;
+        if (selfIsTk && refBay > 0 && q.ts >= startTs - 60000 && q.ts <= endTs + 60000) {
+          if (q.bayNum < refBay - 2 && (!leftN || q.bayNum > leftN.bayNum)) leftN = q;
+          else if (q.bayNum > refBay + 2 && (!rightN || q.bayNum < rightN.bayNum)) rightN = q;
+        }
+        const shA = selfBayA > 0 && Math.abs(q.bayNum - selfBayA) <= 2;
+        const shB = selfBayB > 0 && Math.abs(q.bayNum - selfBayB) <= 2;
+        if ((shA || shB) && q.ts >= startTs - 90000 && q.ts <= endTs + 90000) {
+          const sf = sameHoldFinishers.get(q.craneId) || { craneId: q.craneId, isTk: q.isTk, count: 0, minTs: q.ts, maxTs: q.ts, bays: new Set() };
+          sf.count++; if (q.ts < sf.minTs) sf.minTs = q.ts; if (q.ts > sf.maxTs) sf.maxTs = q.ts; sf.bays.add(q.bay);
+          sameHoldFinishers.set(q.craneId, sf);
+        }
+        const evA = selfBayA ? OPS_BENCHMARKS.evaluateBayClearance(selfBayA, q.bayNum, selfCid, q.craneId) : null;
+        const evB = selfBayB ? OPS_BENCHMARKS.evaluateBayClearance(selfBayB, q.bayNum, selfCid, q.craneId) : null;
+        const clashA = evA && evA.valid && !evA.canWorkSimultaneously;
+        const clashB = evB && evB.valid && !evB.canWorkSimultaneously;
         if (clashA || clashB) {
-          const minDelta = Math.min(clashA ? Math.abs(selfBayA - q.bayNum) : 99, clashB ? Math.abs(selfBayB - q.bayNum) : 99);
-          const sameHold = minDelta <= 2;
-          const rec = hits.get(q.craneId) || { craneId: q.craneId, count: 0, sameHold: false, minDelta: 99, bays: new Set() };
-          rec.count++;
-          if (sameHold) rec.sameHold = true;
-          if (minDelta < rec.minDelta) rec.minDelta = minDelta;
-          rec.bays.add(q.bay);
+          const minDist = Math.min(clashA ? evA.distM : 999, clashB ? evB.distM : 999);
+          const sameHold = Boolean((clashA && evA.sameHold) || (clashB && evB.sameHold));
+          const rec = hits.get(q.craneId) || { craneId: q.craneId, isTk: q.isTk, isHighQc: q.isHighQc, count: 0, hardCount: 0, sameHold: false, minDist: 999, bays: new Set() };
+          rec.count++; if (q.isHard) rec.hardCount++; if (sameHold) rec.sameHold = true; if (minDist < rec.minDist) rec.minDist = minDist; rec.bays.add(q.bay);
           hits.set(q.craneId, rec);
         }
       }
-      if (!hits.size) return null;
-      const top = Array.from(hits.values()).sort((a, b) => (b.sameHold - a.sameHold) || (b.count - a.count))[0];
-      const bayList = Array.from(top.bays).sort().slice(0, 3).join(',');
-      if (selfIsTk || selfIsLow) {
-        return { kind: 'NHƯỜNG_QC_RÀ', note: `${top.craneId} đi rà Bay ${bayList} (${top.count} cont${top.sameHold ? ', cùng hầm' : ', <25m'})` };
+      if (sameHoldFinishers.size > 0 && gapMin >= OPS_BENCHMARKS.HATCH_COVER_GAP_MIN && gapMin <= 45 && (gapCtx?.swappedHatch || gapCtx?.movedHold || (gapCtx?.prevIo && gapCtx?.curIo && gapCtx.prevIo !== gapCtx.curIo))) {
+        const tf = Array.from(sameHoldFinishers.values()).sort((a, b) => b.count - a.count)[0];
+        if (tf && tf.count >= 1 && tf.count <= 12) {
+          const bayStr = Array.from(tf.bays).sort().slice(0, 3).join(',');
+          return { kind: 'CHỜ_RÀ_VÀ_NẮP_HẦM', otherActiveCount, note: `chờ ${tf.isTk ? 'TK' : 'QC'} ${tf.craneId} làm nốt ${tf.count} cont Bay ${bayStr} + đóng/mở nắp hầm` };
+        }
       }
-      return { kind: 'NHƯỜNG_CHÂN_25M', note: `${top.craneId} làm Bay ${bayList} (${top.count} cont, sát <25m / <1 bay 40')` };
+      if (selfIsTk && leftN && rightN && gapMin >= OPS_BENCHMARKS.STALL_GAP_MIN) {
+        const spanM = Number((((rightN.bayNum - leftN.bayNum) / 4) * 13.7).toFixed(1));
+        const needM = (OPS_BENCHMARKS.getCraneLegWidthM(leftN.craneId) / 2) + (OPS_BENCHMARKS.getCraneLegWidthM(rightN.craneId) / 2) + OPS_BENCHMARKS.getCraneLegWidthM(selfCid) - 4;
+        if (spanM > 0 && spanM < needM) {
+          return { kind: 'NHƯỜNG_KẸP_2_ĐẦU', otherActiveCount, note: `TK bị kẹp giữa ${leftN.craneId} (Bay ${leftN.bay}) & ${rightN.craneId} (Bay ${rightN.bay})` };
+        }
+      }
+      const validHits = Array.from(hits.values()).filter(rec => selfIsTk ? (rec.sameHold && (rec.hardCount >= 1 || rec.count >= 2)) : (rec.count >= 2 || (rec.sameHold && rec.count >= 1)));
+      if (!validHits.length) return otherActiveCount > 0 ? { noYield: true, otherActiveCount } : null;
+      const top = validHits.sort((a, b) => (b.hardCount - a.hardCount) || (b.sameHold - a.sameHold) || (b.count - a.count))[0];
+      const bayList = Array.from(top.bays).sort().slice(0, 3).join(',');
+      const kind = top.isTk ? 'NHƯỜNG_CHÂN_TK' : ((selfIsTk || selfIsLow) ? 'NHƯỜNG_QC_RÀ' : 'NHƯỜNG_CHÂN_25M');
+      return { kind, otherActiveCount, note: `${top.craneId} làm Bay ${bayList} (${top.count} cont${top.sameHold ? ', cùng hầm' : `, cách ${top.minDist}m`})` };
     };
 
     // 1. Cẩu bờ (QC/TK) + Vị trí khó + Nhịp dừng giải trình (Nhường QC rà / Chân 25m)
@@ -1133,7 +1221,7 @@
 
       let impActiveMin = (c.events.length > 0 && c.events[0].ioTag !== 'EXP') ? firstMoveMin : 0, expActiveMin = (c.events.length > 0 && c.events[0].ioTag === 'EXP') ? firstMoveMin : 0;
       let waitImpMin = 0, waitImpEvents = 0, waitExpMin = 0, waitExpEvents = 0;
-      let waitMin = 0, waitEvents = 0, waitCyMin = 0, waitCyEvents = 0, waitShipsideMin = 0, waitShipsideEvents = 0, stalls5to30 = 0, stallMin = 0, downtimeMin = 0, longStops = 0;
+      let waitMin = 0, waitEvents = 0, waitCyMin = 0, waitCyEvents = 0, waitShipsideMin = 0, waitShipsideEvents = 0, waitCyOnlyMin = 0, waitShipsideOnlyMin = 0, waitIoSwitchMin = 0, waitMixedMin = 0, stalls5to30 = 0, stallMin = 0, downtimeMin = 0, longStops = 0;
       let nhuongQcStops = 0, stopDungMang = 0, stopChuyenHam = 0, stopNapHam = 0;
 
       for (let k = 1; k < c.events.length; k++) {
@@ -1151,15 +1239,26 @@
         }
         cur.ref.prevCraneGapMin = roundNum(gapMin, 2);
 
-        let gCls = OPS_BENCHMARKS.classifyCraneGap(cid, gapMin, prev.pos, cur.pos, deckTierMin, cur.ioTag, hInfo);
+        const prevExt = Boolean(prev.isShipside || prev.isImpDirect);
+        const curExt  = Boolean(cur.isShipside || cur.isImpDirect);
+        let gCls = OPS_BENCHMARKS.classifyCraneGap(cid, gapMin, prev.pos, cur.pos, deckTierMin, cur.ioTag, hInfo, {
+          prevIo: prev.ioTag, curIo: cur.ioTag, prevExternal: prevExt, curExternal: curExt
+        });
         let stopExtraNote = '';
-        if (gapMin >= OPS_BENCHMARKS.STALL_GAP_MIN && gCls.kind !== 'CHUYỂN_HẦM' && gCls.kind !== 'ĐÓNG_MỞ_NẮP_HẦM') {
+        if (gapMin >= Math.min(OPS_BENCHMARKS.STALL_GAP_MIN, OPS_BENCHMARKS.HATCH_COVER_GAP_MIN)) {
           const pPrevB = OPS_BENCHMARKS.parseBayDeck(prev.pos, deckTierMin);
           const pCurB = OPS_BENCHMARKS.parseBayDeck(cur.pos, deckTierMin);
-          const inter = findInterferingQc(cid, prev.ts, cur.ts, pPrevB?.bayNum || 0, pCurB?.bayNum || 0);
-          if (inter) {
-            gCls = { ...gCls, kind: inter.kind, isDowntime: true, isWait: false, isStall: false, waitExcess: 0 };
-            stopExtraNote = inter.note;
+          const inter = findInterferingQc(cid, prev.ts, cur.ts, pPrevB?.bayNum || 0, pCurB?.bayNum || 0, {
+            swappedHatch: gCls.swappedHatch, movedHold: gCls.movedHold, prevIo: prev.ioTag, curIo: cur.ioTag
+          });
+          if (inter && !inter.noYield) {
+            if (inter.kind === 'CHỜ_RÀ_VÀ_NẮP_HẦM' || (gCls.kind !== 'CHUYỂN_HẦM' && gCls.kind !== 'ĐÓNG_MỞ_NẮP_HẦM')) {
+              gCls = { ...gCls, kind: inter.kind, isDowntime: true, isWait: false, isStall: false, waitExcess: 0, waitCategory: '' };
+              stopExtraNote = inter.note;
+            }
+          } else if (gCls.kind === 'DỪNG_MÁNG_NGHỈ' && gCls.sameHold && !gCls.swappedHatch && prev.ioTag === cur.ioTag && inter && inter.otherActiveCount >= 2) {
+            gCls = { ...gCls, kind: 'NGHI_HƯ_HỎNG' };
+            stopExtraNote = `nghi hư hỏng tại chỗ (cẩu khác vẫn làm ${inter.otherActiveCount} cont)`;
           }
         }
         const kind = gCls.kind;
@@ -1178,8 +1277,12 @@
             waitMin += waitExcess;
             if (cur.ioTag === 'EXP') { waitExpMin += waitExcess; waitExpEvents++; } else { waitImpMin += waitExcess; waitImpEvents++; }
             waitEvents++;
-            if (cur.isShipside) { waitShipsideMin += waitExcess; waitShipsideEvents++; }
+            if (curExt) { waitShipsideMin += waitExcess; waitShipsideEvents++; }
             else { waitCyMin += waitExcess; waitCyEvents++; }
+            if (gCls.waitCategory === 'WAIT_IO_SWITCH') waitIoSwitchMin += waitExcess;
+            else if (gCls.waitCategory === 'WAIT_MIXED') waitMixedMin += waitExcess;
+            else if (gCls.waitCategory === 'WAIT_SHIPSIDE') waitShipsideOnlyMin += waitExcess;
+            else waitCyOnlyMin += waitExcess;
             waits.push(waitExcess);
             allCraneWaits.push(waitExcess);
           }
@@ -1190,7 +1293,7 @@
         } else {
           longStops++;
           downtimeMin += gapMin;
-          if (kind === 'NHƯỜNG_QC_RÀ' || kind === 'NHƯỜNG_CHÂN_25M') nhuongQcStops++;
+          if (kind === 'NHƯỜNG_QC_RÀ' || kind === 'NHƯỜNG_CHÂN_25M' || kind === 'NHƯỜNG_CHÂN_TK' || kind === 'NHƯỜNG_KẸP_2_ĐẦU') nhuongQcStops++;
           else if (kind === 'CHUYỂN_HẦM') stopChuyenHam++;
           else if (kind === 'ĐÓNG_MỞ_NẮP_HẦM') stopNapHam++;
           else stopDungMang++;
@@ -1216,7 +1319,7 @@
           cur.ref._isWait = Boolean(gCls.isWait);
         }
         craneIntervals.push({
-          craneId: cid, prevTs: prev.ts, curTs: cur.ts, isShipside: Boolean(cur.isShipside),
+          craneId: cid, prevTs: prev.ts, curTs: cur.ts, isShipside: curExt, waitCategory: gCls.waitCategory || '', 
           gapMin: roundNum(gapMin, 2), waitExcessMin: roundNum(waitExcess, 2),
           stdCycleMin: gCls.rule.stdCycle, waitTriggerMin: gCls.rule.waitTrigger,
           prevCntr: prev.cntr, cntr: cur.cntr, pos: cur.pos || '—', ioTag: cur.ioTag,
@@ -1282,7 +1385,7 @@
         grossMph: grossHr > 0 ? roundNum(c.moves / grossHr, 1) : 0,
         netMph: activeHr > 0 ? roundNum(c.moves / activeHr, 1) : 0,
         last60mMoves, idleMin, status, cycleStats,
-        waitPct, waitMin: roundNum(waitMin, 1), waitEvents, waitCyMin: roundNum(waitCyMin, 1), waitCyPct: workingMin > 0 ? roundNum(Math.min(100, (waitCyMin / workingMin) * 100), 1) : 0, waitCyEvents, waitShipsideMin: roundNum(waitShipsideMin, 1), waitShipsidePct: workingMin > 0 ? roundNum(Math.min(100, (waitShipsideMin / workingMin) * 100), 1) : 0, waitShipsideEvents, impActiveMin: roundNum(impActiveMin, 1), expActiveMin: roundNum(expActiveMin, 1), impNetMph: (c.imp > 0 && impActiveMin > 0) ? roundNum(c.imp / (impActiveMin / 60), 1) : null, expNetMph: (c.exp > 0 && expActiveMin > 0) ? roundNum(c.exp / (expActiveMin / 60), 1) : null, impCycleStats: calcDistributionStats(impGaps, 2), expCycleStats: calcDistributionStats(expGaps, 2), waitImpMin: roundNum(waitImpMin, 1), waitImpPct: impActiveMin > 0 ? roundNum(Math.min(100, (waitImpMin / impActiveMin) * 100), 1) : (c.imp > 0 ? 0 : null), waitImpEvents, waitExpMin: roundNum(waitExpMin, 1), waitExpPct: expActiveMin > 0 ? roundNum(Math.min(100, (waitExpMin / expActiveMin) * 100), 1) : (c.exp > 0 ? 0 : null), waitExpEvents, expShipsideMoves: c.expShipside || 0, impDirectMoves: c.impDirect || 0, waitMed: waitStats.med, waitP90: waitStats.p90,
+        waitPct, waitMin: roundNum(waitMin, 1), waitEvents, waitCyMin: roundNum(waitCyMin, 1), waitCyPct: workingMin > 0 ? roundNum(Math.min(100, (waitCyMin / workingMin) * 100), 1) : 0, waitCyEvents, waitShipsideMin: roundNum(waitShipsideMin, 1), waitShipsidePct: workingMin > 0 ? roundNum(Math.min(100, (waitShipsideMin / workingMin) * 100), 1) : 0, waitShipsideEvents, waitCyOnlyMin: roundNum(waitCyOnlyMin, 1), waitShipsideOnlyMin: roundNum(waitShipsideOnlyMin, 1), waitIoSwitchMin: roundNum(waitIoSwitchMin, 1), waitMixedMin: roundNum(waitMixedMin, 1), impActiveMin: roundNum(impActiveMin, 1), expActiveMin: roundNum(expActiveMin, 1), impNetMph: (c.imp > 0 && impActiveMin > 0) ? roundNum(c.imp / (impActiveMin / 60), 1) : null, expNetMph: (c.exp > 0 && expActiveMin > 0) ? roundNum(c.exp / (expActiveMin / 60), 1) : null, impCycleStats: calcDistributionStats(impGaps, 2), expCycleStats: calcDistributionStats(expGaps, 2), waitImpMin: roundNum(waitImpMin, 1), waitImpPct: impActiveMin > 0 ? roundNum(Math.min(100, (waitImpMin / impActiveMin) * 100), 1) : (c.imp > 0 ? 0 : null), waitImpEvents, waitExpMin: roundNum(waitExpMin, 1), waitExpPct: expActiveMin > 0 ? roundNum(Math.min(100, (waitExpMin / expActiveMin) * 100), 1) : (c.exp > 0 ? 0 : null), waitExpEvents, expShipsideMoves: c.expShipside || 0, impDirectMoves: c.impDirect || 0, waitMed: waitStats.med, waitP90: waitStats.p90,
         stalls5to30, stallMin: roundNum(stallMin, 1), downtimeMin: roundNum(downtimeMin, 1),
         longStops, nhuongQcStops, stopDungMang, stopChuyenHam, stopNapHam,
         firstMs, lastMs, rating, ratingKey
@@ -1441,10 +1544,12 @@
       highDeck: hardPositions.filter(x => x.isHardDeck).length,
       sharedSweep: hardPositions.filter(x => x.isSharedSweepBay).length
     };
-    const nhuongQcCnt = stopEvents.filter(x => x.kind === 'NHƯỜNG_QC_RÀ' || x.kind === 'NHƯỜNG_CHÂN_25M').length;
+    const nhuongQcCnt = stopEvents.filter(x => ['NHƯỜNG_QC_RÀ','NHƯỜNG_CHÂN_25M','NHƯỜNG_CHÂN_TK','NHƯỜNG_KẸP_2_ĐẦU'].includes(x.kind)).length;
     const stopSummary = {
       total: stopEvents.length,
       nhuongQcCnt,
+      choRaNapHamCnt: stopEvents.filter(x => x.kind === 'CHỜ_RÀ_VÀ_NẮP_HẦM').length,
+      nghiHuHongCnt: stopEvents.filter(x => x.kind === 'NGHI_HƯ_HỎNG').length,
       vesselRestCnt: stopEvents.filter(x => x.kind === 'TÀU_NGHỈ').length,
       chuyenHamCnt: stopEvents.filter(x => x.kind === 'CHUYỂN_HẦM' || x.kind === 'ĐÓNG_MỞ_NẮP_HẦM').length,
       dungMangCnt: stopEvents.filter(x => x.kind === 'DỪNG_MÁNG_NGHỈ').length
@@ -1537,6 +1642,10 @@
             craneWaitShipsidePct: fleetCraneWorkMin > 0 ? roundNum(Math.min(100, (wSsMin / fleetCraneWorkMin) * 100), 1) : 0,
             craneWaitShipsideSharePct: totW > 0 ? roundNum((wSsMin / totW) * 100, 1) : 0,
             craneWaitShipsideEvents: wSsEv,
+            craneWaitCyOnlyMin: roundNum(cranes.reduce((s, x) => s + (x.waitCyOnlyMin || 0), 0), 1),
+            craneWaitShipsideOnlyMin: roundNum(cranes.reduce((s, x) => s + (x.waitShipsideOnlyMin || 0), 0), 1),
+            craneWaitIoSwitchMin: roundNum(cranes.reduce((s, x) => s + (x.waitIoSwitchMin || 0), 0), 1),
+            craneWaitMixedMin: roundNum(cranes.reduce((s, x) => s + (x.waitMixedMin || 0), 0), 1),
             expDoneCount: expDoneAll,
             expShipsideDone: expSsDone,
             expShipsidePct: expDoneAll > 0 ? roundNum((expSsDone / expDoneAll) * 100, 1) : 0,
@@ -2248,7 +2357,11 @@
       } else if (mode === 'CRANE_INTERVALS') {
         chips = [
           { k: 'ACTIVE', l: `Hoạt động ≤${OPS_BENCHMARKS.MAX_TRUCK_WAIT_GAP_MIN}p (${rows.filter(x => x.isActiveGap).length})` },
-          { k: 'WAIT', l: `Chờ xe vượt chuẩn (${rows.filter(x => x.isSlow).length})` },
+          { k: 'WAIT', l: `Tổng chờ xe (${rows.filter(x => x.isSlow).length})` },
+          { k: 'WAIT_CY', l: `🏠 CY (${rows.filter(x => x.isSlow && x.waitCategory === 'WAIT_CY').length})` },
+          { k: 'WAIT_SS', l: `🚚 Ngoài (${rows.filter(x => x.isSlow && x.waitCategory === 'WAIT_SHIPSIDE').length})` },
+          { k: 'WAIT_IO', l: `⇄ N↔X (${rows.filter(x => x.isSlow && x.waitCategory === 'WAIT_IO_SWITCH').length})` },
+          { k: 'WAIT_MIX', l: `🔀 Xen kẽ (${rows.filter(x => x.isSlow && x.waitCategory === 'WAIT_MIXED').length})` },
           { k: 'WAIT_IMP', l: `📥 Chờ Nhập (${rows.filter(x => x.isSlow && x.ioTag !== 'EXP').length})` },
           { k: 'WAIT_EXP', l: `📤 Chờ Xuất (${rows.filter(x => x.isSlow && x.ioTag === 'EXP').length})` },
           ...(thresholdP90 !== null ? [{ k: 'GE_P90', l: `≥ P90 (${thresholdP90}p)` }] : []),
@@ -2258,6 +2371,10 @@
         currentFiltered = rows.filter(x => {
           if (chip === 'ACTIVE' && !x.isActiveGap) return false;
           if (chip === 'WAIT' && !x.isSlow) return false;
+          if (chip === 'WAIT_CY' && !(x.isSlow && x.waitCategory === 'WAIT_CY')) return false;
+          if (chip === 'WAIT_SS' && !(x.isSlow && x.waitCategory === 'WAIT_SHIPSIDE')) return false;
+          if (chip === 'WAIT_IO' && !(x.isSlow && x.waitCategory === 'WAIT_IO_SWITCH')) return false;
+          if (chip === 'WAIT_MIX' && !(x.isSlow && x.waitCategory === 'WAIT_MIXED')) return false;
           if (chip === 'WAIT_IMP' && !(x.isSlow && x.ioTag !== 'EXP')) return false;
           if (chip === 'WAIT_EXP' && !(x.isSlow && x.ioTag === 'EXP')) return false;
           if (chip === 'GE_P90' && !(x.isActiveGap && thresholdP90 !== null && x.gapMin >= thresholdP90)) return false;
@@ -2287,16 +2404,21 @@
           currentFiltered.map((x, i) => `<tr><td>${i + 1}</td><td><b>${escHtml(x.cntr)}</b> (${escHtml(x.size)})</td><td>${x.ioTag}</td><td><b>${escHtml(x.craneId)}</b></td><td><b>${escHtml(x.pos)}</b></td><td><span class="vog-pill dual">${escHtml(x.hardLabel)}</span></td><td class="vog-num">${x.allowMin}p</td><td class="vog-num"><b>${fmtVal(x.actualGapMin, 'p')}</b></td><td>${x.ts ? fmtClockVn(x.ts) : escHtml(x.doneAt)}</td><td style="white-space:normal;min-width:180px;">${escHtml(x.reasonText)}</td></tr>`).join('') || '<tr><td colspan="10" style="text-align:center;color:#64748b;">Không có cont vị trí khó khớp.</td></tr>'
         }</tbody></table>`;
       } else if (mode === 'STOP_EVENTS') {
-        const nqCnt = rows.filter(x => x.kind === 'NHƯỜNG_QC_RÀ' || x.kind === 'NHƯỜNG_CHÂN_25M').length;
+        const isYldG = k => ['NHƯỜNG_QC_RÀ','NHƯỜNG_CHÂN_25M','NHƯỜNG_CHÂN_TK','NHƯỜNG_KẸP_2_ĐẦU'].includes(k);
+        const nqCnt = rows.filter(x => isYldG(x.kind)).length;
         chips = [
           { k: 'ALL', l: `Tất cả (${rows.length})` },
-          { k: 'NHUONG_QC', l: `🏗️ Nhường QC/25m (${nqCnt})` },
-          { k: 'VESSEL', l: `🚢 Tàu nghỉ (${rows.filter(x => x.kind === 'TÀU_NGHỈ').length})` },
+          { k: 'NGHI_HH', l: `🔧 Nghi hư hỏng (${rows.filter(x => x.kind === 'NGHI_HƯ_HỎNG').length})` },
+          { k: 'CHO_RA', l: `🤝 Chờ rà+Nắp (${rows.filter(x => x.kind === 'CHỜ_RÀ_VÀ_NẮP_HẦM').length})` },
+          { k: 'NHUONG_QC', l: `🏗️ Nhường chân (${nqCnt})` },
           { k: 'CHUYEN', l: `🔄 Chuyển hầm/Nắp (${rows.filter(x => x.kind === 'CHUYỂN_HẦM' || x.kind === 'ĐÓNG_MỞ_NẮP_HẦM').length})` },
+          { k: 'VESSEL', l: `🚢 Tàu nghỉ (${rows.filter(x => x.kind === 'TÀU_NGHỈ').length})` },
           { k: 'DUNG', l: `⏹️ Dừng máng (${rows.filter(x => x.kind === 'DỪNG_MÁNG_NGHỈ').length})` }
         ];
         currentFiltered = rows.filter(x => {
-          if (chip === 'NHUONG_QC' && x.kind !== 'NHƯỜNG_QC_RÀ' && x.kind !== 'NHƯỜNG_CHÂN_25M') return false;
+          if (chip === 'NGHI_HH' && x.kind !== 'NGHI_HƯ_HỎNG') return false;
+          if (chip === 'CHO_RA' && x.kind !== 'CHỜ_RÀ_VÀ_NẮP_HẦM') return false;
+          if (chip === 'NHUONG_QC' && !isYldG(x.kind)) return false;
           if (chip === 'VESSEL' && x.kind !== 'TÀU_NGHỈ') return false;
           if (chip === 'CHUYEN' && x.kind !== 'CHUYỂN_HẦM' && x.kind !== 'ĐÓNG_MỞ_NẮP_HẦM') return false;
           if (chip === 'DUNG' && x.kind !== 'DỪNG_MÁNG_NGHỈ') return false;
