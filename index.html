@@ -13517,8 +13517,54 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         if (!Number.isFinite(num) || num <= 0) return 0;
         return num < 500 ? Math.round(num * 1000) : Math.round(num);
       };
+      const dynTugSetHub = window._chpDynamicTugSet instanceof Set ? window._chpDynamicTugSet : (window._chpDynamicTugSet = new Set());
+      const normPlainHub = (s) => String(s || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/Đ/g, 'D').replace(/\s+/g, ' ').trim();
+      const isTugOrServiceHub = (rec) => {
+        if (!rec) return true;
+        const vRaw = String(rec.vessel || rec.vessel_name || rec.ship_name || rec.name || rec.v || '').trim().toUpperCase();
+        if (!vRaw || vRaw === '—') return true;
+        const vPlain = normPlainHub(vRaw);
+        const vComp = vPlain.replace(/\(\s*SB\s*\)/g, '').replace(/[^A-Z0-9]/g, '');
+        const opPlain = normPlainHub(rec.operator || rec.agent || rec.op || '');
+        const typePlain = normPlainHub(rec.vessel_type || rec.type || '');
+        const loaVal = parseFloat(String(rec.loa ?? rec.length_m ?? rec.l ?? 0).replace(',', '.')) || 0;
+        const dwtVal = parseInt(String(rec.dwt ?? rec.dwt_mt ?? rec.dw ?? '').replace(/\D/g, ''), 10) || 0;
+        const tugNameRe = /(?:TUG\s*BOAT|TUGBOAT|TOW\s*BOAT|TOWBOAT|\bTUG[\s\-]*\d*\b|TAU\s*LAI|TAU\s*KEO|LAI\s*DAT|LAIDAT|LAI\s*KEO|HOA\s*TIEU|\bPILOT\b|CONG\s*VU|CUU\s*HO|CUU\s*NAN|\bSAR[\s\-]*\d+\b|\bCSB[\s\-]*\d*\b|CANH\s*SAT\s*BIEN|BIEN\s*PHONG|HAI\s*QUAN|QUAN\s*SU|KIEM\s*NGU|\bKN[\s\-]*\d{2,4}\b|TUAN\s*TRA|PATROL\s*BOAT|PATROL\s*VESSEL|NAO\s*VET|DREDG|XANG\s*THOI|HUT\s*BUN|DO\s*BUN|KHAO\s*SAT|NGHIEN\s*CUU|CAU\s*NOI|U\s*NOI|PONTOON|DU\s*THUYEN|\bYACHT\b|TAU\s*CA|DANH\s*CA|FISHING|TRAWLER|WORK\s*BOAT|WORKBOAT|CREW\s*BOAT|\bCA\s*NO\b|\bCANO\b|\bXUONG\b|PHAO\s*TIEU|AZIMUTH|ASD[\s\-]*TUG|AHTS|PUSHER|THONG\s*NHAT|\bDA\s*TUONG\b|\bDATUONG\d*\b|\bHC[\s\-]*0*\d{1,3}\b|\bHCT[\s\-]*0*\d{1,3}\b|\bTCDV[\s\-]*0*\d{1,3}\b|\bHAI\s*CANG[\s\-]*0*\d{1,3}\b)/i;
+        if (tugNameRe.test(vPlain) || /^(?:DATUONG\d*|HC0*\d{1,3}|HCT0*\d{1,3}|TCDV0*\d{1,3}|HAICANG0*\d{1,3}|TUG\d*|TUGBOAT\d*|CSB\d*|SAR\d+|KN\d{2,4})$/i.test(vComp)) return true;
+        if (dynTugSetHub.has(vComp)) return true;
+        const cargoRe = /(?:CONTAINER|FEEDER|RO-?RO|RORO|VEHICLES|PCTC|O\s*TO|CAR\s*CARRIER|ROI|BULK|SAT|THEP|TONG\s*HOP|GENERAL\s*CARGO|THIET\s*BI|PROJECT|HEAVY|DAU|FSO|FPSO|HOA\s*CHAT|HANG\s*LONG|\bLONG\b|KHI|GAS|LPG|LNG|TANKER|CEMENT|XI\s*MANG|BITUMEN|ASPHALT|CARGO|BARGE|SA\s*LAN|KHACH|PASSENGER|CRUISE|FERRY|DU\s*LICH)/i;
+        const nonCargoRe = /(?:TUG\s*BOAT|TUGBOAT|\bTUG\b|TAU\s*KEO|TAU\s*LAI|LAI\s*DAT|TOW\s*BOAT|TOWBOAT|PUSHER|AHTS|PILOT|HOA\s*TIEU|QUAN\s*SU|MILITARY|NAVAL|WARSHIP|NAVY|COAST\s*GUARD|PATROL|TUAN\s*TRA|BIEN\s*PHONG|HAI\s*QUAN|DANH\s*CA|TAU\s*CA|FISHING|TRAWLER|YACHT|DU\s*THUYEN|PLEASURE|SAILING|AUX|CONG\s*VU|CUU\s*HO|CUU\s*NAN|RESCUE|\bSAR\b|FIRE|CHUA\s*CHAY|SALVAGE|CSB|KIEM\s*NGU|NAO\s*VET|DREDG|SURVEY|KHAO\s*SAT|RESEARCH|NGHIEN\s*CUU|WORK\s*BOAT|WORKBOAT|CREW\s*BOAT|SERVICE|UTILITY|SUPPORT|SUPPLY|OFFSHORE|FLOATING\s*CRANE|CAU\s*NOI|U\s*NOI|PONTOON|BUOY|PHAO\s*TIEU|UNKNOWN|^OTHER$|^KHAC$|^KHAC\b)/i;
+        if (typePlain && (nonCargoRe.test(typePlain) || !cargoRe.test(typePlain))) return true;
+        const isComm = Boolean(typePlain && cargoRe.test(typePlain));
+        if (/(?:LAI\s*DAT|HOA\s*TIEU|TOWAGE|TUGBOAT|\bTUG\b|CUU\s*HO|CUU\s*NAN|AN\s*TOAN\s*HANG\s*HAI|NAO\s*VET|DREDG|CANH\s*SAT\s*BIEN|BIEN\s*PHONG|HAI\s*QUAN|KIEM\s*NGU|KHAO\s*SAT)/i.test(opPlain) && (!isComm || (loaVal > 0 && loaVal <= 55))) return true;
+        const isBargeFlag = /\(\s*SB\s*\)|\bVR[\s\-]*SB\b/i.test(vRaw) || /\b(?:BARGE|SA\s*LAN|SALAN)\b/i.test(vPlain + ' ' + typePlain) || /^(?:BV|BN|HP|SG|NB|HD|QN|TB|DN|SL|ND|TH|NA|HT|BG|HY|VP|PT)[\s\-]*\d{3,5}$/i.test(vPlain);
+        if (isBargeFlag) return false;
+        if (!isComm && ((loaVal > 0 && loaVal <= 42) || (dwtVal > 0 && dwtVal <= 500))) return true;
+        return false;
+      };
+      const isBargeVesselHub = (rec) => {
+        if (!rec) return false;
+        if (rec.is_barge === true) return true;
+        const vRaw = String(rec.vessel || rec.vessel_name || rec.ship_name || rec.name || rec.v || '').trim().toUpperCase();
+        const vPlain = normPlainHub(vRaw);
+        const typePlain = normPlainHub(rec.vessel_type || rec.type || '');
+        if (/\(\s*SB\s*\)|\bVR[\s\-]*SB\b/i.test(vRaw)) return true;
+        if (/\b(?:BARGE|SA\s*LAN|SALAN)\b/i.test(vPlain + ' ' + typePlain)) return true;
+        if (/^(?:BV|BN|HP|SG|NB|HD|QN|TB|DN|SL|ND|TH|NA|HT|BG|HY|VP|PT)[\s\-]*\d{3,5}$/i.test(vPlain)) return true;
+        return false;
+      };
+      window._chpIsTugOrServiceVessel = isTugOrServiceHub;
+      window._chpIsBargeVessel = isBargeVesselHub;
+
       const cangVuExtraByCore = new Map();
       (Array.isArray(pvData.cangVu) ? pvData.cangVu : []).forEach(cv => {
+        const rawTugs = String((cv && (cv.tugs || cv.tug)) || '').toUpperCase();
+        if (rawTugs) {
+          rawTugs.split(/[,;\/+&]+/).forEach(tok => {
+            const cl = tok.trim().replace(/[^A-Z0-9]/g, '');
+            if (/^[A-Z]{2,5}0*\d{1,3}$/.test(cl)) dynTugSetHub.add(cl);
+          });
+        }
         const nm = String(cv.vessel || cv.v || '').trim().toUpperCase();
         const ck = nm.replace(/\(\s*SB\s*\)/g, '').replace(/[^A-Z0-9]/g, '');
         if (!ck) return;
@@ -13540,6 +13586,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       const areaZoneCounts = { LACH_HUYEN: 0, DINH_VU: 0, SONG_CAM: 0 };
       const portMovementsAll = [];
       allPortVessels.forEach(v => {
+        if (isTugOrServiceHub(v)) return;
         const st = String(v.status || '').toUpperCase();
         const vName = String(v.vessel || v.vessel_name || v.ship_name || v.name || '—').trim();
         const vCore = vName.toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -13659,6 +13706,9 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           beam: beamVal,
           dwt_mt: dwtMt,
           draft: draftVal,
+          vessel_type: vTypeStr,
+          operator: String(v.operator || '').trim(),
+          is_barge: isBargeVesselHub(v),
           pct: isDeparted ? 100 : (v.display_pct ?? v.ops_progress?.pct ?? null)
         });
       });
@@ -20936,6 +20986,74 @@ window.HubSubNav = (() => {
   }
 }
 
+/* ===== v13.10: CLICK XEM CHI TIẾT ĐỐI CHIẾU SỐ LIỆU (HOẠT ĐỘNG CẢ TRONG FULLSCREEN) + LỌC SÀ LAN ===== */
+.sw-clickable {
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, filter 0.14s ease;
+}
+.sw-clickable:hover { transform: translateY(-1px); filter: brightness(1.03); }
+.sw-hbar-item.sw-clickable { padding: 5px 7px; margin: -5px -7px; border-radius: 9px; }
+.sw-hbar-item.sw-clickable:hover { background: rgba(2, 132, 199, 0.08); }
+.sw-mk-tile.sw-clickable:hover { border-color: var(--sw-accent); box-shadow: 0 4px 12px rgba(2, 132, 199, 0.14); }
+.sw-gantt-term-hdr.sw-clickable:hover { filter: brightness(0.96); }
+.sw-gantt-bar.sw-clickable { cursor: pointer; }
+.sw-gantt-bar.sw-clickable:hover { filter: brightness(1.08); z-index: 6; }
+.sw-barge-badge {
+  display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 99px;
+  font-size: 9.5px; font-weight: 800; background: rgba(245, 158, 11, 0.16);
+  color: #b45309; border: 1px solid rgba(245, 158, 11, 0.38); margin-left: 4px;
+}
+#hubShowWallOverlay[data-wall-theme="dark"] .sw-barge-badge { color: #fbbf24; background: rgba(245, 158, 11, 0.2); }
+
+#swDetailModal {
+  position: fixed; inset: 0; z-index: 12080; display: none;
+  align-items: center; justify-content: center;
+  padding: clamp(8px, 1.5vw, 22px);
+  background: rgba(15, 23, 42, 0.62); backdrop-filter: blur(5px);
+}
+#swDetailModal.open { display: flex; }
+.sw-dm-box {
+  width: min(1180px, 96vw); max-height: 90vh;
+  display: flex; flex-direction: column;
+  background: var(--sw-card); color: var(--sw-ink);
+  border: 1px solid var(--sw-line); border-radius: 16px;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.35); overflow: hidden;
+}
+.sw-dm-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+  padding: 12px 16px; background: var(--sw-card-soft); border-bottom: 1px solid var(--sw-line);
+}
+.sw-dm-title { font-size: clamp(14px, 1.15vw, 18px); font-weight: 900; color: var(--sw-ink); line-height: 1.25; }
+.sw-dm-sub { font-size: 11.5px; color: var(--sw-muted); margin-top: 3px; font-weight: 600; }
+.sw-dm-summary {
+  display: flex; flex-wrap: wrap; gap: 6px; padding: 9px 16px;
+  background: var(--sw-card); border-bottom: 1px solid var(--sw-line);
+}
+.sw-dm-toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  padding: 8px 16px; background: var(--sw-card-soft); border-bottom: 1px solid var(--sw-line);
+}
+.sw-dm-chips { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.sw-dm-chip {
+  padding: 4px 10px; border-radius: 99px; border: 1px solid var(--sw-line);
+  background: var(--sw-card); color: var(--sw-ink); font-size: 11px; font-weight: 800; cursor: pointer;
+}
+.sw-dm-chip.active { background: var(--sw-accent); color: #fff; border-color: var(--sw-accent); }
+.sw-dm-search {
+  min-width: 190px; max-width: 280px; flex: 1 1 190px; padding: 5px 10px;
+  border-radius: 8px; border: 1px solid var(--sw-line);
+  background: var(--sw-card); color: var(--sw-ink); font-size: 12px; font-weight: 600;
+}
+.sw-dm-body { flex: 1 1 auto; overflow: auto; padding: 10px 14px 14px; -webkit-overflow-scrolling: touch; }
+.sw-dm-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+.sw-dm-tbl th {
+  position: sticky; top: 0; z-index: 2; background: var(--sw-card-soft); color: var(--sw-muted);
+  font-weight: 800; text-align: left; padding: 7px 8px; border-bottom: 1.5px solid var(--sw-line); white-space: nowrap;
+}
+.sw-dm-tbl th.num, .sw-dm-tbl td.num { text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.sw-dm-tbl td { padding: 7px 8px; border-bottom: 1px solid var(--sw-line); vertical-align: middle; }
+.sw-dm-tbl tbody tr:hover { background: rgba(2, 132, 199, 0.06); }
+
 </style>
 
 <div id="hubShowWallOverlay" data-wall-theme="light" role="dialog" aria-label="Màn hình trình chiếu Cảng Hải Phòng">
@@ -20970,6 +21088,7 @@ window.HubSubNav = (() => {
       </select>
       <button type="button" class="sw-btn" id="swPauseBtn" onclick="HubShowWall.togglePause()" title="Tạm dừng / Tiếp tục (Phím Space)">⏸</button>
       <button type="button" class="sw-btn" onclick="HubShowWall.nextScene(true)" title="Đổi trang ngẫu nhiên ngay (Phím →)">⏭</button>
+      <button type="button" class="sw-btn" id="swBargeToggleBtn" onclick="HubShowWall.toggleExcludeBarges()" title="Bật để bỏ sà lan (VR-SB / Sà lan) khỏi số lượt tàu &amp; hiệu suất cầu bến; tàu lai dắt luôn tự động loại bỏ">⛴️ Gồm Sà lan</button>
       <button type="button" class="sw-btn primary" id="swStageRollBtn" onclick="HubShowWall.toggleStageAutoScroll()" title="Bật / Tắt tự động cuộn dọc cả trang khi màn hình nhỏ không hiển thị hết nội dung">↕ Tự cuộn</button>
       <button type="button" class="sw-btn" id="swThemeBtn" onclick="HubShowWall.toggleWallTheme()" title="Đổi giao diện Sáng / Tối">🌌 Tối</button>
       <button type="button" class="sw-btn" onclick="HubShowWall.refreshData(true)" title="Làm mới số liệu">🔄</button>
@@ -20981,6 +21100,26 @@ window.HubSubNav = (() => {
   <div class="sw-ticker">
     <div class="sw-ticker-badge" id="swTickerSpeedBtn" onclick="HubShowWall.cycleTickerSpeed()" title="Bấm để đổi tốc độ chạy chữ (Rất chậm / Chậm / Vừa)">⚓ TRỰC TIẾP · 🐢</div>
     <div class="sw-ticker-viewport"><div class="sw-ticker-track" id="swTickerTrack">Đang nạp số liệu điều hành Cảng Hải Phòng...</div></div>
+  </div>
+  <div id="swDetailModal" onclick="if(event.target===this) HubShowWall.closeDetail()">
+    <div class="sw-dm-box" role="dialog" aria-modal="true" aria-label="Chi tiết đối chiếu số liệu">
+      <div class="sw-dm-head">
+        <div style="min-width:0;">
+          <div class="sw-dm-title" id="swDmTitle">Chi tiết số liệu</div>
+          <div class="sw-dm-sub" id="swDmSub"></div>
+        </div>
+        <div style="display:flex;gap:6px;flex:0 0 auto;">
+          <button type="button" class="sw-btn primary" onclick="HubShowWall.exportDetailCsv()" title="Tải xuống bảng đang lọc dạng CSV mở bằng Excel">📥 Xuất Excel</button>
+          <button type="button" class="sw-btn danger" onclick="HubShowWall.closeDetail()" title="Đóng bảng chi tiết (ESC)">✕ Đóng</button>
+        </div>
+      </div>
+      <div class="sw-dm-summary" id="swDmSummary"></div>
+      <div class="sw-dm-toolbar">
+        <div class="sw-dm-chips" id="swDmChips"></div>
+        <input type="search" class="sw-dm-search" id="swDmSearch" placeholder="🔎 Tìm tên tàu, cảng, cầu, loại tàu..." oninput="HubShowWall.setDetailSearch(this.value)">
+      </div>
+      <div class="sw-dm-body" id="swDmBody"></div>
+    </div>
   </div>
 </div>
 
@@ -21030,6 +21169,9 @@ window.HubShowWall = (() => {
     regionMetricIdx: 0,
     regionPeriodMode: 'TODAY',
     regionAutoToggle: true,
+    excludeBarges: false,
+    detailOpen: false,
+    detailCtx: null,
     tanVuPeriodMode: '30D',    // 'TODAY' (1 ngày hiện tại) | '30D' (1 tháng gần nhất)
     tanVuAutoToggle: true,
     tideDayIdx: 0,
@@ -21060,7 +21202,7 @@ window.HubShowWall = (() => {
     subRotTimer: null,
     refreshTimer: null,
     berth7d: { ts: 0, vessels: [], app1LiveVessels: [], fromIso: '', toIso: '', loading: false },
-    region30d: { ts: 0, loading: false, stats: null }
+    region30d: { ts: 0, fromIso: '', toIso: '', rawList: [], loading: false, stats: null }
   };
 
   function escS(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
@@ -21316,14 +21458,48 @@ window.HubShowWall = (() => {
       .replace(/[^A-Z0-9]/g, '');
   }
 
-  function isWallTugOrServiceVessel(vObj) {
-    const name = String(vObj?.vessel || vObj?.vessel_name || vObj?.v || '').trim().toUpperCase();
-    if (!name) return true;
-    const na = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/Đ/g, 'D');
-    const vt = String(vObj?.vessel_type || vObj?.vt || '').trim().toUpperCase();
-    const loa = Number(vObj?.loa ?? vObj?.l ?? 0) || 0;
-    if (/(TUG|LAI DAT|TAU LAI|PILOT|HOA TIEU|CONG VU|CANG VU|CANH SAT BIEN|HAI QUAN|KIEM NGU|CUU HO|SAR\s*\d|DREDG|NAO VET|PHAO TIEU|DONG TAU|SUA CHUA)/.test(na + ' ' + vt)) return true;
-    if (/^(HP|TB|QN|HD|NB|ND|SG|DN|VN)\s*[-]?\s*\d{3,5}$/.test(na) && loa > 0 && loa < 45) return true;
+  function normWallPlainText(s) {
+    return String(s || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/Đ/g, 'D').replace(/\s+/g, ' ').trim();
+  }
+
+  function isWallBargeVessel(vObj) {
+    if (!vObj) return false;
+    if (vObj.is_barge === true) return true;
+    const vRaw = String(vObj.vessel || vObj.vessel_name || vObj.v || '').trim().toUpperCase();
+    const vPlain = normWallPlainText(vRaw);
+    const vtPlain = normWallPlainText(vObj.vessel_type || vObj.vt || vObj.type || '');
+    if (/\(\s*SB\s*\)|\bVR[\s\-]*SB\b/i.test(vRaw)) return true;
+    if (/\b(?:BARGE|SA\s*LAN|SALAN)\b/i.test(vPlain + ' ' + vtPlain)) return true;
+    if (/^(?:BV|BN|HP|SG|NB|HD|QN|TB|DN|SL|ND|TH|NA|HT|BG|HY|VP|PT)[\s\-]*\d{3,5}$/i.test(vPlain)) return true;
+    return false;
+  }
+
+  function isWallTugOrServiceVessel(vObj, catRec = null) {
+    if (!vObj) return true;
+    const vRaw = String(vObj.vessel || vObj.vessel_name || vObj.v || '').trim().toUpperCase();
+    if (!vRaw || vRaw === '—') return true;
+    const vPlain = normWallPlainText(vRaw);
+    const vComp = vPlain.replace(/\(\s*SB\s*\)/g, '').replace(/[^A-Z0-9]/g, '');
+    const opPlain = normWallPlainText(vObj.operator || vObj.agent || vObj.op || catRec?.agent || catRec?.operator || '');
+    const typePlain = normWallPlainText(vObj.vessel_type || vObj.vt || vObj.type || '');
+    const catTypePlain = normWallPlainText(catRec?.vessel_type || catRec?.type || '');
+    const loa = Number(vObj.loa ?? vObj.l ?? catRec?.loa ?? 0) || 0;
+    const dwt = parseInt(String(vObj.dwt ?? vObj.dw ?? vObj.dwt_mt ?? catRec?.dwt ?? '').replace(/\D/g, ''), 10) || 0;
+
+    const tugNameRe = /(?:TUG\s*BOAT|TUGBOAT|TOW\s*BOAT|TOWBOAT|\bTUG[\s\-]*\d*\b|TAU\s*LAI|TAU\s*KEO|LAI\s*DAT|LAIDAT|LAI\s*KEO|HOA\s*TIEU|\bPILOT\b|CONG\s*VU|CUU\s*HO|CUU\s*NAN|\bSAR[\s\-]*\d+\b|\bCSB[\s\-]*\d*\b|CANH\s*SAT\s*BIEN|BIEN\s*PHONG|HAI\s*QUAN|QUAN\s*SU|KIEM\s*NGU|\bKN[\s\-]*\d{2,4}\b|TUAN\s*TRA|PATROL\s*BOAT|PATROL\s*VESSEL|NAO\s*VET|DREDG|XANG\s*THOI|HUT\s*BUN|DO\s*BUN|KHAO\s*SAT|NGHIEN\s*CUU|CAU\s*NOI|U\s*NOI|PONTOON|DU\s*THUYEN|\bYACHT\b|TAU\s*CA|DANH\s*CA|FISHING|TRAWLER|WORK\s*BOAT|WORKBOAT|CREW\s*BOAT|\bCA\s*NO\b|\bCANO\b|\bXUONG\b|PHAO\s*TIEU|AZIMUTH|ASD[\s\-]*TUG|AHTS|PUSHER|THONG\s*NHAT|\bDA\s*TUONG\b|\bDATUONG\d*\b|\bHC[\s\-]*0*\d{1,3}\b|\bHCT[\s\-]*0*\d{1,3}\b|\bTCDV[\s\-]*0*\d{1,3}\b|\bHAI\s*CANG[\s\-]*0*\d{1,3}\b)/i;
+    if (tugNameRe.test(vPlain) || /^(?:DATUONG\d*|HC0*\d{1,3}|HCT0*\d{1,3}|TCDV0*\d{1,3}|HAICANG0*\d{1,3}|TUG\d*|TUGBOAT\d*|CSB\d*|SAR\d+|KN\d{2,4})$/i.test(vComp)) return true;
+    if (window._chpDynamicTugSet instanceof Set && window._chpDynamicTugSet.has(vComp)) return true;
+
+    const cargoRe = /(?:CONTAINER|FEEDER|RO-?RO|RORO|VEHICLES|PCTC|O\s*TO|CAR\s*CARRIER|ROI|BULK|SAT|THEP|TONG\s*HOP|GENERAL\s*CARGO|THIET\s*BI|PROJECT|HEAVY|DAU|FSO|FPSO|HOA\s*CHAT|HANG\s*LONG|\bLONG\b|KHI|GAS|LPG|LNG|TANKER|CEMENT|XI\s*MANG|BITUMEN|ASPHALT|CARGO|BARGE|SA\s*LAN|KHACH|PASSENGER|CRUISE|FERRY|DU\s*LICH)/i;
+    const nonCargoRe = /(?:TUG\s*BOAT|TUGBOAT|\bTUG\b|TAU\s*KEO|TAU\s*LAI|LAI\s*DAT|TOW\s*BOAT|TOWBOAT|PUSHER|AHTS|PILOT|HOA\s*TIEU|QUAN\s*SU|MILITARY|NAVAL|WARSHIP|NAVY|COAST\s*GUARD|PATROL|TUAN\s*TRA|BIEN\s*PHONG|HAI\s*QUAN|DANH\s*CA|TAU\s*CA|FISHING|TRAWLER|YACHT|DU\s*THUYEN|PLEASURE|SAILING|AUX|CONG\s*VU|CUU\s*HO|CUU\s*NAN|RESCUE|\bSAR\b|FIRE|CHUA\s*CHAY|SALVAGE|CSB|KIEM\s*NGU|NAO\s*VET|DREDG|SURVEY|KHAO\s*SAT|RESEARCH|NGHIEN\s*CUU|WORK\s*BOAT|WORKBOAT|CREW\s*BOAT|SERVICE|UTILITY|SUPPORT|SUPPLY|OFFSHORE|FLOATING\s*CRANE|CAU\s*NOI|U\s*NOI|PONTOON|BUOY|PHAO\s*TIEU|UNKNOWN|^OTHER$|^KHAC$|^KHAC\b)/i;
+    if (typePlain && (nonCargoRe.test(typePlain) || !cargoRe.test(typePlain))) return true;
+    if (catTypePlain && (nonCargoRe.test(catTypePlain) || !cargoRe.test(catTypePlain))) return true;
+
+    const isComm = Boolean(cargoRe.test(typePlain || catTypePlain));
+    if (/(?:LAI\s*DAT|HOA\s*TIEU|TOWAGE|TUGBOAT|\bTUG\b|CUU\s*HO|CUU\s*NAN|AN\s*TOAN\s*HANG\s*HAI|NAO\s*VET|DREDG|CANH\s*SAT\s*BIEN|BIEN\s*PHONG|HAI\s*QUAN|KIEM\s*NGU|KHAO\s*SAT)/i.test(opPlain) && (!isComm || (loa > 0 && loa <= 55))) return true;
+
+    if (isWallBargeVessel(vObj)) return false;
+    if (!isComm && ((loa > 0 && loa <= 42) || (dwt > 0 && dwt <= 500))) return true;
     return false;
   }
 
@@ -21468,6 +21644,8 @@ window.HubShowWall = (() => {
         if (!r.dwt && cat.dwt) r.dwt = String(cat.dwt);
         if (!r.draft && Number(cat.draft) > 0) r.draft = Number(cat.draft);
         if (!r.vessel_type && (cat.vessel_type || cat.type)) r.vessel_type = String(cat.vessel_type || cat.type);
+        if (isWallTugOrServiceVessel(r, cat)) return null;
+        r.is_barge = isWallBargeVessel(r);
         r.terminal = term;
         const score = (isPrimary ? 25 : 0) + (hasRealEtd && !isSynth3h ? 20 : 0) + (!isSynth3h ? 10 : 0) + (r.ops_progress ? 8 : 0) + (r.loa > 0 ? 2 : 0) + (r.draft > 0 ? 1 : 0);
         return { r, core, term, t1, t2Raw: hasRealEtd ? t2Raw : 0, t2Eff, hasRealEtd, isSynth3h, isPrimary, score };
@@ -21768,7 +21946,7 @@ window.HubShowWall = (() => {
       }
 
       // 4. Tự động roll dọc CẢ TRANG (#swStage) trên điện thoại / máy tính bảng / TV nhỏ khi nội dung dài hơn màn hình!
-      if (st.stageAutoScroll && !st.stageUserInteracting && !st.paused && !document.hidden) {
+      if (st.stageAutoScroll && !st.stageUserInteracting && !st.paused && !st.detailOpen && !document.hidden) {
         const stg = document.getElementById('swStage');
         if (stg && stg.scrollHeight > stg.clientHeight + 10) {
           const maxStage = stg.scrollHeight - stg.clientHeight;
@@ -21833,10 +22011,212 @@ window.HubShowWall = (() => {
     }
   }
 
-  // ---- TẢI & TỔNG HỢP SỐ LIỆU KHU VỰC 1 THÁNG GẦN NHẤT (30 NGÀY · ĐỒNG BỘ 100% KHO THÁNG APP 1) ----
+  // ---- TẢI & TỔNG HỢP SỐ LIỆU KHU VỰC 1 THÁNG GẦN NHẤT (ĐÃ LOẠI SẠCH TÀU LAI + TÙY CHỌN BỎ SÀ LAN) ----
+  function recomputeRegion30dStats() {
+    const rawList = Array.isArray(st.region30d.rawList) ? st.region30d.rawList : [];
+    const fromIso = st.region30d.fromIso || todayIsoVn(-29);
+    const toIso = st.region30d.toIso || todayIsoVn(0);
+    if (!rawList.length) { st.region30d.stats = null; return null; }
+
+    const bargeTotalCount = rawList.filter(v => isWallBargeVessel(v)).length;
+    const list = st.excludeBarges ? rawList.filter(v => !isWallBargeVessel(v)) : rawList;
+
+    const PHP_BERTHS_MAP = { 'HTIT': 2, 'TÂN VŨ': 5, 'ĐÌNH VŨ': 2, 'CHÙA VẼ': 5 };
+    const startMs = Date.parse(`${fromIso}T00:00:00+07:00`), endMs = Date.now();
+    const periodHrs = Math.max(24, (endMs - startMs) / 3600000);
+    const phpAcc = {};
+    Object.entries(PHP_BERTHS_MAP).forEach(([k, bc]) => { phpAcc[k] = { port: k, berthCount: bc, calls: 0, occHrs: 0, staySum: 0, stayCnt: 0, bargeCnt: 0 }; });
+
+    let portCalls = 0, areaCalls = 0, portLoa = 0, areaLoa = 0, portDwt = 0, areaDwt = 0, portLarge300 = 0;
+    const zoneCnt = { LACH_HUYEN: 0, DINH_VU: 0, SONG_CAM: 0 };
+    let maxLoaShip = null, maxDraftShip = null;
+    const normalizedVessels = [];
+
+    list.forEach(v => {
+      if (!v || !v.vessel) return;
+      const vName = String(v.vessel).trim().toUpperCase();
+      const pk = normWallPortKey(v.terminal);
+      const isPhp = Boolean(PHP_BERTHS_MAP[pk] || pk === 'HOÀNG DIỆU');
+      const isBarge = isWallBargeVessel(v);
+      const zone = inferZoneKey(pk);
+      const loa = Number(v.loa || 0) || 0;
+      const rawDwt = Number(String(v.dwt || '').replace(/[^\d.]/g, '')) || 0;
+      const dwt = rawDwt > 0 ? rawDwt : (loa >= 290 ? 110000 : (loa >= 220 ? 50000 : (loa >= 170 ? 22000 : (loa > 0 ? 10000 : 0))));
+      const draft = Number(Math.max(Number(v.draft) || 0, Number(v.draft_in) || 0, Number(v.draft_out) || 0).toFixed(2));
+      const t1 = HubKpiDashboard.parseTimeMs(v.etb);
+      const rawT2 = v.etd ? HubKpiDashboard.parseTimeMs(v.etd) : 0;
+      const hasRealEtd = Boolean(t1 > 0 && rawT2 >= t1 + 30 * 60000 && (rawT2 - t1) <= 14 * 86400000);
+      const t2 = hasRealEtd ? rawT2 : (t1 > 0 ? Math.min(endMs, t1 + 18 * 3600000) : 0);
+      const stayHr = (t1 > 0 && t2 > t1) ? Number(((t2 - t1) / 3600000).toFixed(1)) : 0;
+      let occInPeriodHr = 0;
+      if (t1 > 0 && t2 > t1) {
+        const ov1 = Math.max(startMs, t1), ov2 = Math.min(endMs, t2);
+        if (ov2 > ov1) occInPeriodHr = Number(((ov2 - ov1) / 3600000).toFixed(1));
+      }
+
+      areaCalls++;
+      zoneCnt[zone] = (zoneCnt[zone] || 0) + 1;
+      areaLoa += loa;
+      areaDwt += dwt;
+      if (isPhp) {
+        portCalls++;
+        portLoa += loa;
+        portDwt += dwt;
+        if (loa >= 300) portLarge300++;
+        if (phpAcc[pk]) {
+          phpAcc[pk].calls++;
+          if (isBarge) phpAcc[pk].bargeCnt++;
+          if (occInPeriodHr > 0) phpAcc[pk].occHrs += occInPeriodHr;
+          if (hasRealEtd || stayHr > 0) {
+            phpAcc[pk].staySum += stayHr;
+            phpAcc[pk].stayCnt++;
+          }
+        }
+      }
+      const rec = {
+        vessel_name: vName, terminal: pk, berth: String(v.berth || ''), is_php: isPhp, is_barge: isBarge,
+        vessel_type: String(v.vessel_type || (isBarge ? 'Sà lan' : 'Tàu biển')),
+        zone, loa, dwt_mt: dwt, draft, stay: stayHr, occ_hr: occInPeriodHr,
+        has_real_etd: hasRealEtd, etb: v.etb || '', etd: v.etd || ''
+      };
+      normalizedVessels.push(rec);
+      if (loa > (maxLoaShip?.loa || 0)) maxLoaShip = rec;
+      if (draft > (maxDraftShip?.draft || 0)) maxDraftShip = rec;
+    });
+
+    const phpBerthRows = ['HTIT', 'TÂN VŨ', 'ĐÌNH VŨ', 'CHÙA VẼ'].map(k => {
+      const a = phpAcc[k];
+      const capH = a.berthCount * periodHrs;
+      const clampedOcc = Math.min(capH, a.occHrs);
+      return {
+        port: k, berthCount: a.berthCount, calls: a.calls, bargeCnt: a.bargeCnt,
+        utilPct: capH > 0 ? Number(Math.min(100, (clampedOcc / capH) * 100).toFixed(1)) : 0,
+        avgStayHrs: a.stayCnt > 0 ? Number((a.staySum / a.stayCnt).toFixed(1)) : 0,
+        occHrs: Number(clampedOcc.toFixed(1)),
+        capHrs: Math.round(capH)
+      };
+    });
+    const phpOccSum = phpBerthRows.reduce((s, x) => s + x.occHrs, 0);
+    const phpCapHrs30d = Math.round(14 * periodHrs);
+    const phpUtil30d = Number(Math.min(100, (phpOccSum / (14 * periodHrs)) * 100).toFixed(1));
+    const phpStayDen = phpBerthRows.reduce((s, x) => s + (x.avgStayHrs > 0 ? x.calls : 0), 0);
+    const phpAvgStay30d = phpStayDen > 0 ? Number((phpBerthRows.reduce((s, x) => s + (x.avgStayHrs * x.calls), 0) / phpStayDen).toFixed(1)) : 0;
+
+    st.region30d.stats = {
+      fromIso, toIso, bargeTotalCount,
+      portCalls, areaCalls, portLoa, areaLoa, portDwt, areaDwt, portLarge300,
+      phpSharePct: areaCalls > 0 ? Number(((portCalls / areaCalls) * 100).toFixed(1)) : 0,
+      zoneCnt, phpBerthRows, phpUtil30d, phpAvgStay30d, phpOccHrs: Number(phpOccSum.toFixed(1)), phpCapHrs: phpCapHrs30d,
+      maxLoaShip, maxDraftShip,
+      vessels: normalizedVessels
+    };
+    return st.region30d.stats;
+  }
+
+  function computeTodayRegionStats(s) {
+    const rawAll = (Array.isArray(s?.portMovementsAll) ? s.portMovementsAll : []).filter(v => v && !isWallTugOrServiceVessel(v));
+    const bargeTotalCount = rawAll.filter(v => isWallBargeVessel(v)).length;
+    const movs = st.excludeBarges ? rawAll.filter(v => !isWallBargeVessel(v)) : rawAll;
+
+    const todayIso = todayIsoVn(0);
+    const dayStartMs = Date.parse(`${todayIso}T00:00:00+07:00`);
+    const dayEndMs = dayStartMs + 86400000;
+    const nowMs = Date.now();
+    const PHP_BERTHS_MAP = { 'HTIT': 2, 'TÂN VŨ': 5, 'ĐÌNH VŨ': 2, 'CHÙA VẼ': 5 };
+    const phpAcc = {};
+    Object.entries(PHP_BERTHS_MAP).forEach(([k, bc]) => { phpAcc[k] = { port: k, berthCount: bc, busyNow: 0, calls24h: 0, occHours24h: 0, staySum: 0, stayCnt: 0, bargeCnt: 0 }; });
+
+    let portWorking = 0, areaWorking = 0, portArr24 = 0, portDep24 = 0, areaArr24 = 0, areaDep24 = 0;
+    let sumDwtArea = 0, sumDwtPhp = 0, sumLoaArea = 0, sumLoaPhp = 0, portLarge300 = 0;
+    const zoneCnt = { LACH_HUYEN: 0, DINH_VU: 0, SONG_CAM: 0 };
+    let maxLoaShip = null, maxDraftShip = null;
+    const vessels = [];
+
+    movs.forEach(v => {
+      const pk = normWallPortKey(v.port_key || v.terminal);
+      const isPhp = Boolean(v.is_php || PHP_BERTHS_MAP[pk] || pk === 'HOÀNG DIỆU');
+      const isBarge = isWallBargeVessel(v);
+      const zone = inferZoneKey(pk);
+      const loa = Number(v.loa || 0) || 0;
+      const dwt = Number(v.dwt_mt || 0) || 0;
+      const draft = Number(v.draft || 0) || 0;
+      const t1 = HubKpiDashboard.parseTimeMs(v.etb);
+      const rawT2 = HubKpiDashboard.parseTimeMs(v.etd);
+      const hasRealEtd = Boolean(t1 > 0 && rawT2 >= t1 + 30 * 60000 && (rawT2 - t1) <= 14 * 86400000);
+      const t2 = hasRealEtd ? rawT2 : (t1 > 0 ? Math.max(nowMs, t1 + 18 * 3600000) : 0);
+      const stayHr = (t1 > 0 && t2 > t1) ? Number(((t2 - t1) / 3600000).toFixed(1)) : 0;
+      let occ24 = 0;
+      if (t1 > 0 && t2 > t1) {
+        const ov1 = Math.max(dayStartMs, t1), ov2 = Math.min(dayEndMs, t2);
+        if (ov2 > ov1) occ24 = Number(((ov2 - ov1) / 3600000).toFixed(1));
+      }
+
+      if (t1 >= dayStartMs && t1 < dayEndMs) { areaArr24++; if (isPhp) portArr24++; }
+      if (hasRealEtd && rawT2 >= dayStartMs && rawT2 < dayEndMs) { areaDep24++; if (isPhp) portDep24++; }
+      if (v.status === 'WORKING') {
+        areaWorking++;
+        zoneCnt[zone] = (zoneCnt[zone] || 0) + 1;
+        sumDwtArea += dwt;
+        sumLoaArea += loa;
+        if (isPhp) {
+          portWorking++;
+          sumDwtPhp += dwt;
+          sumLoaPhp += loa;
+          if (loa >= 300) portLarge300++;
+        }
+      }
+      if (phpAcc[pk] && (occ24 > 0 || v.status === 'WORKING')) {
+        phpAcc[pk].calls24h++;
+        if (v.status === 'WORKING') phpAcc[pk].busyNow++;
+        if (isBarge) phpAcc[pk].bargeCnt++;
+        phpAcc[pk].occHours24h += occ24;
+        if (stayHr > 0) { phpAcc[pk].staySum += stayHr; phpAcc[pk].stayCnt++; }
+      }
+
+      const rec = {
+        vessel_name: String(v.vessel_name || '').toUpperCase(), terminal: pk, berth: String(v.berth || ''),
+        status: v.status || '', is_php: isPhp, is_barge: isBarge,
+        vessel_type: String(v.vessel_type || (isBarge ? 'Sà lan' : 'Tàu biển')),
+        zone, loa, dwt_mt: dwt, draft, stay: stayHr, occ_hr: occ24,
+        has_real_etd: hasRealEtd, etb: v.etb || '', etd: v.etd || ''
+      };
+      vessels.push(rec);
+      if (v.status === 'WORKING') {
+        if (loa > (maxLoaShip?.loa || 0)) maxLoaShip = rec;
+        if (draft > (maxDraftShip?.draft || 0)) maxDraftShip = rec;
+      }
+    });
+
+    const phpBerthRows = ['HTIT', 'TÂN VŨ', 'ĐÌNH VŨ', 'CHÙA VẼ'].map(k => {
+      const a = phpAcc[k];
+      const cap24 = a.berthCount * 24;
+      const clamped = Math.min(cap24, a.occHours24h);
+      return {
+        port: k, berthCount: a.berthCount, busyNow: a.busyNow, calls24h: a.calls24h, bargeCnt: a.bargeCnt,
+        occHours24h: Number(clamped.toFixed(1)), capHrs24: cap24,
+        util24hPct: cap24 > 0 ? Number(Math.min(100, (clamped / cap24) * 100).toFixed(1)) : 0,
+        avgStayHrs: a.stayCnt > 0 ? Number((a.staySum / a.stayCnt).toFixed(1)) : 0
+      };
+    });
+    const phpOcc24 = phpBerthRows.reduce((acc, r) => acc + r.occHours24h, 0);
+    const phpCap24 = 14 * 24;
+    const phpUtil24 = Number(Math.min(100, (phpOcc24 / phpCap24) * 100).toFixed(1));
+    const stayDen = phpBerthRows.reduce((acc, r) => acc + (r.avgStayHrs > 0 ? r.calls24h : 0), 0);
+    const phpAvgStay24 = stayDen > 0 ? Number((phpBerthRows.reduce((acc, r) => acc + (r.avgStayHrs * r.calls24h), 0) / stayDen).toFixed(1)) : 0;
+
+    return {
+      bargeTotalCount, portWorking, areaWorking, portArr24, portDep24, areaArr24, areaDep24,
+      phpSharePct: areaWorking > 0 ? Number(((portWorking / areaWorking) * 100).toFixed(1)) : 0,
+      sumDwtArea, sumDwtPhp, sumLoaArea, sumLoaPhp, portLarge300,
+      zoneCnt, phpBerthRows, phpOcc24: Number(phpOcc24.toFixed(1)), phpCap24, phpUtil24, phpAvgStay24,
+      phpBusyBerths: phpBerthRows.reduce((acc, r) => acc + r.busyNow, 0),
+      maxLoaShip, maxDraftShip, vessels
+    };
+  }
+
   async function fetch30DayRegionData(force = false) {
     if (st.region30d.loading) return;
-    if (!force && st.region30d.ts && (Date.now() - st.region30d.ts) < 300000 && st.region30d.stats) return;
+    if (!force && st.region30d.ts && (Date.now() - st.region30d.ts) < 300000 && st.region30d.rawList.length) return;
     st.region30d.loading = true;
     try {
       const fromIso = todayIsoVn(-29), toIso = todayIsoVn(0);
@@ -21848,89 +22228,11 @@ window.HubShowWall = (() => {
       const apiRows = Array.isArray(apiRes?.vessels) ? apiRes.vessels : [];
       const list = mergeAndDedupApp1Calls(apiRows, histPack.rows || [], fromIso, toIso, histPack.catalog || {});
       if (!list.length) return;
-
-      const PHP_BERTHS_MAP = { 'HTIT': 2, 'TÂN VŨ': 5, 'ĐÌNH VŨ': 2, 'CHÙA VẼ': 5 };
-      const startMs = Date.parse(`${fromIso}T00:00:00+07:00`), endMs = Date.now();
-      const periodHrs = Math.max(24, (endMs - startMs) / 3600000);
-      const phpAcc = {};
-      Object.entries(PHP_BERTHS_MAP).forEach(([k, bc]) => { phpAcc[k] = { port: k, berthCount: bc, calls: 0, occHrs: 0, staySum: 0, stayCnt: 0 }; });
-
-      let portCalls = 0, areaCalls = 0, portLoa = 0, areaLoa = 0, portDwt = 0, areaDwt = 0, portLarge300 = 0;
-      const zoneCnt = { LACH_HUYEN: 0, DINH_VU: 0, SONG_CAM: 0 };
-      let maxLoaShip = null, maxDraftShip = null;
-      const normalizedVessels = [];
-
-      list.forEach(v => {
-        if (!v || !v.vessel) return;
-        const vName = String(v.vessel).trim().toUpperCase();
-        const pk = normWallPortKey(v.terminal);
-        const isPhp = Boolean(PHP_BERTHS_MAP[pk] || pk === 'HOÀNG DIỆU');
-        const zone = inferZoneKey(pk);
-        const loa = Number(v.loa || 0) || 0;
-        const rawDwt = Number(String(v.dwt || '').replace(/[^\d.]/g, '')) || 0;
-        const dwt = rawDwt > 0 ? rawDwt : (loa >= 290 ? 110000 : (loa >= 220 ? 50000 : (loa >= 170 ? 22000 : (loa > 0 ? 10000 : 0))));
-        const draft = Number(Math.max(Number(v.draft) || 0, Number(v.draft_in) || 0, Number(v.draft_out) || 0).toFixed(2));
-        const t1 = HubKpiDashboard.parseTimeMs(v.etb);
-        const rawT2 = v.etd ? HubKpiDashboard.parseTimeMs(v.etd) : 0;
-        // Giờ lưu cầu mặc định khi thiếu ETD: 18h (tàu Container/tổng hợp), khớp chuẩn api/berths.js
-        const hasRealEtd = Boolean(t1 > 0 && rawT2 >= t1 + 30 * 60000 && (rawT2 - t1) <= 14 * 86400000);
-        const t2 = hasRealEtd ? rawT2 : (t1 > 0 ? Math.min(endMs, t1 + 18 * 3600000) : 0);
-        const stayHr = (t1 > 0 && t2 > t1) ? Number(((t2 - t1) / 3600000).toFixed(1)) : 0;
-
-        areaCalls++;
-        zoneCnt[zone] = (zoneCnt[zone] || 0) + 1;
-        areaLoa += loa;
-        areaDwt += dwt;
-        if (isPhp) {
-          portCalls++;
-          portLoa += loa;
-          portDwt += dwt;
-          if (loa >= 300) portLarge300++;
-          if (phpAcc[pk]) {
-            phpAcc[pk].calls++;
-            if (t1 > 0 && t2 > t1) {
-              const ov1 = Math.max(startMs, t1), ov2 = Math.min(endMs, t2);
-              if (ov2 > ov1) phpAcc[pk].occHrs += (ov2 - ov1) / 3600000;
-              if (hasRealEtd || stayHr > 0) {
-                phpAcc[pk].staySum += stayHr;
-                phpAcc[pk].stayCnt++;
-              }
-            }
-          }
-        }
-        const rec = { vessel_name: vName, terminal: pk, berth: String(v.berth || ''), is_php: isPhp, zone, loa, dwt_mt: dwt, draft, stay: stayHr, etb: v.etb || '', etd: v.etd || '' };
-        normalizedVessels.push(rec);
-        if (loa > (maxLoaShip?.loa || 0)) maxLoaShip = rec;
-        if (draft > (maxDraftShip?.draft || 0)) maxDraftShip = rec;
-      });
-
-      const phpBerthRows = ['HTIT', 'TÂN VŨ', 'ĐÌNH VŨ', 'CHÙA VẼ'].map(k => {
-        const a = phpAcc[k];
-        const capH = a.berthCount * periodHrs;
-        const clampedOcc = Math.min(capH, a.occHrs);
-        return {
-          port: k, berthCount: a.berthCount, calls: a.calls,
-          utilPct: capH > 0 ? Number(Math.min(100, (clampedOcc / capH) * 100).toFixed(1)) : 0,
-          avgStayHrs: a.stayCnt > 0 ? Number((a.staySum / a.stayCnt).toFixed(1)) : 0,
-          occHrs: Number(clampedOcc.toFixed(1)),
-          capHrs: Math.round(capH)
-        };
-      });
-      const phpOccSum = phpBerthRows.reduce((s, x) => s + x.occHrs, 0);
-      const phpCapHrs30d = Math.round(14 * periodHrs);
-      const phpUtil30d = Number(Math.min(100, (phpOccSum / (14 * periodHrs)) * 100).toFixed(1));
-      const phpStayDen = phpBerthRows.reduce((s, x) => s + (x.avgStayHrs > 0 ? x.calls : 0), 0);
-      const phpAvgStay30d = phpStayDen > 0 ? Number((phpBerthRows.reduce((s, x) => s + (x.avgStayHrs * x.calls), 0) / phpStayDen).toFixed(1)) : 0;
-
-      st.region30d.stats = {
-        fromIso, toIso,
-        portCalls, areaCalls, portLoa, areaLoa, portDwt, areaDwt, portLarge300,
-        phpSharePct: areaCalls > 0 ? Number(((portCalls / areaCalls) * 100).toFixed(1)) : 0,
-        zoneCnt, phpBerthRows, phpUtil30d, phpAvgStay30d, phpOccHrs: Number(phpOccSum.toFixed(1)), phpCapHrs: phpCapHrs30d,
-        maxLoaShip, maxDraftShip,
-        vessels: normalizedVessels
-      };
+      st.region30d.fromIso = fromIso;
+      st.region30d.toIso = toIso;
+      st.region30d.rawList = list;
       st.region30d.ts = Date.now();
+      recomputeRegion30dStats();
     } catch (_) {}
     finally { st.region30d.loading = false; }
   }
@@ -21944,7 +22246,8 @@ window.HubShowWall = (() => {
     if (is30d) {
       enriched = (r30.vessels || []).map(v => ({ ...v, dwt: Number(v.dwt_mt || 0), loa: Number(v.loa || 0), draft: Number(v.draft || 0), stay: Number(v.stay || 0) }));
     } else {
-      const rawMovs = Array.isArray(s.portMovementsAll) ? s.portMovementsAll : [];
+      const rawMovs = (Array.isArray(s.portMovementsAll) ? s.portMovementsAll : [])
+        .filter(x => x && !isWallTugOrServiceVessel(x) && (!st.excludeBarges || !isWallBargeVessel(x)));
       const activeMovs = rawMovs.filter(x => x && x.status === 'WORKING');
       const pool = activeMovs.length >= 4 ? activeMovs : rawMovs.filter(x => x && x.status !== 'UPCOMING');
       const finalPool = pool.length ? pool : rawMovs;
@@ -21991,8 +22294,8 @@ window.HubShowWall = (() => {
           const valTxt = met.key === 'dwt' ? `Tổng ${fmtN(z.sum)} T · TB ${fmtN(z.avg)} T/lượt`
             : (met.key === 'loa' ? `Tổng ${fmtN(z.sum)} m · TB ${fmtD1(z.avg)} m · Max ${fmtD1(z.max)} m`
               : (met.key === 'stay' ? `TB ${fmtD1(z.avg)} giờ/lượt · Lâu nhất ${fmtD1(z.max)} giờ` : `TB ${fmtD1(z.avg)} m · Sâu nhất ${fmtD1(z.max)} m`));
-          return `<div class="sw-hbar-item">
-            <div class="sw-hbar-top"><span>${escS(z.name)} <small style="color:var(--sw-muted);">(${z.count} ${is30d ? 'lượt' : 'tàu'})</small></span><span style="font-family:monospace;color:${z.color};">${valTxt}</span></div>
+          return `<div class="sw-hbar-item sw-clickable" onclick="HubShowWall.openDetail('region_zone','${z.key}')" title="Bấm xem danh sách tàu khu vực ${escS(z.name)}">
+            <div class="sw-hbar-top"><span>${escS(z.name)} <small style="color:var(--sw-muted);">(${z.count} ${is30d ? 'lượt' : 'tàu'})</small></span><span style="font-family:monospace;color:${z.color};">${valTxt} 🔍</span></div>
             <div class="sw-hbar-rail" style="height:clamp(10px,0.85vw,15px);"><div class="sw-hbar-fill" style="width:${Math.max(4, pct)}%;background:${z.color};"></div></div>
           </div>`;
         }).join('')}
@@ -22020,31 +22323,20 @@ window.HubShowWall = (() => {
   function renderScene1Region() {
     const s = HubKpiDashboard.lastSummary || {};
     const r30 = st.region30d.stats;
+    const tToday = computeTodayRegionStats(s);
     const is30d = st.regionPeriodMode === '30D' && Boolean(r30);
     const perBadge = is30d ? `1 Tháng (${shortDateVN(r30.fromIso)}→${shortDateVN(r30.toIso)})` : 'Hôm nay (24h)';
-    const zc = is30d ? r30.zoneCnt : (s.areaZoneCounts || { LACH_HUYEN: 0, DINH_VU: 0, SONG_CAM: 0 });
-    const phpRows = is30d ? r30.phpBerthRows : (Array.isArray(s.phpBerthRows) ? s.phpBerthRows : []);
+    const zc = is30d ? r30.zoneCnt : tToday.zoneCnt;
+    const phpRows = is30d ? r30.phpBerthRows : tToday.phpBerthRows;
+    const bargeCntInPeriod = is30d ? (r30.bargeTotalCount || 0) : (tToday.bargeTotalCount || 0);
 
-    const movsWorking = (s.portMovementsAll || []).filter(x => x && x.status === 'WORKING');
-    const sumDwtAreaToday = movsWorking.reduce((a, x) => a + (Number(x.dwt_mt) || 0), 0);
-    const sumDwtPhpToday  = movsWorking.filter(x => x.is_php).reduce((a, x) => a + (Number(x.dwt_mt) || 0), 0);
-    const sumLoaAreaToday = movsWorking.reduce((a, x) => a + (Number(x.loa) || 0), 0);
-    const sumLoaPhpToday  = movsWorking.filter(x => x.is_php).reduce((a, x) => a + (Number(x.loa) || 0), 0);
+    const sumDwtArea = is30d ? r30.areaDwt : tToday.sumDwtArea;
+    const sumDwtPhp  = is30d ? r30.portDwt : tToday.sumDwtPhp;
+    const sumLoaArea = is30d ? r30.areaLoa : tToday.sumLoaArea;
+    const sumLoaPhp  = is30d ? r30.portLoa : tToday.sumLoaPhp;
 
-    const sumDwtArea = is30d ? r30.areaDwt : sumDwtAreaToday;
-    const sumDwtPhp  = is30d ? r30.portDwt : sumDwtPhpToday;
-    const sumLoaArea = is30d ? r30.areaLoa : sumLoaAreaToday;
-    const sumLoaPhp  = is30d ? r30.portLoa : sumLoaPhpToday;
-
-    let maxLoaShip = is30d ? r30.maxLoaShip : null;
-    let maxDraftShip = is30d ? r30.maxDraftShip : null;
-    if (!is30d) {
-      const refPool = movsWorking.length ? movsWorking : (s.portMovementsAll || []);
-      refPool.forEach(v => {
-        if ((Number(v.loa) || 0) > (Number(maxLoaShip?.loa) || 0)) maxLoaShip = v;
-        if ((Number(v.draft) || 0) > (Number(maxDraftShip?.draft) || 0)) maxDraftShip = v;
-      });
-    }
+    const maxLoaShip = is30d ? r30.maxLoaShip : tToday.maxLoaShip;
+    const maxDraftShip = is30d ? r30.maxDraftShip : tToday.maxDraftShip;
     const aHeavy = s.areaHeavyStats || {};
     const maxLoaTxt = maxLoaShip && maxLoaShip.loa > 0
       ? `${fmtD1(maxLoaShip.loa)}m · ${maxLoaShip.vessel_name} (${maxLoaShip.terminal})`
@@ -22053,22 +22345,24 @@ window.HubShowWall = (() => {
       ? `${fmtD1(maxDraftShip.draft)}m · ${maxDraftShip.vessel_name} (${maxDraftShip.terminal})`
       : (aHeavy.maxDraft > 0 ? `${fmtD1(aHeavy.maxDraft)}m · ${aHeavy.maxDraftVessel}` : '—');
 
-    const portCountVal = is30d ? r30.portCalls : (s.portWorking ?? '—');
-    const areaCountVal = is30d ? r30.areaCalls : (s.areaWorking ?? '—');
-    const phpShareVal  = is30d ? r30.phpSharePct : (s.phpSharePct ?? '—');
-    const phpUtilVal   = is30d ? r30.phpUtil30d : (s.phpBerthUtilPct ?? '—');
-    const phpStayVal   = is30d ? r30.phpAvgStay30d : (s.phpAvgStayHrs ?? '—');
-    const phpOccVal    = is30d ? r30.phpOccHrs : (s.phpOccHours24h ?? 0);
-    const phpCapVal    = is30d ? (r30.phpCapHrs || 10080) : ((s.phpTotalBerths || 14) * 24);
-    const phpCallsVal  = is30d ? (r30.phpBerthRows || []).reduce((a, r) => a + (Number(r.calls) || 0), 0) : (Array.isArray(s.phpBerthRows) ? s.phpBerthRows : []).reduce((a, r) => a + (Number(r.calls24h) || 0), 0);
+    const portCountVal = is30d ? r30.portCalls : tToday.portWorking;
+    const areaCountVal = is30d ? r30.areaCalls : tToday.areaWorking;
+    const phpShareVal  = is30d ? r30.phpSharePct : tToday.phpSharePct;
+    const phpUtilVal   = is30d ? r30.phpUtil30d : tToday.phpUtil24;
+    const phpStayVal   = is30d ? r30.phpAvgStay30d : tToday.phpAvgStay24;
+    const phpOccVal    = is30d ? r30.phpOccHrs : tToday.phpOcc24;
+    const phpCapVal    = is30d ? (r30.phpCapHrs || 10080) : tToday.phpCap24;
+    const phpCallsVal  = is30d ? (r30.phpBerthRows || []).reduce((a, r) => a + (Number(r.calls) || 0), 0) : tToday.phpBerthRows.reduce((a, r) => a + (Number(r.calls24h) || 0), 0);
 
     return `
       <div class="sw-scene-fade">
         <div class="sw-subbar">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <span class="sw-tag ${is30d ? 'warn' : 'ok'}" style="font-size:12px;padding:4px 10px;">🗓️ Đang hiển thị: <b>${escS(perBadge)}</b></span>
+            <span class="sw-tag" style="font-size:11px;padding:3px 9px;">🚫 Đã bỏ tàu lai · ${st.excludeBarges ? `Đã bỏ ${bargeCntInPeriod} Sà lan` : `Gồm ${bargeCntInPeriod} Sà lan`} · 💡 Bấm số để xem chi tiết</span>
           </div>
           <div class="sw-sub-actions">
+            <button type="button" class="sw-btn ${st.excludeBarges ? 'primary' : ''}" onclick="HubShowWall.toggleExcludeBarges()" title="Bật/Tắt loại bỏ sà lan (VR-SB / Sà lan) khỏi số lượt tàu">${st.excludeBarges ? `🚫 Không tính Sà lan (${bargeCntInPeriod})` : `⛴️ Gồm Sà lan (${bargeCntInPeriod})`}</button>
             <button type="button" class="sw-btn ${!is30d ? 'primary' : ''}" onclick="HubShowWall.setRegionPeriod('TODAY', false)">📅 Hôm nay</button>
             <button type="button" class="sw-btn ${is30d ? 'primary' : ''}" onclick="HubShowWall.setRegionPeriod('30D', false)">🗓️ 1 Tháng gần nhất${r30 ? ` (${r30.areaCalls} lượt)` : ' (Đang nạp...)'}</button>
             <button type="button" class="sw-btn ${st.regionAutoToggle ? 'primary' : ''}" onclick="HubShowWall.toggleRegionAutoPeriod()" title="Tự động luân phiên giữa Hôm nay và 1 Tháng gần nhất">${st.regionAutoToggle ? '🔄 Tự đảo Kỳ: BẬT' : '🔒 Tự đảo Kỳ: TẮT'}</button>
@@ -22076,7 +22370,7 @@ window.HubShowWall = (() => {
         </div>
 
         <div class="sw-hero-grid hero-region">
-          <div class="sw-hero c-blue">
+          <div class="sw-hero c-blue sw-clickable" onclick="HubShowWall.openDetail('region_php')" title="Bấm xem danh sách chi tiết toàn bộ lượt tàu Cảng Hải Phòng">
             <div class="sw-hero-top"><span>🏛️ CẢNG HẢI PHÒNG</span><span class="sw-hero-pill">${is30d ? '30 ngày' : 'Hôm nay'}</span></div>
             <div class="sw-hero-val">${portCountVal} <span style="font-size:0.44em;">${is30d ? 'lượt tàu' : 'tàu'}</span></div>
             <div class="sw-hero-sub">
@@ -22084,7 +22378,7 @@ window.HubShowWall = (() => {
               <span>📏 LOA: ${fmtN(sumLoaPhp)}m · Tàu ≥300m: ${is30d ? r30.portLarge300 : (s.portLarge300 ?? 0)}</span>
             </div>
           </div>
-          <div class="sw-hero c-teal">
+          <div class="sw-hero c-teal sw-clickable" onclick="HubShowWall.openDetail('region_all')" title="Bấm xem danh sách chi tiết toàn bộ tàu Khu vực Hải Phòng">
             <div class="sw-hero-top"><span>🌊 KHU VỰC HP</span><span class="sw-hero-pill">CHP ${phpShareVal}%</span></div>
             <div class="sw-hero-val">${areaCountVal} <span style="font-size:0.44em;">${is30d ? 'lượt tàu' : 'tàu'}</span></div>
             <div class="sw-hero-sub">
@@ -22092,12 +22386,12 @@ window.HubShowWall = (() => {
               <span>${is30d ? `📅 Hôm nay: ${s.areaWorking ?? 0} tàu đang làm` : `📥 Đến 24h: ${s.areaArr24 ?? 0} · 📤 Rời 24h: ${s.areaDep24 ?? 0}`}</span>
             </div>
           </div>
-          <div class="sw-hero c-purple">
+          <div class="sw-hero c-purple sw-clickable" onclick="HubShowWall.openDetail('region_php_eff')" title="Bấm đối chiếu chi tiết giờ chiếm cầu &amp; công thức Hiệu suất 4 chi nhánh Cảng HP">
             <div class="sw-hero-top"><span>⚓ HIỆU SUẤT BẾN</span><span class="sw-hero-pill">${fmtN(phpCallsVal)} lượt · ${is30d ? '30 ngày' : '24h'}</span></div>
             <div class="sw-hero-val">${phpUtilVal}%</div>
             <div class="sw-hero-sub"><span>🕒 Chiếm cầu: <b>${fmtD1(phpOccVal)}h / ${fmtN(phpCapVal)}h</b></span><span>⏱ Stay TB: ${phpStayVal}h${!is30d ? ` · Đang cầu: ${s.phpBusyBerths ?? 0}/${s.phpTotalBerths ?? 14}` : ''}</span></div>
           </div>
-          <div class="sw-hero c-green">
+          <div class="sw-hero c-green sw-clickable" onclick="HubShowWall.openDetail('region_dwt')" title="Bấm xem chi tiết DWT, LOA &amp; Mớn nước từng tàu">
             <div class="sw-hero-top"><span>⚖️ TRỌNG TẢI &amp; KÍCH THƯỚC KHU VỰC</span><span class="sw-hero-pill">LOA ${fmtN(sumLoaArea)}m</span></div>
             <div class="sw-hero-val">${sumDwtArea > 0 ? Math.round(sumDwtArea / 1000).toLocaleString('en-US') + 'K' : '—'} <span style="font-size:0.42em;">DWT</span></div>
             <div class="sw-hero-sub">
@@ -22106,7 +22400,7 @@ window.HubShowWall = (() => {
               <span title="${escS(maxDraftTxt)}">🌊 Mớn sâu nhất: <b>${escS(maxDraftTxt)}</b></span>
             </div>
           </div>
-          <div class="sw-hero c-coral" id="swRegionTideHero">
+          <div class="sw-hero c-coral sw-clickable" id="swRegionTideHero" onclick="HubShowWall.openDetail('tide_3d')" title="Bấm xem chi tiết bảng thủy triều Hòn Dấu 3 ngày">
             ${buildTideHeroHtml(s)}
           </div>
         </div>
@@ -22130,8 +22424,8 @@ window.HubShowWall = (() => {
                   const capH = is30d ? (Number(r.capHrs) || (r.berthCount * 720)) : (Number(r.capHrs24) || (r.berthCount * 24));
                   const liveTag = (!is30d && Number(r.busyNow) > 0) ? ` · Đang cầu: ${r.busyNow}` : '';
                   const meta = `${callsCnt} lượt · ${fmtD1(occH)}h / ${fmtN(capH)}h · Stay TB ${r.avgStayHrs || '—'}h${liveTag}`;
-                  return `<div class="sw-hbar-item">
-                    <div class="sw-hbar-top"><span>⚓ <b>${escS(r.port)}</b> <small style="color:var(--sw-muted);">(${meta})</small></span><span style="font-family:monospace;color:${cols[i % 4]};">${pct}%</span></div>
+                  return `<div class="sw-hbar-item sw-clickable" onclick="HubShowWall.openDetail('region_port','${escS(r.port)}')" title="Bấm để kiểm tra danh sách từng lượt tàu &amp; giờ chiếm cầu tại ${escS(r.port)}">
+                    <div class="sw-hbar-top"><span>⚓ <b>${escS(r.port)}</b> <small style="color:var(--sw-muted);">(${meta})</small></span><span style="font-family:monospace;color:${cols[i % 4]};">${pct}% 🔍</span></div>
                     <div class="sw-hbar-rail"><div class="sw-hbar-fill" style="width:${Math.max(4, pct)}%;background:${cols[i % 4]};"></div></div>
                   </div>`;
                 }).join('')}
@@ -22144,15 +22438,15 @@ window.HubShowWall = (() => {
                   const totA = Math.max(1, Number(areaCountVal) || 0);
                   const pctOf = v => Math.round(((Number(v) || 0) / totA) * 100);
                   const otherCnt = Math.max(0, (Number(areaCountVal) || 0) - (Number(portCountVal) || 0));
-                  return svgDonutRing('Cụm cảng Khu vực', [
+                  return `<div class="sw-clickable" onclick="HubShowWall.openDetail('region_all')" title="Bấm xem chi tiết phân bổ tàu 3 Cụm cảng">${svgDonutRing('Cụm cảng Khu vực', [
                     { lbl: 'Lạch Huyện', val: zc.LACH_HUYEN || 0, color: '#0284c7', disp: `${fmtN(zc.LACH_HUYEN)} (${pctOf(zc.LACH_HUYEN)}%)` },
                     { lbl: 'Đình Vũ',    val: zc.DINH_VU || 0,    color: '#10b981', disp: `${fmtN(zc.DINH_VU)} (${pctOf(zc.DINH_VU)}%)` },
                     { lbl: 'Sông Cấm',   val: zc.SONG_CAM || 0,   color: '#8b5cf6', disp: `${fmtN(zc.SONG_CAM)} (${pctOf(zc.SONG_CAM)}%)` }
-                  ], fmtN(areaCountVal), is30d ? '30 ngày' : 'Đang làm')
-                  + svgDonutRing('Thị phần Cảng HP', [
+                  ], fmtN(areaCountVal), is30d ? '30 ngày' : 'Đang làm')}</div>`
+                  + `<div class="sw-clickable" onclick="HubShowWall.openDetail('region_php')" title="Bấm xem chi tiết thị phần Cảng Hải Phòng">${svgDonutRing('Thị phần Cảng HP', [
                     { lbl: 'Cảng Hải Phòng', val: Number(portCountVal) || 0, color: '#0284c7', disp: `${fmtN(portCountVal)} (${phpShareVal}%)` },
                     { lbl: 'Cảng khác',      val: otherCnt, color: '#94a3b8', disp: `${fmtN(otherCnt)} (${(100 - (Number(phpShareVal) || 0)).toFixed(1)}%)` }
-                  ], `${phpShareVal}%`, 'Cảng HP');
+                  ], `${phpShareVal}%`, 'Cảng HP')}</div>`;
                 })()}
               </div>
             </div>
@@ -22459,7 +22753,8 @@ window.HubShowWall = (() => {
 
     const tile = (code, name, val, sub, sev, stTxt) => {
       const badgeCls = sev === 'red' ? 'crit' : (sev === 'warn' ? 'warn' : (sev === 'ok' ? 'ok' : ''));
-      return `<div class="sw-mk-tile sev-${sev || 'info'}">
+      const dKind = String(code).startsWith('8.3') ? 'tv_shipside' : (String(code).startsWith('8') || code === '6' ? 'tv_cranes' : (code === '5' || code === '7' ? 'yard_blocks' : 'tv_calls'));
+      return `<div class="sw-mk-tile sev-${sev || 'info'} sw-clickable" onclick="HubShowWall.openDetail('${dKind}')" title="Bấm xem chi tiết đối chiếu chỉ tiêu ${escS(code)} · ${escS(name)}">
         <div class="sw-mk-top">
           <span><span class="sw-mk-code">${escS(code)}</span> ${escS(name)}</span>
           ${stTxt ? `<span class="sw-tag ${badgeCls}" style="font-size:9px;padding:1px 6px;">${escS(stTxt)}</span>` : ''}
@@ -22727,8 +23022,8 @@ window.HubShowWall = (() => {
         <div class="sw-hbar-list">
           ${berthRows.map((br, i) => {
             const colors = ['#0284c7', '#10b981', '#8b5cf6', '#f59e0b', '#ec4899'], pct = Math.min(100, Number(br.occPct) || 0);
-            return `<div class="sw-hbar-item">
-              <div class="sw-hbar-top"><span>⚓ Cầu <b>${escS(br.berth)}</b> <small style="color:var(--sw-muted);">(${br.callsCnt || 0} tàu · Stay ${br.avgStayHr ?? '—'}h)</small></span><span style="font-family:monospace;color:${colors[i % 5]};">${pct}% · PMPH ${br.pmphNet ?? '—'}</span></div>
+            return `<div class="sw-hbar-item sw-clickable" onclick="HubShowWall.openDetail('tv_berth','${escS(br.berth)}')" title="Bấm xem danh sách các chuyến tàu tại Cầu ${escS(br.berth)} Tân Vũ">
+              <div class="sw-hbar-top"><span>⚓ Cầu <b>${escS(br.berth)}</b> <small style="color:var(--sw-muted);">(${br.callsCnt || 0} tàu · Stay ${br.avgStayHr ?? '—'}h)</small></span><span style="font-family:monospace;color:${colors[i % 5]};">${pct}% · PMPH ${br.pmphNet ?? '—'} 🔍</span></div>
               <div class="sw-hbar-rail"><div class="sw-hbar-fill" style="width:${Math.max(4, pct)}%;background:${colors[i % 5]};"></div></div>
             </div>`;
           }).join('')}
@@ -22908,11 +23203,11 @@ window.HubShowWall = (() => {
           </div>
         </div>
         <div class="sw-hero-grid hero-tanvu">
-          <div class="sw-hero c-coral"  id="swTanVuShipHero" onmouseenter="HubShowWall.setHover('h1')" onmouseleave="HubShowWall.setHover('')">${buildTanVuShipHeroHtml(s)}</div>
-          <div class="sw-hero c-green"  id="swTanVuHero2"    onmouseenter="HubShowWall.setHover('h2')" onmouseleave="HubShowWall.setHover('')">${buildTanVuHero2Html(m)}</div>
-          <div class="sw-hero c-blue"   id="swTanVuHero3"    onmouseenter="HubShowWall.setHover('h3')" onmouseleave="HubShowWall.setHover('')">${buildTanVuHero3Html(m, s)}</div>
-          <div class="sw-hero c-amber"  id="swTanVuHero4"    onmouseenter="HubShowWall.setHover('h4')" onmouseleave="HubShowWall.setHover('')">${buildTanVuHero4Html(m)}</div>
-          <div class="sw-hero c-purple" id="swTanVuHero5"    onmouseenter="HubShowWall.setHover('h5')" onmouseleave="HubShowWall.setHover('')">${buildTanVuHero5Html(m, s)}</div>
+          <div class="sw-hero c-coral sw-clickable"  id="swTanVuShipHero" onclick="HubShowWall.openDetail('tv_live_ships')" onmouseenter="HubShowWall.setHover('h1')" onmouseleave="HubShowWall.setHover('')" title="Bấm xem chi tiết các tàu đang làm tại Tân Vũ">${buildTanVuShipHeroHtml(s)}</div>
+          <div class="sw-hero c-green sw-clickable"  id="swTanVuHero2"    onclick="HubShowWall.openDetail('tv_cranes')"     onmouseenter="HubShowWall.setHover('h2')" onmouseleave="HubShowWall.setHover('')" title="Bấm xem bảng chi tiết 14 cẩu bờ QC/TK">${buildTanVuHero2Html(m)}</div>
+          <div class="sw-hero c-blue sw-clickable"   id="swTanVuHero3"    onclick="HubShowWall.openDetail('tv_calls')"      onmouseenter="HubShowWall.setHover('h3')" onmouseleave="HubShowWall.setHover('')" title="Bấm xem danh sách toàn bộ chuyến tàu Tân Vũ trong kỳ">${buildTanVuHero3Html(m, s)}</div>
+          <div class="sw-hero c-amber sw-clickable"  id="swTanVuHero4"    onclick="HubShowWall.openDetail('tv_shipside')"   onmouseenter="HubShowWall.setHover('h4')" onmouseleave="HubShowWall.setHover('')" title="Bấm xem chi tiết Shipside, Chờ xe CY/SS &amp; Xe CY từng chuyến">${buildTanVuHero4Html(m)}</div>
+          <div class="sw-hero c-purple sw-clickable" id="swTanVuHero5"    onclick="HubShowWall.openDetail('yard_blocks')"   onmouseenter="HubShowWall.setHover('h5')" onmouseleave="HubShowWall.setHover('')" title="Bấm xem chi tiết bãi chính &amp; block mật độ cao">${buildTanVuHero5Html(m, s)}</div>
         </div>
 
         <div class="sw-bento-main">
@@ -23131,13 +23426,15 @@ window.HubShowWall = (() => {
     });
 
     const CHP_TERMS = ['TÂN VŨ', 'HTIT', 'ĐÌNH VŨ', 'CHÙA VẼ', 'HOÀNG DIỆU'];
-    const filtered = raw.filter(v => {
-      if (!v || !v.vessel) return false;
+    const baseScope7 = raw.filter(v => {
+      if (!v || !v.vessel || isWallTugOrServiceVessel(v)) return false;
       const t = normWallPortKey(v.terminal || '');
       if (st.ganttFilter === 'TANVU') return t === 'TÂN VŨ';
       if (st.ganttFilter === 'CHP') return CHP_TERMS.includes(t);
       return true;
     });
+    const barge7Cnt = baseScope7.filter(v => isWallBargeVessel(v)).length;
+    const filtered = st.excludeBarges ? baseScope7.filter(v => !isWallBargeVessel(v)) : baseScope7;
 
     const sLive = HubKpiDashboard.lastSummary || {};
     const liveTvSlots = Array.isArray(sLive.berthSlots) ? sLive.berthSlots : [];
@@ -23189,7 +23486,7 @@ window.HubShowWall = (() => {
       const berthsSorted = Array.from(bm.keys()).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
       const termCnt = berthsSorted.reduce((sum, b) => sum + bm.get(b).length, 0);
       return `
-        <div class="sw-gantt-term-hdr"><span>⚓ CẢNG ${escS(term)}</span><span>${berthsSorted.length} cầu · ${termCnt} lượt tàu</span></div>
+        <div class="sw-gantt-term-hdr sw-clickable" onclick="HubShowWall.openDetail('gantt_port','${escS(term)}')" title="Bấm xem bảng chi tiết toàn bộ lượt tàu 7 ngày tại Cảng ${escS(term)}"><span>⚓ CẢNG ${escS(term)}</span><span>${berthsSorted.length} cầu · ${termCnt} lượt tàu 🔍</span></div>
         ${berthsSorted.map(b => {
           const list = bm.get(b) || [];
           // Dựng danh sách thanh có tọa độ & tự chia hàng phụ (tracks) nếu 2 tàu buộc phải chung 1 cầu 1-bến -> KHÔNG BAO GIỜ CHÉP ĐÈ CHỮ!
@@ -23231,7 +23528,7 @@ window.HubShowWall = (() => {
             const drStr = v.draft ? ` · ${v.draft}m` : '';
             const tip = `${v.vessel} (${b}) · ETB: ${HubKpiDashboard.fmtDateTimeShort(v.etb)} → ETD: ${HubKpiDashboard.fmtDateTimeShort(v.etd)} · LOA ${v.loa || '?'}m${drStr}`;
             const topStyle = numTracks === 1 ? 'top:4px;bottom:4px;' : `top:${4 + it.trackIdx * 28}px;height:24px;bottom:auto;`;
-            return `<div class="sw-gantt-bar ${cls}" style="left:${it.left.toFixed(2)}%;width:${it.width.toFixed(2)}%;${topStyle}" title="${escS(tip)}">${escS(v.vessel)}${pctStr}${drStr}</div>`;
+            return `<div class="sw-gantt-bar ${cls} sw-clickable" style="left:${it.left.toFixed(2)}%;width:${it.width.toFixed(2)}%;${topStyle}" onclick="HubShowWall.openDetail('gantt_port','${escS(term)}','${escS(v.vessel)}')" title="${escS(tip)} · Bấm xem chi tiết">${escS(v.vessel)}${pctStr}${drStr}</div>`;
           }).join('');
           return `<div class="sw-gantt-row"><div class="sw-gantt-lbl"><span>Cầu ${escS(b)}</span><span class="sw-tag">${items.length}</span></div><div class="sw-gantt-lane" style="min-height:${rowH}px;height:${rowH}px;"><div class="sw-gantt-now" style="left:${nowPct.toFixed(2)}%;"></div>${bars}</div></div>`;
         }).join('')}`;
@@ -23264,6 +23561,7 @@ window.HubShowWall = (() => {
             <span class="sw-tag" style="font-size:12px;padding:4px 10px;">⚪ Đã rời: ${departed7}</span>
           </div>
           <div class="sw-sub-actions">
+            <button type="button" class="sw-btn ${st.excludeBarges ? 'primary' : ''}" onclick="HubShowWall.toggleExcludeBarges()" title="Bật/Tắt ẩn sà lan trên sơ đồ 7 ngày">${st.excludeBarges ? `🚫 Bỏ Sà lan (${barge7Cnt})` : `⛴️ Gồm Sà lan (${barge7Cnt})`}</button>
             <button type="button" class="sw-btn ${st.ganttFilter === 'TANVU' ? 'primary' : ''}" onclick="HubShowWall.setGanttFilter('TANVU')">⚓ Riêng Tân Vũ</button>
             <button type="button" class="sw-btn ${st.ganttFilter === 'CHP' ? 'primary' : ''}" onclick="HubShowWall.setGanttFilter('CHP')">🏛️ Hệ thống Cảng HP</button>
             <button type="button" class="sw-btn ${st.ganttFilter === 'ALL' ? 'primary' : ''}" onclick="HubShowWall.setGanttFilter('ALL')">🌊 Toàn Khu vực</button>
@@ -23310,7 +23608,7 @@ window.HubShowWall = (() => {
       const det = vDet.find(x => x.berth === bm.id || normK(x.vessel_name) === normK(slot.vessel)) || null;
       const pm = movs.find(x => normK(x.vessel_name) === normK(slot.vessel) && /TÂN VŨ|TAN VU/i.test(String(x.terminal || ''))) || null;
       const pct = det ? det.pct : ((slot.pct != null && Number(slot.pct) > 0) ? Number(slot.pct) : null);
-      return `<div class="sw-berth-bay">
+      return `<div class="sw-berth-bay sw-clickable" onclick="HubShowWall.openDetail('tv_live_ships')" title="Bấm xem chi tiết tàu tại Cầu ${bm.id} &amp; toàn Tân Vũ">
         <div style="display:flex;justify-content:space-between;align-items:center;"><b style="font-size:15px;color:var(--sw-accent);">⚓ CẦU ${bm.id}</b><span class="sw-tag ok">${bm.meter}</span></div>
         <div style="font-size:clamp(13px,1vw,18px);font-weight:900;color:var(--sw-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${escS(slot.vessel)}">🚢 ${escS(slot.vessel)}</div>
         <div style="font-size:11px;color:var(--sw-muted);font-weight:700;">LOA ${pm?.loa || '—'}m · Mớn ${pm?.draft || '—'}m${pm?.dwt_mt ? ` · ${fmtN(pm.dwt_mt)}T` : ''}</div>
@@ -23512,22 +23810,22 @@ window.HubShowWall = (() => {
     return `
       <div class="sw-scene-fade">
         <div class="sw-hero-grid">
-          <div class="sw-hero c-amber">
+          <div class="sw-hero c-amber sw-clickable" onclick="HubShowWall.openDetail('yard_blocks')" title="Bấm xem chi tiết các block bãi chính &amp; bãi ngoài">
             <div class="sw-hero-top"><span>🧱 BÃI CHÍNH TÂN VŨ</span><span class="sw-hero-pill">${s.yardOccPct ?? '—'}%</span></div>
             <div class="sw-hero-val">${fmtN(s.slotTeu || s.totalTeu)} <span style="font-size:0.45em;">TEU</span></div>
             <div class="sw-hero-sub"><span>📦 Bãi chính: <b>${fmtN(s.slotCont)} cont</b> · TB ${s.avgTier ?? '—'} tầng · Lưu ${s.avgDwell ?? '—'}n</span><span>🌐 Tổng gồm bãi ngoài: ${fmtN(s.totalTeu)} TEU (${fmtN(s.totalCont)}c · Ngoài ${fmtN(s.zoneCont)}c)</span></div>
           </div>
-          <div class="sw-hero c-coral">
+          <div class="sw-hero c-coral sw-clickable" onclick="HubShowWall.openDetail('yard_blocks')" title="Bấm xem chi tiết toàn bộ Block mật độ cao ≥85%">
             <div class="sw-hero-top"><span>🔥 BLOCK ≥85%</span><span class="sw-hero-pill">Cần giãn</span></div>
             <div class="sw-hero-val">${s.over85Cnt ?? hotBlks.length} <span style="font-size:0.45em;">block</span></div>
             <div class="sw-hero-sub"><span>Block ≥95%: ${hotBlks.filter(x => Number(x.occPct || x.occ || 0) >= 95).length} block</span><span>Trống 20': +${fmtN(s.free20)} · 40': +${fmtN(s.free40)}</span></div>
           </div>
-          <div class="sw-hero c-blue">
+          <div class="sw-hero c-blue sw-clickable" onclick="HubShowWall.openDetail('yard_outer')" title="Bấm xem chi tiết Bãi ngoài / Nối dài">
             <div class="sw-hero-top"><span>❄️ LẠNH / ☢️ DG</span><span class="sw-hero-pill">${Number(s.rfAlert) > 0 ? `${s.rfAlert} lỗi nhiệt` : 'Ổn định'}</span></div>
             <div class="sw-hero-val">${fmtN(s.rfCont)} / ${fmtN(s.dgCont)}</div>
             <div class="sw-hero-sub"><span>Cont lạnh lỗi nhiệt: ${fmtN(s.rfAlert)}</span><span>HQ Hold: ${fmtN(s.holdCont)} cont</span></div>
           </div>
-          <div class="sw-hero c-purple">
+          <div class="sw-hero c-purple sw-clickable" onclick="HubShowWall.openDetail('yard_dwell')" title="Bấm xem chi tiết lưu bãi theo từng nhóm hàng">
             <div class="sw-hero-top"><span>⏳ TỒN LÂU NGÀY</span><span class="sw-hero-pill">Theo dõi</span></div>
             <div class="sw-hero-val">${fmtN(s.over30Cont)} <span style="font-size:0.44em;">&gt;30n</span></div>
             <div class="sw-hero-sub"><span>Tồn &gt;90 ngày: <b>${fmtN(s.over90Cont)} cont</b></span><span>Lưu bãi bình quân: ${s.avgDwell ?? '—'} ngày</span></div>
@@ -23784,7 +24082,7 @@ window.HubShowWall = (() => {
   // Đảo thẻ phụ & sang trang tự động mỗi 9 giây (tạm dừng riêng thẻ đang rê chuột!)
   let _subTickNo = 0;
   function stepSubRotations() {
-    if (!st.open || st.paused || document.hidden) return;
+    if (!st.open || st.paused || st.detailOpen || document.hidden) return;
     _subTickNo++;
     const s = HubKpiDashboard.lastSummary || {};
     const tDays = getTideDaysList(s);
@@ -24030,9 +24328,456 @@ window.HubShowWall = (() => {
       }
     }
   }
+
+  function syncBargeToggleUi() {
+    const btn = document.getElementById('swBargeToggleBtn');
+    if (!btn) return;
+    btn.classList.toggle('primary', st.excludeBarges);
+    btn.textContent = st.excludeBarges ? '🚫 Không tính Sà lan' : '⛴️ Gồm Sà lan';
+  }
+
+  function toggleExcludeBarges() {
+    st.excludeBarges = !st.excludeBarges;
+    try { localStorage.setItem('chp_wall_exclude_barges', st.excludeBarges ? '1' : '0'); } catch (_) {}
+    syncBargeToggleUi();
+    if (st.region30d.rawList && st.region30d.rawList.length) recomputeRegion30dStats();
+    renderCurrentScene(true);
+    if (st.detailOpen && st.detailCtx) openDetail(st.detailCtx.kind, st.detailCtx.param, st.detailCtx.highlight);
+    safeToast(st.excludeBarges ? '🚫 Đã BỎ Sà lan khỏi số liệu trình chiếu (tàu lai luôn tự động loại bỏ)' : '⛴️ Đã tính kèm Sà lan (tàu lai vẫn luôn tự động loại bỏ)', 'info');
+  }
+
+  function buildDetailDataset(kind, param = '', highlight = '') {
+    const s = HubKpiDashboard.lastSummary || {};
+    const r30 = st.region30d.stats;
+    const is30d = st.regionPeriodMode === '30D' && Boolean(r30);
+    const tToday = computeTodayRegionStats(s);
+    const mRaw = (window.HubMasterKpi && HubMasterKpi._lastModel) || {};
+    const mTv = computeTanVuScopeModel(mRaw, s, st.tanVuPeriodMode);
+    const periodLbl = is30d ? `1 Tháng (${shortDateVN(r30.fromIso)}→${shortDateVN(r30.toIso)})` : 'Hôm nay (24h)';
+    const bargeTag = st.excludeBarges ? 'Không tính Sà lan · Đã bỏ tàu lai' : 'Gồm Sà lan · Đã bỏ tàu lai';
+
+    if (['region_php', 'region_all', 'region_php_eff', 'region_dwt', 'region_port', 'region_zone'].includes(kind)) {
+      const srcAll = is30d ? (r30.vessels || []) : (tToday.vessels || []);
+      let rows = srcAll;
+      let title = '🌊 Chi tiết Tàu Khu vực Hải Phòng';
+      let extraBadges = [];
+
+      if (kind === 'region_php') {
+        rows = srcAll.filter(v => v.is_php && (is30d || v.status === 'WORKING'));
+        title = `🏛️ Chi tiết Tàu Hệ thống Cảng Hải Phòng (${periodLbl})`;
+      } else if (kind === 'region_all') {
+        rows = is30d ? srcAll : srcAll.filter(v => v.status === 'WORKING');
+        title = `🌊 Chi tiết Toàn bộ Tàu Khu vực Hải Phòng (${periodLbl})`;
+      } else if (kind === 'region_php_eff') {
+        rows = srcAll.filter(v => ['HTIT', 'TÂN VŨ', 'ĐÌNH VŨ', 'CHÙA VẼ'].includes(v.terminal) && (is30d || v.occ_hr > 0 || v.status === 'WORKING'));
+        title = `⚓ Đối chiếu Hiệu suất Cầu bến 4 Chi nhánh Cảng HP (${periodLbl})`;
+        const occSum = rows.reduce((a, x) => a + (Number(x.occ_hr) || 0), 0);
+        const capH = is30d ? (r30.phpCapHrs || 10080) : tToday.phpCap24;
+        extraBadges.push(`Tổng chiếm cầu: ${fmtD1(occSum)}h / ${fmtN(capH)}h = ${capH > 0 ? (Math.min(100, occSum / capH * 100)).toFixed(1) : 0}%`);
+      } else if (kind === 'region_port') {
+        const pKey = String(param || '').toUpperCase();
+        rows = srcAll.filter(v => v.terminal === pKey && (is30d || v.occ_hr > 0 || v.status === 'WORKING'));
+        title = `⚓ Đối chiếu chi tiết CẢNG ${pKey} (${periodLbl})`;
+        const br = (is30d ? r30.phpBerthRows : tToday.phpBerthRows).find(x => x.port === pKey);
+        if (br) {
+          const occH = is30d ? br.occHrs : br.occHours24h;
+          const capH = is30d ? br.capHrs : br.capHrs24;
+          const pct = is30d ? br.utilPct : br.util24hPct;
+          extraBadges.push(`${br.berthCount} cầu · Chiếm ${fmtD1(occH)}h / ${fmtN(capH)}h = ${pct}% · Stay TB ${br.avgStayHrs}h`);
+        }
+      } else if (kind === 'region_zone') {
+        const zNames = { LACH_HUYEN: 'Lạch Huyện (HICT · HTIT · HHIT)', DINH_VU: 'Đình Vũ · Tân Vũ', SONG_CAM: 'Sông Cấm (Chùa Vẽ · Hoàng Diệu)' };
+        rows = srcAll.filter(v => v.zone === param && (is30d || v.status === 'WORKING'));
+        title = `📍 Chi tiết Cụm cảng ${zNames[param] || param} (${periodLbl})`;
+      } else if (kind === 'region_dwt') {
+        rows = [...(is30d ? srcAll : srcAll.filter(v => v.status === 'WORKING'))].sort((a, b) => (b.dwt_mt || 0) - (a.dwt_mt || 0));
+        title = `⚖️ Chi tiết Trọng tải (DWT) · LOA · Mớn nước (${periodLbl})`;
+      }
+
+      if (kind !== 'region_dwt') {
+        rows = [...rows].sort((a, b) => (HubKpiDashboard.parseTimeMs(b.etb) || 0) - (HubKpiDashboard.parseTimeMs(a.etb) || 0));
+      }
+      const bCnt = rows.filter(x => x.is_barge).length;
+      const sCnt = rows.length - bCnt;
+      const totDwt = rows.reduce((a, x) => a + (Number(x.dwt_mt) || 0), 0);
+      const totLoa = rows.reduce((a, x) => a + (Number(x.loa) || 0), 0);
+      const totOcc = rows.reduce((a, x) => a + (Number(x.occ_hr) || 0), 0);
+
+      return {
+        title,
+        sub: `${bargeTag} · Nhấn từng chip bên dưới để lọc nhanh Tàu biển / Sà lan / Cảng HP`,
+        summary: [
+          { lbl: `Tổng: ${rows.length} lượt`, cls: 'ok' },
+          { lbl: `🚢 Tàu biển: ${sCnt}`, cls: '' },
+          { lbl: `⛴️ Sà lan: ${bCnt}`, cls: bCnt > 0 ? 'warn' : '' },
+          { lbl: `🕒 Tổng chiếm cầu: ${fmtD1(totOcc)}h`, cls: '' },
+          { lbl: `⚖️ DWT: ${fmtN(totDwt)} T · LOA: ${fmtN(Math.round(totLoa))}m`, cls: '' },
+          ...extraBadges.map(t => ({ lbl: t, cls: 'ok' }))
+        ],
+        chips: [
+          { k: 'ALL', l: `Tất cả (${rows.length})` },
+          { k: 'SHIP', l: `🚢 Chỉ Tàu biển (${sCnt})` },
+          ...(bCnt > 0 ? [{ k: 'BARGE', l: `⛴️ Chỉ Sà lan (${bCnt})` }] : []),
+          ...(kind === 'region_all' || kind === 'region_dwt' ? [{ k: 'PHP', l: `🏛️ Cảng HP (${rows.filter(x => x.is_php).length})` }, { k: 'OTHER', l: `🌊 Cảng khác (${rows.filter(x => !x.is_php).length})` }] : []),
+          ...(kind === 'region_php_eff' ? ['HTIT', 'TÂN VŨ', 'ĐÌNH VŨ', 'CHÙA VẼ'].map(p => ({ k: `P_${p}`, l: `${p} (${rows.filter(x => x.terminal === p).length})` })) : [])
+        ],
+        filterFn: (x, chip) => {
+          if (chip === 'SHIP') return !x.is_barge;
+          if (chip === 'BARGE') return Boolean(x.is_barge);
+          if (chip === 'PHP') return Boolean(x.is_php);
+          if (chip === 'OTHER') return !x.is_php;
+          if (chip.startsWith('P_')) return x.terminal === chip.slice(2);
+          return true;
+        },
+        cols: [
+          { k: '_idx', lbl: '#', num: true },
+          { k: 'vessel_name', lbl: 'Tên tàu / Sà lan', render: x => `<b>${escS(x.vessel_name)}</b>${x.is_barge ? '<span class="sw-barge-badge">Sà lan</span>' : ''}` },
+          { k: 'terminal', lbl: 'Cảng / Cầu', render: x => `<b>${escS(x.terminal)}</b> ${x.berth ? `<span class="sw-tag">${escS(x.berth)}</span>` : ''}` },
+          { k: 'etb', lbl: 'ETB (Cập)', render: x => escS(HubKpiDashboard.fmtDateTimeShort(x.etb) || '—') },
+          { k: 'etd', lbl: 'ETD (Rời)', render: x => x.has_real_etd ? escS(HubKpiDashboard.fmtDateTimeShort(x.etd)) : '<span style="color:var(--sw-muted);">Dự kiến (+18h)</span>' },
+          { k: 'occ_hr', lbl: 'Chiếm cầu (h)', num: true, render: x => `<b>${fmtD1(x.occ_hr)}h</b>` },
+          { k: 'stay', lbl: 'Stay (h)', num: true, render: x => `${fmtD1(x.stay)}h` },
+          { k: 'loa', lbl: 'LOA (m)', num: true, render: x => x.loa > 0 ? fmtD1(x.loa) : '—' },
+          { k: 'dwt_mt', lbl: 'DWT (T)', num: true, render: x => x.dwt_mt > 0 ? fmtN(x.dwt_mt) : '—' },
+          { k: 'draft', lbl: 'Mớn (m)', num: true, render: x => x.draft > 0 ? fmtD1(x.draft) : '—' }
+        ],
+        rows
+      };
+    }
+
+    if (kind === 'gantt_port') {
+      const pKey = String(param || '').toUpperCase();
+      const rows = (st.berth7d.vessels || [])
+        .filter(v => v && !isWallTugOrServiceVessel(v) && (!st.excludeBarges || !isWallBargeVessel(v)) && normWallPortKey(v.terminal) === pKey)
+        .map(v => {
+          const t1 = HubKpiDashboard.parseTimeMs(v.etb || v.atb);
+          const rawT2 = HubKpiDashboard.parseTimeMs(v.etd || v.atd);
+          const hasEtd = Boolean(t1 > 0 && rawT2 >= t1 + 30 * 60000);
+          const stay = t1 > 0 ? Number((((hasEtd ? rawT2 : t1 + 18 * 3600000) - t1) / 3600000).toFixed(1)) : 0;
+          return {
+            vessel_name: String(v.vessel || '').toUpperCase(),
+            terminal: pKey, berth: String(v.berth || '—'),
+            is_barge: isWallBargeVessel(v),
+            vessel_type: String(v.vessel_type || 'Container'),
+            etb: v.etb || '', etd: v.etd || '', has_real_etd: hasEtd, stay,
+            loa: Number(v.loa) || 0, draft: Number(v.draft) || 0,
+            dwt_mt: Number(String(v.dwt || '').replace(/[^\d.]/g, '')) || 0
+          };
+        })
+        .sort((a, b) => (HubKpiDashboard.parseTimeMs(a.etb) || 0) - (HubKpiDashboard.parseTimeMs(b.etb) || 0));
+      return {
+        title: `📅 Lịch tàu 7 ngày — CẢNG ${pKey}${highlight ? ` (Đang chọn: ${highlight})` : ''}`,
+        sub: `${bargeTag} · Từ ${shortDateVN(st.berth7d.fromIso)} đến ${shortDateVN(st.berth7d.toIso)}`,
+        summary: [
+          { lbl: `Tổng: ${rows.length} lượt`, cls: 'ok' },
+          { lbl: `⛴️ Sà lan: ${rows.filter(x => x.is_barge).length}`, cls: 'warn' }
+        ],
+        chips: [
+          { k: 'ALL', l: `Tất cả (${rows.length})` },
+          { k: 'SHIP', l: `🚢 Tàu biển (${rows.filter(x => !x.is_barge).length})` },
+          ...(rows.some(x => x.is_barge) ? [{ k: 'BARGE', l: `⛴️ Sà lan (${rows.filter(x => x.is_barge).length})` }] : [])
+        ],
+        filterFn: (x, chip) => chip === 'SHIP' ? !x.is_barge : (chip === 'BARGE' ? x.is_barge : true),
+        cols: [
+          { k: '_idx', lbl: '#', num: true },
+          { k: 'vessel_name', lbl: 'Tên tàu', render: x => `<b>${escS(x.vessel_name)}</b>${x.is_barge ? '<span class="sw-barge-badge">Sà lan</span>' : ''}` },
+          { k: 'berth', lbl: 'Cầu', render: x => `<span class="sw-tag ok">${escS(x.berth)}</span>` },
+          { k: 'vessel_type', lbl: 'Loại tàu' },
+          { k: 'etb', lbl: 'ETB', render: x => escS(HubKpiDashboard.fmtDateTimeShort(x.etb) || '—') },
+          { k: 'etd', lbl: 'ETD', render: x => x.has_real_etd ? escS(HubKpiDashboard.fmtDateTimeShort(x.etd)) : '<span style="color:var(--sw-muted);">Dự kiến</span>' },
+          { k: 'stay', lbl: 'Stay (h)', num: true, render: x => `${fmtD1(x.stay)}h` },
+          { k: 'loa', lbl: 'LOA (m)', num: true, render: x => x.loa > 0 ? fmtD1(x.loa) : '—' },
+          { k: 'draft', lbl: 'Mớn (m)', num: true, render: x => x.draft > 0 ? fmtD1(x.draft) : '—' }
+        ],
+        rows
+      };
+    }
+
+    if (kind === 'tv_live_ships') {
+      const rows = getTanVuLiveHeroShips(s);
+      return {
+        title: '🚢 Tàu đang làm hàng tại Cảng Tân Vũ (Live)',
+        sub: 'Dữ liệu thực tế từ Bot OM & App 1 · Cập nhật trực tiếp',
+        summary: [{ lbl: `Đang tại cầu: ${rows.length} tàu`, cls: 'ok' }],
+        chips: [{ k: 'ALL', l: `Tất cả (${rows.length})` }],
+        filterFn: () => true,
+        cols: [
+          { k: '_idx', lbl: '#', num: true },
+          { k: 'name', lbl: 'Tên tàu', render: x => `<b>${escS(x.name)}</b>` },
+          { k: 'berth', lbl: 'Cầu', render: x => `<span class="sw-tag ok">${escS(x.berth)}</span>` },
+          { k: 'pct', lbl: 'Hoàn thành', num: true, render: x => x.pct != null ? `<b>${x.pct}%</b>` : 'Tại cầu' },
+          { k: 'done', lbl: 'Sản lượng', num: true, render: x => x.tot ? `${fmtN(x.done)} / ${fmtN(x.tot)}` : '—' },
+          { k: 'craneCount', lbl: 'Cẩu', num: true },
+          { k: 'netMph', lbl: 'Net mv/h', num: true },
+          { k: 'waitPct', lbl: 'Chờ xe %', num: true, render: x => x.waitPct != null ? `${x.waitPct}%` : '—' },
+          { k: 'slaPct', lbl: 'SLA %', num: true, render: x => x.slaPct != null ? `${x.slaPct}%` : '—' }
+        ],
+        rows
+      };
+    }
+
+    if (kind === 'tv_cranes') {
+      const rows = Array.isArray(mTv.craneList) ? mTv.craneList : [];
+      return {
+        title: `🏗️ Chi tiết Năng suất 14 Cẩu bờ Tân Vũ (${mTv._periodBadge || '1 Tháng'})`,
+        sub: `ĐM QC: ${mTv.bmQcImp || 24}/${mTv.bmQcExp || 22} mv/h · ĐM TK: ${mTv.bmTkImp || 20}/${mTv.bmTkExp || 18} mv/h`,
+        summary: [
+          { lbl: `Tổng Moves: ${fmtN(mTv.allCraneSummary?.moves)}`, cls: 'ok' },
+          { lbl: `CMPH TB: ${mTv.allCraneSummary?.cmphNet ?? '—'} mv/h`, cls: '' },
+          { lbl: `Chờ xe TB: ${mTv.allCraneSummary?.waitPct ?? '—'}%`, cls: 'warn' }
+        ],
+        chips: [
+          { k: 'ALL', l: `Cả 14 cẩu (${rows.length})` },
+          { k: 'QC', l: `8 Cẩu QC (${rows.filter(x => x.type === 'QC').length})` },
+          { k: 'TK', l: `6 Cẩu TK (${rows.filter(x => x.type === 'TK').length})` }
+        ],
+        filterFn: (x, chip) => chip === 'ALL' ? true : x.type === chip,
+        cols: [
+          { k: '_idx', lbl: '#', num: true },
+          { k: 'id', lbl: 'Mã cẩu', render: x => `<b>${escS(x.id)}</b> <span class="sw-tag">${escS(x.type)}</span>` },
+          { k: 'moves', lbl: 'Tổng Moves', num: true, render: x => `<b>${fmtN(x.moves)}</b>` },
+          { k: 'impMoves', lbl: 'Nhập', num: true, render: x => fmtN(x.impMoves) },
+          { k: 'expMoves', lbl: 'Xuất', num: true, render: x => fmtN(x.expMoves) },
+          { k: 'cmphNet', lbl: 'CMPH Net', num: true, render: x => `<b>${x.cmphNet ?? '—'}</b>` },
+          { k: 'achievePct', lbl: '% Đạt ĐM', num: true, render: x => x.achievePct != null ? `${x.achievePct}%` : '—' },
+          { k: 'waitPct', lbl: 'Chờ xe %', num: true, render: x => x.waitPct != null ? `${x.waitPct}%` : '—' },
+          { k: 'utilPct', lbl: 'Hiệu suất %', num: true, render: x => x.utilPct != null ? `${x.utilPct}%` : '—' },
+          { k: 'workingHrs', lbl: 'Giờ làm', num: true, render: x => `${x.workingHrs ?? '—'}h` }
+        ],
+        rows
+      };
+    }
+
+    if (kind === 'tv_calls' || kind === 'tv_berth' || kind === 'tv_shipside') {
+      let rows = Array.isArray(mTv.enrichedCalls) ? [...mTv.enrichedCalls] : [];
+      if (kind === 'tv_berth' && param) rows = rows.filter(c => c.berth === param);
+      const isSs = (kind === 'tv_shipside');
+      return {
+        title: kind === 'tv_berth'
+          ? `⚓ Danh sách Chuyến tàu Cầu ${param} Tân Vũ (${mTv._periodBadge || '1 Tháng'})`
+          : (isSs ? `🚛 Chi tiết Shipside & Cẩu chờ xe CY/SS (${mTv._periodBadge || '1 Tháng'})` : `📋 Danh sách Chuyến tàu Container Tân Vũ (${mTv._periodBadge || '1 Tháng'})`),
+        sub: `Đối chiếu trực tiếp dữ liệu Master KPI Tân Vũ · Tổng ${rows.length} chuyến`,
+        summary: [
+          { lbl: `Số chuyến: ${rows.length}`, cls: 'ok' },
+          { lbl: `Tổng Moves: ${fmtN(rows.reduce((a, x) => a + (Number(x.total_moves) || 0), 0))}`, cls: '' }
+        ],
+        chips: ['ALL', 'B1', 'B2', 'B3', 'B4', 'B5'].map(b => ({ k: b, l: b === 'ALL' ? `Tất cả (${rows.length})` : `${b} (${rows.filter(x => x.berth === b).length})` })),
+        filterFn: (x, chip) => chip === 'ALL' ? true : x.berth === chip,
+        cols: isSs ? [
+          { k: '_idx', lbl: '#', num: true },
+          { k: 'call_date', lbl: 'Ngày', render: x => shortDateVN(x.call_date) },
+          { k: 'vessel_name', lbl: 'Tàu / Cầu', render: x => `<b>${escS(x.vessel_name)}</b> <span class="sw-tag">${escS(x.berth || '—')}</span>` },
+          { k: 'export_done', lbl: 'Xuất (c)', num: true, render: x => fmtN(x.export_done || 0) },
+          { k: 'exp_shipside_done', lbl: 'Shipside (c)', num: true, render: x => fmtN(x.exp_shipside_done || 0) },
+          { k: 'exp_shipside_pct', lbl: '% SS', num: true, render: x => x.exp_shipside_pct != null ? `${x.exp_shipside_pct}%` : '—' },
+          { k: 'wait_cy_min', lbl: 'Chờ CY (p)', num: true, render: x => x.wait_cy_min != null ? `${x.wait_cy_min}p` : '—' },
+          { k: 'wait_shipside_min', lbl: 'Chờ SS (p)', num: true, render: x => x.wait_shipside_min != null ? `${x.wait_shipside_min}p` : '—' },
+          { k: 'cy_trucks_count', lbl: 'Xe CY/ca', num: true, render: x => x.cy_trucks_count || '—' }
+        ] : [
+          { k: '_idx', lbl: '#', num: true },
+          { k: 'call_date', lbl: 'Ngày', render: x => shortDateVN(x.call_date) },
+          { k: 'vessel_name', lbl: 'Tàu / Cầu', render: x => `<b>${escS(x.vessel_name)}</b> <span class="sw-tag">${escS(x.berth || '—')}</span>` },
+          { k: 'total_moves', lbl: 'Moves', num: true, render: x => fmtN(x.total_moves || 0) },
+          { k: 'stayHr', lbl: 'Stay (h)', num: true },
+          { k: 'netHr', lbl: 'Net (h)', num: true },
+          { k: 'idleHr', lbl: 'Idle (h)', num: true },
+          { k: 'readiness_wait_min', lbl: 'Sẵn sàng (p)', num: true },
+          { k: 'bmph', lbl: 'BMPH', num: true },
+          { k: 'pmphNet', lbl: 'PMPH Net', num: true, render: x => `<b>${x.pmphNet ?? '—'}</b>` }
+        ],
+        rows
+      };
+    }
+
+    if (kind === 'tide_3d') {
+      const tDays = getTideDaysList(s);
+      return {
+        title: '🌊 Lịch Thủy triều Hòn Dấu & Độ sâu Luồng 3 ngày',
+        sub: 'Nguồn dữ liệu Hòn Dấu tự động cập nhật trên hệ thống',
+        summary: [{ lbl: `${tDays.length} ngày dự báo`, cls: 'ok' }],
+        chips: [{ k: 'ALL', l: `Tất cả (${tDays.length})` }],
+        filterFn: () => true,
+        cols: [
+          { k: 'label', lbl: 'Ngày', render: x => `<b>${escS(x.label || x.date)}</b>` },
+          { k: 'high', lbl: 'Đỉnh triều (m)', num: true, render: x => `<b>${x.high ?? '—'}m</b> (${escS(x.highTime || '—')})` },
+          { k: 'low', lbl: 'Ròng triều (m)', num: true, render: x => `${x.low ?? '—'}m (${escS(x.lowTime || '—')})` },
+          { k: 'depthMin', lbl: 'Luồng thấp nhất', num: true, render: x => x.depthMin != null ? `${x.depthMin}m` : '—' },
+          { k: 'depthMax', lbl: 'Luồng sâu nhất', num: true, render: x => x.depthMax != null ? `${x.depthMax}m` : '—' }
+        ],
+        rows: tDays
+      };
+    }
+
+    if (kind === 'yard_outer') {
+      const rows = Array.isArray(s.outerZonesDetail) ? s.outerZonesDetail : [];
+      return {
+        title: '🌐 Chi tiết Tồn kho Bãi ngoài / Nối dài',
+        sub: `Tổng bãi ngoài: ${fmtN(s.zoneCont)} cont · ${fmtN(s.zoneTeu)} TEU`,
+        summary: [{ lbl: `${rows.length} khu bãi ngoài`, cls: 'ok' }],
+        chips: [{ k: 'ALL', l: `Tất cả (${rows.length})` }],
+        filterFn: () => true,
+        cols: [
+          { k: '_idx', lbl: '#', num: true },
+          { k: 'zone', lbl: 'Bãi ngoài', render: x => `<b>${escS(x.zone)}</b>` },
+          { k: 'total', lbl: 'Cont', num: true, render: x => fmtN(x.total) },
+          { k: 'teu', lbl: 'TEU', num: true, render: x => `<b>${fmtN(x.teu)}</b>` },
+          { k: 'impF', lbl: 'Nhập', num: true }, { k: 'expF', lbl: 'Xuất', num: true }, { k: 'empty', lbl: 'Vỏ', num: true },
+          { k: 'rf', lbl: 'Lạnh', num: true }, { k: 'dg', lbl: 'DG', num: true },
+          { k: 'avgDays', lbl: 'Lưu TB (n)', num: true }
+        ],
+        rows
+      };
+    }
+
+    if (kind === 'yard_dwell') {
+      const rows = Array.isArray(mRaw.dwellByCargo) ? mRaw.dwellByCargo : [];
+      return {
+        title: '⏳ Cơ cấu Thời gian Lưu bãi theo Loại hàng',
+        sub: `Bãi chính: ${fmtN(s.slotCont)} cont (${fmtN(s.slotTeu)} TEU) · Tồn >30 ngày: ${fmtN(s.over30Cont)} cont`,
+        summary: [{ lbl: `${rows.length} nhóm hàng`, cls: 'ok' }],
+        chips: [{ k: 'ALL', l: `Tất cả (${rows.length})` }],
+        filterFn: () => true,
+        cols: [
+          { k: 'label', lbl: 'Nhóm hàng', render: x => `<b>${escS(x.label || x.key)}</b>` },
+          { k: 'cnt', lbl: 'Số Cont', num: true, render: x => fmtN(x.cnt) },
+          { k: 'teu', lbl: 'Số TEU', num: true, render: x => `<b>${fmtN(x.teu)}</b>` },
+          { k: 'pctOfYard', lbl: 'Tỷ trọng %', num: true, render: x => `${x.pctOfYard ?? '—'}%` },
+          { k: 'avgDays', lbl: 'Lưu TB (ngày)', num: true, render: x => x.avgDays != null ? `<b>${x.avgDays}n</b>` : '—' },
+          { k: 'over30', lbl: '>30 ngày', num: true, render: x => fmtN(x.over30 || 0) }
+        ],
+        rows
+      };
+    }
+
+    const rows = Array.isArray(s.hotBlocks) ? s.hotBlocks : [];
+    return {
+      title: '🔥 Danh sách Block Mật độ cao Bãi chính Tân Vũ (≥85%)',
+      sub: `Bãi chính: ${s.yardOccPct ?? '—'}% (${fmtN(s.slotTeu || s.totalTeu)} TEU · ${fmtN(s.slotCont)} cont) · Tổng gồm bãi ngoài: ${fmtN(s.totalTeu)} TEU`,
+      summary: [
+        { lbl: `Block ≥85%: ${rows.length}`, cls: rows.length ? 'crit' : 'ok' },
+        { lbl: `Block ≥95%: ${rows.filter(x => Number(x.occPct || x.occ || 0) >= 95).length}`, cls: 'crit' }
+      ],
+      chips: [
+        { k: 'ALL', l: `Tất cả (${rows.length})` },
+        { k: 'CRIT', l: `🔴 ≥95% (${rows.filter(x => Number(x.occPct || x.occ || 0) >= 95).length})` }
+      ],
+      filterFn: (x, chip) => chip === 'CRIT' ? Number(x.occPct || x.occ || 0) >= 95 : true,
+      cols: [
+        { k: '_idx', lbl: '#', num: true },
+        { k: 'id', lbl: 'Block', render: x => `<b>📦 ${escS(x.id || x.blk || x)}</b>` },
+        { k: 'occPct', lbl: 'Mật độ %', num: true, render: x => `<b style="color:${Number(x.occPct || x.occ) >= 95 ? '#ef4444' : '#d97706'};">${x.occPct ?? x.occ ?? 0}%</b>` },
+        { k: 'cnt', lbl: 'Cont', num: true, render: x => fmtN(x.cnt || 0) },
+        { k: 'teu', lbl: 'TEU Tồn', num: true, render: x => fmtN(x.teu || 0) },
+        { k: 'capTeu', lbl: 'Sức chứa TEU', num: true, render: x => fmtN(x.capTeu || 0) }
+      ],
+      rows
+    };
+  }
+
+  function renderDetailModal() {
+    const ctx = st.detailCtx;
+    if (!ctx) return;
+    const ds = ctx.dataset;
+    const elT = document.getElementById('swDmTitle');
+    const elS = document.getElementById('swDmSub');
+    const elSum = document.getElementById('swDmSummary');
+    const elCh = document.getElementById('swDmChips');
+    const elB = document.getElementById('swDmBody');
+    if (elT) elT.textContent = ds.title;
+    if (elS) elS.textContent = ds.sub;
+    if (elSum) elSum.innerHTML = (ds.summary || []).map(b => `<span class="sw-tag ${b.cls || ''}" style="font-size:11.5px;padding:3px 9px;">${escS(b.lbl)}</span>`).join('');
+    if (elCh) elCh.innerHTML = (ds.chips || []).map(c => `<button type="button" class="sw-dm-chip ${ctx.chip === c.k ? 'active' : ''}" onclick="HubShowWall.setDetailChip('${escS(c.k)}')">${escS(c.l)}</button>`).join('');
+
+    const q = String(ctx.search || '').trim().toUpperCase();
+    const filtered = (ds.rows || []).filter(r => {
+      if (typeof ds.filterFn === 'function' && !ds.filterFn(r, ctx.chip)) return false;
+      if (q) {
+        const hay = Object.values(r).map(v => (v == null || typeof v === 'object') ? '' : String(v)).join(' ').toUpperCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    ctx.filteredRows = filtered;
+
+    if (elB) {
+      if (!filtered.length) {
+        elB.innerHTML = '<div style="padding:36px;text-align:center;color:var(--sw-muted);font-weight:700;">Không có bản ghi nào khớp điều kiện lọc.</div>';
+      } else {
+        const hlUp = String(ctx.highlight || '').trim().toUpperCase();
+        elB.innerHTML = `<table class="sw-dm-tbl">
+          <thead><tr>${ds.cols.map(c => `<th class="${c.num ? 'num' : ''}">${escS(c.lbl)}</th>`).join('')}</tr></thead>
+          <tbody>
+            ${filtered.map((row, idx) => {
+              const isHl = hlUp && String(row.vessel_name || row.name || '').toUpperCase() === hlUp;
+              return `<tr style="${isHl ? 'background:rgba(2,132,199,0.14);' : ''}">${ds.cols.map(c => {
+                const cell = c.k === '_idx' ? (idx + 1) : (typeof c.render === 'function' ? c.render(row, idx) : escS(row[c.k] ?? '—'));
+                return `<td class="${c.num ? 'num' : ''}">${cell}</td>`;
+              }).join('')}</tr>`;
+            }).join('')}
+          </tbody>
+        </table>`;
+      }
+    }
+  }
+
+  function openDetail(kind, param = '', highlight = '') {
+    const dataset = buildDetailDataset(kind, param, highlight);
+    st.detailOpen = true;
+    st.detailCtx = { kind, param, highlight, chip: 'ALL', search: '', dataset, filteredRows: dataset.rows || [] };
+    const inp = document.getElementById('swDmSearch');
+    if (inp) inp.value = '';
+    const mod = document.getElementById('swDetailModal');
+    if (mod) mod.classList.add('open');
+    renderDetailModal();
+  }
+
+  function closeDetail() {
+    st.detailOpen = false;
+    st.detailCtx = null;
+    const mod = document.getElementById('swDetailModal');
+    if (mod) mod.classList.remove('open');
+  }
+
+  function setDetailChip(chip) {
+    if (!st.detailCtx) return;
+    st.detailCtx.chip = chip;
+    renderDetailModal();
+  }
+
+  function setDetailSearch(val) {
+    if (!st.detailCtx) return;
+    st.detailCtx.search = String(val || '');
+    renderDetailModal();
+  }
+
+  function exportDetailCsv() {
+    const ctx = st.detailCtx;
+    if (!ctx || !ctx.dataset) return;
+    const cols = ctx.dataset.cols || [];
+    const rows = ctx.filteredRows || [];
+    const csvCell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = [cols.map(c => csvCell(c.lbl)).join(',')];
+    rows.forEach((r, idx) => {
+      lines.push(cols.map(c => {
+        if (c.k === '_idx') return csvCell(idx + 1);
+        const val = r[c.k];
+        if (c.k === 'etb' || c.k === 'etd') return csvCell(HubKpiDashboard.fmtDateTimeShort(val) || '');
+        return csvCell(val ?? '');
+      }).join(','));
+    });
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `CHP_DoiChieu_${ctx.kind}_${todayIsoVn(0)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+  }
+
   function onWallKeydown(e) {
     if (!st.open) return;
     if (e.key === 'Escape') {
+      if (st.detailOpen) { closeDetail(); return; }
       if (st.isFullscreen) { toggleFullscreen(); return; }
       close();
     }
@@ -24045,7 +24790,12 @@ window.HubShowWall = (() => {
   function open(startScene = 0) {
     const ov = document.getElementById('hubShowWallOverlay');
     if (!ov) return;
-    try { const savedT = localStorage.getItem('chp_show_wall_theme'); if (savedT === 'dark' || savedT === 'light') st.wallTheme = savedT; } catch (_) {}
+    try {
+      const savedT = localStorage.getItem('chp_show_wall_theme'); if (savedT === 'dark' || savedT === 'light') st.wallTheme = savedT;
+      st.excludeBarges = localStorage.getItem('chp_wall_exclude_barges') === '1';
+    } catch (_) {}
+    syncBargeToggleUi();
+    closeDetail();
     ov.setAttribute('data-wall-theme', st.wallTheme);
     const tb = document.getElementById('swThemeBtn'); if (tb) tb.textContent = st.wallTheme === 'dark' ? '☀️ Sáng' : '🌌 Tối';
 
@@ -24095,6 +24845,7 @@ window.HubShowWall = (() => {
   function close() {
     const ov = document.getElementById('hubShowWallOverlay');
     st.open = false; st.lastTickerSig = '';
+    closeDetail();
     applyFullscreenVisualState(false);
     if (ov) ov.classList.remove('open');
     document.body.style.overflow = '';
@@ -24112,7 +24863,7 @@ window.HubShowWall = (() => {
     const stage = document.getElementById('swStage'); if (stage) stage.innerHTML = '';
   }
 
-  return { open, close, goScene, nextScene, setCadence, togglePause, toggleWallTheme, setGanttFilter, setRegionMetric, setRegionPeriod, toggleRegionAutoPeriod, setTanVuPeriod, toggleTanVuAutoPeriod, toggleGanttAutoScroll, toggleStageAutoScroll, scrollScenesMenu, setGanttHover, setAlertRollHover, setTideDay, setHeroShip, select3dVessel, stepCardPage, stepHeroPage, setHover, onMasterKpiUpdated, cycleTickerSpeed, toggleFullscreen, peekFsControls, onTopbarTap, refreshData };
+  return { open, close, goScene, nextScene, setCadence, togglePause, toggleWallTheme, setGanttFilter, setRegionMetric, setRegionPeriod, toggleRegionAutoPeriod, setTanVuPeriod, toggleTanVuAutoPeriod, toggleGanttAutoScroll, toggleStageAutoScroll, toggleExcludeBarges, openDetail, closeDetail, setDetailChip, setDetailSearch, exportDetailCsv, scrollScenesMenu, setGanttHover, setAlertRollHover, setTideDay, setHeroShip, select3dVessel, stepCardPage, stepHeroPage, setHover, onMasterKpiUpdated, cycleTickerSpeed, toggleFullscreen, peekFsControls, onTopbarTap, refreshData };
 })();
 </script>
 
