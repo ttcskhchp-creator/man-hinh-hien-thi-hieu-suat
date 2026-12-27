@@ -2750,9 +2750,15 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           <label class="chk-pill"><input type="checkbox" value="BOT_CSKH" /> Bot 3 (Cảng vụ/CSKH/Triều)</label>
         </div>
       </div>
-      <div style="display:flex;justify-content:flex-end;gap:6px;padding-top:6px;border-top:1px solid var(--line);">
-        <button type="button" onclick="HubUI.closeModal('userModal')">Hủy</button>
-        <button type="button" class="success" onclick="HubAdmin.submitUpsertUser()">🔐 Lưu Tài khoản (PIN Super Admin)</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--line);">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" id="umBtnUnlock" class="sm" style="display:none;background:rgba(2,132,199,0.14);color:var(--cyan);border-color:rgba(2,132,199,0.38);" onclick="HubAdmin.unlockUser($('umUsername').value, true)">🔓 Gỡ khóa 15p</button>
+          <button type="button" id="umBtnDelete" class="sm danger" style="display:none;" onclick="HubAdmin.deleteUser($('umUsername').value, true)">🗑️ Xóa tài khoản</button>
+        </div>
+        <div style="display:flex;gap:6px;margin-left:auto;">
+          <button type="button" onclick="HubUI.closeModal('userModal')">Hủy</button>
+          <button type="button" class="success" onclick="HubAdmin.submitUpsertUser()">🔐 Lưu Tài khoản (PIN Super Admin)</button>
+        </div>
       </div>
     </div>
   </div>
@@ -10675,7 +10681,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         can_view: c ? Boolean(c.can_view) : (isAll || (hasPermList ? perms.includes('VIEW_OPS') : true)),
         can_view_detail: !viewerLocked && (c ? (c.can_view_detail !== false) : true),
         can_export_excel: !viewerLocked && (c ? (c.can_export_excel !== false) : true),
-        can_use_bot: !viewerLocked && (isAll || ['SUPER_ADMIN', 'OPS_ADMIN', 'ADMIN'].includes(role)) && (c && c.can_use_bot !== undefined ? Boolean(c.can_use_bot) : (isAll || (hasPermList ? perms.includes('RUN_BOT') : true))),
+        can_use_bot: !viewerLocked && (isAll || (['OPS_ADMIN', 'ADMIN'].includes(role) && (!Array.isArray(s.allowed_bots) || s.allowed_bots.length > 0))) && (c && c.can_use_bot !== undefined ? Boolean(c.can_use_bot) : (isAll || (hasPermList ? perms.includes('RUN_BOT') : true))),
         can_edit_data: !viewerLocked && (c && c.can_edit_data !== undefined ? Boolean(c.can_edit_data) : (isAll || (hasPermList ? (perms.includes('EDIT_DATA') || perms.includes('EDIT_VESSEL') || perms.includes('EDIT_BENCHMARKS')) : isOpsAdminUp))),
         can_delete_data: !viewerLocked && (c && c.can_delete_data !== undefined ? Boolean(c.can_delete_data) : (isAll || (hasPermList ? (perms.includes('DELETE_DATA') || perms.includes('DELETE_SESSION') || perms.includes('DELETE_ARCHIVE')) : isOpsAdminUp))),
         can_app3_settings: !viewerLocked && (c && c.can_app3_settings !== undefined ? Boolean(c.can_app3_settings) : (isAll || (hasPermList ? (perms.includes('APP3_SETTINGS') || isOpsAdminUp) : isOpsAdminUp)))
@@ -10709,6 +10715,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       if (!sess || !this.isAdmin(sess)) return false;
       const perms = Array.isArray(sess.permissions) ? sess.permissions : [];
       if (perms.includes('*') || String(sess.role_code || '').toUpperCase() === 'SUPER_ADMIN') return true;
+      const bots = Array.isArray(sess.allowed_bots) ? sess.allowed_bots : [];
+      if (bots.length === 0) return false;
       return !perms.length || perms.includes('RUN_BOT');
     },
 
@@ -11033,7 +11041,9 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       const m = this.getMeta(key);
       const f = m && $(m.id);
       if (!f || !f.contentWindow || !this.loaded[key]) return;
-      const caps = HubAuth.getCapabilities(HubAuth.session);
+      const baseCaps = HubAuth.getCapabilities(HubAuth.session);
+      const appCanBot = key === 'yard' ? HubAuth.canBot('BOT_YARD') : (key === 'export' ? HubAuth.canBot('BOT_VESSEL') : baseCaps.can_use_bot);
+      const caps = { ...baseCaps, can_use_bot: Boolean(baseCaps.can_use_bot && appCanBot) };
       const enrichedSession = {
         ...HubAuth.session,
         capabilities: caps,
@@ -12609,9 +12619,23 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           <td style="white-space:nowrap;">${capsHtml}</td>
           <td style="font-size:10.5px;">${esc(apps)}</td>
           <td style="font-size:10.5px;">${esc(bots)}</td>
-          <td>${u.is_active ? '<span class="badge ok">Hoạt động</span>' : '<span class="badge err">Đã khóa</span>'}</td>
+          <td>${(() => {
+            const lockMs = u.locked_until ? Date.parse(u.locked_until) : 0;
+            const isTempLock = Number.isFinite(lockMs) && lockMs > Date.now();
+            const baseBadge = u.is_active ? '<span class="badge ok">Hoạt động</span>' : '<span class="badge err">Đã khóa</span>';
+            return isTempLock ? `${baseBadge} <span class="badge warn" title="Tạm khóa nhập sai đến ${esc(fmtTime(u.locked_until))}">🔒 Khóa tạm</span>` : baseBadge;
+          })()}</td>
           <td style="font-family:var(--mono);font-size:10.5px;">${fmtTime(u.last_login_at)}</td>
-          <td>${canEditAdmin ? `<button type="button" class="sm" onclick="HubAdmin.openUserModal('${esc(u.username)}')">✏️ Sửa</button>` : '—'}</td>
+          <td style="white-space:nowrap;">${canEditAdmin ? (() => {
+            const uLow = String(u.username || '').trim().toLowerCase();
+            const selfLow = String(HubAuth.session?.username || '').trim().toLowerCase();
+            const canDelRow = uLow !== 'admin' && uLow !== 'viewer' && uLow !== selfLow;
+            return `<div style="display:inline-flex;gap:4px;flex-wrap:nowrap;">
+              <button type="button" class="sm" onclick="HubAdmin.openUserModal('${esc(u.username)}')">✏️ Sửa</button>
+              <button type="button" class="sm" style="background:rgba(2,132,199,0.14);color:var(--cyan);border-color:rgba(2,132,199,0.35);" onclick="HubAdmin.unlockUser('${esc(u.username)}')" title="Gỡ khóa tạm 15 phút &amp; mở lại tài khoản">🔓 Gỡ khóa</button>
+              ${canDelRow ? `<button type="button" class="sm danger" onclick="HubAdmin.deleteUser('${esc(u.username)}')" title="Xóa vĩnh viễn tài khoản này">🗑️ Xóa</button>` : ''}
+            </div>`;
+          })() : '—'}</td>
         </tr>`;
       }).join('');
     },
@@ -12722,6 +12746,10 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         }
       }
       this.syncBotAdminChecks(roleVal);
+      const uLow = u ? String(u.username || '').trim().toLowerCase() : '';
+      const selfLow = String(HubAuth.session?.username || '').trim().toLowerCase();
+      if ($('umBtnUnlock')) $('umBtnUnlock').style.display = u ? '' : 'none';
+      if ($('umBtnDelete')) $('umBtnDelete').style.display = (u && uLow !== 'admin' && uLow !== 'viewer' && uLow !== selfLow) ? '' : 'none';
       $('userModal').classList.add('open');
     },
 
@@ -12730,7 +12758,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         toast('⛔ Chỉ tài khoản có quyền Sửa TK · PIN · Audit (Admin) mới được lưu tài khoản.', 'err');
         return;
       }
-      const targetUser = $('umUsername').value.trim();
+      const targetUser = $('umUsername').value.trim().toLowerCase();
       const fullName = $('umFullName').value.trim();
       if (!targetUser || !fullName) { toast('Vui lòng nhập Tên đăng nhập & Họ tên!', 'err'); return; }
       const pin = await PinPrompt.ask('👑 Xác nhận Quản trị Admin', `Nhập mã PIN cá nhân của [${HubAuth.session.username}] để lưu tài khoản [${targetUser}]:`);
@@ -12791,18 +12819,100 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         }
         const { data, error } = res;
         if (error || !data?.ok) throw new Error(data?.message || error?.message || 'Lưu tài khoản thất bại.');
+        // Nếu đang kích hoạt hoặc vừa đổi mật khẩu -> tự gọi gỡ khóa tạm 15 phút (best-effort)
+        if ($('umActive').value === '1' || $('umNewPass').value) {
+          try {
+            await sbVessel.rpc('auth_admin_unlock_user', {
+              p_admin_user: HubAuth.session.username,
+              p_admin_pin: pin,
+              p_target_username: targetUser
+            });
+          } catch (_) {}
+        }
         toast('✅ ' + data.message, 'ok');
         HubUI.closeModal('userModal');
-        // Refresh table silently using same pin
-        const ov = await sbVessel.rpc('auth_admin_overview', { p_admin_user: HubAuth.session.username, p_admin_pin: pin });
-        if (!ov.error && ov.data?.ok) {
-          this.users = ov.data.users || [];
-          this.logs = ov.data.logs || [];
-          this.renderUsers();
-          this.renderLogs();
-        }
+        await this.refreshSilent(pin);
       } catch (e) {
         toast('Lỗi lưu tài khoản: ' + e.message, 'err');
+      }
+    },
+
+    async refreshSilent(pin) {
+      if (!pin || !HubAuth.session) return;
+      const ov = await sbVessel.rpc('auth_admin_overview', { p_admin_user: HubAuth.session.username, p_admin_pin: pin });
+      if (!ov.error && ov.data?.ok) {
+        this.users = ov.data.users || [];
+        this.logs = ov.data.logs || [];
+        this.renderUsers();
+        this.renderLogs();
+      }
+    },
+
+    async unlockUser(username, closeAfter = false) {
+      if (!HubAuth.canEditAdminAudit()) {
+        toast('⛔ Chỉ tài khoản có quyền Sửa TK · PIN · Audit (Admin) mới được gỡ khóa tài khoản.', 'err');
+        return;
+      }
+      const targetUser = String(username || '').trim();
+      if (!targetUser) return;
+      const pin = await PinPrompt.ask('🔓 Gỡ khóa Tài khoản', `Nhập mã PIN cá nhân của [${HubAuth.session.username}] để gỡ khóa tạm 15 phút & kích hoạt lại [${targetUser}]:`);
+      if (!pin) return;
+      try {
+        const { data, error } = await sbVessel.rpc('auth_admin_unlock_user', {
+          p_admin_user: HubAuth.session.username,
+          p_admin_pin: pin,
+          p_target_username: targetUser
+        });
+        if (error) {
+          if (/Could not find the function/i.test(error.message || '')) {
+            throw new Error('DB chưa cài hàm auth_admin_unlock_user — hãy chạy file SQL 02D_FIX_AUTH_UNLOCK_DELETE_DEDUPE_v13_16.sql trên Supabase Chính.');
+          }
+          throw new Error(error.message);
+        }
+        if (!data?.ok) throw new Error(data?.message || 'Gỡ khóa thất bại.');
+        toast('✅ ' + data.message, 'ok');
+        if (closeAfter) HubUI.closeModal('userModal');
+        await this.refreshSilent(pin);
+      } catch (e) {
+        toast('Lỗi gỡ khóa: ' + e.message, 'err');
+      }
+    },
+
+    async deleteUser(username, closeAfter = false) {
+      if (!HubAuth.canEditAdminAudit()) {
+        toast('⛔ Chỉ tài khoản có quyền Sửa TK · PIN · Audit (Admin) mới được xóa tài khoản.', 'err');
+        return;
+      }
+      const targetUser = String(username || '').trim();
+      const uLow = targetUser.toLowerCase();
+      if (!uLow) return;
+      if (uLow === 'admin' || uLow === 'viewer' || uLow === String(HubAuth.session?.username || '').trim().toLowerCase()) {
+        toast('⛔ Không thể xóa tài khoản hệ thống mặc định hoặc tài khoản bạn đang đăng nhập.', 'err');
+        return;
+      }
+      if (!confirm(`⚠️ Bạn có chắc muốn XÓA VĨNH VIỄN tài khoản [${targetUser}]?
+
+Hành động này không thể hoàn tác.`)) return;
+      const pin = await PinPrompt.ask('🗑️ Xác nhận Xóa Tài khoản', `Nhập mã PIN cá nhân của [${HubAuth.session.username}] để XÓA tài khoản [${targetUser}]:`);
+      if (!pin) return;
+      try {
+        const { data, error } = await sbVessel.rpc('auth_admin_delete_user', {
+          p_admin_user: HubAuth.session.username,
+          p_admin_pin: pin,
+          p_target_username: targetUser
+        });
+        if (error) {
+          if (/Could not find the function/i.test(error.message || '')) {
+            throw new Error('DB chưa cài hàm auth_admin_delete_user — hãy chạy file SQL 02D_FIX_AUTH_UNLOCK_DELETE_DEDUPE_v13_16.sql trên Supabase Chính.');
+          }
+          throw new Error(error.message);
+        }
+        if (!data?.ok) throw new Error(data?.message || 'Xóa tài khoản thất bại.');
+        toast('✅ ' + data.message, 'ok');
+        if (closeAfter) HubUI.closeModal('userModal');
+        await this.refreshSilent(pin);
+      } catch (e) {
+        toast('Lỗi xóa tài khoản: ' + e.message, 'err');
       }
     }
   };
