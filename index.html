@@ -3256,8 +3256,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
     wait_tolerance_min: 1.5, stall_gap_min: 5.0,
     max_truck_wait_gap_min: 15.0, hold_shift_gap_min: 10.0,
     vessel_rest_gap_min: 25.0, ongoing_rest_cap_hr: 24.0,
-    truck_min_cycle_min: 2.0, truck_max_cycle_min: 45.0,
-    truck_slow_min: 20.0, truck_dual_max_min: 30.0,
+    truck_min_cycle_min: 3.0, truck_max_cycle_min: 45.0,
+    truck_slow_min: 20.0, truck_dual_max_min: 25.0,
     truck_twin20_max_min: 3.5
   };
 
@@ -3286,8 +3286,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
     WAIT_TOLERANCE_MIN: 1.5, STALL_GAP_MIN: 5.0,
     MAX_TRUCK_WAIT_GAP_MIN: 15.0, HOLD_SHIFT_GAP_MIN: 10.0,
     VESSEL_REST_GAP_MIN: 25.0, ONGOING_REST_CAP_HR: 24.0,
-    TRUCK_MIN_CYCLE_MIN: 2.0, TRUCK_MAX_CYCLE_MIN: 45.0,
-    TRUCK_SLOW_MIN: 20.0, TRUCK_DUAL_MAX_MIN: 30.0,
+    TRUCK_MIN_CYCLE_MIN: 3.0, TRUCK_MAX_CYCLE_MIN: 45.0,
+    TRUCK_SLOW_MIN: 20.0, TRUCK_DUAL_MAX_MIN: 25.0,
     TRUCK_TWIN20_MAX_MIN: 3.5,
   isTwin20Size(sz) {
     return /^2/.test(String(sz || '').trim());
@@ -10355,10 +10355,10 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       maxWait: Number(b.max_truck_wait_gap_min) || 15,
       holdShift: Number(b.hold_shift_gap_min) || 10,
       vRest: Number(b.vessel_rest_gap_min) || 25,
-      trMin: Number(b.truck_min_cycle_min) || 2,
+      trMin: Number(b.truck_min_cycle_min) || 3,
       trMax: Number(b.truck_max_cycle_min) || 45,
       trSlow: Number(b.truck_slow_min) || 20,
-      trDual: Number(b.truck_dual_max_min) || 30,
+      trDual: Number(b.truck_dual_max_min) || 25,
       trTwin20: (b.truck_twin20_max_min !== undefined && b.truck_twin20_max_min !== null) ? Number(b.truck_twin20_max_min) : 3.5
     };
   }
