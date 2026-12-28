@@ -4,7 +4,7 @@
 <script>try{var m=localStorage.getItem("chp_hub_ui_mode");document.documentElement.dataset.ui=(m==="adv")?"adv":"basic";}catch(e){document.documentElement.dataset.ui="basic";}</script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CHP Command Hub v19.30</title>
+<title>Phần mềm Giám sát và Quản lý Khai thác Cảng CHP</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b3a78'/%3E%3Cpath d='M5 23h22M7 20l2.5-8h13L25 20M12 12V7h8v5' stroke='%2338bdf8' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
@@ -137,7 +137,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--cyan); box-shado
   box-shadow: 0 4px 14px rgba(2,132,199,0.45);
 }
 .hub-brand-txt { min-width: 0; flex: 1; }
-.hub-brand-txt b { display: block; font-size: 13px; color: #fff; letter-spacing: 0.2px; }
+.hub-brand-txt b { display: block; font-size: 11.6px; line-height: 1.22; color: #fff; letter-spacing: 0.15px; }
 .hub-brand-txt span { display: block; font-size: 10px; color: #7dd3fc; font-weight: 700; }
 .hub-side-pin {
   width: 28px; height: 28px; min-height: 28px; padding: 0; border-radius: 7px;
@@ -823,7 +823,10 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
 }
 .vog-chart-legend i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 3px; }
 .vog-chart-legend i.dash { border-top: 2px dashed #ef4444; background: transparent; height: 0; }
-.vog-chart-svg-wrap { width: 100%; overflow-x: auto; }
+.vog-chart-svg-wrap { width: 100%; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; padding-bottom: 3px; }
+.vog-chart-svg-wrap::-webkit-scrollbar { height: 6px; }
+.vog-chart-svg-wrap::-webkit-scrollbar-thumb { background: rgba(100,116,139,0.42); border-radius: 999px; }
+.vog-chart-svg-wrap::-webkit-scrollbar-track { background: rgba(148,163,184,0.12); border-radius: 999px; }
 
 .hub-berth-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
 @media (max-width: 1060px) { .hub-berth-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -1571,8 +1574,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
     <div style="text-align:center;margin-bottom:16px;">
       <div class="chp-logo big"><img data-logo alt="Cảng Hải Phòng — Since 1874" width="42" height="36"></div>
       <div style="font-size:10px;font-weight:900;letter-spacing:1.1px;color:var(--cyan);">CÔNG TY CP CẢNG HẢI PHÒNG · EST. 1874</div>
-      <h2 style="margin:4px 0 3px;font-size:18px;">CHP Admin Auth &amp; Bot Hub</h2>
-      <div style="font-size:11.5px;color:var(--muted);">Đăng nhập một lần · Phân quyền 5 cấp </div>
+      <h2 style="margin:4px 0 4px;font-size:16px;line-height:1.28;">Phần mềm Giám sát &amp; Quản lý Khai thác Cảng CHP</h2>
+      <div style="font-size:11.5px;color:var(--muted);">Cổng Điều hành Trung tâm · Đăng nhập một lần · Phân quyền 5 cấp</div>
     </div>
 
     <form id="loginForm" onsubmit="HubAuth.handleLogin(event)" style="display:flex;flex-direction:column;gap:10px;">
@@ -1606,9 +1609,9 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
   <aside class="hub-side" id="hubSide">
     <div class="hub-brand">
       <div class="chp-logo"><img data-logo alt="Cảng Hải Phòng — Since 1874" width="42" height="36"></div>
-      <div class="hub-brand-txt">
-        <b>CHP COMMAND HUB</b>
-        <span>TT Khai thác &amp; DVKH</span>
+      <div class="hub-brand-txt" title="Phần mềm Giám sát và Quản lý Khai thác Cảng CHP">
+        <b>QUẢN LÝ KHAI THÁC CẢNG CHP</b>
+        <span>Giám sát &amp; Điều hành · TTKT&amp;DVKH</span>
       </div>
       <button type="button" id="btnSideAuto" class="hub-side-pin" onclick="HubUI.toggleSideAuto()" title="Chuyển Tự ẩn (Auto) / Ghim cố định">⇄</button>
     </div>
@@ -2077,7 +2080,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           <div class="app-blocked-note" id="block-berth">
             <h3>⛔ Không có quyền truy cập phân hệ Lịch tàu &amp; Cầu bến</h3>
             <p class="muted">Liên hệ SUPER_ADMIN để bật <code>BERTH_DAILY</code> trong danh sách ứng dụng cho phép.</p>
-            <button type="button" class="primary" onclick="HubUI.backToHub()">← Quay lại CHP Command Hub</button>
+            <button type="button" class="primary" onclick="HubUI.backToHub()">← Quay lại Cổng Điều hành CHP</button>
           </div>
         </div>
       </section>
@@ -2089,7 +2092,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           <div class="app-blocked-note" id="block-export">
             <h3>⛔ Không có quyền truy cập phân hệ Điều độ Hàng Xuất</h3>
             <p class="muted">Liên hệ SUPER_ADMIN để bật <code>VESSEL_EXPORT</code> trong danh sách ứng dụng cho phép.</p>
-            <button type="button" class="primary" onclick="HubUI.backToHub()">← Quay lại CHP Command Hub</button>
+            <button type="button" class="primary" onclick="HubUI.backToHub()">← Quay lại Cổng Điều hành CHP</button>
           </div>
         </div>
       </section>
@@ -2101,7 +2104,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           <div class="app-blocked-note" id="block-yard">
             <h3>⛔ Không có quyền truy cập phân hệ Giám sát Bãi 2D/3D</h3>
             <p class="muted">Liên hệ SUPER_ADMIN để bật <code>YARD_3D</code> trong danh sách ứng dụng cho phép.</p>
-            <button type="button" class="primary" onclick="HubUI.backToHub()">← Quay lại CHP Command Hub</button>
+            <button type="button" class="primary" onclick="HubUI.backToHub()">← Quay lại Cổng Điều hành CHP</button>
           </div>
         </div>
       </section>
@@ -2112,7 +2115,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <b style="font-size:13px;color:var(--cyan);">🤖 Trung tâm Điều phối 3 Bot &amp; Cụm Đa máy</b>
             <button type="button" class="q-btn" onclick="HelpModal.open('bots_guide')" title="Hướng dẫn dùng 3 Bot ngắn gọn &amp; đồng bộ không cần PIN">?</button>
-            <span class="badge ok" id="botSsoModeBadge" title="Đồng bộ phiên đăng nhập CHP Command Hub xuống Bot 1, Bot 2 (Yard), Bot 3 &amp; Cụm máy">🟢 Đã đăng nhập · Không cần nhập PIN</span>
+            <span class="badge ok" id="botSsoModeBadge" title="Đồng bộ phiên đăng nhập Phần mềm Giám sát và Quản lý Khai thác Cảng CHP xuống các dịch vụ nền">🟢 Đã đăng nhập · Không cần nhập PIN</span>
           </div>
           <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
             <span class="badge" id="botLastPollBadge">Cập nhật: —</span>
@@ -6999,24 +7002,26 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
   }
 
   function renderTruckBenchSvg(trucksArr, fleetTruckTargetMin, fleetTruckMed, fleetTruckP90, opts = {}) {
-    const rawList = (Array.isArray(trucksArr) ? trucksArr : [])
+    const allMapped = (Array.isArray(trucksArr) ? trucksArr : [])
       .map(t => ({
-        truckId: String(t.truckId || t.truck_id || ''),
+        truckId: String(t.truckId || t.truck_id || '').trim(),
         med: Number(t.med ?? t.cycleStats?.med ?? t.avg_cycle_min ?? 0) || 0,
         p90: Number(t.p90 ?? t.cycleStats?.p90 ?? 0) || 0,
         trips: Number(t.trips || 0),
         targetMin: Number(t.targetCycleMin ?? fleetTruckTargetMin ?? OPS_BENCHMARKS.TRUCK_SLA_TARGET_MIN) || OPS_BENCHMARKS.TRUCK_SLA_TARGET_MIN,
         slaPct: t.sla15Pct ?? null
       }))
-      .filter(t => t.truckId && t.med > 0);
+      .filter(t => t.truckId);
+    const validList = allMapped.filter(t => t.med > 0);
+    const noSampleList = allMapped.filter(t => t.med <= 0);
     const tgtMin = Number(fleetTruckTargetMin) || OPS_BENCHMARKS.TRUCK_SLA_TARGET_MIN;
 
     const list = [];
     if (Number(fleetTruckMed) > 0) {
-      list.push({ truckId: 'TB Đội', med: Number(fleetTruckMed), p90: Number(fleetTruckP90) || 0, trips: rawList.reduce((s, x) => s + x.trips, 0), targetMin: tgtMin, isFleet: true });
+      list.push({ truckId: 'TB Đội', med: Number(fleetTruckMed), p90: Number(fleetTruckP90) || 0, trips: allMapped.reduce((s, x) => s + x.trips, 0), targetMin: tgtMin, isFleet: true });
     }
-    const maxItems = opts.large ? 11 : 7;
-    rawList.sort((a, b) => (b.med - a.med) || (b.trips - a.trips)).slice(0, maxItems).forEach(x => list.push(x));
+    validList.sort((a, b) => (b.med - a.med) || (b.trips - a.trips)).forEach(x => list.push(x));
+    noSampleList.sort((a, b) => b.trips - a.trips).forEach(x => list.push({ ...x, noSample: true }));
 
     if (!list.length) {
       return `<div style="font-size:11px;color:#64748b;padding:24px 8px;text-align:center;">Chưa đủ mẫu vòng quay đầu kéo (${OPS_BENCHMARKS.TRUCK_MIN_CYCLE_MIN}–${OPS_BENCHMARKS.TRUCK_MAX_CYCLE_MIN}p).</div>`;
@@ -7025,14 +7030,16 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
     const tall = Boolean(opts.large);
     const clickable = Boolean(opts.clickable);
     const svgH = opts.height || (tall ? 215 : 158);
-    const padL = 30, padR = 14, padT = 22, padB = 32;
-    const colW = Math.max(tall ? 54 : 38, Math.min(72, Math.floor((tall ? 660 : 320) / Math.max(1, list.length))));
-    const svgW = Math.max(tall ? 480 : 290, padL + padR + list.length * colW);
+    const padL = 32, padR = 16, padT = 22, padB = 32;
+    const minColW = tall ? 48 : 38;
+    const fitColW = Math.floor((tall ? 960 : 330) / Math.max(1, list.length));
+    const colW = Math.max(minColW, Math.min(68, fitColW));
+    const svgW = Math.max(tall ? 520 : 290, padL + padR + list.length * colW);
     const plotH = svgH - padT - padB;
-    const maxY = Math.ceil(Math.max(20, tgtMin * 1.4, ...list.map(t => Math.max(t.med, t.p90))) / 5) * 5;
+    const maxY = Math.ceil(Math.max(20, tgtMin * 1.4, ...list.map(t => Math.max(t.med || 0, t.p90 || 0))) / 5) * 5;
     const yOf = v => Number((padT + plotH - (Math.max(0, v) / maxY) * plotH).toFixed(1));
     const xOf = i => Number((padL + i * colW + colW / 2).toFixed(1));
-    const barW = Math.max(14, Math.min(28, colW - 12));
+    const barW = Math.max(15, Math.min(26, colW - 12));
 
     const grid = [0, 0.5, 1].map(fr => {
       const val = Math.round(maxY * fr), y = yOf(val);
@@ -7041,13 +7048,24 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
     }).join('');
 
     const bars = list.map((t, i) => {
+      const x = xOf(i);
+      const shortLbl = t.isFleet ? 'TB Đội' : (t.truckId.length > 6 ? t.truckId.slice(-5) : t.truckId);
+      const actAttr = (clickable && !t.isFleet) ? ` data-act="TRUCK_CYCLES" data-id="${escHtml(t.truckId)}" data-chip="ALL" style="cursor:pointer;"` : '';
+      if (t.noSample) {
+        const y0 = yOf(0);
+        return `<g${actAttr}>
+          <rect x="${(x - barW / 2).toFixed(1)}" y="${(y0 - 6).toFixed(1)}" width="${barW}" height="6" rx="2" fill="#94a3b8" fill-opacity="0.45"><title>${escHtml(t.truckId)}: ${t.trips} chuyến · Chưa có mẫu vòng hợp lệ (${OPS_BENCHMARKS.TRUCK_MIN_CYCLE_MIN}–${OPS_BENCHMARKS.TRUCK_MAX_CYCLE_MIN}p)</title></rect>
+          <text x="${x}" y="${(y0 - 9).toFixed(1)}" text-anchor="middle" font-size="8" font-weight="800" fill="#64748b">—</text>
+          <text x="${x}" y="${svgH - 16}" text-anchor="middle" font-size="8.2" font-weight="800" fill="currentColor">${escHtml(shortLbl)}</text>
+          <text x="${x}" y="${svgH - 5}" text-anchor="middle" font-size="7.5" fill="#64748b">${t.trips}ch</text>
+        </g>`;
+      }
       const delta = roundNum(t.med - t.targetMin, 1);
       const col = t.isFleet ? '#7c3aed' : (delta <= 0 ? '#10b981' : (delta <= 2.5 ? '#f59e0b' : '#ef4444'));
-      const x = xOf(i), y = yOf(t.med), h = Math.max(2, padT + plotH - y);
+      const y = yOf(t.med), h = Math.max(2, padT + plotH - y);
       const yP90 = t.p90 > 0 ? yOf(t.p90) : null;
-      const shortLbl = t.isFleet ? 'TB Đội' : (t.truckId.length > 6 ? t.truckId.slice(-5) : t.truckId);
-      const actAttr = (clickable && !t.isFleet) ? ` data-act="TRUCK_CYCLES" data-id="${escHtml(t.truckId)}" data-chip="VALID" style="cursor:pointer;"` : '';
-      return `<g${actAttr}>
+      const actValid = (clickable && !t.isFleet) ? ` data-act="TRUCK_CYCLES" data-id="${escHtml(t.truckId)}" data-chip="VALID" style="cursor:pointer;"` : '';
+      return `<g${actValid}>
         <rect x="${(x - barW / 2).toFixed(1)}" y="${y}" width="${barW}" height="${h}" rx="4" fill="${col}" fill-opacity="0.82"><title>${escHtml(t.truckId)}: Trung vị ${t.med}p${t.p90 ? ` · 90% ≤ ${t.p90}p` : ''} · ĐM ${t.targetMin}p (${delta > 0 ? '+' : ''}${delta}p) · ${t.trips} chuyến</title></rect>
         ${yP90 !== null ? `<line x1="${x}" y1="${y}" x2="${x}" y2="${yP90}" stroke="#f59e0b" stroke-width="1.3" stroke-dasharray="2,2"/><circle cx="${x}" cy="${yP90}" r="3" fill="#dc2626" stroke="#fff" stroke-width="1"><title>90% ≤ ${escHtml(t.truckId)}: ${t.p90}p</title></circle>` : ''}
         <text x="${x}" y="${Math.max(11, Math.min(y, yP90 !== null ? yP90 : y) - 4)}" text-anchor="middle" font-size="8.5" font-weight="900" fill="${col}">${t.med}p</text>
@@ -7057,11 +7075,13 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
     }).join('');
 
     const yTgt = yOf(tgtMin);
+    const bmTag = (xPos) => `<rect x="${xPos}" y="${Math.max(2, yTgt - 13)}" width="66" height="12" rx="3" fill="rgba(239,68,68,0.92)"/>` +
+      `<text x="${xPos + 33}" y="${Math.max(11, yTgt - 4)}" text-anchor="middle" font-size="8" fill="#fff" font-weight="800">ĐM ≤${roundNum(tgtMin, 1)}p</text>`;
     const bmLine = `<line x1="${padL}" y1="${yTgt}" x2="${svgW - padR}" y2="${yTgt}" stroke="#ef4444" stroke-width="1.6" stroke-dasharray="5,3"/>` +
-      `<rect x="${svgW - padR - 66}" y="${Math.max(2, yTgt - 13)}" width="66" height="12" rx="3" fill="rgba(239,68,68,0.92)"/>` +
-      `<text x="${svgW - padR - 33}" y="${Math.max(11, yTgt - 4)}" text-anchor="middle" font-size="8" fill="#fff" font-weight="800">ĐM ≤${roundNum(tgtMin, 1)}p</text>`;
+      bmTag(padL + 3) +
+      (svgW > 640 ? bmTag(svgW - padR - 66) : '');
 
-    return `<svg viewBox="0 0 ${svgW} ${svgH}" style="width:100%;min-width:${Math.min(svgW, 280)}px;height:${svgH}px;display:block;">
+    return `<svg viewBox="0 0 ${svgW} ${svgH}" width="${svgW}" height="${svgH}" style="width:${svgW}px;min-width:100%;height:${svgH}px;display:block;">
       ${grid}${bars}${bmLine}
     </svg>`;
   }
@@ -7123,9 +7143,11 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         </div>
         <div class="vog-chart-legend">
           <span><i style="background:#10b981;"></i>≤ ĐM</span>
+          <span><i style="background:#f59e0b;"></i>Cận ĐM</span>
           <span><i style="background:#ef4444;"></i>Chậm</span>
-          <span><i style="background:#dc2626;width:6px;height:6px;border-radius:50%;"></i>P90</span>
-          <span><i class="dash"></i>ĐM SLA</span>
+          <span><i style="background:#dc2626;width:6px;height:6px;border-radius:50%;"></i>90% ≤</span>
+          <span><i class="dash"></i>ĐM chuẩn</span>
+          ${trucks.length ? `<span style="margin-left:auto;color:var(--cyan);font-weight:800;">Đủ ${trucks.length} xe${trucks.length > (large ? 11 : 7) ? ' · kéo ngang ↔' : ''}</span>` : ''}
         </div>
         <div class="vog-chart-svg-wrap">${renderTruckBenchSvg(trucks, truckTgt, truckMed, truckP90, { large, height: h, clickable })}</div>
       </div>
@@ -13107,7 +13129,7 @@ Hành động này không thể hoàn tác.`)) return;
       const target = $('view-' + safeTab);
       if (target) target.classList.add('active');
       document.querySelectorAll('.hub-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === safeTab));
-      $('topPageTitle').textContent = TAB_TITLES[safeTab] || 'CHP Command Hub';
+      $('topPageTitle').textContent = TAB_TITLES[safeTab] || 'Giám sát & Quản lý Khai thác Cảng CHP';
       document.body.classList.remove('side-peek', 'mob-nav-open');
 
       if (safeTab === 'app-berth') HubFrames.ensureLoaded('berth');
@@ -16820,7 +16842,7 @@ Hành động này không thể hoàn tác.`)) return;
       if (!jobsPath) return null;
       if (this._jobsShipsideCache.has(jobsPath)) return this._jobsShipsideCache.get(jobsPath);
       const headers = { apikey: CFG.VESSEL_KEY, Authorization: `Bearer ${CFG.VESSEL_KEY}` };
-      const candidates = jobsPath.endsWith('.gz') ? [jobsPath, jobsPath.slice(0, -3)] : [`${jobsPath}.gz`, jobsPath];
+      const candidates = jobsPath.endsWith('.gz') ? [jobsPath, jobsPath.slice(0, -3)] : [jobsPath, `${jobsPath}.gz`];
       for (const p of candidates) {
         try {
           const res = await fetch(`${CFG.VESSEL_URL}/storage/v1/object/tos-vessel-plans/${encodeURI(p)}`, { headers, cache: 'force-cache' });
@@ -20324,7 +20346,7 @@ html[data-ui=basic] #basicAdvNote{display:flex}
   // ---------- 7) HƯỚNG DẪN LẦN ĐẦU ----------
   window.HubTour = (() => {
     const STEPS = [
-      { t: '👋 Chào mừng đến CHP Command Hub', d: 'Đây là trung tâm điều hành: xem nhanh tình hình cảng và mở các ứng dụng làm việc. Hướng dẫn chỉ ~1 phút — bạn có thể bỏ qua bất cứ lúc nào, và xem lại ở nút ❓.' },
+      { t: '👋 Chào mừng đến Phần mềm Giám sát & Quản lý Khai thác Cảng CHP', d: 'Đây là trung tâm điều hành: xem nhanh tình hình cảng và mở các ứng dụng làm việc. Hướng dẫn chỉ ~1 phút — bạn có thể bỏ qua bất cứ lúc nào, và xem lại ở nút ❓.' },
       { el: '#hubSide', side: true, t: '1 · Menu trái = “việc cần làm”', d: 'Menu chia theo tác vụ: Xem tình hình → Làm việc (Lịch tàu, Hàng xuất, Bãi 2D/3D) → Báo cáo nội bộ. Bấm tiêu đề từng nhóm để thu gọn / mở.' },
       { el: '#uiModeSeg', t: '2 · Cơ bản / Nâng cao', d: 'Cơ bản: chỉ việc chính, gọn gàng. Nâng cao: đầy đủ bảng phân tích, kho lịch sử, điều khiển Bot, quản trị. Không mất tính năng nào — đổi qua lại bất cứ lúc nào.' },
       { el: '#hubLauncher', basicOnly: true, t: '3 · Bắt đầu nhanh', d: 'Chọn việc bạn cần làm: mỗi ô lớn mở thẳng ứng dụng tương ứng.' },
@@ -20810,10 +20832,25 @@ window.HubSubNav = (() => {
 }
 .sw-gantt-now { position: absolute; top: 0; bottom: 0; width: 2.5px; background: #ef4444; z-index: 4; pointer-events: none; }
 .sw-gantt-bar {
-  position: absolute; top: 4px; bottom: 4px; border-radius: 7px; padding: 0 7px;
-  display: flex; align-items: center; gap: 5px; font-size: clamp(9.8px, calc(0.67 * var(--sw-vw, 1vw)), 12.8px);
-  font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  position: absolute; top: 4px; bottom: 4px; border-radius: 7px; padding: 0 6px;
+  display: flex; align-items: center; gap: 4px; font-size: clamp(9.8px, calc(0.67 * var(--sw-vw, 1vw)), 12.8px);
+  font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden;
   box-shadow: 0 2px 6px rgba(0,0,0,0.18); z-index: 2;
+}
+.sw-gantt-bar-fill {
+  position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px 0 0 7px;
+  background: rgba(255,255,255,0.22); pointer-events: none; z-index: 0;
+}
+.sw-gantt-bar-lbl {
+  position: relative; z-index: 1; flex: 1 1 auto; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sw-gantt-bar-pct {
+  position: relative; z-index: 1; flex: 0 0 auto;
+  padding: 1px 5px; border-radius: 99px;
+  background: rgba(15,23,42,0.34); color: #fef08a;
+  font-family: var(--mono, ui-monospace, monospace); font-size: 0.9em; font-weight: 900;
+  line-height: 1.15;
 }
 .sw-gantt-bar.working  { background: linear-gradient(90deg, #0284c7, #0ea5e9); }
 .sw-gantt-bar.upcoming { background: linear-gradient(90deg, #d97706, #f59e0b); }
@@ -23806,7 +23843,11 @@ window.HubShowWall = (() => {
           const app1Hit = app1TvBerthByCore.get(vCore);
           const detHit = liveTvVsls.find(x => normVK(x.vessel_name) === vCore);
           if (!lockedBerth && app1Hit && app1Hit.berth) lockedBerth = app1Hit.berth;
-          if (detHit) vCopy.ops_progress = { pct: detHit.pct, total: detHit.tot, done: detHit.done };
+          if (detHit && (Number(detHit.tot || detHit.total || 0) > 0 || detHit.pct != null)) {
+            vCopy.ops_progress = { pct: Number(detHit.pct) || 0, total: Number(detHit.tot || detHit.total || 1), done: Number(detHit.done) || 0 };
+          } else if (app1Hit && app1Hit.pct != null && Number(app1Hit.pct) > 0) {
+            vCopy.ops_progress = { pct: Number(app1Hit.pct), total: 1, done: 1 };
+          }
         }
       }
 
@@ -24052,12 +24093,14 @@ window.HubShowWall = (() => {
             else if (it.t1 > nowMs) cls = 'upcoming';
             if (cls !== 'departed' && /RO-?RO|RORO|PCTC|Ô TÔ/.test(vt)) cls = 'roro';
             else if (cls !== 'departed' && /RỜI|BULK|THIẾT BỊ|TỔNG HỢP/.test(vt)) cls = 'bulk';
-            const hasRealOps = Boolean(v.ops_progress && Number(v.ops_progress.total || 0) > 0 && v.ops_progress.pct != null);
-            const pctStr = hasRealOps ? ` ${v.ops_progress.pct}%` : '';
+            const hasRealOps = Boolean(v.ops_progress && v.ops_progress.pct != null && (Number(v.ops_progress.total || 0) > 0 || Number(v.ops_progress.pct) > 0));
+            const pctNum = hasRealOps ? Math.min(100, Math.max(0, Math.round(Number(v.ops_progress.pct) || 0))) : null;
             const drStr = v.draft ? ` · ${v.draft}m` : '';
-            const tip = `${v.vessel} (${b}) · ETB: ${HubKpiDashboard.fmtDateTimeShort(v.etb)} → ETD: ${HubKpiDashboard.fmtDateTimeShort(v.etd)} · LOA ${v.loa || '?'}m${drStr}`;
+            const tip = `${v.vessel} (${b})${pctNum != null ? ` · Tiến độ ${pctNum}%` : ''} · ETB: ${HubKpiDashboard.fmtDateTimeShort(v.etb)} → ETD: ${HubKpiDashboard.fmtDateTimeShort(v.etd)} · LOA ${v.loa || '?'}m${drStr}`;
             const topStyle = numTracks === 1 ? 'top:4px;bottom:4px;' : `top:${4 + it.trackIdx * 28}px;height:24px;bottom:auto;`;
-            return `<div class="sw-gantt-bar ${cls} sw-clickable" style="left:${it.left.toFixed(2)}%;width:${it.width.toFixed(2)}%;${topStyle}" onclick="HubShowWall.openDetail('gantt_port','${escS(term)}','${escS(v.vessel)}')" title="${escS(tip)} · Bấm xem chi tiết">${escS(v.vessel)}${pctStr}${drStr}</div>`;
+            const fillHtml = (pctNum != null && cls === 'working') ? `<span class="sw-gantt-bar-fill" style="width:${pctNum}%;"></span>` : '';
+            const pctBadge = pctNum != null ? `<span class="sw-gantt-bar-pct">${pctNum}%</span>` : '';
+            return `<div class="sw-gantt-bar ${cls} sw-clickable" style="left:${it.left.toFixed(2)}%;width:${it.width.toFixed(2)}%;${topStyle}" onclick="HubShowWall.openDetail('gantt_port','${escS(term)}','${escS(v.vessel)}')" title="${escS(tip)} · Bấm xem chi tiết">${fillHtml}<span class="sw-gantt-bar-lbl">${escS(v.vessel)}${drStr}</span>${pctBadge}</div>`;
           }).join('');
           return `<div class="sw-gantt-row"><div class="sw-gantt-lbl"><span>Cầu ${escS(b)}</span><span class="sw-tag">${items.length}</span></div><div class="sw-gantt-lane" style="min-height:${rowH}px;height:${rowH}px;"><div class="sw-gantt-now" style="left:${nowPct.toFixed(2)}%;"></div>${bars}</div></div>`;
         }).join('')}`;
