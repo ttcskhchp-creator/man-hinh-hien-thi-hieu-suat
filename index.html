@@ -21487,7 +21487,10 @@ window.HubSubNav = (() => {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.3px; font-weight: 800;
 }
 
-.sw-truck-grid { display: flex; flex-direction: column; gap: 9px; flex: 1 1 auto; overflow-y: auto; padding-right: 2px; }
+.sw-truck-grid { display: flex; flex-direction: column; gap: 9px; flex: 1 1 auto; min-height: 0; max-height: clamp(205px, 31vh, 340px); overflow-y: auto; padding-right: 3px; scroll-behavior: auto; }
+.sw-roll-box { overflow-y: auto; overflow-x: auto; flex: 1 1 auto; min-height: 0; scroll-behavior: auto; }
+.sw-roll-box-compact { max-height: clamp(148px, 23vh, 250px); }
+.sw-roll-box-tall { max-height: clamp(230px, 42vh, 460px); }
 .sw-truck-card {
   display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 10px; align-items: center;
   padding: 9px 11px; border-radius: 12px; background: var(--sw-card-soft);
@@ -22414,6 +22417,57 @@ window.HubShowWall = (() => {
               }
             } else {
               aw.scrollTop = Math.round(st.alertRollFloat);
+            }
+          }
+        }
+      }
+
+      // 3B. v13.18: Tự động roll mượt các thẻ có nhiều dòng/nhiều tàu (🚛 Chu kỳ Đầu kéo & SLA, ⏳ Lưu bãi TB theo Loại hàng, 🌐 Nối dài/ vùng chất xếp)
+      if (!st.paused && !st.detailOpen && !document.hidden) {
+        const rollEls = document.querySelectorAll('#swStage [data-sw-autoroll]');
+        for (let ri = 0; ri < rollEls.length; ri++) {
+          const el = rollEls[ri];
+          if (!el || !el.offsetParent) continue;
+          if (!el._swRollBound) {
+            el._swRollBound = true;
+            el._swRollFloat = el.scrollTop || 0;
+            el._swRollPauseUntil = now + 2200;
+            el._swRollHover = false;
+            el._swRollTouch = false;
+            el.addEventListener('mouseenter', () => { el._swRollHover = true; });
+            el.addEventListener('mouseleave', () => { el._swRollHover = false; el._swRollPauseUntil = performance.now() + 1800; });
+            el.addEventListener('touchstart', () => { el._swRollTouch = true; }, { passive: true });
+            el.addEventListener('touchend', () => { el._swRollTouch = false; el._swRollPauseUntil = performance.now() + 4000; }, { passive: true });
+            el.addEventListener('touchcancel', () => { el._swRollTouch = false; el._swRollPauseUntil = performance.now() + 3500; }, { passive: true });
+            el.addEventListener('wheel', () => { el._swRollPauseUntil = performance.now() + 4500; }, { passive: true });
+          }
+          if (el._swRollHover || el._swRollTouch) continue;
+          const maxSc = el.scrollHeight - el.clientHeight;
+          if (maxSc <= 6) {
+            el._swRollFloat = 0;
+            el.dataset.atEnd = '';
+            continue;
+          }
+          if (Math.abs(el.scrollTop - Math.round(el._swRollFloat || 0)) > 4) {
+            el._swRollFloat = el.scrollTop;
+          }
+          if (now >= (el._swRollPauseUntil || 0)) {
+            const spd = Number(el.getAttribute('data-sw-autoroll')) || 18;
+            el._swRollFloat = (el._swRollFloat || 0) + spd * dt;
+            if (el._swRollFloat >= maxSc) {
+              el._swRollFloat = maxSc;
+              el.scrollTop = Math.round(maxSc);
+              if (!el.dataset.atEnd) {
+                el.dataset.atEnd = '1';
+                el._swRollPauseUntil = now + 2600;
+              } else {
+                el.dataset.atEnd = '';
+                el._swRollFloat = 0;
+                el.scrollTop = 0;
+                el._swRollPauseUntil = now + 2400;
+              }
+            } else {
+              el.scrollTop = Math.round(el._swRollFloat);
             }
           }
         }
@@ -23550,12 +23604,12 @@ window.HubShowWall = (() => {
     if (pg === 1) {
       return `
         <div class="sw-card-h">
-          <h3>🌐 Chi tiết Bãi ngoài / Nối dài</h3>
+          <h3>🌐 Chi tiết Nối dài/ vùng chất xếp</h3>
           <div style="display:inline-flex;align-items:center;gap:5px;"><span class="sw-tag">${fmtN(s.zoneCont)}c · ${fmtN(s.zoneTeu)}T</span>${renderCardPager('yard', pg, 3)}</div>
         </div>
-        <div style="overflow:auto;flex:1;">
+        <div class="sw-roll-box sw-roll-box-compact" data-sw-autoroll="18">
           <table class="sw-mini-tbl">
-            <thead><tr><th>Bãi ngoài</th><th class="num">Cont</th><th class="num">TEU</th><th class="num">N / X / Vỏ</th><th class="num">Lưu TB</th></tr></thead>
+            <thead><tr><th>Nối dài / Vùng chất xếp</th><th class="num">Cont</th><th class="num">TEU</th><th class="num">N / X / Vỏ</th><th class="num">Lưu TB</th></tr></thead>
             <tbody>
               ${outerList.length ? outerList.map(z => `<tr>
                 <td><b>${escS(z.zone)}</b></td>
@@ -23578,7 +23632,7 @@ window.HubShowWall = (() => {
         <h3>⏳ Lưu bãi TB theo Loại hàng</h3>
         ${renderCardPager('yard', pg, 3)}
       </div>
-      <div style="overflow:auto;flex:1;">
+      <div class="sw-roll-box sw-roll-box-compact" data-sw-autoroll="16">
         <table class="sw-mini-tbl">
           <thead><tr><th>Nhóm hàng</th><th class="num">TEU</th><th class="num">Tỷ trọng</th><th class="num">Lưu TB</th><th class="num">&gt;30n</th></tr></thead>
           <tbody>
@@ -23612,15 +23666,15 @@ window.HubShowWall = (() => {
     if (outerList.length > 0 && pg === hotPages) {
       return `
         <div class="sw-card-h">
-          <h3>🌐 Chi tiết các loại hàng tại Bãi ngoài / Nối dài</h3>
+          <h3>🌐 Chi tiết các loại hàng tại Nối dài/ vùng chất xếp</h3>
           <div style="display:inline-flex;align-items:center;gap:6px;">
             <span class="sw-tag ok">${outerList.length} vùng · ${fmtN(s.zoneCont)}c (${fmtN(s.zoneTeu)} TEU)</span>
             ${renderCardPager('hot7', pg, totalPages)}
           </div>
         </div>
-        <div style="overflow:auto;flex:1;">
+        <div class="sw-roll-box sw-roll-box-tall" data-sw-autoroll="22">
           <table class="sw-mini-tbl">
-            <thead><tr><th>Khu / Bãi ngoài</th><th class="num">Tổng Cont</th><th class="num">TEU</th><th class="num">20' / 40'</th><th class="num">Nhập / Xuất / Vỏ</th><th class="num">RF / DG</th><th class="num">&gt;30n · Lưu TB</th></tr></thead>
+            <thead><tr><th>Nối dài / Vùng chất xếp</th><th class="num">Tổng Cont</th><th class="num">TEU</th><th class="num">20' / 40'</th><th class="num">Nhập / Xuất / Vỏ</th><th class="num">RF / DG</th><th class="num">&gt;30n · Lưu TB</th></tr></thead>
             <tbody>
               ${outerList.map(z => `<tr>
                 <td><b>🌐 ${escS(z.zone)}</b></td>
@@ -24233,10 +24287,13 @@ window.HubShowWall = (() => {
           <div class="sw-card">
             <div class="sw-card-h">
               <h3>🚛 Chu kỳ Đầu kéo &amp; SLA</h3>
-              <span class="sw-tag ${slaHdrCls}">SLA TB ${s.hubSlaPct ?? '—'}%</span>
+              <div style="display:inline-flex;align-items:center;gap:5px;">
+                ${vDet.length > 2 ? `<span class="sw-tag">${vDet.length} tàu · ↕ Tự cuộn</span>` : ''}
+                <span class="sw-tag ${slaHdrCls}">SLA TB ${s.hubSlaPct ?? '—'}%</span>
+              </div>
             </div>
-            <div class="sw-truck-grid">
-              ${vDet.length ? vDet.slice(0, 4).map(renderTruckSlaCard).join('') : '<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--sw-muted);font-weight:700;">Chưa có dữ liệu đầu kéo đang chạy.</div>'}
+            <div class="sw-truck-grid" data-sw-autoroll="20">
+              ${vDet.length ? vDet.map(renderTruckSlaCard).join('') : '<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--sw-muted);font-weight:700;">Chưa có dữ liệu đầu kéo đang chạy.</div>'}
             </div>
             <div class="sw-truck-foot">
               <span>🎯 <b>Đạt SLA</b>: vòng xe ≤ định mức (12p) · Chậm: &gt;20p</span>
@@ -24416,7 +24473,7 @@ window.HubShowWall = (() => {
             <div class="sw-hero-val">${s.over85Cnt ?? hotBlks.length} <span style="font-size:0.45em;">block</span></div>
             <div class="sw-hero-sub"><span>Block ≥95%: ${hotBlks.filter(x => Number(x.occPct || x.occ || 0) >= 95).length} block</span><span>Trống 20': +${fmtN(s.free20)} · 40': +${fmtN(s.free40)}</span></div>
           </div>
-          <div class="sw-hero c-blue sw-clickable" onclick="HubShowWall.openDetail('yard_outer')" title="Bấm xem chi tiết Bãi ngoài / Nối dài">
+          <div class="sw-hero c-blue sw-clickable" onclick="HubShowWall.openDetail('yard_outer')" title="Bấm xem chi tiết Nối dài/ vùng chất xếp">
             <div class="sw-hero-top"><span>❄️ LẠNH / ☢️ DG</span><span class="sw-hero-pill">${Number(s.rfAlert) > 0 ? `${s.rfAlert} lỗi nhiệt` : 'Ổn định'}</span></div>
             <div class="sw-hero-val">${fmtN(s.rfCont)} / ${fmtN(s.dgCont)}</div>
             <div class="sw-hero-sub"><span>Cont lạnh lỗi nhiệt: ${fmtN(s.rfAlert)}</span><span>HQ Hold: ${fmtN(s.holdCont)} cont</span></div>
@@ -24447,7 +24504,7 @@ window.HubShowWall = (() => {
                   return ym && ym.avgTeu ? `TB tháng: ${fmtN(ym.avgTeu)} TEU (${ym.avgUtilPct ?? '—'}%)` : 'Live + Trung bình';
                 })()}</span>
               </div>
-              <div style="overflow:auto;flex:1;">
+              <div class="sw-roll-box sw-roll-box-compact" data-sw-autoroll="16">
                 <table class="sw-mini-tbl">
                   <thead><tr><th>Nhóm hàng</th><th class="num">Cont</th><th class="num">TEU</th><th class="num">Tỷ trọng</th><th class="num">Lưu TB</th><th class="num">TB (≤1n)</th><th class="num">&gt;30n / &gt;90n</th></tr></thead>
                   <tbody>
@@ -25207,7 +25264,7 @@ window.HubShowWall = (() => {
     if (kind === 'yard_outer') {
       const rows = Array.isArray(s.outerZonesDetail) ? s.outerZonesDetail : [];
       return {
-        title: '🌐 Chi tiết Tồn kho Bãi ngoài / Nối dài',
+        title: '🌐 Chi tiết Tồn kho Nối dài/ vùng chất xếp',
         sub: `Tổng bãi ngoài: ${fmtN(s.zoneCont)} cont · ${fmtN(s.zoneTeu)} TEU`,
         summary: [{ lbl: `${rows.length} khu bãi ngoài`, cls: 'ok' }],
         chips: [{ k: 'ALL', l: `Tất cả (${rows.length})` }],
