@@ -53,6 +53,8 @@
     autoSwitchMinutes: 15,        // Tự đổi tàu sau 15 phút không thao tác (0 = tắt)
     dataRefreshSec: 60,           // Làm mới dữ liệu định kỳ 60 giây (0 = tắt)
     defaultAutoRotate: false,     // Có tự xoay nhẹ mặc định không
+    defaultAutoRotateSpeedIdx: 0, // 0 = Chậm (0.085 rad/s), 1 = 0.5x, 2 = 1x
+    forceAutoRotate: false,       // Cho phép tự xoay cả trên iframe hẹp <= 980px
     defaultCargoMode: 'MIXED',    // 'MIXED' | 'IMPORT_ONLY' | 'EXPORT_ONLY'
     defaultColorMode: 'POD',      // 'POD' | 'WEIGHT'
     defaultLayout: 'ALONG_SHIP',  // 'ALONG_SHIP' | 'SIDE_BY_SIDE'
@@ -99,9 +101,10 @@
   const ROB_COLOR = '#334155';
 
   const AUTO_ROTATE_SPEEDS = [
+    { label: 'Chậm', rad: 0.085 },
     { label: '0.5x', rad: 0.16 },
-    { label: '1x',   rad: 0.34 },
-    { label: '1.7x', rad: 0.58 }
+    { label: '1x',   rad: 0.30 },
+    { label: '1.6x', rad: 0.52 }
   ];
 
   function injectStyleOnce() {
@@ -824,8 +827,8 @@
       autoSwitchEnabled: autoSwitchMinutesNum > 0 && cfg.autoLoadCloud !== false,
       lastInteractionAt: Date.now(),
 
-      autoRotate: Boolean(cfg.defaultAutoRotate) && !(typeof window !== 'undefined' && window.innerWidth <= 980),
-      autoRotateSpeedIdx: 1,
+      autoRotate: Boolean(cfg.defaultAutoRotate) && (Boolean(cfg.forceAutoRotate) || !(typeof window !== 'undefined' && window.innerWidth <= 980)),
+      autoRotateSpeedIdx: (Number.isInteger(Number(cfg.defaultAutoRotateSpeedIdx)) && AUTO_ROTATE_SPEEDS[Number(cfg.defaultAutoRotateSpeedIdx)]) ? Number(cfg.defaultAutoRotateSpeedIdx) : 0,
       dragTool: 'ROTATE',         // 'ROTATE' | 'PAN'
       yaw: -0.52,
       pitch: 0.34,

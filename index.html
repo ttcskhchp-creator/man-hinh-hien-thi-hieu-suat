@@ -20878,7 +20878,46 @@ window.HubSubNav = (() => {
 .sw-crane-chip.qc { border-bottom: 3px solid #38bdf8; }
 
 /* Scene 5 & 6: 3D Stage + Right KPI Rail */
-.sw-3d-layout { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 1fr clamp(305px, calc(24.5 * var(--sw-vw, 1vw)), 450px); gap: clamp(8px, calc(0.78 * var(--sw-vw, 1vw)), 14px); }
+.sw-3d-layout { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 1fr clamp(305px, calc(24.5 * var(--sw-vw, 1vw)), 450px); gap: clamp(8px, calc(0.78 * var(--sw-vw, 1vw)), 14px); position: relative; }
+.sw-3d-layout.sw-3d-no-kpi { grid-template-columns: minmax(0, 1fr) !important; gap: 0 !important; }
+.sw-3d-layout.sw-3d-no-kpi > .sw-side-rail { display: none !important; }
+.sw-3d-floating-tools {
+  position: absolute; right: 12px; bottom: 12px; z-index: 40;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 8px; border-radius: 999px;
+  background: rgba(12, 35, 64, 0.84); border: 1px solid rgba(56, 189, 248, 0.55);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); backdrop-filter: blur(6px);
+}
+.sw-3d-floating-tools button {
+  border: 1px solid rgba(125, 211, 252, 0.4); background: rgba(2, 132, 199, 0.28);
+  color: #e0f2fe; border-radius: 999px; padding: 3px 9px;
+  font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap;
+}
+.sw-3d-floating-tools button:hover { background: #0284c7; color: #fff; }
+.sw-vsl-actions { display: flex; gap: 5px; margin-top: 6px; padding-top: 5px; border-top: 1px dashed var(--sw-line); }
+.sw-vsl-act-btn {
+  flex: 1; border: 1px solid var(--sw-line); background: var(--sw-card); color: var(--sw-ink);
+  border-radius: 7px; padding: 3px 6px; font-size: 10px; font-weight: 800; cursor: pointer;
+  text-align: center; transition: all 0.14s ease;
+}
+.sw-vsl-act-btn:hover { background: #0284c7; color: #fff; border-color: #0284c7; }
+#hubWall3DReturnBar {
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%);
+  z-index: 99998; display: none; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 8px 14px; border-radius: 999px;
+  background: rgba(12, 35, 64, 0.95); color: #e0f2fe;
+  border: 1.5px solid #38bdf8; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  font: 700 12.5px/1.2 var(--font, "Segoe UI", system-ui, sans-serif);
+  backdrop-filter: blur(8px);
+}
+#hubWall3DReturnBar.show { display: inline-flex; }
+#hubWall3DReturnBar button {
+  border: 1px solid rgba(125, 211, 252, 0.45); background: rgba(2, 132, 199, 0.25);
+  color: #fff; border-radius: 999px; padding: 4px 11px;
+  font-size: 11.5px; font-weight: 800; cursor: pointer;
+}
+#hubWall3DReturnBar button.primary { background: #0284c7; border-color: #38bdf8; }
+#hubWall3DReturnBar button.ghost { background: transparent; border-color: rgba(148,163,184,0.45); color: #cbd5e1; }
 .sw-3d-frame-box {
   position: relative; border-radius: 14px; overflow: hidden; border: 1.5px solid var(--sw-line);
   background: #071324; box-shadow: var(--sw-shadow); display: flex; flex-direction: column;
@@ -21604,6 +21643,8 @@ window.HubSubNav = (() => {
       <button type="button" class="sw-btn" onclick="HubShowWall.nextScene(true)" title="Đổi trang ngẫu nhiên ngay (Phím →)">⏭</button>
       <button type="button" class="sw-btn" id="swBargeToggleBtn" onclick="HubShowWall.toggleExcludeBarges()" title="Bật để bỏ sà lan (VR-SB / Sà lan) khỏi số lượt tàu &amp; hiệu suất cầu bến; tàu lai dắt luôn tự động loại bỏ">⛴️ Gồm Sà lan</button>
       <button type="button" class="sw-btn primary" id="swStageRollBtn" onclick="HubShowWall.toggleStageAutoScroll()" title="Bật / Tắt tự động cuộn dọc cả trang khi màn hình nhỏ không hiển thị hết nội dung">↕ Tự cuộn</button>
+      <button type="button" class="sw-btn" id="swYardInspToggleBtn" style="display:none;" onclick="HubShowWall.toggleYard3dInsp()" title="Ẩn / Hiện khung 📡 TỔNG QUAN GIÁM SÁT trong mô hình 3D Bãi">📡 Ẩn Tổng quan GS</button>
+      <button type="button" class="sw-btn" id="swYardKpiToggleBtn" style="display:none;" onclick="HubShowWall.toggleYard3dKpi()" title="Ẩn / Hiện cột KPI Bãi bên phải để mở rộng tối đa 3D Bãi">📊 Ẩn KPI Bãi</button>
       <button type="button" class="sw-btn" id="swSizeBtn" onclick="HubShowWall.cycleSize()" title="Đổi cỡ chữ và hình cho màn hình lớn (phím + / -)">🔠 Cỡ chữ</button>
       <button type="button" class="sw-btn" id="swThemeBtn" onclick="HubShowWall.toggleWallTheme()" title="Đổi giao diện Sáng / Tối">🌌 Tối</button>
       <button type="button" class="sw-btn" onclick="HubShowWall.refreshData(true)" title="Làm mới số liệu">🔄</button>
@@ -21638,6 +21679,12 @@ window.HubSubNav = (() => {
   </div>
 </div>
 
+<div id="hubWall3DReturnBar" role="status" aria-live="polite">
+  <span id="hubWall3DReturnTxt">🎬 Đang xem chi tiết từ Trình chiếu 3D · Tự quay lại sau <b>30s</b></span>
+  <button type="button" id="hubWall3DReturnPinBtn" onclick="HubShowWall.toggle3dReturnPin()">📌 Giữ</button>
+  <button type="button" class="primary" onclick="HubShowWall.returnTo3dNow()">↩ Quay lại 3D ngay</button>
+  <button type="button" class="ghost" onclick="HubShowWall.cancel3dReturn()" title="Ở lại làm việc trong phân hệ, không tự quay lại trình chiếu">✕</button>
+</div>
 <script id="chpShowWall300Script">
 window.HubShowWall = (() => {
   const SCENES = [
@@ -21711,6 +21758,9 @@ window.HubShowWall = (() => {
     rafId: 0,
     rafLastMs: 0,
     yardAcked: false,
+    yard3dHideInsp: false,
+    yard3dHideKpi: false,
+    innerYardModalOpen: false,
     nextSwitchAt: 0,
     curDurationMs: 12 * 60 * 1000,
     tickTimer: null,
@@ -24366,19 +24416,33 @@ window.HubShowWall = (() => {
     const vList = (s.vesselsDetailed && s.vesselsDetailed.length) ? s.vesselsDetailed : (s.vesselsRecentDone || []);
     const pick = vList.find(v => v.session_id === st.selected3dVessel) || vList[0] || null;
     if (pick) st.selected3dVessel = pick.session_id;
-    const qs = new URLSearchParams({ theme: st.wallTheme === 'dark' ? 'dark' : 'light', compact: '1', full: '1', includeNoJob: '0', autoSwitch: '3', ...(pick ? { vessel: pick.session_id } : {}) });
+    const qs = new URLSearchParams({
+      theme: st.wallTheme === 'dark' ? 'dark' : 'light',
+      compact: '1',
+      full: '1',
+      includeNoJob: '0',
+      autoSwitch: '3',
+      autorotate: '1',
+      rotateSpeed: '0',
+      autoroll: st.stageAutoScroll ? '1' : '0',
+      ...(pick ? { vessel: pick.session_id } : {})
+    });
     return `
       <div class="sw-scene-fade">
         <div class="sw-3d-layout">
           <div class="sw-3d-frame-box"><iframe id="swHold3dFrame" src="./vessel-hold-3d-embed.html?${escS(qs.toString())}" allow="fullscreen"></iframe></div>
           <div class="sw-side-rail">
-            <div class="sw-card" style="flex:0 0 auto;"><div class="sw-card-h"><h3>🧊 3D Hầm Tàu</h3><span class="sw-tag ok">${vList.length} tàu</span></div><div style="font-size:11.5px;color:var(--sw-muted);line-height:1.4;">Tự xoay 3D &amp; chuyển tàu mỗi 3 phút. Bấm chọn nhanh tàu bên dưới để soi hầm.</div></div>
+            <div class="sw-card" style="flex:0 0 auto;"><div class="sw-card-h"><h3>🧊 3D Hầm Tàu</h3><span class="sw-tag ok">${vList.length} tàu</span></div><div style="font-size:11.5px;color:var(--sw-muted);line-height:1.4;">Tự xoay 3D chậm rãi, tự cuộn xem đủ các hầm &amp; đổi tàu mỗi 3 phút. Bấm xem chi tiết sẽ tự quay lại 3D sau 30s không thao tác.</div></div>
             ${vList.length ? vList.map(v => `<div class="sw-vsl-pick ${pick && pick.session_id === v.session_id ? 'active' : ''}" onclick="HubShowWall.select3dVessel('${escS(v.session_id)}')">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><b style="font-size:13px;color:var(--sw-ink);">🚢 ${escS(v.vessel_name)}</b><span class="sw-tag ok">${escS(v.berth)} · ${v.pct}%</span></div>
               <div class="sw-hbar-rail" style="margin:5px 0;"><div class="sw-hbar-fill" style="width:${Math.min(100, v.pct || 0)}%;background:linear-gradient(90deg,#0284c7,#10b981);"></div></div>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:10.5px;font-family:monospace;color:var(--sw-muted);">
                 <span>📦 ${fmtN(v.done)}/${fmtN(v.tot)} mv</span><span>⚡ Net: <b style="color:var(--sw-ink);">${v.netMph ?? '—'}</b></span>
                 <span>⏳ Chờ: <b style="color:${Number(v.waitPct)>=25?'#ef4444':'#10b981'};">${v.waitPct ?? '—'}%</b></span><span>🚛 Xe: ${v.truckMed ?? '—'}p (SLA ${v.slaPct ?? '—'}%)</span>
+              </div>
+              <div class="sw-vsl-actions">
+                <button type="button" class="sw-vsl-act-btn" onclick="event.stopPropagation();HubShowWall.drillFrom3D({kind:'analytics',sessionId:'${escS(v.session_id)}',vessel:'${escS(v.vessel_name)}',returnSceneIdx:4})" title="Mở chi tiết Cẩu/Xe tàu này (tự quay lại 3D sau 30s không thao tác)">📊 Chi tiết Cẩu/Xe</button>
+                <button type="button" class="sw-vsl-act-btn" onclick="event.stopPropagation();HubShowWall.drillFrom3D({kind:'app',appTab:'app-export',subTarget:'${escS(v.session_id)}',returnSceneIdx:4})" title="Mở phân hệ Điều độ hàng xuất (tự quay lại 3D sau 30s không thao tác)">📦 Mở Phân hệ Tàu</button>
               </div>
             </div>`).join('') : '<div class="sw-card" style="color:var(--sw-muted);text-align:center;">Chưa có dữ liệu tàu 3D.</div>'}
           </div>
@@ -24405,7 +24469,7 @@ window.HubShowWall = (() => {
           user: { ...enrichedSession, role: yardRole }
         }, '*');
       }
-      fr.contentWindow.postMessage({ type: 'PORTAL_SWITCH_TAB', tab: 'tab3d', startTour: true, wall300: true }, '*');
+      fr.contentWindow.postMessage({ type: 'PORTAL_SWITCH_TAB', tab: 'tab3d', startTour: true, wall300: true, hideInsp: Boolean(st.yard3dHideInsp) }, '*');
     } catch (_) {}
   }
 
@@ -24418,7 +24482,7 @@ window.HubShowWall = (() => {
     const dropCnt = Number(s.trucksDrop) || 0;
     const yardBase = (window.HubFrames && HubFrames.urls && HubFrames.urls.yard) ? HubFrames.urls.yard : ((window.CFG && CFG.DEFAULT_URLS && CFG.DEFAULT_URLS.yard) || 'https://yardoperation-8y8k.vercel.app/');
     const sep = yardBase.includes('?') ? '&' : '?';
-    const yardSrc = `${yardBase}${sep}tab=tab3d&wall300=1`;
+    const yardSrc = `${yardBase}${sep}tab=tab3d&wall300=1${st.yard3dHideInsp ? '&hideInsp=1' : ''}`;
     st.yardAcked = false;
 
     setTimeout(() => {
@@ -24451,30 +24515,44 @@ window.HubShowWall = (() => {
     });
     const combinedAlerts = [...busyItems, ...alerts];
 
+    const showFloatRestore = st.yard3dHideInsp || st.yard3dHideKpi;
     return `
       <div class="sw-scene-fade">
-        <div class="sw-3d-layout">
-          <div class="sw-3d-frame-box"><iframe id="swYard3dFrame" src="${escS(yardSrc)}" allow="fullscreen"></iframe></div>
+        <div class="sw-3d-layout${st.yard3dHideKpi ? ' sw-3d-no-kpi' : ''}" id="swYard3dLayout">
+          <div class="sw-3d-frame-box">
+            <iframe id="swYard3dFrame" src="${escS(yardSrc)}" allow="fullscreen"></iframe>
+            <div class="sw-3d-floating-tools" id="swYard3dFloatTools" style="display:${showFloatRestore ? 'inline-flex' : 'none'};">
+              <button type="button" id="swFloatInspBtn" onclick="HubShowWall.toggleYard3dInsp()">${st.yard3dHideInsp ? '📡 Hiện Tổng quan GS' : '📡 Ẩn Tổng quan GS'}</button>
+              <button type="button" id="swFloatKpiBtn" onclick="HubShowWall.toggleYard3dKpi()">${st.yard3dHideKpi ? '📊 Hiện KPI Bãi' : '📊 Ẩn KPI Bãi'}</button>
+            </div>
+          </div>
           <div class="sw-side-rail">
-            <div class="sw-hero c-amber" style="min-height:auto;padding:10px 13px;">
+            <div class="sw-hero c-amber sw-clickable" style="min-height:auto;padding:10px 13px;" onclick="HubShowWall.drillFrom3D({kind:'app',appTab:'app-yard',subTarget:'tabAnaUtil',returnSceneIdx:5})" title="Bấm mở Phân tích Sử dụng bãi (tự quay lại 3D sau 30s không thao tác)">
               <div class="sw-hero-top"><span>🧱 BÃI CHÍNH TÂN VŨ</span><span class="sw-hero-pill">${s.yardOccPct ?? '—'}%</span></div>
               <div class="sw-hero-val" style="font-size:clamp(21px,calc(1.8 * var(--sw-vw, 1vw)),32px);">${fmtN(s.slotTeu || s.totalTeu)} TEU</div>
               <div class="sw-hero-sub">
                 <span>📦 Bãi chính: <b>${fmtN(s.slotCont)} cont</b> · TB ${s.avgTier ?? '—'}T · Lưu ${s.avgDwell ?? '—'}n</span>
-                <span>🌐 Tổng gồm bãi ngoài: ${fmtN(s.totalTeu)} TEU (${fmtN(s.totalCont)}c · Ngoài ${fmtN(s.zoneCont)}c)</span>
+                <span>🌐 Tổng gồm nối dài: ${fmtN(s.totalTeu)} TEU (${fmtN(s.totalCont)}c · Ngoài ${fmtN(s.zoneCont)}c)</span>
               </div>
             </div>
             <div class="sw-card" style="flex:0 0 auto;">
-              <div class="sw-card-h"><h3>🚚 Cổng và chỉ số bãi</h3><span class="sw-tag ok">${s.trucksActive ?? 0} xe mở</span></div>
+              <div class="sw-card-h">
+                <h3>🚚 Cổng và chỉ số bãi</h3>
+                <span class="sw-tag ok sw-clickable" onclick="HubShowWall.drillFrom3D({kind:'app',appTab:'app-yard',subTarget:'tabTrucks',returnSceneIdx:5})" title="Mở Job Cổng & Xe bãi">${s.trucksActive ?? 0} xe mở ↗</span>
+              </div>
               <div class="sw-gauge-grid">
-                ${svgArcGauge('Mật độ Bãi', s.yardOccPct, Number(s.yardOccPct)>=80?'#ef4444':'#10b981', `${fmtN(s.free20)} / ${fmtN(s.free40)} trống`)}
-                ${svgArcGauge('Đảo chuyển ngày', s.rehandlePct, Number(s.rehandlePct)>=40?'#ef4444':'#8b5cf6', `${fmtN(s.rehandleAll)}/${fmtN(s.jobsTotal)}`)}
+                <div class="sw-clickable" onclick="HubShowWall.drillFrom3D({kind:'app',appTab:'app-yard',subTarget:'tabAnaSlot',returnSceneIdx:5})" title="Mở Phân tích Slot 20'/40' (tự quay lại 3D sau 30s)">
+                  ${svgArcGauge('Mật độ Bãi', s.yardOccPct, Number(s.yardOccPct)>=80?'#ef4444':'#10b981', `${fmtN(s.free20)} / ${fmtN(s.free40)} trống`)}
+                </div>
+                <div class="sw-clickable" onclick="HubShowWall.drillFrom3D({kind:'app',appTab:'app-yard',subTarget:'tabJobs',returnSceneIdx:5})" title="Mở Phân tích Đảo chuyển (tự quay lại 3D sau 30s)">
+                  ${svgArcGauge('Đảo chuyển ngày', s.rehandlePct, Number(s.rehandlePct)>=40?'#ef4444':'#8b5cf6', `${fmtN(s.rehandleAll)}/${fmtN(s.jobsTotal)}`)}
+                </div>
               </div>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:4px;font-size:10.5px;font-weight:800;">
-                <div class="sw-gauge-box"><span style="color:var(--sw-muted);font-size:9.5px;">🚚 XE LẤY / 📥 XE HẠ</span><span style="font-family:monospace;font-size:13.5px;color:#0284c7;">${fmtN(pickupCnt)} lấy / ${fmtN(dropCnt)} hạ</span></div>
-                <div class="sw-gauge-box"><span style="color:var(--sw-muted);font-size:9.5px;">⏱ TB NÂNG / HẠ</span><span style="font-family:monospace;font-size:13.5px;">${we.avgAll != null ? we.avgAll + 'p' : '—'}</span></div>
-                <div class="sw-gauge-box"><span style="color:var(--sw-muted);font-size:9.5px;">❄️ LẠNH / LỖI NHIỆT</span><span style="font-family:monospace;font-size:13px;color:${Number(s.rfAlert)>0?'#ef4444':'var(--sw-ink)'};">${fmtN(s.rfCont)} / ${fmtN(s.rfAlert)}</span></div>
-                <div class="sw-gauge-box"><span style="color:var(--sw-muted);font-size:9.5px;">⏳ TỒN &gt;30N / &gt;90N</span><span style="font-family:monospace;font-size:13px;">${fmtN(s.over30Cont)} / ${fmtN(s.over90Cont)}</span></div>
+                <div class="sw-gauge-box sw-clickable" onclick="HubShowWall.drillFrom3D({kind:'app',appTab:'app-yard',subTarget:'tabTrucks',returnSceneIdx:5})" title="Mở Job Cổng & Xe bãi"><span style="color:var(--sw-muted);font-size:9.5px;">🚚 XE LẤY / 📥 XE HẠ</span><span style="font-family:monospace;font-size:13.5px;color:#0284c7;">${fmtN(pickupCnt)} lấy / ${fmtN(dropCnt)} hạ</span></div>
+                <div class="sw-gauge-box sw-clickable" onclick="HubShowWall.drillFrom3D({kind:'app',appTab:'app-yard',subTarget:'tabTrucks',returnSceneIdx:5})" title="Mở chi tiết thời gian Nâng / Hạ cổng"><span style="color:var(--sw-muted);font-size:9.5px;">⏱ TB NÂNG / HẠ</span><span style="font-family:monospace;font-size:13.5px;">${we.avgAll != null ? we.avgAll + 'p' : '—'}</span></div>
+                <div class="sw-gauge-box sw-clickable" onclick="HubShowWall.drillFrom3D({kind:'app',appTab:'app-yard',subTarget:'tabAnaRfDg',returnSceneIdx:5})" title="Mở Lạnh, IMO & ĐB"><span style="color:var(--sw-muted);font-size:9.5px;">❄️ LẠNH / LỖI NHIỆT</span><span style="font-family:monospace;font-size:13px;color:${Number(s.rfAlert)>0?'#ef4444':'var(--sw-ink)'};">${fmtN(s.rfCont)} / ${fmtN(s.rfAlert)}</span></div>
+                <div class="sw-gauge-box sw-clickable" onclick="HubShowWall.drillFrom3D({kind:'app',appTab:'app-yard',subTarget:'tabAnaOverdays',returnSceneIdx:5})" title="Mở Tồn lâu & HQ Hold"><span style="color:var(--sw-muted);font-size:9.5px;">⏳ TỒN &gt;30N / &gt;90N</span><span style="font-family:monospace;font-size:13px;">${fmtN(s.over30Cont)} / ${fmtN(s.over90Cont)}</span></div>
               </div>
             </div>
             <div class="sw-card" style="flex:1 1 auto;">
@@ -24484,7 +24562,7 @@ window.HubShowWall = (() => {
               </div>
               <div class="sw-adv-list sw-roll-viewport" id="swYard3dAlertRoll" onmouseenter="HubShowWall.setAlertRollHover(true)" onmouseleave="HubShowWall.setAlertRollHover(false)">
                 ${combinedAlerts.map(a => `
-                  <div class="sw-adv-item ${a.sev}">
+                  <div class="sw-adv-item ${a.sev} sw-clickable" onclick="HubShowWall.drillFrom3D({kind:'app',appTab:'app-yard',subTarget:'tabAnaDensity',returnSceneIdx:5})" title="Mở Mật độ Block & Vùng (tự quay lại 3D sau 30s)">
                     <div class="sw-adv-title"><span>${escS(a.title)}</span><span class="sw-tag ${a.sev === 'crit' ? 'crit' : (a.sev === 'warn' ? 'warn' : 'ok')}" style="font-size:9px;padding:1px 6px;">${escS(a.badge)}</span></div>
                     <div class="sw-adv-body">${escS(a.body)}</div>
                   </div>`).join('')}
@@ -24690,6 +24768,10 @@ window.HubShowWall = (() => {
 
   function toggleStageAutoScroll() {
     st.stageAutoScroll = !st.stageAutoScroll;
+    const hFr = document.getElementById('swHold3dFrame');
+    if (hFr && hFr.contentWindow) {
+      try { hFr.contentWindow.postMessage({ type: 'VH3D_SET_AUTOROLL', enabled: st.stageAutoScroll }, '*'); } catch (_) {}
+    }
     const b = document.getElementById('swStageRollBtn');
     if (b) {
       b.classList.toggle('primary', st.stageAutoScroll);
@@ -24731,6 +24813,7 @@ window.HubShowWall = (() => {
       st.stageScrollFloat = 0;
       st.stagePauseUntil = performance.now() + 2600;
     }
+    syncYard3dPanelButtons();
     requestAnimationFrame(() => centerActiveScenePill());
     updateTickerRibbon(false);
   }
@@ -25021,7 +25104,171 @@ window.HubShowWall = (() => {
       st.yardAcked = true;
       const fr = document.getElementById('swYard3dFrame');
       if (fr && fr.contentWindow && st.open && st.sceneIdx === 5) {
-        try { fr.contentWindow.postMessage({ type: 'PORTAL_SWITCH_TAB', tab: 'tab3d', startTour: true, wall300: true }, '*'); } catch (_) {}
+        try { fr.contentWindow.postMessage({ type: 'PORTAL_SWITCH_TAB', tab: 'tab3d', startTour: true, wall300: true, hideInsp: Boolean(st.yard3dHideInsp) }, '*'); } catch (_) {}
+      }
+    } else if (d.type === 'WALL300_INSPECTOR_STATE') {
+      st.yard3dHideInsp = Boolean(d.hidden);
+      syncYard3dPanelButtons();
+    } else if (d.type === 'WALL300_INNER_DETAIL_STATE') {
+      st.innerYardModalOpen = Boolean(d.active);
+      st.detailOpen = Boolean(d.active);
+    } else if (d.type === 'WALL300_OPEN_APP_DETAIL' && d.appTab) {
+      drillFrom3D({
+        kind: 'app',
+        appTab: String(d.appTab),
+        subTarget: String(d.subTarget || ''),
+        returnSceneIdx: Number.isInteger(Number(d.returnSceneIdx)) ? Number(d.returnSceneIdx) : 5
+      });
+    }
+  }
+
+  function syncYard3dPanelButtons() {
+    const isYard3d = Boolean(st.open && st.sceneIdx === 5);
+    const bInsp = document.getElementById('swYardInspToggleBtn');
+    const bKpi  = document.getElementById('swYardKpiToggleBtn');
+    if (bInsp) {
+      bInsp.style.display = isYard3d ? 'inline-flex' : 'none';
+      bInsp.classList.toggle('primary', st.yard3dHideInsp);
+      bInsp.textContent = st.yard3dHideInsp ? '📡 Hiện Tổng quan GS' : '📡 Ẩn Tổng quan GS';
+    }
+    if (bKpi) {
+      bKpi.style.display = isYard3d ? 'inline-flex' : 'none';
+      bKpi.classList.toggle('primary', st.yard3dHideKpi);
+      bKpi.textContent = st.yard3dHideKpi ? '📊 Hiện KPI Bãi' : '📊 Ẩn KPI Bãi';
+    }
+    const flWrap = document.getElementById('swYard3dFloatTools');
+    if (flWrap) flWrap.style.display = (st.yard3dHideInsp || st.yard3dHideKpi) ? 'inline-flex' : 'none';
+    const fi = document.getElementById('swFloatInspBtn');
+    if (fi) fi.textContent = st.yard3dHideInsp ? '📡 Hiện Tổng quan GS' : '📡 Ẩn Tổng quan GS';
+    const fk = document.getElementById('swFloatKpiBtn');
+    if (fk) fk.textContent = st.yard3dHideKpi ? '📊 Hiện KPI Bãi' : '📊 Ẩn KPI Bãi';
+  }
+
+  function toggleYard3dInsp() {
+    st.yard3dHideInsp = !st.yard3dHideInsp;
+    syncYard3dPanelButtons();
+    const fr = document.getElementById('swYard3dFrame');
+    if (fr && fr.contentWindow) {
+      try { fr.contentWindow.postMessage({ type: 'WALL300_SET_INSPECTOR', hidden: st.yard3dHideInsp }, '*'); } catch (_) {}
+    }
+  }
+
+  function toggleYard3dKpi() {
+    st.yard3dHideKpi = !st.yard3dHideKpi;
+    const lay = document.getElementById('swYard3dLayout');
+    if (lay) lay.classList.toggle('sw-3d-no-kpi', st.yard3dHideKpi);
+    syncYard3dPanelButtons();
+    const fr = document.getElementById('swYard3dFrame');
+    if (fr && fr.contentWindow) {
+      try { fr.contentWindow.postMessage({ type: 'WALL300_RESIZE_3D' }, '*'); } catch (_) {}
+    }
+    setTimeout(() => { try { window.dispatchEvent(new Event('resize')); } catch (_) {} }, 80);
+  }
+
+  // ---- BỘ TỰ ĐỘNG QUAY LẠI MÔ HÌNH 3D TRÌNH CHIẾU SAU 30 GIÂY KHÔNG THAO TÁC ----
+  const ret3d = {
+    active: false,
+    pinned: false,
+    remainSec: 30,
+    sceneIdx: 5,
+    timer: null,
+    bound: false
+  };
+
+  function updateReturn3dBarUi() {
+    const bar = document.getElementById('hubWall3DReturnBar');
+    const txt = document.getElementById('hubWall3DReturnTxt');
+    const pin = document.getElementById('hubWall3DReturnPinBtn');
+    if (!bar) return;
+    bar.classList.toggle('show', ret3d.active);
+    if (!ret3d.active) return;
+    const sceneLbl = ret3d.sceneIdx === 4 ? '3D Hầm Tàu' : '3D Bãi Container';
+    if (txt) {
+      txt.innerHTML = ret3d.pinned
+        ? `📌 Đang giữ chi tiết (${sceneLbl} tạm dừng quay lại)`
+        : `🎬 Tự quay lại <b>${sceneLbl}</b> sau <b>${ret3d.remainSec}s</b> không thao tác`;
+    }
+    if (pin) pin.textContent = ret3d.pinned ? '▶ Tiếp tục đếm' : '📌 Giữ';
+  }
+
+  function reset3dReturnIdle() {
+    if (!ret3d.active || ret3d.pinned) return;
+    ret3d.remainSec = 30;
+    updateReturn3dBarUi();
+  }
+
+  function bindGlobalReturn3dListeners() {
+    if (ret3d.bound) return;
+    ret3d.bound = true;
+    ['mousemove', 'mousedown', 'pointerdown', 'wheel', 'touchstart', 'keydown'].forEach(ev => {
+      window.addEventListener(ev, reset3dReturnIdle, { passive: true });
+    });
+    window.addEventListener('message', (ev) => {
+      const d = ev && ev.data;
+      if (d && d.type === 'CHP_USER_ACTIVITY') reset3dReturnIdle();
+    });
+  }
+
+  function cancel3dReturn() {
+    ret3d.active = false;
+    ret3d.pinned = false;
+    if (ret3d.timer) { clearInterval(ret3d.timer); ret3d.timer = null; }
+    updateReturn3dBarUi();
+  }
+
+  function toggle3dReturnPin() {
+    if (!ret3d.active) return;
+    ret3d.pinned = !ret3d.pinned;
+    if (!ret3d.pinned) ret3d.remainSec = 30;
+    updateReturn3dBarUi();
+  }
+
+  function returnTo3dNow() {
+    const targetSc = ret3d.sceneIdx;
+    cancel3dReturn();
+    try { if (window.HubUI && typeof HubUI.closeModal === 'function') HubUI.closeModal('hubDetailModal'); } catch (_) {}
+    document.querySelectorAll('.vog-modal-bg.open, .modal-bg.open, #vogAnalyticsModal.open, #vogDrilldownModal.open').forEach(m => {
+      m.classList.remove('open');
+      if (m.style && m.style.display === 'flex') m.style.display = 'none';
+    });
+    const vogCloseBtn = document.querySelector('#vogAnalyticsModal [data-close], #vogAnalyticsModal .vog-close, .vog-modal-close');
+    if (vogCloseBtn) { try { vogCloseBtn.click(); } catch (_) {} }
+    open(targetSc);
+  }
+
+  function start3dAutoReturn(sceneIdx) {
+    bindGlobalReturn3dListeners();
+    ret3d.active = true;
+    ret3d.pinned = false;
+    ret3d.remainSec = 30;
+    ret3d.sceneIdx = (sceneIdx === 4 || sceneIdx === 5) ? sceneIdx : 5;
+    if (ret3d.timer) clearInterval(ret3d.timer);
+    updateReturn3dBarUi();
+    ret3d.timer = setInterval(() => {
+      if (!ret3d.active || ret3d.pinned || document.hidden) return;
+      ret3d.remainSec = Math.max(0, ret3d.remainSec - 1);
+      updateReturn3dBarUi();
+      if (ret3d.remainSec <= 0) returnTo3dNow();
+    }, 1000);
+  }
+
+  function drillFrom3D(opts = {}) {
+    const returnIdx = (opts.returnSceneIdx === 4 || opts.returnSceneIdx === 5)
+      ? opts.returnSceneIdx
+      : (st.sceneIdx === 4 || st.sceneIdx === 5 ? st.sceneIdx : 5);
+    close();
+    start3dAutoReturn(returnIdx);
+    if (opts.kind === 'analytics' && opts.sessionId) {
+      if (window.HubKpiDashboard && typeof HubKpiDashboard.openAnalytics === 'function') {
+        HubKpiDashboard.openAnalytics(opts.sessionId);
+      }
+      return;
+    }
+    if (opts.kind === 'app' && opts.appTab && window.HubUI) {
+      if (typeof HubUI.openAppSection === 'function') {
+        HubUI.openAppSection(opts.appTab, opts.subTarget || '');
+      } else if (typeof HubUI.switchTab === 'function') {
+        HubUI.switchTab(opts.appTab);
       }
     }
   }
@@ -25487,6 +25734,7 @@ window.HubShowWall = (() => {
   function open(startScene = 0) {
     const ov = document.getElementById('hubShowWallOverlay');
     if (!ov) return;
+    cancel3dReturn();
     try {
       const savedT = localStorage.getItem('chp_show_wall_theme'); if (savedT === 'dark' || savedT === 'light') st.wallTheme = savedT;
       st.excludeBarges = localStorage.getItem('chp_wall_exclude_barges') === '1';
@@ -25560,7 +25808,7 @@ window.HubShowWall = (() => {
     const stage = document.getElementById('swStage'); if (stage) stage.innerHTML = '';
   }
 
-  return { open, close, goScene, nextScene, setCadence, togglePause, toggleWallTheme, setGanttFilter, setRegionMetric, setRegionPeriod, toggleRegionAutoPeriod, setTanVuPeriod, toggleTanVuAutoPeriod, toggleGanttAutoScroll, toggleStageAutoScroll, toggleExcludeBarges, openDetail, closeDetail, setDetailChip, setDetailSearch, exportDetailCsv, scrollScenesMenu, setGanttHover, setAlertRollHover, setTideDay, setHeroShip, select3dVessel, stepCardPage, stepHeroPage, setHover, onMasterKpiUpdated, cycleTickerSpeed, toggleFullscreen, peekFsControls, onTopbarTap, refreshData };
+  return { open, close, goScene, nextScene, setCadence, togglePause, toggleWallTheme, setGanttFilter, setRegionMetric, setRegionPeriod, toggleRegionAutoPeriod, setTanVuPeriod, toggleTanVuAutoPeriod, toggleGanttAutoScroll, toggleStageAutoScroll, toggleExcludeBarges, openDetail, closeDetail, setDetailChip, setDetailSearch, exportDetailCsv, scrollScenesMenu, setGanttHover, setAlertRollHover, setTideDay, setHeroShip, select3dVessel, stepCardPage, stepHeroPage, setHover, onMasterKpiUpdated, cycleTickerSpeed, toggleFullscreen, peekFsControls, onTopbarTap, refreshData, toggleYard3dInsp, toggleYard3dKpi, drillFrom3D, returnTo3dNow, toggle3dReturnPin, cancel3dReturn };
 })();
 </script>
 

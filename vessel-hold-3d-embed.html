@@ -59,6 +59,8 @@
         defaultHideFloatingLabels: boolParam('hideLabels', false),
         showCompareStrip: !boolParam('hideCompare', false),
         defaultAutoRotate: boolParam('autorotate', false),
+        forceAutoRotate: boolParam('autorotate', false),
+        defaultAutoRotateSpeedIdx: qs.has('rotateSpeed') ? Math.max(0, parseInt(qs.get('rotateSpeed'), 10) || 0) : 0,
         defaultIncludeNoJob: boolParam('includeNoJob', false),
         syncLiveSchedule: !boolParam('noLiveSchedule', false),
         autoLoadCloud: !boolParam('manualData', false),
@@ -78,6 +80,76 @@
       if (qs.get('bucket')) opts.bucket = qs.get('bucket');
 
       window.VH3D_INSTANCE = window.VesselHold3DWidget.mount('#vh3dMount', opts);
+
+      // (1) Tự động cuộn dọc mượt (auto-roll) khi bảng Tiến độ các hầm bên dưới vượt quá chiều cao khung trình chiếu
+      const wantAutoRoll = boolParam('autoroll', false);
+      if (wantAutoRoll) {
+        let rollEnabled = true;
+        let rollDir = 1; // 1 = xuống để xem hết các hầm bên dưới, -1 = cuộn ngược êm về đầu 3D
+        let rollFloat = 0;
+        let pauseUntil = performance.now() + 4200;
+        let userActiveUntil = 0;
+        let lastTs = performance.now();
+        const holdUser = (ms = 6500) => {
+          const t = performance.now() + ms;
+          if (t > userActiveUntil) userActiveUntil = t;
+          rollFloat = (document.scrollingElement || document.documentElement).scrollTop || 0;
+        };
+        ['pointerdown', 'wheel', 'touchstart', 'keydown'].forEach(ev => {
+          window.addEventListener(ev, () => holdUser(7000), { passive: true });
+        });
+        window.addEventListener('message', (ev) => {
+          const d = ev && ev.data;
+          if (!d || typeof d !== 'object') return;
+          if (d.type === 'VH3D_SET_AUTOROLL') {
+            rollEnabled = Boolean(d.enabled);
+            if (rollEnabled) pauseUntil = performance.now() + 1800;
+          }
+        });
+        const tickRoll = (now) => {
+          const dt = Math.min(0.08, Math.max(0.001, (now - lastTs) / 1000));
+          lastTs = now;
+          const sc = document.scrollingElement || document.documentElement;
+          if (rollEnabled && !document.hidden && sc && now >= userActiveUntil) {
+            const maxSc = sc.scrollHeight - sc.clientHeight;
+            if (maxSc > 10) {
+              if (Math.abs(sc.scrollTop - Math.round(rollFloat)) > 6) rollFloat = sc.scrollTop;
+              if (now >= pauseUntil) {
+                const spd = rollDir > 0 ? 20 : 34; // xuống chậm rãi dễ đọc hầm, lên êm ái
+                rollFloat += rollDir * spd * dt;
+                if (rollDir > 0 && rollFloat >= maxSc) {
+                  rollFloat = maxSc;
+                  sc.scrollTop = Math.round(maxSc);
+                  rollDir = -1;
+                  pauseUntil = now + 4200; // dừng 4.2s ở đáy để đọc trọn các hầm HOLD 01..09
+                } else if (rollDir < 0 && rollFloat <= 0) {
+                  rollFloat = 0;
+                  sc.scrollTop = 0;
+                  rollDir = 1;
+                  pauseUntil = now + 4800; // dừng 4.8s ở trên để ngắm mô hình 3D đang tự xoay chậm
+                } else {
+                  sc.scrollTop = Math.round(rollFloat);
+                }
+              }
+            } else {
+              rollFloat = 0;
+              rollDir = 1;
+            }
+          }
+          requestAnimationFrame(tickRoll);
+        };
+        requestAnimationFrame(tickRoll);
+      }
+
+      // (2) Gửi tín hiệu tương tác nhẹ lên Hub (phục vụ bộ đếm tự quay lại 3D sau 30s)
+      let lastPing = 0;
+      const pingParent = () => {
+        const t = Date.now();
+        if (t - lastPing < 1200) return;
+        lastPing = t;
+        try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'CHP_USER_ACTIVITY', from: 'HOLD_3D' }, '*'); } catch (_) {}
+      };
+      ['pointerdown', 'wheel', 'touchstart', 'keydown'].forEach(ev => window.addEventListener(ev, pingParent, { passive: true }));
     })();
   </script>
 </body>
