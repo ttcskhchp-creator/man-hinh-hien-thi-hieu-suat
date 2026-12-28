@@ -57,7 +57,8 @@
     max_truck_wait_gap_min: 20.0, hold_shift_gap_min: 10.0,
     vessel_rest_gap_min: 30.0, ongoing_rest_cap_hr: 24.0,
     truck_min_cycle_min: 3.0, truck_max_cycle_min: 45.0,
-    truck_slow_min: 20.0, truck_dual_max_min: 25.0
+    truck_slow_min: 20.0, truck_dual_max_min: 25.0,
+    truck_twin20_max_min: 3.5
   };
 
   const OPS_BENCHMARKS = {
@@ -81,6 +82,52 @@
     VESSEL_REST_GAP_MIN: 30.0, ONGOING_REST_CAP_HR: 24.0,
     TRUCK_MIN_CYCLE_MIN: 3.0, TRUCK_MAX_CYCLE_MIN: 45.0,
     TRUCK_SLOW_MIN: 20.0, TRUCK_DUAL_MAX_MIN: 25.0,
+    TRUCK_TWIN20_MAX_MIN: 3.5,
+  isTwin20Size(sz) {
+    return /^2/.test(String(sz || '').trim());
+  },
+
+  isTwin20Pair(prev, cur, diffMin, prevWasTwin20Second) {
+    const twinMax = Number(this.TRUCK_TWIN20_MAX_MIN) || 0;
+    if (twinMax <= 0 || prevWasTwin20Second) return false;
+    if (!Number.isFinite(diffMin) || diffMin < 0 || diffMin > twinMax) return false;
+    if (!prev || !cur) return false;
+    const p20 = (prev.is20 !== undefined) ? Boolean(prev.is20) : this.isTwin20Size(prev.size || prev.iso);
+    const c20 = (cur.is20 !== undefined) ? Boolean(cur.is20) : this.isTwin20Size(cur.size || cur.iso);
+    if (!p20 || !c20) return false;
+    const pIo = String(prev.ioTag || prev.io || '').toUpperCase();
+    const cIo = String(cur.ioTag || cur.io || '').toUpperCase();
+    if (pIo && cIo && pIo !== cIo) return false;
+    const pCr = String(prev.craneId || prev.crane || '').trim().toUpperCase();
+    const cCr = String(cur.craneId || cur.crane || '').trim().toUpperCase();
+    if (pCr && cCr && pCr !== cCr) return false;
+    return true;
+  },
+
+  extractTruckCycles(events) {
+    const arr = Array.isArray(events) ? events.slice() : [];
+    const norm = arr.map(x => (typeof x === 'number' ? { ts: x } : x)).filter(x => x && Number(x.ts) > 0);
+    norm.sort((a, b) => a.ts - b.ts);
+    const cycles = [];
+    let twin20Pairs = 0;
+    let prevWasTwin20Second = false;
+    for (let k = 1; k < norm.length; k++) {
+      const prev = norm[k - 1];
+      const cur = norm[k];
+      const diffMin = (cur.ts - prev.ts) / 60000;
+      if (diffMin < 0) continue;
+      if (this.isTwin20Pair(prev, cur, diffMin, prevWasTwin20Second)) {
+        prevWasTwin20Second = true;
+        twin20Pairs++;
+        continue;
+      }
+      prevWasTwin20Second = false;
+      if (diffMin >= this.TRUCK_MIN_CYCLE_MIN && diffMin <= this.TRUCK_MAX_CYCLE_MIN) {
+        cycles.push(diffMin);
+      }
+    }
+    return { cycles, twin20Pairs };
+  },
 
     _clamp(v, min, max, fb) {
       const n = parseFloat(v);
@@ -174,6 +221,7 @@
       this.TRUCK_MAX_CYCLE_MIN = this._clamp(cfg.truck_max_cycle_min, 20, 120, d.truck_max_cycle_min);
       this.TRUCK_SLOW_MIN = this._clamp(cfg.truck_slow_min, 8, 60, d.truck_slow_min);
       this.TRUCK_DUAL_MAX_MIN = this._clamp(cfg.truck_dual_max_min, 10, 60, d.truck_dual_max_min);
+      this.TRUCK_TWIN20_MAX_MIN = this._clamp(cfg.truck_twin20_max_min, 0, 10, d.truck_twin20_max_min);
       if (cfg.updated_at) this.updatedAt = String(cfg.updated_at);
       this.recalcDerived();
     },
@@ -206,6 +254,7 @@
         truck_max_cycle_min: this.TRUCK_MAX_CYCLE_MIN,
         truck_slow_min: this.TRUCK_SLOW_MIN,
         truck_dual_max_min: this.TRUCK_DUAL_MAX_MIN,
+        truck_twin20_max_min: this.TRUCK_TWIN20_MAX_MIN,
         updated_at: this.updatedAt || ''
       };
     },
@@ -642,7 +691,7 @@
           truckMap.set(tid, tRec);
         }
         tRec.trips += 1;
-        tRec.timestamps.push(ts);
+        tRec.timestamps.push({ ts, is20: OPS_BENCHMARKS.isTwin20Size(r.size || r.iso), io: isExp ? 'EXP' : 'IMP', crane: cid });
         if (ts >= tRec.last_done_ms) {
           tRec.last_done_ms = ts;
           if (cid) tRec.last_crane = cid;
@@ -728,15 +777,13 @@
     const allTractorCycles = [];
     const byTruck = [];
     for (const t of truckMap.values()) {
-      t.timestamps.sort((a, b) => a - b);
-      const cycs = [];
-      for (let k = 1; k < t.timestamps.length; k++) {
-        const d = (t.timestamps[k] - t.timestamps[k - 1]) / 60000;
-        if (d >= OPS_BENCHMARKS.TRUCK_MIN_CYCLE_MIN && d <= OPS_BENCHMARKS.TRUCK_MAX_CYCLE_MIN) { cycs.push(d); allTractorCycles.push(d); }
-      }
+      const { cycles: cycs, twin20Pairs } = OPS_BENCHMARKS.extractTruckCycles(t.timestamps);
+      cycs.forEach(d => allTractorCycles.push(d));
       byTruck.push({
         truck_id: t.truck_id,
         trips: t.trips,
+        twin20_pairs: twin20Pairs,
+        physical_trips: Math.max(0, t.trips - twin20Pairs),
         sample_cycles: cycs.length,
         avg_cycle_min: cycs.length ? Number((cycs.reduce((a, b) => a + b, 0) / cycs.length).toFixed(1)) : null,
         last_crane: t.last_crane,
@@ -1414,7 +1461,7 @@
     const trucks = [];
     const truckTrips = [];
     const allTruckCycles = [];
-    let fleetTruckTrips = 0, fleetTruckSla15 = 0, fleetTruckSlow20 = 0, fleetDualCount = 0, fleetDualEligible = 0;
+    let fleetTruckTrips = 0, fleetTruckSla15 = 0, fleetTruckSlow20 = 0, fleetDualCount = 0, fleetDualEligible = 0, fleetTwin20Pairs = 0;
 
     for (const tid of Array.from(truckEventsMap.keys()).sort()) {
       const t = truckEventsMap.get(tid);
@@ -1423,13 +1470,16 @@
       const lastMs = t.events[t.events.length - 1]?.ts || 0;
 
       const cycles = []; const impCycles = [], expCycles = []; let impSla15 = 0, expSla15 = 0, impSlow20 = 0, expSlow20 = 0;
-      let sla15 = 0, slow20 = 0, longGaps = 0, shortNoise = 0, dualCnt = 0, dualElig = 0;
+      let sla15 = 0, slow20 = 0, longGaps = 0, shortNoise = 0, twin20Pairs = 0, dualCnt = 0, dualElig = 0;
+      let prevWasTwin20Second = false;
 
       for (let k = 1; k < t.events.length; k++) {
         const prev = t.events[k - 1];
         const cur = t.events[k];
         const diffMin = (cur.ts - prev.ts) / 60000;
-        if (diffMin <= 0) continue;
+        if (diffMin < 0) continue;
+        const isTwin20 = OPS_BENCHMARKS.isTwin20Pair(prev, cur, diffMin, prevWasTwin20Second);
+        if (diffMin === 0 && !isTwin20) { prevWasTwin20Second = false; continue; }
         cur.ref.prevTruckDiffMin = roundNum(diffMin, 1);
 
         const tRule = OPS_BENCHMARKS.getTruckRule(cur.ioTag);
@@ -1440,25 +1490,34 @@
         const dualLim = OPS_BENCHMARKS.TRUCK_DUAL_MAX_MIN;
         let kind = 'HỢP_LỆ';
         let isDual = false;
-        if (diffMin < minC) {
-          shortNoise++;
-          kind = `NHIỄU_<${minC}P`;
-        } else if (diffMin <= maxC) {
-          cycles.push(diffMin);
-          allTruckCycles.push(diffMin);
-          if (cur.ioTag === 'EXP') { expCycles.push(diffMin); if (diffMin <= slaLim) expSla15++; if (diffMin > slowLim) expSlow20++; } else { impCycles.push(diffMin); if (diffMin <= slaLim) impSla15++; if (diffMin > slowLim) impSlow20++; }
-          if (diffMin <= slaLim) sla15++;
-          if (diffMin > slowLim) { slow20++; kind = `CHẬM_>${slowLim}P`; }
-          if (diffMin <= dualLim) {
-            dualElig++;
-            if (prev.ioTag !== cur.ioTag) {
-              dualCnt++;
-              isDual = true;
-            }
-          }
+        let isValid = false;
+        if (isTwin20) {
+          prevWasTwin20Second = true;
+          twin20Pairs++;
+          kind = "KẸP_ĐÔI_2×20'";
         } else {
-          longGaps++;
-          kind = `NGHỈ_CA_>${maxC}P`;
+          prevWasTwin20Second = false;
+          if (diffMin < minC) {
+            shortNoise++;
+            kind = `NHIỄU_<${minC}P`;
+          } else if (diffMin <= maxC) {
+            isValid = true;
+            cycles.push(diffMin);
+            allTruckCycles.push(diffMin);
+            if (cur.ioTag === 'EXP') { expCycles.push(diffMin); if (diffMin <= slaLim) expSla15++; if (diffMin > slowLim) expSlow20++; } else { impCycles.push(diffMin); if (diffMin <= slaLim) impSla15++; if (diffMin > slowLim) impSlow20++; }
+            if (diffMin <= slaLim) sla15++;
+            if (diffMin > slowLim) { slow20++; kind = `CHẬM_>${slowLim}P`; }
+            if (diffMin <= dualLim) {
+              dualElig++;
+              if (prev.ioTag !== cur.ioTag) {
+                dualCnt++;
+                isDual = true;
+              }
+            }
+          } else {
+            longGaps++;
+            kind = `NGHỈ_CA_>${maxC}P`;
+          }
         }
 
         truckTrips.push({
@@ -1470,16 +1529,19 @@
           prevCrane: prev.craneId || '—',
           curCrane: cur.craneId || '—',
           prevCntr: prev.cntr,
+          prevSize: prev.size || '',
           cntr: cur.cntr,
+          size: cur.size || '',
           pos: cur.pos || '—',
           prevIo: prev.ioTag,
           curIo: cur.ioTag,
           isDual,
+          isTwin20,
           kind,
-          isSlow: diffMin > slowLim && diffMin <= maxC,
-          isOver15: diffMin > slaLim && diffMin <= maxC,
-          isSla15: diffMin >= minC && diffMin <= slaLim,
-          isValid: diffMin >= minC && diffMin <= maxC
+          isSlow: isValid && diffMin > slowLim,
+          isOver15: isValid && diffMin > slaLim,
+          isSla15: isValid && diffMin <= slaLim,
+          isValid
         });
       }
 
@@ -1507,6 +1569,7 @@
       fleetTruckSlow20 += slow20;
       fleetDualCount += dualCnt;
       fleetDualEligible += dualElig;
+      fleetTwin20Pairs += twin20Pairs;
 
       trucks.push({
         truckId: tid,
@@ -1524,6 +1587,9 @@
         p90ToMed,
         sla15Pct,
         slow20,
+        shortNoise,
+        twin20Pairs,
+        physicalTrips: Math.max(0, t.trips - twin20Pairs),
         longGaps,
         dualCnt,
         dualPct,
@@ -1674,7 +1740,9 @@
         truckSla15Pct: allTruckCycles.length ? roundNum((fleetTruckSla15 / allTruckCycles.length) * 100, 1) : null,
         truckSlowOver20: fleetTruckSlow20,
         dualCycleCount: fleetDualCount,
-        dualCyclePct: fleetDualEligible ? roundNum((fleetDualCount / fleetDualEligible) * 100, 1) : 0
+        dualCyclePct: fleetDualEligible ? roundNum((fleetDualCount / fleetDualEligible) * 100, 1) : 0,
+        twin20Pairs: fleetTwin20Pairs,
+        physicalTrips: Math.max(0, fleetTruckTrips - fleetTwin20Pairs)
       }
     };
   }
@@ -2337,6 +2405,8 @@
           { k: 'SLOW20', l: `>${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p (${rows.filter(x => x.isSlow).length})` },
           { k: 'OVER15', l: `Vượt SLA (${rows.filter(x => x.isOver15).length})` },
           { k: 'DUAL', l: `Dual (${rows.filter(x => x.isDual).length})` },
+          { k: 'TWIN20', l: `🔗 Kẹp đôi 2×20' (${rows.filter(x => x.isTwin20).length})` },
+          { k: 'NOISE', l: `Nhiễu/Nghỉ (${rows.filter(x => !x.isValid && !x.isTwin20).length})` },
           { k: 'ALL', l: `Tất cả (${rows.length})` }
         ];
         currentFiltered = rows.filter(x => {
@@ -2347,12 +2417,14 @@
           if (chip === 'SLOW20' && !x.isSlow) return false;
           if (chip === 'OVER15' && !x.isOver15) return false;
           if (chip === 'DUAL' && !x.isDual) return false;
+          if (chip === 'TWIN20' && !x.isTwin20) return false;
+          if (chip === 'NOISE' && (x.isValid || x.isTwin20)) return false;
           if (q && ![x.truckId, x.cntr, x.prevCntr, x.curCrane, x.prevCrane, x.pos].some(v => String(v || '').toUpperCase().includes(q))) return false;
           return true;
         });
         if (chip === 'GE_P90' || chip === 'SLOW20' || chip === 'OVER15') currentFiltered = [...currentFiltered].sort((a, b) => b.diffMin - a.diffMin);
         tblHtml = `<table class="vog-tbl"><thead><tr><th>#</th><th>Mã Xe</th><th>Số Container</th><th>Vị trí</th><th>Cẩu</th><th>Hướng</th><th>Giờ trước → Hoàn tất</th><th class="vog-num">Vòng (p)</th><th>Loại</th></tr></thead><tbody>${
-          currentFiltered.map((x, i) => `<tr><td>${i + 1}</td><td><b>${escHtml(x.truckId)}</b></td><td><b>${escHtml(x.cntr)}</b></td><td>${escHtml(x.pos)}</td><td>${escHtml(x.prevCrane)} → <b>${escHtml(x.curCrane)}</b></td><td>${x.prevIo}→${x.curIo}</td><td>${fmtClockVn(x.prevTs)} → <b>${fmtClockVn(x.curTs)}</b></td><td class="vog-num" style="font-weight:900;color:${x.isSlow ? '#dc2626' : 'inherit'};">${x.diffMin}p</td><td><span class="vog-pill ${x.isSlow ? 'slow' : 'ok'}">${escHtml(x.kind)}</span></td></tr>`).join('') || '<tr><td colspan="9" style="text-align:center;color:#64748b;">Không có dòng khớp.</td></tr>'
+          currentFiltered.map((x, i) => `<tr><td>${i + 1}</td><td><b>${escHtml(x.truckId)}</b></td><td><b>${escHtml(x.cntr)}</b></td><td>${escHtml(x.pos)}</td><td>${escHtml(x.prevCrane)} → <b>${escHtml(x.curCrane)}</b></td><td>${x.prevIo}→${x.curIo}</td><td>${fmtClockVn(x.prevTs)} → <b>${fmtClockVn(x.curTs)}</b></td><td class="vog-num" style="font-weight:900;color:${x.isSlow ? '#dc2626' : 'inherit'};">${x.diffMin}p</td><td><span class="vog-pill ${x.isTwin20 ? 'dual' : (x.isSlow ? 'slow' : (x.isValid ? 'ok' : 'warn'))}">${escHtml(x.kind)}</span></td></tr>`).join('') || '<tr><td colspan="9" style="text-align:center;color:#64748b;">Không có dòng khớp.</td></tr>'
         }</tbody></table>`;
       } else if (mode === 'CRANE_INTERVALS') {
         chips = [
