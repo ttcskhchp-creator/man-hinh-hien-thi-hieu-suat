@@ -51,7 +51,7 @@
     hard_imp_min: 5.0, hard_exp_min: 10.0,
     hard_row_from: 11, hard_deck_tier_min: 4,
     low_qc_ids: 'QC05,QC06',
-    qc_leg_span_m: 25.0, tk_leg_span_m: 16.0, tk_slew_offset_m: 14.0, hatch_cover_gap_min: 6.0, crane_leg_widths: '',
+    qc_leg_span_m: 25.0, tk_leg_span_m: 16.0, tk_slew_offset_m: 14.0, tk_shared_hold_max_row: 6, tk_adj_offset_max_row: 8, tk_free_max_row: 9, hatch_cover_gap_min: 6.0, crane_leg_widths: '',
     truck_imp_mph: 4.5, truck_exp_mph: 4.0,
     wait_tolerance_min: 1.3, stall_gap_min: 5.0,
     max_truck_wait_gap_min: 20.0, hold_shift_gap_min: 10.0,
@@ -70,7 +70,7 @@
     HARD_IMP_MPH: 12.0, HARD_EXP_MPH: 6.0,
     HARD_ROW_FROM: 11, HARD_DECK_TIER_MIN: 4,
     LOW_QC_IDS: 'QC05,QC06',
-    QC_LEG_SPAN_M: 25.0, TK_LEG_SPAN_M: 16.0, TK_SLEW_OFFSET_M: 14.0, HATCH_COVER_GAP_MIN: 6.0, CRANE_LEG_WIDTHS_MAP: {},
+    QC_LEG_SPAN_M: 25.0, TK_LEG_SPAN_M: 16.0, TK_SLEW_OFFSET_M: 14.0, TK_SHARED_HOLD_MAX_ROW: 6, TK_ADJ_OFFSET_MAX_ROW: 8, TK_FREE_MAX_ROW: 9, HATCH_COVER_GAP_MIN: 6.0, CRANE_LEG_WIDTHS_MAP: {},
     TRUCK_IMP_MPH: 4.5, TRUCK_EXP_MPH: 4.0,
     QC_IMP_CYCLE_MIN: 2.14, QC_EXP_CYCLE_MIN: 2.31,
     TK_IMP_CYCLE_MIN: 2.40, TK_EXP_CYCLE_MIN: 2.61,
@@ -200,6 +200,9 @@
       this.QC_LEG_SPAN_M = this._clamp(cfg.qc_leg_span_m, 10, 50, d.qc_leg_span_m);
       this.TK_LEG_SPAN_M = this._clamp(cfg.tk_leg_span_m, 6, 40, d.tk_leg_span_m);
       this.TK_SLEW_OFFSET_M = this._clamp(cfg.tk_slew_offset_m, 4, 26, d.tk_slew_offset_m);
+      this.TK_SHARED_HOLD_MAX_ROW = Math.round(this._clamp(cfg.tk_shared_hold_max_row, 4, 8, d.tk_shared_hold_max_row));
+      this.TK_ADJ_OFFSET_MAX_ROW = Math.round(this._clamp(cfg.tk_adj_offset_max_row, 6, 10, d.tk_adj_offset_max_row));
+      this.TK_FREE_MAX_ROW = Math.round(this._clamp(cfg.tk_free_max_row, 6, 12, d.tk_free_max_row));
       this.HATCH_COVER_GAP_MIN = this._clamp(cfg.hatch_cover_gap_min, 3, 20, d.hatch_cover_gap_min);
       this.CRANE_LEG_WIDTHS_MAP = {};
       String(cfg.crane_leg_widths || '').split(/[,;\n]+/).forEach(tok => {
@@ -406,24 +409,33 @@
 
     evaluateBayClearance(bayA, bayB, cidA = '', cidB = '') {
       const a = parseInt(bayA, 10), b = parseInt(bayB, 10);
-      if (isNaN(a) || isNaN(b) || a <= 0 || b <= 0) return { valid: false, sameHold: false, canWorkSimultaneously: true, distM: 999 };
+      const freeMax = this.TK_FREE_MAX_ROW || 9, adjMax = this.TK_ADJ_OFFSET_MAX_ROW || 8, sharedMax = this.TK_SHARED_HOLD_MAX_ROW || 6;
+      if (isNaN(a) || isNaN(b) || a <= 0 || b <= 0) return { valid: false, sameHold: false, canWorkSimultaneously: true, distM: 999, tkReachMode: 'FREE', tkMaxReachRow: freeMax, tkCenterOffsetM: 0, qcProtrudingOdd: false };
       const pitch40 = Math.abs(b - a) / 4;
       const distM = Number((pitch40 * 13.7).toFixed(1));
-      const sameHold = pitch40 < 0.75;
+      const sameHold = ((a % 4 !== 0) && (b % 4 !== 0)) ? (Math.floor((a - 1) / 4) === Math.floor((b - 1) / 4)) : (pitch40 < 0.75);
       const aTk = this.isTkCraneId(cidA), bTk = this.isTkCraneId(cidB);
       const wA = this.getCraneLegWidthM(cidA), wB = this.getCraneLegWidthM(cidB);
       const slewM = this.TK_SLEW_OFFSET_M || 14;
       if (!aTk && !bTk) {
         const req = (wA + wB) / 2;
-        return { valid: true, sameHold, distM, canWorkSimultaneously: !sameHold && distM >= req && (req < 20 || (pitch40 - 1) >= 0.95) };
+        return { valid: true, sameHold, distM, canWorkSimultaneously: !sameHold && distM >= req && (req < 20 || (pitch40 - 1) >= 0.95), tkReachMode: 'FREE', tkMaxReachRow: freeMax, tkCenterOffsetM: 0, qcProtrudingOdd: false };
       }
       if (aTk !== bTk) {
-        const wQc = aTk ? wB : wA, wTk = aTk ? wA : wB;
-        const req = Math.max(wQc / 2, (wQc + wTk) / 2 - slewM);
-        return { valid: true, sameHold, distM, canWorkSimultaneously: !sameHold && distM >= req };
+        const wQc = aTk ? wB : wA, wTk = aTk ? wA : wB, qcBay = aTk ? b : a;
+        const halfSum = Number(((wQc + wTk) / 2).toFixed(1));
+        const tkCenterOffsetM = Math.max(0, Number((halfSum - distM).toFixed(1)));
+        const qcProtrudingOdd = Boolean((qcBay % 2 === 1) && !sameHold && distM <= (halfSum - 5.5));
+        const req = Number(Math.max(wQc / 2 - 2.5, halfSum - slewM).toFixed(1));
+        if (sameHold) return { valid: true, sameHold: true, distM, canWorkSimultaneously: false, tkReachMode: 'SHARED_HOLD_QC_CENTER', tkMaxReachRow: sharedMax, tkCenterOffsetM, qcProtrudingOdd: false };
+        if (distM < halfSum) {
+          const rMax = (qcProtrudingOdd || tkCenterOffsetM >= 7.0) ? adjMax : Math.min(freeMax, adjMax + 1);
+          return { valid: true, sameHold: false, distM, canWorkSimultaneously: distM >= req, tkReachMode: 'ADJACENT_OFFSET', tkMaxReachRow: rMax, tkCenterOffsetM, qcProtrudingOdd };
+        }
+        return { valid: true, sameHold: false, distM, canWorkSimultaneously: true, tkReachMode: 'FREE', tkMaxReachRow: freeMax, tkCenterOffsetM: 0, qcProtrudingOdd: false };
       }
       const req = Math.max(8, ((wA + wB) / 2) - slewM * 0.65);
-      return { valid: true, sameHold, distM, canWorkSimultaneously: !sameHold && distM >= req };
+      return { valid: true, sameHold, distM, canWorkSimultaneously: !sameHold && distM >= req, tkReachMode: 'FREE', tkMaxReachRow: freeMax, tkCenterOffsetM: 0, qcProtrudingOdd: false };
     },
 
     classifyWaitSubtype(prevIo = '', curIo = '', prevExt = false, curExt = false) {
@@ -1159,7 +1171,7 @@
         const ev = ceTmp.events[i];
         const p6 = OPS_BENCHMARKS.parseBayDeck(ev.pos, deckTierMin);
         if (ev.ts > 0 && p6 && p6.bayNum) {
-          qcTimeline.push({ ts: ev.ts, craneId: cidTmp, isTk: isTkTmp, isHighQc: isHighTmp, bayNum: p6.bayNum, bay: p6.bay, isHard: Boolean(ev.hardInfo?.isHard) });
+          qcTimeline.push({ ts: ev.ts, craneId: cidTmp, isTk: isTkTmp, isHighQc: isHighTmp, bayNum: p6.bayNum, bay: p6.bay, rowFromQuay: Number(ev.hardInfo?.rowFromQuay || 0), deckLevel: Number(ev.hardInfo?.deckLevel || 0), isHard: Boolean(ev.hardInfo?.isHard) });
         }
       }
     }
@@ -1199,11 +1211,16 @@
         const evB = selfBayB ? OPS_BENCHMARKS.evaluateBayClearance(selfBayB, q.bayNum, selfCid, q.craneId) : null;
         const clashA = evA && evA.valid && !evA.canWorkSimultaneously;
         const clashB = evB && evB.valid && !evB.canWorkSimultaneously;
-        if (clashA || clashB) {
-          const minDist = Math.min(clashA ? evA.distM : 999, clashB ? evB.distM : 999);
+        const adjOffA = selfIsTk && !q.isTk && evA && evA.valid && evA.tkReachMode === 'ADJACENT_OFFSET' && (evA.qcProtrudingOdd || evA.tkCenterOffsetM >= 7.0);
+        const adjOffB = selfIsTk && !q.isTk && evB && evB.valid && evB.tkReachMode === 'ADJACENT_OFFSET' && (evB.qcProtrudingOdd || evB.tkCenterOffsetM >= 7.0);
+        if (clashA || clashB || adjOffA || adjOffB) {
+          const minDist = Math.min((clashA || adjOffA) ? evA.distM : 999, (clashB || adjOffB) ? evB.distM : 999);
           const sameHold = Boolean((clashA && evA.sameHold) || (clashB && evB.sameHold));
-          const rec = hits.get(q.craneId) || { craneId: q.craneId, isTk: q.isTk, isHighQc: q.isHighQc, count: 0, hardCount: 0, sameHold: false, minDist: 999, bays: new Set() };
-          rec.count++; if (q.isHard) rec.hardCount++; if (sameHold) rec.sameHold = true; if (minDist < rec.minDist) rec.minDist = minDist; rec.bays.add(q.bay);
+          const actEv = (clashA || adjOffA) ? evA : evB;
+          const tkMaxR = Math.min((clashA || adjOffA) ? (evA.tkMaxReachRow || 9) : 99, (clashB || adjOffB) ? (evB.tkMaxReachRow || 9) : 99);
+          const isQcOnlySwp = Boolean(selfIsTk && !q.isTk && ((q.rowFromQuay > 0 && q.rowFromQuay > tkMaxR) || (q.deckLevel >= 4)));
+          const rec = hits.get(q.craneId) || { craneId: q.craneId, isTk: q.isTk, isHighQc: q.isHighQc, count: 0, hardCount: 0, qcOnlySweepCount: 0, sameHold: false, directClash: false, adjOffset: false, qcProtrudingOdd: false, tkMaxReachRow: 9, minDist: 999, bays: new Set() };
+          rec.count++; if (q.isHard) rec.hardCount++; if (isQcOnlySwp) rec.qcOnlySweepCount++; if (sameHold) rec.sameHold = true; if (clashA || clashB) rec.directClash = true; if (adjOffA || adjOffB) rec.adjOffset = true; if (actEv?.qcProtrudingOdd) rec.qcProtrudingOdd = true; if (tkMaxR < rec.tkMaxReachRow) rec.tkMaxReachRow = tkMaxR; if (minDist < rec.minDist) rec.minDist = minDist; rec.bays.add(q.bay);
           hits.set(q.craneId, rec);
         }
       }
@@ -1221,12 +1238,17 @@
           return { kind: 'NHƯỜNG_KẸP_2_ĐẦU', otherActiveCount, note: `TK bị kẹp giữa ${leftN.craneId} (Bay ${leftN.bay}) & ${rightN.craneId} (Bay ${rightN.bay})` };
         }
       }
-      const validHits = Array.from(hits.values()).filter(rec => selfIsTk ? (rec.sameHold && (rec.hardCount >= 1 || rec.count >= 2)) : (rec.count >= 2 || (rec.sameHold && rec.count >= 1)));
+      const validHits = Array.from(hits.values()).filter(rec => selfIsTk ? (rec.sameHold ? (rec.hardCount >= 1 || rec.qcOnlySweepCount >= 1 || rec.count >= 2) : (rec.directClash ? ((rec.qcProtrudingOdd && rec.count >= 1) || rec.count >= 2) : (rec.adjOffset && rec.qcProtrudingOdd && (rec.qcOnlySweepCount >= 1 || rec.hardCount >= 1 || rec.count >= 3)))) : (rec.count >= 2 || (rec.sameHold && rec.count >= 1)));
       if (!validHits.length) return otherActiveCount > 0 ? { noYield: true, otherActiveCount } : null;
       const top = validHits.sort((a, b) => (b.hardCount - a.hardCount) || (b.sameHold - a.sameHold) || (b.count - a.count))[0];
       const bayList = Array.from(top.bays).sort().slice(0, 3).join(',');
       const kind = top.isTk ? 'NHƯỜNG_CHÂN_TK' : ((selfIsTk || selfIsLow) ? 'NHƯỜNG_QC_RÀ' : 'NHƯỜNG_CHÂN_CẨU');
-      return { kind, otherActiveCount, note: `${top.craneId} làm Bay ${bayList} (${top.count} cont${top.sameHold ? ', cùng hầm' : `, cách ${top.minDist}m`})` };
+      const noteTxt = (selfIsTk && !top.isTk)
+        ? (top.sameHold
+            ? `${top.craneId} làm chung hầm Bay ${bayList} (${top.count} cont — TK chỉ với Row ≤${top.tkMaxReachRow} phía bờ, nhường QC rà Row ${top.tkMaxReachRow + 1}+)`
+            : `${top.craneId} làm ${top.qcProtrudingOdd ? 'bay lẻ sát vách ' : ''}Bay ${bayList} nhô chân sang hầm bên (${top.count} cont, cách ${top.minDist}m — TK lệch tâm chỉ với Row ≤${top.tkMaxReachRow})`)
+        : `${top.craneId} làm Bay ${bayList} (${top.count} cont${top.sameHold ? ', cùng hầm' : `, cách ${top.minDist}m`})`;
+      return { kind, otherActiveCount, note: noteTxt };
     };
 
     // 1. Cẩu bờ (QC/TK) + Vị trí khó + Nhịp dừng giải trình (Nhường chân cẩu)

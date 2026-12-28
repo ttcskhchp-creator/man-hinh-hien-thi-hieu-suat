@@ -3251,7 +3251,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
     hard_imp_min: 5.0, hard_exp_min: 10.0,
     hard_row_from: 11, hard_deck_tier_min: 4,
     low_qc_ids: 'QC05,QC06',
-    qc_leg_span_m: 25.0, tk_leg_span_m: 16.0, tk_slew_offset_m: 14.0, hatch_cover_gap_min: 6.0, crane_leg_widths: '',
+    qc_leg_span_m: 25.0, tk_leg_span_m: 16.0, tk_slew_offset_m: 14.0, tk_shared_hold_max_row: 6, tk_adj_offset_max_row: 8, tk_free_max_row: 9, hatch_cover_gap_min: 6.0, crane_leg_widths: '',
     truck_imp_mph: 6.0, truck_exp_mph: 5.0,
     wait_tolerance_min: 1.5, stall_gap_min: 5.0,
     max_truck_wait_gap_min: 15.0, hold_shift_gap_min: 10.0,
@@ -3275,7 +3275,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
     HARD_IMP_MPH: 12.0, HARD_EXP_MPH: 6.0,
     HARD_ROW_FROM: 11, HARD_DECK_TIER_MIN: 4,
     LOW_QC_IDS: 'QC05,QC06',
-    QC_LEG_SPAN_M: 25.0, TK_LEG_SPAN_M: 16.0, TK_SLEW_OFFSET_M: 14.0, HATCH_COVER_GAP_MIN: 6.0,
+    QC_LEG_SPAN_M: 25.0, TK_LEG_SPAN_M: 16.0, TK_SLEW_OFFSET_M: 14.0, TK_SHARED_HOLD_MAX_ROW: 6, TK_ADJ_OFFSET_MAX_ROW: 8, TK_FREE_MAX_ROW: 9, HATCH_COVER_GAP_MIN: 6.0,
     CRANE_LEG_WIDTHS_STR: '', CRANE_LEG_WIDTHS_MAP: {},
     TRUCK_IMP_MPH: 6.0, TRUCK_EXP_MPH: 5.0,
     QC_IMP_CYCLE_MIN: 2.50, QC_EXP_CYCLE_MIN: 2.73,
@@ -3345,7 +3345,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       return [
         this.QC_IMP_MPH, this.QC_EXP_MPH, this.TK_IMP_MPH, this.TK_EXP_MPH,
         this.HARD_IMP_MIN, this.HARD_EXP_MIN, this.HARD_ROW_FROM, this.HARD_DECK_TIER_MIN,
-        this.LOW_QC_IDS, this.QC_LEG_SPAN_M, this.TK_LEG_SPAN_M, this.TK_SLEW_OFFSET_M,
+        this.LOW_QC_IDS, this.QC_LEG_SPAN_M, this.TK_LEG_SPAN_M, this.TK_SLEW_OFFSET_M, this.TK_SHARED_HOLD_MAX_ROW, this.TK_ADJ_OFFSET_MAX_ROW, this.TK_FREE_MAX_ROW,
         this.HATCH_COVER_GAP_MIN, this.CRANE_LEG_WIDTHS_STR,
         this.TRUCK_IMP_MPH, this.TRUCK_EXP_MPH,
         this.WAIT_TOLERANCE_MIN, this.STALL_GAP_MIN, this.MAX_TRUCK_WAIT_GAP_MIN,
@@ -3379,7 +3379,10 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         && eq(pick('truck_max_cycle_min', 'truckMaxCycleMin'), this.TRUCK_MAX_CYCLE_MIN)
         && eq(pick('truck_slow_min', 'truckSlowMin'), this.TRUCK_SLOW_MIN)
         && eq(pick('truck_dual_max_min', 'truckDualMaxMin'), this.TRUCK_DUAL_MAX_MIN)
-        && eq(pick('truck_twin20_max_min', 'truckTwin20MaxMin'), this.TRUCK_TWIN20_MAX_MIN);
+        && eq(pick('truck_twin20_max_min', 'truckTwin20MaxMin'), this.TRUCK_TWIN20_MAX_MIN)
+        && eq(pick('tk_shared_hold_max_row', 'tkSharedHoldMaxRow') ?? this.TK_SHARED_HOLD_MAX_ROW, this.TK_SHARED_HOLD_MAX_ROW)
+        && eq(pick('tk_adj_offset_max_row', 'tkAdjOffsetMaxRow') ?? this.TK_ADJ_OFFSET_MAX_ROW, this.TK_ADJ_OFFSET_MAX_ROW)
+        && eq(pick('tk_free_max_row', 'tkFreeMaxRow') ?? this.TK_FREE_MAX_ROW, this.TK_FREE_MAX_ROW);
     },
 
     normalizeCraneId(cid) {
@@ -3446,6 +3449,9 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       this.QC_LEG_SPAN_M = this._clamp(p('qc_leg_span_m', 'qcLegSpanM'), 10, 50, d.qc_leg_span_m);
       this.TK_LEG_SPAN_M = this._clamp(p('tk_leg_span_m', 'tkLegSpanM'), 6, 40, d.tk_leg_span_m);
       this.TK_SLEW_OFFSET_M = this._clamp(p('tk_slew_offset_m', 'tkSlewOffsetM'), 4, 26, d.tk_slew_offset_m);
+      this.TK_SHARED_HOLD_MAX_ROW = Math.round(this._clamp(p('tk_shared_hold_max_row', 'tkSharedHoldMaxRow'), 4, 8, d.tk_shared_hold_max_row));
+      this.TK_ADJ_OFFSET_MAX_ROW = Math.round(this._clamp(p('tk_adj_offset_max_row', 'tkAdjOffsetMaxRow'), 6, 10, d.tk_adj_offset_max_row));
+      this.TK_FREE_MAX_ROW = Math.round(this._clamp(p('tk_free_max_row', 'tkFreeMaxRow'), 6, 12, d.tk_free_max_row));
       this.HATCH_COVER_GAP_MIN = this._clamp(p('hatch_cover_gap_min', 'hatchCoverGapMin'), 3, 20, d.hatch_cover_gap_min);
       const rawLegW = p('crane_leg_widths', 'craneLegWidths');
       this.CRANE_LEG_WIDTHS_MAP = {};
@@ -3512,7 +3518,10 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         truck_slow_min: this.TRUCK_SLOW_MIN,
         truck_dual_max_min: this.TRUCK_DUAL_MAX_MIN,
         truck_twin20_max_min: this.TRUCK_TWIN20_MAX_MIN,
-        qc_leg_span_m: QC_LEG_SPAN_M,
+        qc_leg_span_m: this.QC_LEG_SPAN_M || QC_LEG_SPAN_M,
+        tk_shared_hold_max_row: this.TK_SHARED_HOLD_MAX_ROW,
+        tk_adj_offset_max_row: this.TK_ADJ_OFFSET_MAX_ROW,
+        tk_free_max_row: this.TK_FREE_MAX_ROW,
         updated_at: this.updatedAt || ''
       };
     },
@@ -3603,14 +3612,17 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
 
     evaluateBayClearance(bayA, bayB, craneIdA = '', craneIdB = '') {
       const a = parseInt(bayA, 10), b = parseInt(bayB, 10);
+      const freeMaxRow = this.TK_FREE_MAX_ROW || 9;
+      const adjMaxRow = this.TK_ADJ_OFFSET_MAX_ROW || 8;
+      const sharedMaxRow = this.TK_SHARED_HOLD_MAX_ROW || 6;
       if (isNaN(a) || isNaN(b) || a <= 0 || b <= 0) {
-        return { valid: false, pairType: 'QC_QC', requiredDistM: this.QC_LEG_SPAN_M || QC_LEG_SPAN_M, deltaBay: 0, pitch40: 0, empty40: 0, distM: 999, sameHold: false, canWorkSimultaneously: true };
+        return { valid: false, pairType: 'QC_QC', requiredDistM: this.QC_LEG_SPAN_M || QC_LEG_SPAN_M, deltaBay: 0, pitch40: 0, empty40: 0, distM: 999, sameHold: false, canWorkSimultaneously: true, tkReachMode: 'FREE', tkMaxReachRow: freeMaxRow, tkCenterOffsetM: 0, qcProtrudingOdd: false };
       }
       const deltaBay = Math.abs(b - a);
       const pitch40 = deltaBay / 4;
       const empty40 = Math.max(0, Number((pitch40 - 1).toFixed(2)));
       const distM = Number((pitch40 * BAY_40_PITCH_M).toFixed(1));
-      const sameHold = pitch40 < 0.75;
+      const sameHold = ((a % 4 !== 0) && (b % 4 !== 0)) ? (Math.floor((a - 1) / 4) === Math.floor((b - 1) / 4)) : (pitch40 < 0.75);
       const aIsTk = craneIdA ? this.isTkCraneId(craneIdA) : false;
       const bIsTk = craneIdB ? this.isTkCraneId(craneIdB) : false;
       const pairType = (!aIsTk && !bIsTk) ? 'QC_QC' : ((aIsTk && bIsTk) ? 'TK_TK' : 'QC_TK');
@@ -3618,17 +3630,30 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       const slewM = this.TK_SLEW_OFFSET_M || 14.0;
       let requiredDistM = Number(((wA + wB) / 2).toFixed(1));
       let canWorkSimultaneously = false;
+      let tkReachMode = 'FREE', tkMaxReachRow = freeMaxRow, tkCenterOffsetM = 0, qcProtrudingOdd = false;
       if (pairType === 'QC_QC') {
         canWorkSimultaneously = (!sameHold) && (distM >= requiredDistM) && (requiredDistM < 20 || empty40 >= 0.95);
       } else if (pairType === 'QC_TK') {
         const wQc = aIsTk ? wB : wA, wTk = aIsTk ? wA : wB;
-        requiredDistM = Number(Math.max(wQc / 2, (wQc + wTk) / 2 - slewM).toFixed(1));
-        canWorkSimultaneously = (!sameHold) && (distM >= requiredDistM);
+        const qcBay = aIsTk ? b : a;
+        const halfSum = Number(((wQc + wTk) / 2).toFixed(1));
+        tkCenterOffsetM = Math.max(0, Number((halfSum - distM).toFixed(1)));
+        qcProtrudingOdd = Boolean((qcBay % 2 === 1) && !sameHold && distM <= (halfSum - 5.5));
+        requiredDistM = Number(Math.max(wQc / 2 - 2.5, halfSum - slewM).toFixed(1));
+        if (sameHold) {
+          tkReachMode = 'SHARED_HOLD_QC_CENTER'; tkMaxReachRow = sharedMaxRow; canWorkSimultaneously = false;
+        } else if (distM < halfSum) {
+          tkReachMode = 'ADJACENT_OFFSET';
+          tkMaxReachRow = (qcProtrudingOdd || tkCenterOffsetM >= 7.0) ? adjMaxRow : Math.min(freeMaxRow, adjMaxRow + 1);
+          canWorkSimultaneously = distM >= requiredDistM;
+        } else {
+          tkReachMode = 'FREE'; tkMaxReachRow = freeMaxRow; canWorkSimultaneously = true;
+        }
       } else {
         requiredDistM = Number(Math.max(8.0, ((wA + wB) / 2) - slewM * 0.65).toFixed(1));
         canWorkSimultaneously = (!sameHold) && (distM >= requiredDistM);
       }
-      return { valid: true, pairType, requiredDistM, deltaBay, pitch40: Number(pitch40.toFixed(2)), empty40, distM, sameHold, canWorkSimultaneously };
+      return { valid: true, pairType, requiredDistM, deltaBay, pitch40: Number(pitch40.toFixed(2)), empty40, distM, sameHold, canWorkSimultaneously, tkReachMode, tkMaxReachRow, tkCenterOffsetM, qcProtrudingOdd };
     },
 
     getHardRule(ioDir = '') {
@@ -4733,6 +4758,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         if (ev.ts > 0 && p6 && p6.bayNum) {
           qcTimeline.push({
             ts: ev.ts, craneId: cidTmp, isTk: isTkTmp, isHighQc: isHighTmp, bayNum: p6.bayNum, bay: p6.bay,
+            rowFromQuay: Number(ev.hardInfo?.rowFromQuay || 0), deckLevel: Number(ev.hardInfo?.deckLevel || 0),
             isHard: Boolean(ev.hardInfo?.isHard),
             isSharedSweepBay: Boolean(ev.hardInfo?.isSharedSweepBay),
             allowMin: Number(ev.hardInfo?.allowMin || (ev.ioTag === 'EXP' ? OPS_BENCHMARKS.QC_EXP_CYCLE_MIN : OPS_BENCHMARKS.QC_IMP_CYCLE_MIN))
@@ -4777,18 +4803,29 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         const evB = selfBayB ? OPS_BENCHMARKS.evaluateBayClearance(selfBayB, q.bayNum, selfCid, q.craneId) : null;
         const clashA = evA && evA.valid && !evA.canWorkSimultaneously;
         const clashB = evB && evB.valid && !evB.canWorkSimultaneously;
-        if (clashA || clashB) {
-          const minDist = Math.min(clashA ? evA.distM : 999, clashB ? evB.distM : 999);
-          const reqDist = Math.max(clashA ? (evA.requiredDistM || 0) : 0, clashB ? (evB.requiredDistM || 0) : 0);
+        const adjOffA = selfIsTk && !q.isTk && evA && evA.valid && evA.tkReachMode === 'ADJACENT_OFFSET' && (evA.qcProtrudingOdd || evA.tkCenterOffsetM >= 7.0);
+        const adjOffB = selfIsTk && !q.isTk && evB && evB.valid && evB.tkReachMode === 'ADJACENT_OFFSET' && (evB.qcProtrudingOdd || evB.tkCenterOffsetM >= 7.0);
+        if (clashA || clashB || adjOffA || adjOffB) {
+          const minDist = Math.min((clashA || adjOffA) ? evA.distM : 999, (clashB || adjOffB) ? evB.distM : 999);
+          const reqDist = Math.max((clashA || adjOffA) ? (evA.requiredDistM || 0) : 0, (clashB || adjOffB) ? (evB.requiredDistM || 0) : 0);
           const sameHold = Boolean((clashA && evA.sameHold) || (clashB && evB.sameHold));
+          const actEv = (clashA || adjOffA) ? evA : evB;
+          const tkMaxR = Math.min((clashA || adjOffA) ? (evA.tkMaxReachRow || 9) : 99, (clashB || adjOffB) ? (evB.tkMaxReachRow || 9) : 99);
+          const isQcOnlySwp = Boolean(selfIsTk && !q.isTk && ((q.rowFromQuay > 0 && q.rowFromQuay > tkMaxR) || (q.deckLevel >= 4)));
           const rec = hits.get(q.craneId) || {
-            craneId: q.craneId, isTk: q.isTk, isHighQc: q.isHighQc, count: 0, hardCount: 0, sharedSweepCount: 0,
-            hardAllowSum: 0, sameHold: false, minDist: 999, reqDist: 0, minHitTs: q.ts, maxHitTs: q.ts, bays: new Set()
+            craneId: q.craneId, isTk: q.isTk, isHighQc: q.isHighQc, count: 0, hardCount: 0, sharedSweepCount: 0, qcOnlySweepCount: 0,
+            hardAllowSum: 0, sameHold: false, directClash: false, adjOffset: false, qcProtrudingOdd: false, tkMaxReachRow: 9,
+            minDist: 999, reqDist: 0, minHitTs: q.ts, maxHitTs: q.ts, bays: new Set()
           };
           rec.count++;
           if (q.isHard) { rec.hardCount++; rec.hardAllowSum += (q.allowMin || 5); }
           if (q.isSharedSweepBay) rec.sharedSweepCount++;
+          if (isQcOnlySwp) rec.qcOnlySweepCount++;
           if (sameHold) rec.sameHold = true;
+          if (clashA || clashB) rec.directClash = true;
+          if (adjOffA || adjOffB) rec.adjOffset = true;
+          if (actEv?.qcProtrudingOdd) rec.qcProtrudingOdd = true;
+          if (tkMaxR < rec.tkMaxReachRow) rec.tkMaxReachRow = tkMaxR;
           if (minDist < rec.minDist) rec.minDist = minDist;
           if (reqDist > rec.reqDist) rec.reqDist = reqDist;
           if (q.ts < rec.minHitTs) rec.minHitTs = q.ts;
@@ -4820,7 +4857,12 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         }
       }
       const validHits = Array.from(hits.values()).filter(rec => {
-        if (selfIsTk) return rec.sameHold && (rec.hardCount >= 1 || rec.sharedSweepCount >= 1 || rec.count >= 2);
+        if (selfIsTk) {
+          if (rec.sameHold) return (rec.hardCount >= 1 || rec.sharedSweepCount >= 1 || rec.qcOnlySweepCount >= 1 || rec.count >= 2);
+          if (rec.directClash) return (rec.qcProtrudingOdd && rec.count >= 1) || rec.count >= 2;
+          if (rec.adjOffset) return rec.qcProtrudingOdd && (rec.qcOnlySweepCount >= 1 || rec.hardCount >= 1 || rec.count >= 3);
+          return false;
+        }
         if (selfIsLow) return (rec.isHighQc && (rec.hardCount >= 1 || rec.sharedSweepCount >= 1 || rec.sameHold)) || rec.count >= 2;
         return rec.count >= 2 || (rec.sameHold && (rec.hardCount >= 1 || rec.count >= 1));
       });
@@ -4847,7 +4889,11 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       return {
         kind, qcId: top.craneId, yieldMin, restMin: isFullYield ? 0 : restMin, isFullYield,
         ovStartTs: occStartMs, ovEndTs: occEndMs, otherActiveCount,
-        note: `${top.craneId} làm Bay ${bayList} (${top.count} cont${top.sameHold ? ', cùng hầm' : `, cách ${top.minDist}m < ${reqStr}`})`
+        note: (selfIsTk && !top.isTk)
+          ? (top.sameHold
+              ? `${top.craneId} làm chung hầm Bay ${bayList} (${top.count} cont — TK chỉ với Row ≤${top.tkMaxReachRow} phía bờ, nhường QC rà Row ${top.tkMaxReachRow + 1}+)`
+              : `${top.craneId} làm ${top.qcProtrudingOdd ? 'bay lẻ sát vách ' : ''}Bay ${bayList} nhô chân sang hầm bên (${top.count} cont, cách ${top.minDist}m — TK lệch tâm chỉ với Row ≤${top.tkMaxReachRow})`)
+          : `${top.craneId} làm Bay ${bayList} (${top.count} cont${top.sameHold ? ', cùng hầm' : `, cách ${top.minDist}m < ${reqStr}`})`
       };
     };
 
