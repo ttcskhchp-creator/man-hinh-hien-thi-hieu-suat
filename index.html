@@ -14988,10 +14988,15 @@ Hành động này không thể hoàn tác.`)) return;
               waitPct: ar.wait_truck_pct != null ? Number(ar.wait_truck_pct) : null,
               avgShiftTrucks: ar.avg_shift_trucks ?? null,
               trucksPerCrane: ar.trucks_per_crane ?? null,
+              truckMed: ar.truck_med_min ?? null,
+              truckP90: ar.truck_p90_min ?? null,
+              slaPct: ar.truck_sla_pct ?? null,
+              truckSlow20: Number(ar.truck_slow_20 || 0),
+              truckTargetCycleMin: ar.truck_sla_target_min ?? null,
               shiftsCount: Number(ar.shifts_count || 0),
               shifts4Ca: Array.isArray(ar.shifts_4ca) ? ar.shifts_4ca : [],
-              isActiveNow: true,
-              isDone100: Boolean(ar.is_finalized),
+              isActiveNow: !Boolean(ar.is_finalized),
+              isDone100: Boolean(ar.is_finalized) || pct >= 100,
               _fromArchiveFallback: true,
               vesselProductivity: null,
               cranesChart: [],
@@ -15005,7 +15010,7 @@ Hành động này không thể hoàn tác.`)) return;
           slot.vesselObj = fb;
           if (fb.voyage) slot.voyage = fb.voyage;
           if (fb.commercial_voyage) slot.commercial_voyage = fb.commercial_voyage;
-          slot.status = 'WORKING';
+          slot.status = (fb.isDone100 || (fb.pct != null && Number(fb.pct) >= 100)) ? 'CARGO_DONE' : 'WORKING';
           slot.pct = fb.pct ?? slot.pct;
           slot.meta = `${slot.pct ?? 0}% · Net:${fb.netMph || '—'}`;
         }
@@ -22504,12 +22509,25 @@ window.HubShowWall = (() => {
       const k = normK(sl.vessel);
       if (seen.has(k)) return; seen.add(k);
       const pm = movs.find(x => normK(x.vessel_name) === k && /TÂN VŨ|TAN VU/i.test(String(x.terminal || '')));
-      const validPct = (sl.pct != null && Number(sl.pct) > 0) ? Number(sl.pct) : null;
-      out.push({
-        kind: validPct != null ? 'CONT_SLOT' : 'BERTH_ONLY',
-        name: sl.vessel, berth: sl.code || 'TV', pct: validPct, meta: sl.meta || '',
-        loa: pm?.loa || 0, draft: pm?.draft || 0, dwt: pm?.dwt_mt || 0, etb: pm?.etb || '', etd: pm?.etd || ''
-      });
+      const vo = sl.vesselObj || (Array.isArray(s.vesselsRecentDone) ? s.vesselsRecentDone.find(x => x && normK(x.vessel_name) === k) : null);
+      const validPct = (vo && vo.pct != null) ? Number(vo.pct) : ((sl.pct != null && Number(sl.pct) > 0) ? Number(sl.pct) : null);
+      if (vo && vo.tot > 0) {
+        const crCnt = Number(vo.activeCr || (Array.isArray(vo.craneIds) ? vo.craneIds.length : 0) || (Array.isArray(vo.cranesChart) ? vo.cranesChart.length : 0) || 0);
+        out.push({
+          kind: (vo.isDone100 || validPct >= 100) ? 'RECENT_DONE' : 'CONT_LIVE',
+          name: vo.vessel_name || sl.vessel, berth: sl.code || vo.berth || 'TV',
+          pct: validPct ?? 100, done: vo.done, tot: vo.tot,
+          craneCount: crCnt, craneNames: Array.isArray(vo.craneIds) && vo.craneIds.length ? vo.craneIds.join(', ') : '',
+          netMph: vo.netMph, m60: vo.m60, waitPct: vo.waitPct, slaPct: vo.slaPct,
+          loa: pm?.loa || 0, draft: pm?.draft || 0, dwt: pm?.dwt_mt || 0
+        });
+      } else {
+        out.push({
+          kind: validPct != null ? 'CONT_SLOT' : 'BERTH_ONLY',
+          name: sl.vessel, berth: sl.code || 'TV', pct: validPct, meta: sl.meta || '',
+          loa: pm?.loa || 0, draft: pm?.draft || 0, dwt: pm?.dwt_mt || 0, etb: pm?.etb || '', etd: pm?.etd || ''
+        });
+      }
     });
 
     if (!out.length && Array.isArray(s.vesselsRecentDone) && s.vesselsRecentDone.length) {
@@ -24378,14 +24396,82 @@ window.HubShowWall = (() => {
   }
 
   // ---- SCENE 4: CẦU TÂN VŨ & 14 CẨU BỜ (kèm Triều 3 ngày tự đảo) ----
+  const _swSlaHydratingSids = new Set();
   function renderScene4TanVuQuay() {
     const s = HubKpiDashboard.lastSummary || {};
     const bSlotsArr = Array.isArray(s.berthSlots) ? s.berthSlots : [];
     const upSlotsArr = Array.isArray(s.tvUpcomingSlots) ? s.tvUpcomingSlots : [];
-    const vDet = s.vesselsDetailed || [], movs = s.portMovementsAll || [];
+    const vDet = Array.isArray(s.vesselsDetailed) ? s.vesselsDetailed : [];
+    const vRecent = Array.isArray(s.vesselsRecentDone) ? s.vesselsRecentDone : [];
+    const movs = s.portMovementsAll || [];
     const normK = x => String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+    // Gộp tàu đang làm (vesselsDetailed) + tàu ĐÃ XONG 100% nhưng vẫn còn nằm cầu B1–B5 (slot.vesselObj / vesselsRecentDone)
+    const quayVessels = [];
+    const seenQuayKeys = new Set();
+    vDet.forEach(v => {
+      if (!v || !v.vessel_name) return;
+      const k = normK(v.vessel_name);
+      if (seenQuayKeys.has(k)) return;
+      seenQuayKeys.add(k);
+      quayVessels.push(v);
+    });
+    bSlotsArr.forEach(slot => {
+      if (!slot || !slot.vessel || (slot.status !== 'WORKING' && slot.status !== 'CARGO_DONE')) return;
+      const k = normK(slot.vessel);
+      if (seenQuayKeys.has(k)) return;
+      const matched = slot.vesselObj
+        || vRecent.find(x => x && (normK(x.vessel_name) === k || (slot.session_id && x.session_id === slot.session_id)))
+        || null;
+      if (matched) {
+        if (!matched.berth || matched.berth === 'TV') matched.berth = slot.code;
+        seenQuayKeys.add(k);
+        quayVessels.push(matched);
+      }
+    });
+
+    // Tự động nạp bổ sung dữ liệu vòng xe đầu kéo / SLA nếu bản ghi từ Kho Lịch sử chưa có truckMed/slaPct
+    if (window.VesselOpsGateway && typeof window.VesselOpsGateway.fetchSpotlightShiftSummary === 'function') {
+      quayVessels.forEach(v => {
+        if (!v || !v.session_id || (v.slaPct != null && v.truckMed != null)) return;
+        if (_swSlaHydratingSids.has(v.session_id)) return;
+        const cached = window.VesselOpsGateway.getCachedSpotlightShift?.(v.session_id, 'ALL');
+        const applyPack = (pack) => {
+          if (!pack) return false;
+          const fl = pack.fleet || {};
+          v.netMph = pack.netMph ?? v.netMph;
+          v.truckMed = pack.truckMed ?? fl.truckCycle?.med ?? v.truckMed;
+          v.truckP90 = pack.truckP90 ?? fl.truckCycle?.p90 ?? v.truckP90;
+          v.slaPct = pack.slaPct ?? fl.truckSla15Pct ?? v.slaPct;
+          v.truckTargetCycleMin = pack.truckTargetCycleMin ?? fl.truckTargetCycleMin ?? v.truckTargetCycleMin;
+          v.truckSlow20 = Number(fl.truckSlowOver20 ?? v.truckSlow20 ?? 0);
+          v.waitPct = fl.craneWaitPct ?? v.waitPct;
+          v.avgShiftTrucks = fl.avgShiftTrucks ?? fl.truckCount ?? v.avgShiftTrucks;
+          v.trucksPerCrane = fl.trucksPerCrane ?? v.trucksPerCrane;
+          if (Array.isArray(pack.cranes) && pack.cranes.length && !(v.cranesChart && v.cranesChart.length)) {
+            v.cranesChart = pack.cranes;
+          }
+          return true;
+        };
+        if (cached) {
+          applyPack(cached);
+          return;
+        }
+        _swSlaHydratingSids.add(v.session_id);
+        window.VesselOpsGateway.fetchSpotlightShiftSummary(v.session_id, 'ALL', {
+          vesselName: v.vessel_name, berth: v.berth || '', isFinalized: Boolean(v.isDone100 || v.pct >= 100)
+        }).then(pack => {
+          if (applyPack(pack) && st.open && st.sceneIdx === 3) {
+            renderCurrentScene(true);
+          }
+        }).catch(() => {}).finally(() => {
+          setTimeout(() => _swSlaHydratingSids.delete(v.session_id), 45000);
+        });
+      });
+    }
+
     const activeCrMap = new Map();
-    vDet.forEach(v => { (v.cranesChart || []).forEach(c => { const cid = String(c.craneId || c.id || '').toUpperCase(); if (cid) activeCrMap.set(cid, { vsl: v.vessel_name, mph: c.netMph || c.mph || 0 }); }); });
+    quayVessels.forEach(v => { (v.cranesChart || []).forEach(c => { const cid = String(c.craneId || c.id || '').toUpperCase(); if (cid) activeCrMap.set(cid, { vsl: v.vessel_name, mph: c.netMph || c.mph || 0, done100: Boolean(v.isDone100 || v.pct >= 100) }); }); });
     const CRANE_RAIL_14 = ['QC10','QC09','QC08','QC07','QC12','QC11','TK07','TK10','QC06','QC05','TK06','TK05','TK12','TK11'];
     const berthMeta = [
       { id: 'B1', meter: '0 – 196m' }, { id: 'B2', meter: '196 – 392m' }, { id: 'B3', meter: '392 – 588m' },
@@ -24424,7 +24510,7 @@ window.HubShowWall = (() => {
           </div>
         </div>`;
       }
-      const det = vDet.find(x => x.berth === bm.id || normK(x.vessel_name) === normK(slot.vessel)) || null;
+      const det = quayVessels.find(x => x.berth === bm.id || normK(x.vessel_name) === normK(slot.vessel)) || slot.vesselObj || null;
       const pm = movs.find(x => normK(x.vessel_name) === normK(slot.vessel) && /TÂN VŨ|TAN VU/i.test(String(x.terminal || ''))) || null;
       const pct = det ? det.pct : ((slot.pct != null && Number(slot.pct) > 0) ? Number(slot.pct) : null);
 
@@ -24462,10 +24548,15 @@ window.HubShowWall = (() => {
 
     const upcomingList = (s.portMovements || []).filter(mv => mv.status === 'UPCOMING' && String(mv.terminal || '').toUpperCase().includes('TÂN VŨ')).slice(0, 6);
 
+    const bmLiveQuay = s.benchmarks || window.VesselOpsGateway?.getBenchmarks?.() || {};
+    const defTruckSlaMin = Number(bmLiveQuay.truck_exp_min_per_move || bmLiveQuay.truck_sla_target_min || 15);
+    const defTruckSlowMin = Number(bmLiveQuay.truck_slow_min || 20);
+
     const renderTruckSlaCard = (v) => {
       const med = Number(v.truckMed) || 0;
       const p90 = Number(v.truckP90) || 0;
-      const targetMin = Number(v.truckTargetCycleMin) || 12;
+      const targetMin = Number(v.truckTargetCycleMin) || defTruckSlaMin;
+      const isDoneVsl = Boolean(v.isDone100 || (v.pct != null && Number(v.pct) >= 100));
       const sla = v.slaPct != null ? Math.max(0, Math.min(100, Number(v.slaPct))) : null;
       const waitP = v.waitPct != null ? Number(v.waitPct) : null;
       const trucksShift = v.avgShiftTrucks != null ? v.avgShiftTrucks : '—';
@@ -24500,7 +24591,7 @@ window.HubShowWall = (() => {
         </div>
         <div class="sw-truck-main">
           <div class="sw-truck-head">
-            <span class="sw-truck-vsl">🚢 ${escS(v.vessel_name)} <span class="sw-tag ok" style="margin-left:3px;">${escS(v.berth)}</span></span>
+            <span class="sw-truck-vsl">🚢 ${escS(v.vessel_name)} <span class="sw-tag ok" style="margin-left:3px;">${escS(v.berth)}</span>${isDoneVsl ? ' <span class="sw-tag ok" style="font-size:9px;margin-left:2px;">✓ Xong 100%</span>' : ''}</span>
             <span class="sw-tag" style="font-size:10px;">🚛 ${trucksShift} xe/ca${trucksPerCr ? ` · ${trucksPerCr}/cẩu` : ''}</span>
           </div>
           <div class="sw-truck-metrics">
@@ -24536,7 +24627,19 @@ window.HubShowWall = (() => {
       </div>`;
     };
 
-    const avgSlaNum = Number(s.hubSlaPct);
+    const effHubSlaPct = (() => {
+      if (s.hubSlaPct != null && Number.isFinite(Number(s.hubSlaPct))) return Number(s.hubSlaPct);
+      let wNum = 0, wDen = 0;
+      quayVessels.forEach(v => {
+        if (v && v.slaPct != null && Number.isFinite(Number(v.slaPct))) {
+          const w = Math.max(1, Number(v.done) || 1);
+          wNum += Number(v.slaPct) * w;
+          wDen += w;
+        }
+      });
+      return wDen > 0 ? Number((wNum / wDen).toFixed(1)) : null;
+    })();
+    const avgSlaNum = effHubSlaPct != null ? Number(effHubSlaPct) : NaN;
     const slaHdrCls = Number.isFinite(avgSlaNum) ? (avgSlaNum >= 75 ? 'ok' : (avgSlaNum >= 55 ? 'warn' : 'crit')) : '';
 
     return `
@@ -24559,15 +24662,15 @@ window.HubShowWall = (() => {
             <div class="sw-card-h">
               <h3>🚛 Vòng xe đầu kéo</h3>
               <div style="display:inline-flex;align-items:center;gap:5px;">
-                ${vDet.length > 2 ? `<span class="sw-tag">${vDet.length} tàu · ↕ Tự cuộn</span>` : ''}
-                <span class="sw-tag ${slaHdrCls}">Đúng giờ TB ${s.hubSlaPct ?? '—'}%</span>
+                ${quayVessels.length > 2 ? `<span class="sw-tag">${quayVessels.length} tàu · ↕ Tự cuộn</span>` : ''}
+                <span class="sw-tag ${slaHdrCls}">Đúng giờ TB ${effHubSlaPct != null ? effHubSlaPct : '—'}%</span>
               </div>
             </div>
             <div class="sw-truck-grid" data-sw-autoroll="20">
-              ${vDet.length ? vDet.map(renderTruckSlaCard).join('') : '<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--sw-muted);font-weight:700;">Chưa có dữ liệu đầu kéo đang chạy.</div>'}
+              ${quayVessels.length ? quayVessels.map(renderTruckSlaCard).join('') : '<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--sw-muted);font-weight:700;">Chưa có dữ liệu đầu kéo đang chạy.</div>'}
             </div>
             <div class="sw-truck-foot">
-              <span>🎯 <b>Đạt SLA</b>: vòng xe ≤ định mức (12p) · Chậm: &gt;20p</span>
+              <span>🎯 <b>Đạt SLA</b>: vòng xe ≤ định mức (${defTruckSlaMin}p) · Chậm: &gt;${defTruckSlowMin}p</span>
               <span>💡 Bấm thẻ tàu để xem chi tiết</span>
             </div>
           </div>
