@@ -3246,15 +3246,15 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
   };
 
   const OPS_BENCHMARKS_DEFAULTS = {
-    qc_imp_mph: 24.0, qc_exp_mph: 22.0,
-    tk_imp_mph: 20.0, tk_exp_mph: 18.0,
+    qc_imp_mph: 28.0, qc_exp_mph: 26.0,
+    tk_imp_mph: 25.0, tk_exp_mph: 23.0,
     hard_imp_min: 5.0, hard_exp_min: 10.0,
     hard_row_from: 11, hard_deck_tier_min: 4,
     low_qc_ids: 'QC05,QC06',
     qc_leg_span_m: 25.0, tk_leg_span_m: 16.0, tk_slew_offset_m: 14.0, tk_shared_hold_max_row: 6, tk_adj_offset_max_row: 8, tk_free_max_row: 9, hatch_cover_gap_min: 6.0, crane_leg_widths: '',
-    truck_imp_mph: 6.0, truck_exp_mph: 5.0,
-    wait_tolerance_min: 1.5, stall_gap_min: 5.0,
-    max_truck_wait_gap_min: 15.0, hold_shift_gap_min: 10.0,
+    truck_imp_mph: 4.5, truck_exp_mph: 4.0,
+    wait_tolerance_min: 1.3, stall_gap_min: 5.0,
+    max_truck_wait_gap_min: 20.0, hold_shift_gap_min: 10.0,
     vessel_rest_gap_min: 25.0, ongoing_rest_cap_hr: 24.0,
     truck_min_cycle_min: 3.0, truck_max_cycle_min: 45.0,
     truck_slow_min: 20.0, truck_dual_max_min: 25.0,
@@ -3269,8 +3269,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
     _lastSyncAt: 0,
     _cloudSynced: false,
     updatedAt: '',
-    QC_IMP_MPH: 24.0, QC_EXP_MPH: 22.0,
-    TK_IMP_MPH: 20.0, TK_EXP_MPH: 18.0,
+    QC_IMP_MPH: 28.0, QC_EXP_MPH: 26.0,
+    TK_IMP_MPH: 25.0, TK_EXP_MPH: 23.0,
     HARD_IMP_MIN: 5.0, HARD_EXP_MIN: 10.0,
     HARD_IMP_MPH: 12.0, HARD_EXP_MPH: 6.0,
     HARD_ROW_FROM: 11, HARD_DECK_TIER_MIN: 4,
@@ -3840,12 +3840,46 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
     };
   }
 
+  const _gwFolderCache = new Map();
+  async function gwHasStorageObject(url, headers) {
+    const m = /^https?:\/\/[^/]+\/storage\/v1\/object\/(?:public\/)?([^/]+)\/([^?]+)/i.exec(String(url || ''));
+    if (!m) return true;
+    const baseHost = url.slice(0, url.indexOf('/storage/v1/object/'));
+    const bucket = m[1];
+    const objPath = decodeURI(m[2]).replace(/^\/+/, '');
+    const slash = objPath.lastIndexOf('/');
+    const folder = slash >= 0 ? objPath.slice(0, slash) : '';
+    const baseName = slash >= 0 ? objPath.slice(slash + 1) : objPath;
+    const cacheKey = `${baseHost}|${bucket}|${folder}`;
+    const hit = _gwFolderCache.get(cacheKey);
+    if (hit && (Date.now() - hit.ts) < 45000) return hit.set.has(baseName);
+    try {
+      const h = Object.assign({}, headers || {}, { 'Content-Type': 'application/json' });
+      const r = await fetch(`${baseHost}/storage/v1/object/list/${bucket}`, {
+        method: 'POST', cache: 'no-store', headers: h,
+        body: JSON.stringify({ prefix: folder, limit: 1000, offset: 0 })
+      });
+      if (!r.ok) return true;
+      const arr = await r.json();
+      const set = new Set();
+      if (Array.isArray(arr)) arr.forEach(it => { if (it && it.name) set.add(String(it.name)); });
+      _gwFolderCache.set(cacheKey, { ts: Date.now(), set });
+      return set.has(baseName);
+    } catch (_) {
+      return true;
+    }
+  }
+
   function storageUrl(cfg, objectPath) {
     const cleanPath = encodeURI(String(objectPath || '').replace(/^\/+/, ''));
     return `${cfg.supabaseUrl}/storage/v1/object/${cfg.bucket}/${cleanPath}?t=${Date.now()}`;
   }
 
   async function fetchJson(url, headers, timeoutMs = 15000) {
+    if (String(url || '').includes('/storage/v1/object/') && headers && headers.apikey) {
+      const exists = await gwHasStorageObject(url, headers);
+      if (!exists) return null;
+    }
     const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     const tid = ctrl ? setTimeout(() => ctrl.abort(), Math.max(3000, timeoutMs)) : null;
     try {
@@ -9882,7 +9916,21 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
 
     barCol(pct) { return pct >= 85 ? '#dc2626' : (pct >= 70 ? '#d97706' : '#10b981'); },
 
-    async fetchJsonSafe(url, timeoutMs = 8000) {
+    async fetchBackupStatusSafe(baseUrl, apiKey, bucket) {
+    try {
+      const rList = await fetch(`${baseUrl}/storage/v1/object/list/${bucket}`, {
+        method: 'POST', cache: 'no-store',
+        headers: { apikey: apiKey, Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prefix: '', limit: 100, offset: 0, search: '_backup_status.json' })
+      });
+      if (rList.ok) {
+        const arr = await rList.json();
+        if (!Array.isArray(arr) || !arr.some(x => x && x.name === '_backup_status.json')) return null;
+      }
+      return await this.fetchJsonSafe(`${baseUrl}/storage/v1/object/public/${bucket}/_backup_status.json?t=${Date.now()}`);
+    } catch (_) { return null; }
+  },
+  async fetchJsonSafe(url, timeoutMs = 8000) {
       try {
         const ctrl = new AbortController();
         const tid = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -9896,7 +9944,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
     async measureApp1() {
       const [rpc, bk] = await Promise.all([
         sbPort.rpc('app1_storage_health_3y').then(r => (!r.error && r.data ? r.data : null)).catch(() => null),
-        this.fetchJsonSafe(`${CFG.PORT_URL}/storage/v1/object/public/port-documents/_backup_status.json?t=${Date.now()}`)
+        this.fetchBackupStatusSafe(CFG.PORT_URL, CFG.PORT_KEY, 'port-documents')
       ]);
       const stoBytes = Number(rpc?.storage?.used_bytes) || 0;
       const dbBytes = Number(rpc?.db?.used_bytes) || 0;
@@ -9919,7 +9967,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
     async measureApp2() {
       const [rpc, bk] = await Promise.all([
         sbVessel.rpc('app2_storage_health_3y').then(r => (!r.error && r.data ? r.data : null)).catch(() => null),
-        this.fetchJsonSafe(`${CFG.VESSEL_URL}/storage/v1/object/public/tos-vessel-plans/_backup_status.json?t=${Date.now()}`)
+        this.fetchBackupStatusSafe(CFG.VESSEL_URL, CFG.VESSEL_KEY, 'tos-vessel-plans')
       ]);
       const stoBytes = Math.round((Number(rpc?.est_storage_mb) || 0) * 1048576);
       const dbBytes = Math.round((Number(rpc?.db_size_mb) || 0) * 1048576);
@@ -9946,7 +9994,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
     async measureApp3() {
       const [rpc, bk] = await Promise.all([
         sbYard.rpc('tos_storage_health_3y').then(r => (!r.error && r.data ? r.data : null)).catch(() => null),
-        this.fetchJsonSafe(`${CFG.YARD_URL}/storage/v1/object/public/tos-snapshots/_backup_status.json?t=${Date.now()}`)
+        this.fetchBackupStatusSafe(CFG.YARD_URL, CFG.YARD_KEY, 'tos-snapshots')
       ]);
       const stoBytes = Math.round((Number(rpc?.est_storage_mb) || 0) * 1048576);
       const dbBytes = Math.round((Number(rpc?.db_size_mb) || 0) * 1048576);

@@ -382,6 +382,74 @@
       @media (max-width: 768px) {
         .vh3d-hint { display: none; }
       }
+      /* ===== v13.40: ĐỒNG BỘ BỘ LỌC CẢNG / DẢI TẤN + CHẾ ĐỘ FULL NGANG SẠCH & GỌN MOBILE ===== */
+      .vh3d-ms-wrap { position: relative; display: inline-flex; align-items: center; }
+      .vh3d-ms-btn {
+        font: 750 11px/1.2 Inter, "Segoe UI", sans-serif;
+        min-height: 28px; padding: 3px 9px; border-radius: 8px;
+        border: 1px solid var(--vh-line); background: var(--vh-card); color: var(--vh-ink);
+        cursor: pointer; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+      }
+      .vh3d-ms-btn.active {
+        background: rgba(2, 132, 199, 0.16); border-color: #0284c7; color: #0369a1; font-weight: 850;
+      }
+      .vh3d-dark .vh3d-ms-btn.active { background: rgba(56, 189, 248, 0.22); color: #7dd3fc; border-color: #38bdf8; }
+      .vh3d-ms-pop {
+        position: absolute; top: calc(100% + 4px); left: 0; z-index: 420;
+        min-width: 205px; max-width: 290px; max-height: 270px; overflow-y: auto;
+        padding: 7px; border-radius: 10px; background: var(--vh-card); color: var(--vh-ink);
+        border: 1.5px solid #0284c7; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+        display: none; flex-direction: column; gap: 4px;
+      }
+      .vh3d-ms-pop.open { display: flex; }
+      .vh3d-ms-item {
+        display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 6px;
+        cursor: pointer; font-size: 11px; font-weight: 700;
+      }
+      .vh3d-ms-item:hover { background: rgba(2, 132, 199, 0.12); }
+      .vh3d-ms-sw { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.2); }
+
+      .vh3d-root.vh3d-clean-fs {
+        position: fixed !important; inset: 0 !important; z-index: 99999 !important;
+        width: 100vw !important; height: 100dvh !important; max-height: 100dvh !important;
+        border-radius: 0 !important; margin: 0 !important; padding: 0 !important;
+        display: flex !important; flex-direction: column !important; background: #071324 !important;
+      }
+      .vh3d-root.vh3d-clean-fs .vh3d-head,
+      .vh3d-root.vh3d-clean-fs .vh3d-picker-bar,
+      .vh3d-root.vh3d-clean-fs .vh3d-toolbar,
+      .vh3d-root.vh3d-clean-fs .vh3d-legend-bar,
+      .vh3d-root.vh3d-clean-fs .vh3d-inspector,
+      .vh3d-root.vh3d-clean-fs .vh3d-compare-wrap {
+        display: none !important;
+      }
+      .vh3d-root.vh3d-clean-fs .vh3d-stage {
+        flex: 1 1 auto !important; height: 100dvh !important; border-radius: 0 !important;
+      }
+      .vh3d-fs-float {
+        position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+        z-index: 80; display: none; flex-wrap: wrap; align-items: center; gap: 5px;
+        max-width: calc(100vw - 16px); padding: 5px 8px; border-radius: 12px;
+        background: rgba(8, 20, 42, 0.88); border: 1.5px solid #38bdf8;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55); backdrop-filter: blur(8px);
+        color: #f8fafc; transition: opacity 0.25s ease;
+      }
+      .vh3d-root.vh3d-clean-fs .vh3d-fs-float { display: flex; }
+      .vh3d-root.vh3d-clean-fs .vh3d-fs-float.is-dim { opacity: 0.28; }
+      .vh3d-root.vh3d-clean-fs .vh3d-fs-float:hover { opacity: 1 !important; }
+      .vh3d-fs-chip {
+        padding: 3px 7px; border-radius: 7px; border: 1px solid rgba(148,163,184,0.45);
+        background: rgba(15,32,60,0.9); color: #e2e8f0; font: 800 10.5px/1.2 Inter, sans-serif;
+        cursor: pointer; white-space: nowrap;
+      }
+      .vh3d-fs-chip.on { background: #0284c7; border-color: #7dd3fc; color: #fff; }
+      .vh3d-fs-chip.exit { background: #dc2626; border-color: #fca5a5; color: #fff; }
+      @media (max-width: 768px) {
+        .vh3d-picker-bar .vh3d-chip-check .vh3d-chip-crane,
+        .vh3d-picker-bar .vh3d-chip-check .vh3d-chip-pct { display: none; }
+        .vh3d-picker-bar .vh3d-chip-check { padding: 3px 7px; min-width: 46px; justify-content: center; }
+      }
+
     `;
     document.head.appendChild(style);
   }
@@ -807,6 +875,10 @@
       selectedHolds: Array.isArray(cfg.initialHolds) ? cfg.initialHolds.map(n => parseInt(n, 10)).filter(n => !isNaN(n)) : [],
       bayFilter: 'ALL',
       zoneFilter: 'ALL',          // 'ALL' | 'HOLD' | 'DECK'
+      podFilter: new Set(),       // Multi-select POD codes (empty = ALL)
+      weightFilter: new Set(),    // Multi-select WEIGHT_BAND_META ids (empty = ALL)
+      cleanFs: false,
+      fsDimTimer: 0,
       cargoMode: cfg.defaultCargoMode || 'MIXED',
       colorMode: cfg.defaultColorMode || 'POD',
       multiLayout: cfg.defaultLayout || 'ALONG_SHIP',
@@ -898,6 +970,7 @@
           <button type="button" class="vh3d-btn sm" data-act="refreshNow" title="Tải lại dữ liệu mới nhất">🔄</button>
           <button type="button" class="vh3d-btn sm active" data-act="toggleAutoSwitch" title="Bật / Tắt tự đổi tàu sau ${cfg.autoSwitchMinutes} phút">🔁 Auto ${cfg.autoSwitchMinutes}p: BẬT</button>
           <button type="button" class="vh3d-btn sm" data-act="toggleCards" title="Ẩn / Hiện toàn bộ các thẻ công cụ, chú giải và tiến độ xung quanh khung 3D">🙈 Ẩn các thẻ</button>
+          <button type="button" class="vh3d-btn sm" data-act="toggleCleanFs" title="Mở chế độ Full ngang sạch cho điện thoại &amp; màn hình lớn (tự mờ thanh điều khiển)">📱 Full ngang</button>
           <button type="button" class="vh3d-btn sm" data-act="toggleFullscreen" title="Phóng to toàn màn hình">⛶ Toàn màn hình</button>
         </div>
       </div>
@@ -924,6 +997,14 @@
           <option value="HOLD">Chỉ Dưới hầm</option>
           <option value="DECK">Chỉ Trên boong</option>
         </select>
+        <div class="vh3d-ms-wrap" data-role="podFilterWrap">
+          <button type="button" class="vh3d-ms-btn" data-act="togglePodMenu" title="Lọc nhiều Cảng dỡ (POD) đồng bộ với App 2">⚓ <span data-role="podBtnTxt">Mọi Cảng</span> ▾</button>
+          <div class="vh3d-ms-pop" data-role="podMenu"></div>
+        </div>
+        <div class="vh3d-ms-wrap" data-role="wtFilterWrap">
+          <button type="button" class="vh3d-ms-btn" data-act="toggleWtMenu" title="Lọc nhiều Dải tấn đồng bộ với App 2">⚖️ <span data-role="wtBtnTxt">Mọi Dải tấn</span> ▾</button>
+          <div class="vh3d-ms-pop" data-role="wtMenu"></div>
+        </div>
         <label class="vh3d-check" data-role="wrapAsc" title="Bật/Tắt các container trắng dự kiến xếp theo .ASC">
           <input type="checkbox" data-role="cbAsc"> 📋 Vị trí ASC
         </label>
@@ -948,6 +1029,7 @@
 
       <div class="vh3d-stage" data-role="stage" style="height:${isCssHeight ? cfg.height : (Math.max(260, Number(cfg.height) || 460) + 'px')};">
         <canvas class="vh3d-canvas" data-role="canvas"></canvas>
+        <div class="vh3d-fs-float" data-role="fsFloatBar"></div>
         <div class="vh3d-hud-top" data-role="hudTop">
           <span class="vh3d-pill" data-role="hudLeft">Đang tải mô hình 3D...</span>
           <span class="vh3d-pill" data-role="hudRight">—</span>
@@ -993,6 +1075,13 @@
     const elBaySel = $('[data-role="baySelect"]');
     const elLayoutSeg = $('[data-role="layoutSeg"]');
     const elZoneSel = $('[data-role="zoneSelect"]');
+    const elPodMenu = $('[data-role="podMenu"]');
+    const elPodBtnTxt = $('[data-role="podBtnTxt"]');
+    const elPodBtn = $('[data-act="togglePodMenu"]');
+    const elWtMenu = $('[data-role="wtMenu"]');
+    const elWtBtnTxt = $('[data-role="wtBtnTxt"]');
+    const elWtBtn = $('[data-act="toggleWtMenu"]');
+    const elFsFloat = $('[data-role="fsFloatBar"]');
     const elCbAsc = $('[data-role="cbAsc"]');
     const elWrapAsc = $('[data-role="wrapAsc"]');
     const elCbSepBay = $('[data-role="cbSepBay"]');
@@ -1043,6 +1132,34 @@
       } finally {
         clearTimeout(tid);
         if (signal) signal.removeEventListener('abort', onOuterAbort);
+      }
+    }
+
+    const _w3dFolderCache = new Map();
+    async function listFolderFiles(folderPrefix, signal) {
+      const prefix = String(folderPrefix || '').replace(/^\/+|\/+$/g, '');
+      const hit = _w3dFolderCache.get(prefix);
+      if (hit && (Date.now() - hit.ts) < 45000) return hit.set;
+      try {
+        const res = await fetch(`${cfg.supabaseUrl}/storage/v1/object/list/${cfg.bucket}`, {
+          method: 'POST',
+          cache: 'no-store',
+          headers: Object.assign({}, sbHeaders(), { 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ prefix, limit: 100, offset: 0 }),
+          signal
+        });
+        if (!res.ok) return null;
+        const arr = await res.json();
+        const set = new Set();
+        if (Array.isArray(arr)) {
+          for (let i = 0; i < arr.length; i++) {
+            if (arr[i] && arr[i].name) set.add(String(arr[i].name));
+          }
+        }
+        _w3dFolderCache.set(prefix, { ts: Date.now(), set });
+        return set;
+      } catch (_) {
+        return null;
       }
     }
 
@@ -1325,6 +1442,7 @@
 
       st.currentIdx = safeIdx;
       st.currentVessel = v;
+      st.podFilter.clear();
       elVesselSel.value = v.session_id;
 
       const cacheHit = !forceBypassCache ? st.vesselCache.get(v.session_id) : null;
@@ -1341,14 +1459,18 @@
             loadedFiles = normalizeRawFiles(customRes);
           } else {
             const sig = abortCtrl.signal;
+            const fSet = await listFolderFiles(v.session_id, sig);
+            const maybeFetch = (fname) => (!fSet || fSet.has(fname))
+              ? fetchJson(storageUrl(`${v.session_id}/${fname}`), sig)
+              : Promise.resolve(null);
             const [jobsDoc, sbpDoc, ediDoc, finalDoc, tentDoc, resDoc, ypDoc] = await Promise.all([
-              fetchJson(storageUrl(`${v.session_id}/jobs.json`), sig),
-              fetchJson(storageUrl(`${v.session_id}/sbp.json`), sig),
-              fetchJson(storageUrl(`${v.session_id}/edi_stowage.json`), sig),
-              fetchJson(storageUrl(`${v.session_id}/final.json`), sig),
-              fetchJson(storageUrl(`${v.session_id}/tentative.json`), sig),
-              fetchJson(storageUrl(`${v.session_id}/reserved.json`), sig),
-              fetchJson(storageUrl(`${v.session_id}/yard_positions.json`), sig)
+              maybeFetch('jobs.json'),
+              maybeFetch('sbp.json'),
+              maybeFetch('edi_stowage.json'),
+              maybeFetch('final.json'),
+              maybeFetch('tentative.json'),
+              maybeFetch('reserved.json'),
+              maybeFetch('yard_positions.json')
             ]);
             const tentRows = Array.isArray(tentDoc?.rows) && tentDoc.rows.length
               ? tentDoc.rows
@@ -2035,12 +2157,22 @@
 
         // Lọc Bay/Vùng & chiếu bóng 40'/20' khi Tách Bay hoặc soi 1 Bay
         const displayedRecords = [];
+        const hasPodFlt = st.podFilter && st.podFilter.size > 0;
+        const hasWtFlt  = st.weightFilter && st.weightFilter.size > 0;
         const addDisp = (rec) => {
           if (!showAscPlanned && rec.kind === 'PLANNED_ASC') return;
           if (!showRob && rec.kind === 'ROB_INFERRED' && !rec.isExplicitRob) return;
           const isDeck = rec.tierNum >= effDeckMin;
           if (zoneFilter === 'HOLD' && isDeck) return;
           if (zoneFilter === 'DECK' && !isDeck) return;
+          if (hasPodFlt && rec.kind !== 'ROB_INFERRED' && !rec.isExplicitRob) {
+            const pKey = String(rec.pod || '').trim().toUpperCase() || 'N/A';
+            if (!st.podFilter.has(pKey)) return;
+          }
+          if (hasWtFlt && rec.kind !== 'ROB_INFERRED' && !rec.isExplicitRob) {
+            const wb = getWeightBandInfo(rec.weight);
+            if (!st.weightFilter.has(wb.id)) return;
+          }
           displayedRecords.push(rec);
         };
         const filteredBays = bayFilter === 'ALL' ? holdBays : holdBays.filter(b => b === bayFilter);
@@ -2567,6 +2699,63 @@
       rootEl.querySelectorAll('[data-layout]').forEach(b => b.classList.toggle('active', b.getAttribute('data-layout') === st.multiLayout));
       elLayoutSeg.style.display = isMulti ? 'inline-flex' : 'none';
       elZoneSel.value = st.zoneFilter;
+      if (elPodMenu && elPodBtnTxt && elPodBtn) {
+        const podMap = new Map();
+        const allRaw = [];
+        if (st.rawFiles) {
+          ['jobs', 'sbp', 'asc', 'final', 'tentative'].forEach(k => {
+            if (Array.isArray(st.rawFiles[k])) st.rawFiles[k].forEach(r => { if (r) allRaw.push(r); });
+          });
+        }
+        allRaw.forEach(r => {
+          const p = String(r.pod || r.POD || r.fpod || '').trim().toUpperCase();
+          if (p) podMap.set(p, (podMap.get(p) || 0) + 1);
+        });
+        const pods = Array.from(podMap.entries()).sort((a, b) => b[1] - a[1]);
+        const podCol = (m && m.podColorMap) ? m.podColorMap : {};
+        elPodBtnTxt.textContent = st.podFilter.size > 0 ? `Cảng (${st.podFilter.size}/${pods.length})` : `Mọi Cảng (${pods.length})`;
+        elPodBtn.classList.toggle('active', st.podFilter.size > 0);
+        elPodMenu.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:4px;border-bottom:1px solid var(--vh-line);margin-bottom:2px;">
+            <b style="font-size:11px;">⚓ Lọc Cảng dỡ (POD)</b>
+            <button type="button" class="vh3d-btn sm" data-pod-clear="1" style="min-height:22px;padding:1px 6px;font-size:10px;">Tất cả</button>
+          </div>
+          ${pods.map(([p, cnt]) => {
+            const on = st.podFilter.has(p);
+            const col = podCol[p] || '#0284c7';
+            return `<label class="vh3d-ms-item"><input type="checkbox" data-pod-opt="${escHtml(p)}" ${on ? 'checked' : ''}><span class="vh3d-ms-sw" style="background:${col};"></span><span style="flex:1;">${escHtml(p)}</span><span style="opacity:.7;font-size:10px;">${cnt}</span></label>`;
+          }).join('') || '<div style="font-size:11px;opacity:.7;padding:4px;">Chưa có mã cảng</div>'}
+        `;
+      }
+      if (elWtMenu && elWtBtnTxt && elWtBtn) {
+        const allBands = WEIGHT_BAND_META.concat([{ id: 'W_NONE', label: 'Chưa rõ tấn', color: '#0ea5e9' }]);
+        elWtBtnTxt.textContent = st.weightFilter.size > 0 ? `Dải tấn (${st.weightFilter.size})` : 'Mọi Dải tấn';
+        elWtBtn.classList.toggle('active', st.weightFilter.size > 0);
+        elWtMenu.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:4px;border-bottom:1px solid var(--vh-line);margin-bottom:2px;">
+            <b style="font-size:11px;">⚖️ Lọc 6 Dải tấn</b>
+            <button type="button" class="vh3d-btn sm" data-wt-clear="1" style="min-height:22px;padding:1px 6px;font-size:10px;">Tất cả</button>
+          </div>
+          ${allBands.map(b => {
+            const on = st.weightFilter.has(b.id);
+            return `<label class="vh3d-ms-item"><input type="checkbox" data-wt-opt="${b.id}" ${on ? 'checked' : ''}><span class="vh3d-ms-sw" style="background:${b.color};"></span><span>${escHtml(b.label)}</span></label>`;
+          }).join('')}
+        `;
+      }
+      if (elFsFloat && st.cleanFs) {
+        const hList = st.holdSummaryList || [];
+        const selSet = new Set(st.selectedHolds);
+        elFsFloat.innerHTML = `
+          ${hList.map(h => `<button type="button" class="vh3d-fs-chip ${selSet.has(h.hold) ? 'on' : ''}" data-fs-hold="${h.hold}">H${h.hold}</button>`).join('')}
+          <button type="button" class="vh3d-fs-chip ${st.selectedHolds.length === hList.length ? 'on' : ''}" data-hold-preset="ALL">Cả tàu</button>
+          <button type="button" class="vh3d-fs-chip ${st.colorMode === 'POD' ? 'on' : ''}" data-color="POD">🎨 Cảng</button>
+          <button type="button" class="vh3d-fs-chip ${st.colorMode === 'WEIGHT' ? 'on' : ''}" data-color="WEIGHT">⚖️ Tấn</button>
+          <button type="button" class="vh3d-fs-chip ${st.multiLayout === 'SIDE_BY_SIDE' ? 'on' : ''}" data-layout="SIDE_BY_SIDE">↔ Ngang</button>
+          <button type="button" class="vh3d-fs-chip ${st.multiLayout === 'ALONG_SHIP' ? 'on' : ''}" data-layout="ALONG_SHIP">🚢 Dọc</button>
+          <button type="button" class="vh3d-fs-chip ${st.autoRotate ? 'on' : ''}" data-act="toggleRotate">🎬</button>
+          <button type="button" class="vh3d-fs-chip exit" data-act="toggleCleanFs">✕ Thoát</button>
+        `;
+      }
 
       if (m) {
         const allLbl = isMulti ? `Tất cả Bay (${m.holdUnits.length} hầm)` : `Cả Hầm (${m.bays.join('-')})`;
@@ -2651,7 +2840,7 @@
         const checked = selSet.has(h.hold);
         const u = unitMap.get(h.hold);
         const isLag = u && u.progress.paceTag === 'LAGGING';
-        const craneTxt = h.owners.length ? ` <span style="opacity:0.8;font-weight:700;">${escHtml(h.owners[0])}</span>` : '';
+        const craneTxt = h.owners.length ? ` <span class="vh3d-chip-crane" style="opacity:0.8;font-weight:700;">${escHtml(h.owners[0])}</span>` : '';
         const pctTxt = st.cargoMode === 'IMPORT_ONLY'
           ? (h.impTotal > 0 ? `N:${h.impPct}%` : 'N:0')
           : (st.cargoMode === 'EXPORT_ONLY'
@@ -3825,6 +4014,62 @@
     });
     elBaySel.addEventListener('change', () => { markUserActivity(); st.bayFilter = elBaySel.value; buildModelAndRender(); emit('filterChange', getPublicState()); });
     elZoneSel.addEventListener('change', () => { markUserActivity(); st.zoneFilter = elZoneSel.value; buildModelAndRender(); emit('filterChange', getPublicState()); });
+    if (elPodMenu) {
+      elPodMenu.addEventListener('change', ev => {
+        const cb = ev.target.closest('[data-pod-opt]');
+        if (!cb) return;
+        markUserActivity();
+        const k = cb.getAttribute('data-pod-opt');
+        if (cb.checked) st.podFilter.add(k); else st.podFilter.delete(k);
+        buildModelAndRender();
+      });
+      elPodMenu.addEventListener('click', ev => {
+        if (ev.target.closest('[data-pod-clear]')) {
+          markUserActivity();
+          st.podFilter.clear();
+          buildModelAndRender();
+        }
+      });
+    }
+    if (elWtMenu) {
+      elWtMenu.addEventListener('change', ev => {
+        const cb = ev.target.closest('[data-wt-opt]');
+        if (!cb) return;
+        markUserActivity();
+        const k = cb.getAttribute('data-wt-opt');
+        if (cb.checked) st.weightFilter.add(k); else st.weightFilter.delete(k);
+        buildModelAndRender();
+      });
+      elWtMenu.addEventListener('click', ev => {
+        if (ev.target.closest('[data-wt-clear]')) {
+          markUserActivity();
+          st.weightFilter.clear();
+          buildModelAndRender();
+        }
+      });
+    }
+    if (elFsFloat) {
+      elFsFloat.addEventListener('click', ev => {
+        const hb = ev.target.closest('[data-fs-hold]');
+        if (hb) {
+          markUserActivity();
+          const hn = parseInt(hb.getAttribute('data-fs-hold'), 10);
+          if (st.selectedHolds.includes(hn)) {
+            if (st.selectedHolds.length > 1) st.selectedHolds = st.selectedHolds.filter(x => x !== hn);
+          } else {
+            st.selectedHolds = st.selectedHolds.concat([hn]).sort((a, b) => a - b);
+          }
+          buildModelAndRender();
+        }
+        elFsFloat.classList.remove('is-dim');
+        clearTimeout(st.fsDimTimer);
+        st.fsDimTimer = setTimeout(() => { if (elFsFloat && st.cleanFs) elFsFloat.classList.add('is-dim'); }, 4500);
+      });
+    }
+    document.addEventListener('click', ev => {
+      if (elPodMenu && elPodMenu.classList.contains('open') && !ev.target.closest('[data-role="podFilterWrap"]')) elPodMenu.classList.remove('open');
+      if (elWtMenu && elWtMenu.classList.contains('open') && !ev.target.closest('[data-role="wtFilterWrap"]')) elWtMenu.classList.remove('open');
+    });
     elCbAsc.addEventListener('change', () => { markUserActivity(); st.showAscPlanned = elCbAsc.checked; buildModelAndRender(); emit('filterChange', getPublicState()); });
     elCbSepBay.addEventListener('change', () => { markUserActivity(); st.separateBays = elCbSepBay.checked; buildModelAndRender(); emit('filterChange', getPublicState()); });
     elCbShowRob.addEventListener('change', () => {
@@ -3906,8 +4151,34 @@
         st.hideCards = !st.hideCards;
         syncControlsDOM();
         invalidateScene(true);
+      } else if (act === 'togglePodMenu') {
+        if (elWtMenu) elWtMenu.classList.remove('open');
+        if (elPodMenu) elPodMenu.classList.toggle('open');
+      } else if (act === 'toggleWtMenu') {
+        if (elPodMenu) elPodMenu.classList.remove('open');
+        if (elWtMenu) elWtMenu.classList.toggle('open');
+      } else if (act === 'toggleCleanFs') {
+        st.cleanFs = !st.cleanFs;
+        if (st.cleanFs) { st.fullscreen = false; rootEl.classList.remove('vh3d-fs'); }
+        rootEl.classList.toggle('vh3d-clean-fs', st.cleanFs);
+        if (st.cleanFs) {
+          try { if (rootEl.requestFullscreen && !document.fullscreenElement) rootEl.requestFullscreen().catch(() => {}); } catch (_) {}
+          try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (_) {}
+          if (elFsFloat) {
+            elFsFloat.classList.remove('is-dim');
+            clearTimeout(st.fsDimTimer);
+            st.fsDimTimer = setTimeout(() => { if (elFsFloat && st.cleanFs) elFsFloat.classList.add('is-dim'); }, 4500);
+          }
+        } else {
+          try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (_) {}
+          try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (_) {}
+        }
+        syncControlsDOM();
+        updateStageHeight();
+        invalidateScene(true);
       } else if (act === 'toggleFullscreen') {
         st.fullscreen = !st.fullscreen;
+        if (st.fullscreen) { st.cleanFs = false; rootEl.classList.remove('vh3d-clean-fs'); }
         rootEl.classList.toggle('vh3d-fs', st.fullscreen);
         elBtnFs.textContent = st.fullscreen ? '✕ Thu nhỏ' : '⛶ Toàn màn hình';
         updateStageHeight();

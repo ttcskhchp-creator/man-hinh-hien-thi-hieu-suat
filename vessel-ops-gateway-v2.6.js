@@ -512,7 +512,39 @@
     return `${cfg.supabaseUrl}/storage/v1/object/${cfg.bucket}/${cleanPath}?t=${Date.now()}`;
   }
 
+  const _gwStoFolderCache = new Map();
+  async function gwStoObjectExists(url, headers) {
+    const m = /^https?:\/\/[^/]+\/storage\/v1\/object\/(?:public\/)?([^/]+)\/([^?]+)/i.exec(String(url || ''));
+    if (!m) return true;
+    const baseHost = url.slice(0, url.indexOf('/storage/v1/object/'));
+    const bucket = m[1];
+    const objPath = decodeURI(m[2]).replace(/^\/+/, '');
+    const slash = objPath.lastIndexOf('/');
+    const folder = slash >= 0 ? objPath.slice(0, slash) : '';
+    const baseName = slash >= 0 ? objPath.slice(slash + 1) : objPath;
+    const cacheKey = `${baseHost}|${bucket}|${folder}`;
+    const hit = _gwStoFolderCache.get(cacheKey);
+    if (hit && (Date.now() - hit.ts) < 45000) return hit.set.has(baseName);
+    try {
+      const h = Object.assign({}, headers || {}, { 'Content-Type': 'application/json' });
+      const r = await fetch(`${baseHost}/storage/v1/object/list/${bucket}`, {
+        method: 'POST', cache: 'no-store', headers: h,
+        body: JSON.stringify({ prefix: folder, limit: 1000, offset: 0 })
+      });
+      if (!r.ok) return true;
+      const arr = await r.json();
+      const set = new Set();
+      if (Array.isArray(arr)) arr.forEach(it => { if (it && it.name) set.add(String(it.name)); });
+      _gwStoFolderCache.set(cacheKey, { ts: Date.now(), set });
+      return set.has(baseName);
+    } catch (_) {
+      return true;
+    }
+  }
   async function fetchJson(url, headers, timeoutMs) {
+    if (String(url || '').includes('/storage/v1/object/') && headers && headers.apikey) {
+      if (!(await gwStoObjectExists(url, headers))) return null;
+    }
     const ms = Math.max(3000, Number(timeoutMs) || DEFAULT_CFG.fetchTimeoutMs || 12000);
     const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
     const timer = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
