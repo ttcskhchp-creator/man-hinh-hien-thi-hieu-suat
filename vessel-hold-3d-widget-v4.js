@@ -1110,8 +1110,7 @@
     function sbHeaders() {
       return {
         apikey: cfg.supabaseKey,
-        Authorization: `Bearer ${cfg.supabaseKey}`,
-        'Cache-Control': 'no-cache'
+        Authorization: `Bearer ${cfg.supabaseKey}`
       };
     }
 
@@ -1124,7 +1123,7 @@
       }
       const tid = setTimeout(() => ctrl.abort(), Math.max(4000, Number(cfg.fetchTimeoutMs) || 18000));
       try {
-        const res = await fetch(url, { cache: 'no-store', headers: sbHeaders(), signal: ctrl.signal });
+        const res = await fetch(url, { cache: 'default', headers: sbHeaders(), signal: ctrl.signal });
         if (!res.ok) return null;
         return await res.json();
       } catch (_) {

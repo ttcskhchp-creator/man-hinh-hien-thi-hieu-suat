@@ -502,8 +502,7 @@
   function getHeaders(cfg) {
     return {
       apikey: cfg.supabaseKey,
-      Authorization: 'Bearer ' + cfg.supabaseKey,
-      'Cache-Control': 'no-cache'
+      Authorization: 'Bearer ' + cfg.supabaseKey
     };
   }
 
