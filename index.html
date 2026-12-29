@@ -9,7 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
 <!-- VesselOpsGateway v2.6 được nhúng trực tiếp (self-contained) phía dưới -->
-<script src="./vessel-hold-3d-widget-v4.js?v=13.49" defer onerror="if(!this.dataset.fb1){this.dataset.fb1='1';this.src='./vessel-hold-3d-widget-v4.1.js?v=13.49';}else if(!this.dataset.fb2){this.dataset.fb2='1';this.src='https://vesselcalldaily.vercel.app/vessel-hold-3d-widget.js?v=13.49';}else{this.onerror=null;}"></script>
+<script src="./vessel-hold-3d-widget-v4.js?v=13.51" defer onerror="if(!this.dataset.fb1){this.dataset.fb1='1';this.src='./vessel-hold-3d-widget-v4.1.js?v=13.51';}else if(!this.dataset.fb2){this.dataset.fb2='1';this.src='https://vesselcalldaily.vercel.app/vessel-hold-3d-widget.js?v=13.51';}else{this.onerror=null;}"></script>
 <style>
 :root {
   --bg: #f1f6fc;
@@ -3875,7 +3875,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
 
   function storageUrl(cfg, objectPath) {
     const cleanPath = encodeURI(String(objectPath || '').replace(/^\/+/, ''));
-    return `${cfg.supabaseUrl}/storage/v1/object/${cfg.bucket}/${cleanPath}?t=${Date.now()}`;
+    return `${cfg.supabaseUrl}/storage/v1/object/${cfg.bucket}/${cleanPath}?v=${Math.floor(Date.now() / 60000)}`;
   }
 
   async function fetchJson(url, headers, timeoutMs = 15000) {
@@ -3886,7 +3886,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
     const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     const tid = ctrl ? setTimeout(() => ctrl.abort(), Math.max(3000, timeoutMs)) : null;
     try {
-      const res = await fetch(url, { cache: 'no-store', headers, signal: ctrl ? ctrl.signal : undefined });
+      const res = await fetch(url, { cache: 'default', headers, signal: ctrl ? ctrl.signal : undefined });
       if (!res.ok) return null;
       return await res.json();
     } catch (_) {
@@ -8278,12 +8278,33 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
   }
 
   async function fetchPrivateGzJson(srcCfg, pathStr) {
+    const ver2m = Math.floor(Date.now() / 120000);
+    const decodeBuf = async (buf) => {
+      const bytes = new Uint8Array(buf);
+      const isGzip = bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b;
+      if (!isGzip) return JSON.parse(new TextDecoder('utf-8').decode(bytes));
+      if (typeof DecompressionStream !== 'undefined') {
+        const text = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+        return JSON.parse(text);
+      }
+      if (typeof window !== 'undefined' && window.pako) return JSON.parse(window.pako.ungzip(bytes, { to: 'string' }));
+      return null;
+    };
+    if (srcCfg && srcCfg.bucket === 'tos-snapshots') {
+      try {
+        const rEdge = await fetch(`https://yardoperation-8y8k.vercel.app/api/yard-snapshot?type=raw&path=${encodeURIComponent(pathStr)}&v=${ver2m}`, { cache: 'default' });
+        if (rEdge.ok) {
+          const parsed = await decodeBuf(await rEdge.arrayBuffer());
+          if (parsed) return parsed;
+        }
+      } catch (_) {}
+    }
     const base = srcCfg.supabaseUrl.replace(/\/+$/, '');
     const encPath = pathStr.split('/').map(encodeURIComponent).join('/');
-    const url = `${base}/storage/v1/object/${encodeURIComponent(srcCfg.bucket)}/${encPath}?t=${Date.now()}`;
-    const headers = { apikey: srcCfg.supabaseKey, Authorization: `Bearer ${srcCfg.supabaseKey}`, 'Cache-Control': 'no-cache' };
+    const url = `${base}/storage/v1/object/${encodeURIComponent(srcCfg.bucket)}/${encPath}?v=${ver2m}`;
+    const headers = { apikey: srcCfg.supabaseKey, Authorization: `Bearer ${srcCfg.supabaseKey}` };
     try {
-      const res = await fetch(url, { cache: 'no-store', headers });
+      const res = await fetch(url, { cache: 'default', headers });
       if (!res.ok) return null;
       const buf = await res.arrayBuffer();
       const bytes = new Uint8Array(buf);
@@ -13749,14 +13770,25 @@ Hành động này không thể hoàn tác.`)) return;
         const yMeta = snaps.find(s => s.snapshot_type === 'yard' && s.storage_path);
         const gMeta = snaps.find(s => s.snapshot_type === 'current_jobs' && s.storage_path);
         const cache = this._yardLiveCache;
-        const sameFiles = cache.metrics && cache.yardPath === (yMeta?.storage_path || '') && cache.gatePath === (gMeta?.storage_path || '') && (Date.now() - cache.ts) < 90000;
+        const sameFiles = cache.metrics && cache.yardPath === (yMeta?.storage_path || '') && cache.gatePath === (gMeta?.storage_path || '') && (Date.now() - cache.ts) < 150000;
         if (sameFiles) {
           kpi = cache.metrics;
         } else if (yMeta || gMeta) {
+          const dlYardViaEdgeOrSdk = async (sp, vTag) => {
+            try {
+              const v = vTag || String(Math.floor(Date.now() / 120000));
+              const r = await fetch(`https://yardoperation-8y8k.vercel.app/api/yard-snapshot?type=raw&path=${encodeURIComponent(sp)}&v=${encodeURIComponent(v)}`, { cache: 'default' });
+              if (r.ok) {
+                const b = await r.blob();
+                if (b && b.size > 12) return { data: b, error: null };
+              }
+            } catch (_) {}
+            return await sbYard.storage.from('tos-snapshots').download(sp);
+          };
           const [dlY, dlG, dlGT] = await Promise.allSettled([
-            yMeta ? sbYard.storage.from('tos-snapshots').download(yMeta.storage_path) : Promise.resolve(null),
-            gMeta ? sbYard.storage.from('tos-snapshots').download(gMeta.storage_path) : Promise.resolve(null),
-            sbYard.storage.from('tos-snapshots').download('snapshots/latest_gate_turnaround.json.gz')
+            yMeta ? dlYardViaEdgeOrSdk(yMeta.storage_path, yMeta.created_at) : Promise.resolve(null),
+            gMeta ? dlYardViaEdgeOrSdk(gMeta.storage_path, gMeta.created_at) : Promise.resolve(null),
+            dlYardViaEdgeOrSdk('snapshots/latest_gate_turnaround.json.gz', '')
           ]);
           const yObj = (dlY.status === 'fulfilled' && dlY.value && !dlY.value.error && dlY.value.data) ? await this.ungzipBlobJson(dlY.value.data) : null;
           const gObj = (dlG.status === 'fulfilled' && dlG.value && !dlG.value.error && dlG.value.data) ? await this.ungzipBlobJson(dlG.value.data) : null;

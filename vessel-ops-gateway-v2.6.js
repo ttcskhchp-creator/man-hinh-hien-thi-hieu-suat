@@ -509,7 +509,7 @@
 
   function storageUrl(cfg, objectPath) {
     const cleanPath = encodeURI(String(objectPath || '').replace(/^\/+/, ''));
-    return `${cfg.supabaseUrl}/storage/v1/object/${cfg.bucket}/${cleanPath}?t=${Date.now()}`;
+    return `${cfg.supabaseUrl}/storage/v1/object/${cfg.bucket}/${cleanPath}?v=${Math.floor(Date.now() / 60000)}`;
   }
 
   const _gwStoFolderCache = new Map();
@@ -550,7 +550,7 @@
     const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
     const timer = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
     try {
-      const res = await fetch(url, { cache: 'no-store', headers, signal: ctrl ? ctrl.signal : undefined });
+      const res = await fetch(url, { cache: 'default', headers, signal: ctrl ? ctrl.signal : undefined });
       if (!res.ok) return null;
       return await res.json();
     } catch (_) {

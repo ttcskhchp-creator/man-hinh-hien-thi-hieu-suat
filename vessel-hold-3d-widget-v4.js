@@ -1185,7 +1185,7 @@
     }
 
     function storageUrl(objectPath) {
-      return `${cfg.supabaseUrl}/storage/v1/object/${cfg.bucket}/${encodeURI(objectPath)}?t=${Date.now()}`;
+      return `${cfg.supabaseUrl}/storage/v1/object/${cfg.bucket}/${encodeURI(objectPath)}?v=${Math.floor(Date.now() / 60000)}`;
     }
 
     function markUserActivity() {
@@ -4442,7 +4442,7 @@
       fetchVesselList().then(() => {
         if (st.currentIdx >= 0) loadVesselByIndex(st.currentIdx, true, true);
       });
-    }, Math.max(20000, refreshSec * 1000)) : null;
+    }, Math.max(90000, refreshSec * 1000)) : null;
 
     let resizeRaf = null;
     const onResize = () => {
