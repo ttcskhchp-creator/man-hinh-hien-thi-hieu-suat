@@ -8294,14 +8294,18 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       if (typeof window !== 'undefined' && window.pako) return JSON.parse(window.pako.ungzip(bytes, { to: 'string' }));
       return null;
     };
-    if (srcCfg && srcCfg.bucket === 'tos-snapshots') {
+    if (srcCfg && srcCfg.bucket === 'tos-snapshots' && Date.now() >= (window.__CHP_YARD_EDGE_DOWN_UNTIL || 0)) {
       try {
         const rEdge = await fetch(`https://yardoperation-8y8k.vercel.app/api/yard-snapshot?type=raw&path=${encodeURIComponent(pathStr)}&v=${ver2m}`, { cache: 'default' });
         if (rEdge.ok) {
           const parsed = await decodeBuf(await rEdge.arrayBuffer());
           if (parsed) return parsed;
+        } else if (rEdge.status >= 500) {
+          window.__CHP_YARD_EDGE_DOWN_UNTIL = Date.now() + 300000;
         }
-      } catch (_) {}
+      } catch (_) {
+        window.__CHP_YARD_EDGE_DOWN_UNTIL = Date.now() + 300000;
+      }
     }
     const base = srcCfg.supabaseUrl.replace(/\/+$/, '');
     const encPath = pathStr.split('/').map(encodeURIComponent).join('/');
@@ -13788,14 +13792,20 @@ Hành động này không thể hoàn tác.`)) return;
           kpi = cache.metrics;
         } else if (yMeta || gMeta) {
           const dlYardViaEdgeOrSdk = async (sp, vTag) => {
-            try {
-              const v = vTag || String(Math.floor(Date.now() / 120000));
-              const r = await fetch(`https://yardoperation-8y8k.vercel.app/api/yard-snapshot?type=raw&path=${encodeURIComponent(sp)}&v=${encodeURIComponent(v)}`, { cache: 'default' });
-              if (r.ok) {
-                const b = await r.blob();
-                if (b && b.size > 12) return { data: b, error: null };
+            if (Date.now() >= (window.__CHP_YARD_EDGE_DOWN_UNTIL || 0)) {
+              try {
+                const v = vTag || String(Math.floor(Date.now() / 120000));
+                const r = await fetch(`https://yardoperation-8y8k.vercel.app/api/yard-snapshot?type=raw&path=${encodeURIComponent(sp)}&v=${encodeURIComponent(v)}`, { cache: 'default' });
+                if (r.ok) {
+                  const b = await r.blob();
+                  if (b && b.size > 12) return { data: b, error: null };
+                } else if (r.status >= 500) {
+                  window.__CHP_YARD_EDGE_DOWN_UNTIL = Date.now() + 300000;
+                }
+              } catch (_) {
+                window.__CHP_YARD_EDGE_DOWN_UNTIL = Date.now() + 300000;
               }
-            } catch (_) {}
+            }
             return await sbYard.storage.from('tos-snapshots').download(sp);
           };
           const [dlY, dlG, dlGT] = await Promise.allSettled([
