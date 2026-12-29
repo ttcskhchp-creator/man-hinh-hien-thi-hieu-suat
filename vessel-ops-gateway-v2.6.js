@@ -527,9 +527,10 @@
     if (hit && (Date.now() - hit.ts) < 45000) return hit.set.has(baseName);
     try {
       const h = Object.assign({}, headers || {}, { 'Content-Type': 'application/json' });
+      if (/^sb_publishable_/i.test(String(h.apikey || ''))) delete h.Authorization;
       const r = await fetch(`${baseHost}/storage/v1/object/list/${bucket}`, {
         method: 'POST', cache: 'no-store', headers: h,
-        body: JSON.stringify({ prefix: folder, limit: 1000, offset: 0 })
+        body: JSON.stringify({ prefix: folder, limit: 1000, offset: 0, sortBy: { column: 'name', order: 'asc' } })
       });
       if (!r.ok) return true;
       const arr = await r.json();
