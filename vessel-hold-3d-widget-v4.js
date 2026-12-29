@@ -35,7 +35,7 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const WIDGET_VERSION = '4.1.0';
+  const WIDGET_VERSION = '4.2.0';
 
   const DEFAULT_CFG = {
     supabaseUrl: 'https://tncacmmosygygbplwobr.supabase.co',
@@ -1136,31 +1136,52 @@
     }
 
     const _w3dFolderCache = new Map();
+    const _w3dMissingFileCache = new Map(); // path -> ts (TTL 10 min fallback if list API unavailable)
+    const _w3dListInFlight = new Map();
+
     async function listFolderFiles(folderPrefix, signal) {
       const prefix = String(folderPrefix || '').replace(/^\/+|\/+$/g, '');
       const hit = _w3dFolderCache.get(prefix);
-      if (hit && (Date.now() - hit.ts) < 45000) return hit.set;
-      try {
-        const res = await fetch(`${cfg.supabaseUrl}/storage/v1/object/list/${cfg.bucket}`, {
-          method: 'POST',
-          cache: 'no-store',
-          headers: Object.assign({}, sbHeaders(), { 'Content-Type': 'application/json' }),
-          body: JSON.stringify({ prefix, limit: 100, offset: 0 }),
-          signal
-        });
-        if (!res.ok) return null;
-        const arr = await res.json();
-        const set = new Set();
-        if (Array.isArray(arr)) {
-          for (let i = 0; i < arr.length; i++) {
-            if (arr[i] && arr[i].name) set.add(String(arr[i].name));
+      if (hit && (Date.now() - hit.ts) < 60000) return hit.set;
+      if (_w3dListInFlight.has(prefix)) return await _w3dListInFlight.get(prefix);
+
+      const reqP = (async () => {
+        try {
+          const baseHdrs = sbHeaders();
+          const listHdrs = Object.assign({}, baseHdrs, { 'Content-Type': 'application/json' });
+          // Trên Supabase mới (sb_publishable_), gửi kèm Authorization Bearer opaque đôi khi bị Storage trả 400 -> bỏ Authorization khi list nếu là sb_publishable_
+          if (/^sb_publishable_/i.test(String(cfg.supabaseKey || ''))) {
+            delete listHdrs.Authorization;
           }
+          const bodyStr = JSON.stringify({ prefix, limit: 100, offset: 0, sortBy: { column: 'name', order: 'asc' } });
+          let res = await fetch(`${cfg.supabaseUrl}/storage/v1/object/list/${cfg.bucket}`, {
+            method: 'POST', cache: 'no-store', headers: listHdrs, body: bodyStr, signal
+          });
+          if (!res.ok && !listHdrs.Authorization) {
+            res = await fetch(`${cfg.supabaseUrl}/storage/v1/object/list/${cfg.bucket}`, {
+              method: 'POST', cache: 'no-store',
+              headers: Object.assign({}, baseHdrs, { 'Content-Type': 'application/json' }),
+              body: bodyStr, signal
+            });
+          }
+          if (!res.ok) return null;
+          const arr = await res.json();
+          const set = new Set();
+          if (Array.isArray(arr)) {
+            for (let i = 0; i < arr.length; i++) {
+              if (arr[i] && arr[i].name) set.add(String(arr[i].name));
+            }
+          }
+          _w3dFolderCache.set(prefix, { ts: Date.now(), set });
+          return set;
+        } catch (_) {
+          return null;
+        } finally {
+          _w3dListInFlight.delete(prefix);
         }
-        _w3dFolderCache.set(prefix, { ts: Date.now(), set });
-        return set;
-      } catch (_) {
-        return null;
-      }
+      })();
+      _w3dListInFlight.set(prefix, reqP);
+      return await reqP;
     }
 
     function storageUrl(objectPath) {
@@ -1460,9 +1481,18 @@
           } else {
             const sig = abortCtrl.signal;
             const fSet = await listFolderFiles(v.session_id, sig);
-            const maybeFetch = (fname) => (!fSet || fSet.has(fname))
-              ? fetchJson(storageUrl(`${v.session_id}/${fname}`), sig)
-              : Promise.resolve(null);
+            const maybeFetch = async (fname) => {
+              const objPath = `${v.session_id}/${fname}`;
+              if (fSet) {
+                if (!fSet.has(fname)) return null;
+              } else {
+                const missTs = _w3dMissingFileCache.get(objPath);
+                if (missTs && (Date.now() - missTs) < 600000) return null;
+              }
+              const data = await fetchJson(storageUrl(objPath), sig);
+              if (data === null && !fSet) _w3dMissingFileCache.set(objPath, Date.now());
+              return data;
+            };
             const [jobsDoc, sbpDoc, ediDoc, finalDoc, tentDoc, resDoc, ypDoc] = await Promise.all([
               maybeFetch('jobs.json'),
               maybeFetch('sbp.json'),
@@ -4407,6 +4437,8 @@
     const refreshSec = Number(cfg.dataRefreshSec);
     const refreshTimer = (cfg.autoLoadCloud !== false && refreshSec > 0) ? setInterval(() => {
       if (st.destroyed || document.hidden) return;
+      // Không tự quét nền mỗi 60s khi widget đang nằm trong tab/iframe bị ẩn (VD: đang xem App 3 #app-yard trong Hub)
+      if (!rootEl || (!rootEl.offsetParent && rootEl.clientWidth === 0)) return;
       fetchVesselList().then(() => {
         if (st.currentIdx >= 0) loadVesselByIndex(st.currentIdx, true, true);
       });

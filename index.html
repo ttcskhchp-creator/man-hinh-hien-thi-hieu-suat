@@ -9,7 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
 <!-- VesselOpsGateway v2.6 được nhúng trực tiếp (self-contained) phía dưới -->
-<script src="./vessel-hold-3d-widget-v4.js?v=4.1.0" defer onerror="if(!this.dataset.fb1){this.dataset.fb1='1';this.src='./vessel-hold-3d-widget-v4.1.js?v=4.1.0';}else if(!this.dataset.fb2){this.dataset.fb2='1';this.src='https://vesselcalldaily.vercel.app/vessel-hold-3d-widget.js?v=4.1.0';}else{this.onerror=null;}"></script>
+<script src="./vessel-hold-3d-widget-v4.js?v=13.42" defer onerror="if(!this.dataset.fb1){this.dataset.fb1='1';this.src='./vessel-hold-3d-widget-v4.1.js?v=13.42';}else if(!this.dataset.fb2){this.dataset.fb2='1';this.src='https://vesselcalldaily.vercel.app/vessel-hold-3d-widget.js?v=13.42';}else{this.onerror=null;}"></script>
 <style>
 :root {
   --bg: #f1f6fc;
@@ -3855,9 +3855,10 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
     if (hit && (Date.now() - hit.ts) < 45000) return hit.set.has(baseName);
     try {
       const h = Object.assign({}, headers || {}, { 'Content-Type': 'application/json' });
+      if (/^sb_publishable_/i.test(String(h.apikey || ''))) delete h.Authorization;
       const r = await fetch(`${baseHost}/storage/v1/object/list/${bucket}`, {
         method: 'POST', cache: 'no-store', headers: h,
-        body: JSON.stringify({ prefix: folder, limit: 1000, offset: 0 })
+        body: JSON.stringify({ prefix: folder, limit: 1000, offset: 0, sortBy: { column: 'name', order: 'asc' } })
       });
       if (!r.ok) return true;
       const arr = await r.json();
@@ -3869,6 +3870,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       return true;
     }
   }
+
+  window._chpStoHasObject = gwHasStorageObject;
 
   function storageUrl(cfg, objectPath) {
     const cleanPath = encodeURI(String(objectPath || '').replace(/^\/+/, ''));
@@ -8261,6 +8264,9 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
   }
 
   async function fetchJsonSafe(url, headers = {}, timeoutMs = 15000) {
+    if (String(url || '').includes('/storage/v1/object/') && headers && headers.apikey && typeof window._chpStoHasObject === 'function') {
+      if (!(await window._chpStoHasObject(url, headers))) return null;
+    }
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const tid = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
     try {
@@ -16816,7 +16822,12 @@ Hành động này không thể hoàn tác.`)) return;
       if (this._detailCache.has(storagePath)) return this._detailCache.get(storagePath);
       const headers = { apikey: CFG.VESSEL_KEY, Authorization: `Bearer ${CFG.VESSEL_KEY}` };
       try {
-        const res = await fetch(`${CFG.VESSEL_URL}/storage/v1/object/tos-vessel-plans/${encodeURI(storagePath)}`, { headers, cache: 'force-cache' });
+        const detailUrl = `${CFG.VESSEL_URL}/storage/v1/object/tos-vessel-plans/${encodeURI(storagePath)}`;
+        if (typeof window._chpStoHasObject === 'function' && !(await window._chpStoHasObject(detailUrl, headers))) {
+          this._detailCache.set(storagePath, null);
+          return null;
+        }
+        const res = await fetch(detailUrl, { headers, cache: 'force-cache' });
         if (!res.ok) { this._detailCache.set(storagePath, null); return null; }
         const data = await res.json();
         this._detailCache.set(storagePath, data);
@@ -17005,7 +17016,9 @@ Hành động này không thể hoàn tác.`)) return;
       const candidates = jobsPath.endsWith('.gz') ? [jobsPath, jobsPath.slice(0, -3)] : [jobsPath, `${jobsPath}.gz`];
       for (const p of candidates) {
         try {
-          const res = await fetch(`${CFG.VESSEL_URL}/storage/v1/object/tos-vessel-plans/${encodeURI(p)}`, { headers, cache: 'force-cache' });
+          const candUrl = `${CFG.VESSEL_URL}/storage/v1/object/tos-vessel-plans/${encodeURI(p)}`;
+          if (typeof window._chpStoHasObject === 'function' && !(await window._chpStoHasObject(candUrl, headers))) continue;
+          const res = await fetch(candUrl, { headers, cache: 'force-cache' });
           if (!res.ok) continue;
           const buf = await res.arrayBuffer();
           const bytes = new Uint8Array(buf);
