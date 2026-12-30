@@ -11058,18 +11058,43 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       return '';
     },
 
+    getNextShiftBoundaryMs(nowMs = Date.now()) {
+      const VN_OFF = 7 * 3600000;
+      const SHIFT_MS = 6 * 3600000;
+      return (Math.floor((nowMs + VN_OFF) / SHIFT_MS) + 1) * SHIFT_MS - VN_OFF;
+    },
+
+    getShiftBoundaryLabel(endMs) {
+      const d = new Date((Number(endMs) || this.getNextShiftBoundaryMs()) + 7 * 3600000);
+      const hh = String(d.getUTCHours()).padStart(2, '0');
+      const caMap = { '06': 'Ca 1', '12': 'Ca 2', '18': 'Ca 3', '00': 'Ca 4' };
+      return `${caMap[hh] || 'Ca'} → ${hh}:00`;
+    },
+
+    clampSessionToShift(s) {
+      if (!s || typeof s !== 'object') return s;
+      const nextShift = this.getNextShiftBoundaryMs(Date.now());
+      const curExp = Number(s.exp_ms || 0);
+      // Luôn chốt hết hạn đúng mốc giao ca (00:00 / 06:00 / 12:00 / 18:00 giờ VN) cho TẤT CẢ tài khoản
+      const clamped = (curExp > Date.now() && curExp <= nextShift) ? curExp : nextShift;
+      s.exp_ms = clamped;
+      s.shift_end_ms = clamped;
+      return s;
+    },
+
     init() {
       try {
         this.yardToken = localStorage.getItem(CFG.YARD_TOKEN_KEY) || sessionStorage.getItem(CFG.YARD_TOKEN_KEY) || '';
         const raw = localStorage.getItem(CFG.SESSION_KEY);
         if (raw) {
           const s = JSON.parse(raw);
-          if (s && s.username && (!s.exp_ms || s.exp_ms > Date.now())) {
+          if (s && s.username && (!s.exp_ms || Number(s.exp_ms) > Date.now())) {
+            this.clampSessionToShift(s);
             if (s.role_code === 'VIEWER' || s.auth_mode === 'PIN_VIEWER') {
               s.permissions = (Array.isArray(s.permissions) ? s.permissions : ['VIEW_OPS']).filter(x => x !== 'EXPORT_EXCEL');
               s.capabilities = { can_view: true, can_view_detail: false, can_export_excel: false, can_use_bot: false, can_edit_data: false };
-              localStorage.setItem(CFG.SESSION_KEY, JSON.stringify(s));
             }
+            localStorage.setItem(CFG.SESSION_KEY, JSON.stringify(s));
             this.session = s;
           } else {
             localStorage.removeItem(CFG.SESSION_KEY);
@@ -11123,7 +11148,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         if (!data || !data.ok || !data.session) {
           throw new Error((data && data.message) || 'Đăng nhập thất bại.');
         }
-        this.session = data.session;
+        this.session = this.clampSessionToShift(data.session);
         if (this.isViewer(this.session)) {
           this.session.permissions = (Array.isArray(this.session.permissions) ? this.session.permissions : ['VIEW_OPS']).filter(x => x !== 'EXPORT_EXCEL');
           this.session.capabilities = { can_view: true, can_view_detail: false, can_export_excel: false, can_use_bot: false, can_edit_data: false };
@@ -11308,7 +11333,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       const expEl = $('topExpBadge');
       if (expEl && s.exp_ms) {
         const mins = Math.max(0, Math.round((s.exp_ms - Date.now()) / 60000));
-        expEl.textContent = `⏱ ${Math.floor(mins / 60)}g${String(mins % 60).padStart(2, '0')}p`;
+        expEl.textContent = `⏱ ${this.getShiftBoundaryLabel(s.exp_ms)} (${Math.floor(mins / 60)}g${String(mins % 60).padStart(2, '0')}p)`;
         expEl.style.display = 'inline-flex';
       }
 
@@ -11437,6 +11462,9 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       $('adminLogsTbody').innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:14px;">Chưa tải Audit Log.</td></tr>';
       document.body.classList.remove('app-fullscreen-mode', 'can-admin-audit', 'can-admin-edit');
       if (window.HubKpiDashboard) HubKpiDashboard._archiveInst = null;
+      if (window.HubShowWall && typeof HubShowWall.close === 'function') {
+        try { HubShowWall.close(); } catch (_) {}
+      }
       if (window.HubUI) HubUI.switchTab('overview', { fromPopState: true, replaceHistory: true });
       this.applySessionUI();
       toast('Đã đăng xuất đồng loạt toàn hệ thống.', 'ok');
@@ -27215,7 +27243,7 @@ body.app-fullscreen-mode #hubGreetBanner { display: none !important; }
 </script>
 
 
-<!-- ==================== HUB v13.64 SECURITY HARDENING (TCVN 14423:2026: ORIGIN GUARD · IDLE TIMEOUT 5P/15P) ==================== -->
+<!-- ==================== HUB v13.66.5 SECURITY HARDENING (ORIGIN GUARD · GIỮ ĐĂNG NHẬP TRỌN 1 CA 00-06-12-18 GIỜ VN) ==================== -->
 <script id="v1364-hub-tcvn-security-js">
 (function () {
   'use strict';
@@ -27240,29 +27268,29 @@ body.app-fullscreen-mode #hubGreetBanner { display: none !important; }
     return (location.origin && location.origin !== 'null') ? location.origin : ALLOWED_APP_ORIGINS[0];
   };
 
-  let lastActiveMs = Date.now();
-  const touch = () => { lastActiveMs = Date.now(); };
-  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => {
-    window.addEventListener(ev, touch, { passive: true, capture: true });
-  });
-  window.addEventListener('message', (ev) => {
-    if (ev && ev.data && ev.data.type === 'CHP_USER_ACTIVITY') touch();
-  });
-  setInterval(() => {
+  // v13.66.5: Giữ đăng nhập suốt 1 ca làm việc (00:00 · 06:00 · 12:00 · 18:00 giờ VN), không khóa giữa ca khi không thao tác;
+  // đúng mốc giao ca (00h / 06h / 12h / 18h) tự động đăng xuất TẤT CẢ tài khoản (kể cả Admin & Viewer)!
+  const checkShiftRollover = () => {
     try {
       const ha = window.HubAuth;
-      if (!ha || !ha.session || ha.isViewer(ha.session)) return;
-      if (document.getElementById('hubShowWallOverlay')?.classList.contains('open')) return;
-      const isAdm = ha.isAdmin(ha.session);
-      const limitMs = (isAdm ? 5 : 15) * 60000;
-      if (Date.now() - lastActiveMs > limitMs) {
+      if (!ha || !ha.session) return;
+      const expMs = Number(ha.session.exp_ms || 0);
+      if (expMs > 0 && Date.now() >= expMs) {
         ha.logoutAll();
         if (typeof toast === 'function') {
-          toast(`🔒 Tự động khóa phiên sau ${isAdm ? 5 : 15} phút không tương tác (TCVN 14423:2026 4.5.2.2).`, 'warn');
+          toast('⏱ Đã hết ca làm việc (mốc 00h / 06h / 12h / 18h) — Toàn bộ tài khoản tự động đăng xuất, vui lòng đăng nhập ca mới.', 'warn');
         }
+        return;
+      }
+      const expEl = document.getElementById('topExpBadge');
+      if (expEl && expMs > Date.now() && typeof ha.getShiftBoundaryLabel === 'function') {
+        const mins = Math.max(0, Math.round((expMs - Date.now()) / 60000));
+        expEl.textContent = `⏱ ${ha.getShiftBoundaryLabel(expMs)} (${Math.floor(mins / 60)}g${String(mins % 60).padStart(2, '0')}p)`;
       }
     } catch (_) {}
-  }, 15000);
+  };
+  setInterval(checkShiftRollover, 15000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkShiftRollover(); });
 })();
 </script>
 
