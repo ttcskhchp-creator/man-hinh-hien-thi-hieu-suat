@@ -1,6 +1,36 @@
 <!DOCTYPE html>
 <html lang="vi" data-theme="dark">
 <head>
+<script id="chp-safe-frame-post-v136611">
+window.chpPostToFrame = function (fr, msg) {
+  if (!fr || !fr.contentWindow) return false;
+  var rawSrc = '';
+  try { rawSrc = (typeof fr.getAttribute === 'function' ? fr.getAttribute('src') : fr.src) || ''; } catch (_) {}
+  if (!rawSrc || rawSrc === 'about:blank') return false;
+  var targetOrg = '';
+  try {
+    targetOrg = (typeof window.chpSafePostTarget === 'function')
+      ? window.chpSafePostTarget(fr)
+      : new URL(rawSrc, location.href).origin;
+  } catch (_) { targetOrg = location.origin; }
+  if (!targetOrg || targetOrg === 'null') return false;
+  // Chặn tuyệt đối lỗi Console "Failed to execute 'postMessage' on 'DOMWindow': target origin does not match recipient window's origin":
+  // Khi iframe cross-origin mới gán src và trình duyệt vẫn còn ở about:blank (cùng origin với Hub), đọc location.href không ném SecurityError -> bỏ qua im lặng!
+  if (targetOrg !== location.origin) {
+    try {
+      if (fr.contentWindow.location && fr.contentWindow.location.href) return false;
+    } catch (_) {
+      // SecurityError xác nhận iframe đã điều hướng sang đúng cross-origin mục tiêu
+    }
+  }
+  try {
+    fr.contentWindow.postMessage(msg, targetOrg);
+    return true;
+  } catch (_) {
+    return false;
+  }
+};
+</script>
 <script>try{var m=localStorage.getItem("chp_hub_ui_mode");document.documentElement.dataset.ui=(m==="adv")?"adv":"basic";}catch(e){document.documentElement.dataset.ui="basic";}</script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -11500,9 +11530,9 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       this.setYardToken('');
       localStorage.removeItem(CFG.SESSION_KEY);
       ['iframeVesselDaily', 'iframeVesselExport'].forEach(id => {
-        try { $(id)?.contentWindow?.postMessage({ type: 'CHP_AUTH_LOGOUT' }, window.chpSafePostTarget($(id))); } catch (_) {}
+        window.chpPostToFrame($(id), { type: 'CHP_AUTH_LOGOUT' });
       });
-      try { $('iframeYardOps')?.contentWindow?.postMessage({ type: 'PORTAL_LOGOUT' }, window.chpSafePostTarget($('iframeYardOps'))); } catch (_) {}
+      window.chpPostToFrame($('iframeYardOps'), { type: 'PORTAL_LOGOUT' });
       if (window.HubAdmin) { HubAdmin.users = []; HubAdmin.logs = []; HubAdmin.lastAdminPin = ''; }
       $('adminUsersTbody').innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:18px;">Bấm <b>"Tải DS &amp; Audit (PIN)"</b> để xác thực quản trị và nạp danh sách tài khoản.</td></tr>';
       $('adminLogsTbody').innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:14px;">Chưa tải Audit Log.</td></tr>';
@@ -11628,6 +11658,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
     },
 
     yardAcked: false,
+    _pendingYardTab: '',
+    _pendingBerthCmd: null,
 
     ensureLoaded(key) {
       const m = this.getMeta(key);
@@ -11667,21 +11699,33 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         if (key === 'yard') {
           let yardRole = YARD_ROLE_MAP[HubAuth.session.role_code] || 'VIEWER';
           if (!caps.can_use_bot && !caps.can_edit_data) yardRole = 'VIEWER';
-          f.contentWindow.postMessage({
+          const sentAuth = window.chpPostToFrame(f, {
             type: 'PORTAL_AUTH_SYNC',
             token: HubAuth.getYardBotToken() || HubAuth.session.token || '',
             hub_url: window.location.origin,
             capabilities: caps,
             session: enrichedSession,
             user: { ...enrichedSession, role: yardRole }
-          }, window.chpSafePostTarget(f));
+          });
+          if (sentAuth && this._pendingYardTab) {
+            const pTab = this._pendingYardTab;
+            if (window.chpPostToFrame(f, { type: 'PORTAL_SWITCH_TAB', tab: pTab })) {
+              this._pendingYardTab = '';
+            }
+          }
         } else {
-          f.contentWindow.postMessage({
+          const sentAuth = window.chpPostToFrame(f, {
             type: 'CHP_AUTH_SYNC',
             hub_url: window.location.origin,
             capabilities: caps,
             session: enrichedSession
-          }, window.chpSafePostTarget(f));
+          });
+          if (key === 'berth' && sentAuth && this._pendingBerthCmd) {
+            const pc = this._pendingBerthCmd;
+            if (window.chpPostToFrame(f, { type: 'CHP_BOT_CMD', target: 'BERTH_DAILY', request_id: 'hub_' + Date.now(), action: pc.action, ...(pc.extra || {}) })) {
+              this._pendingBerthCmd = null;
+            }
+          }
         }
       } catch (_) {}
     },
@@ -11726,20 +11770,25 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
 
     sendBerthCmd(action, extra = {}) {
       const f = $('iframeVesselDaily');
-      if (!f || !f.contentWindow) return;
-      f.contentWindow.postMessage({ type: 'CHP_BOT_CMD', target: 'BERTH_DAILY', request_id: 'hub_' + Date.now(), action, ...extra }, window.chpSafePostTarget(f));
+      if (!window.chpPostToFrame(f, { type: 'CHP_BOT_CMD', target: 'BERTH_DAILY', request_id: 'hub_' + Date.now(), action, ...extra })) {
+        this._pendingBerthCmd = { action, extra };
+      } else {
+        this._pendingBerthCmd = null;
+      }
     },
 
     sendExportBotCmd(action) {
       const f = $('iframeVesselExport');
-      if (!f || !f.contentWindow) return;
-      f.contentWindow.postMessage({ type: 'CHP_BOT_CMD', request_id: 'hub_' + Date.now(), action }, window.chpSafePostTarget(f));
+      window.chpPostToFrame(f, { type: 'CHP_BOT_CMD', request_id: 'hub_' + Date.now(), action });
     },
 
     switchYardTab(tab) {
       const f = $('iframeYardOps');
-      if (!f || !f.contentWindow) return;
-      f.contentWindow.postMessage({ type: 'PORTAL_SWITCH_TAB', tab }, window.chpSafePostTarget(f));
+      if (!window.chpPostToFrame(f, { type: 'PORTAL_SWITCH_TAB', tab })) {
+        this._pendingYardTab = tab;
+      } else {
+        this._pendingYardTab = '';
+      }
     }
   };
 
@@ -21051,7 +21100,7 @@ html[data-ui=basic] #basicAdvNote{display:flex}
       try {
         const fr = $(fid);
         if (fr && fr.contentWindow && fr.contentWindow !== skipWin) {
-          fr.contentWindow.postMessage(payload, window.chpSafePostTarget(fr));
+          window.chpPostToFrame(fr, payload);
         }
       } catch (_) {}
     });
@@ -21095,7 +21144,7 @@ html[data-ui=basic] #basicAdvNote{display:flex}
     const fr = $(fid);
     if (fr) fr.addEventListener('load', () => {
       const cur = window.HubMode.get();
-      try { fr.contentWindow && fr.contentWindow.postMessage({ type: 'CHP_UI_MODE', mode: cur === 'adv' ? 'advanced' : 'basic', ui: cur }, window.chpSafePostTarget(fr)); } catch (_) {}
+      window.chpPostToFrame(fr, { type: 'CHP_UI_MODE', mode: cur === 'adv' ? 'advanced' : 'basic', ui: cur });
     });
   });
   // nhớ nếu người dùng tự bấm ghim/tự ẩn menu
@@ -21251,14 +21300,13 @@ window.HubSubNav = (() => {
 
   function notifyFrameVisibility(activeTab) {
     Object.keys(TAB_TO_FRAME).forEach(tab => {
-      const win = getFrameWin(tab);
-      if (!win) return;
+      const frEl = document.getElementById(TAB_TO_FRAME[tab]);
+      if (!frEl || !frEl.contentWindow) return;
       const visible = (tab === activeTab);
-      const _tOrg = window.chpSafePostTarget(document.getElementById(TAB_TO_FRAME[tab]));
-      try { win.postMessage({ type: 'CHP_FRAME_VISIBILITY', visible }, _tOrg); } catch (_) {}
+      window.chpPostToFrame(frEl, { type: 'CHP_FRAME_VISIBILITY', visible });
       if (visible) {
-        setTimeout(() => { try { win.postMessage({ type: 'CHP_FRAME_VISIBILITY', visible: true }, _tOrg); } catch (_) {} }, 180);
-        setTimeout(() => { try { win.postMessage({ type: 'CHP_FRAME_VISIBILITY', visible: true }, _tOrg); } catch (_) {} }, 520);
+        setTimeout(() => { window.chpPostToFrame(frEl, { type: 'CHP_FRAME_VISIBILITY', visible: true }); }, 180);
+        setTimeout(() => { window.chpPostToFrame(frEl, { type: 'CHP_FRAME_VISIBILITY', visible: true }); }, 520);
       }
     });
     if (TAB_TO_FRAME[activeTab] && childDepth[activeTab] > 0) {
@@ -21279,7 +21327,7 @@ window.HubSubNav = (() => {
       return false;
     }
     guardArmedForTab = '';
-    try { win.postMessage({ type: 'CHP_NAV_BACK' }, window.chpSafePostTarget(document.getElementById(TAB_TO_FRAME[currentAppTab]))); } catch (_) { return false; }
+    if (!window.chpPostToFrame(document.getElementById(TAB_TO_FRAME[currentAppTab]), { type: 'CHP_NAV_BACK' })) return false;
     // Giữ lại đúng tab App con trên thanh địa chỉ; nếu sau khi lùi vẫn còn tầng sâu > 0 thì tự dựng lại chốt guard
     try { history.replaceState({ tab: currentAppTab }, '', '#' + currentAppTab); } catch (_) {}
     return true;
@@ -25324,16 +25372,16 @@ window.HubShowWall = (() => {
         const yRoleMap = window.YARD_ROLE_MAP || { SUPER_ADMIN: 'ADMIN', OPS_ADMIN: 'MANAGER', SHIFT_DISPATCHER: 'OPERATOR', FIELD_OPERATOR: 'VIEWER', VIEWER: 'VIEWER' };
         let yardRole = yRoleMap[HubAuth.session.role_code] || 'VIEWER';
         if (!caps.can_use_bot && !caps.can_edit_data) yardRole = 'VIEWER';
-        fr.contentWindow.postMessage({
+        window.chpPostToFrame(fr, {
           type: 'PORTAL_AUTH_SYNC',
           token: HubAuth.getYardBotToken() || HubAuth.session.token || '',
           hub_url: window.location.origin,
           capabilities: caps,
           session: enrichedSession,
           user: { ...enrichedSession, role: yardRole }
-        }, window.chpSafePostTarget(fr));
+        });
       }
-      fr.contentWindow.postMessage({ type: 'PORTAL_SWITCH_TAB', tab: 'tab3d', startTour: true, wall300: true, hideInsp: Boolean(st.yard3dHideInsp) }, window.chpSafePostTarget(fr));
+      window.chpPostToFrame(fr, { type: 'PORTAL_SWITCH_TAB', tab: 'tab3d', startTour: true, wall300: true, hideInsp: Boolean(st.yard3dHideInsp) });
     } catch (_) {}
   }
 
@@ -25634,7 +25682,7 @@ window.HubShowWall = (() => {
     st.stageAutoScroll = !st.stageAutoScroll;
     const hFr = document.getElementById('swHold3dFrame');
     if (hFr && hFr.contentWindow) {
-      try { hFr.contentWindow.postMessage({ type: 'VH3D_SET_AUTOROLL', enabled: st.stageAutoScroll }, window.chpSafePostTarget(hFr)); } catch (_) {}
+      window.chpPostToFrame(hFr, { type: 'VH3D_SET_AUTOROLL', enabled: st.stageAutoScroll });
     }
     const b = document.getElementById('swStageRollBtn');
     if (b) {
@@ -25968,7 +26016,7 @@ window.HubShowWall = (() => {
       st.yardAcked = true;
       const fr = document.getElementById('swYard3dFrame');
       if (fr && fr.contentWindow && st.open && st.sceneIdx === 5) {
-        try { fr.contentWindow.postMessage({ type: 'PORTAL_SWITCH_TAB', tab: 'tab3d', startTour: true, wall300: true, hideInsp: Boolean(st.yard3dHideInsp) }, window.chpSafePostTarget(fr)); } catch (_) {}
+        window.chpPostToFrame(fr, { type: 'PORTAL_SWITCH_TAB', tab: 'tab3d', startTour: true, wall300: true, hideInsp: Boolean(st.yard3dHideInsp) });
       }
     } else if (d.type === 'WALL300_INSPECTOR_STATE') {
       st.yard3dHideInsp = Boolean(d.hidden);
@@ -26013,7 +26061,7 @@ window.HubShowWall = (() => {
     syncYard3dPanelButtons();
     const fr = document.getElementById('swYard3dFrame');
     if (fr && fr.contentWindow) {
-      try { fr.contentWindow.postMessage({ type: 'WALL300_SET_INSPECTOR', hidden: st.yard3dHideInsp }, window.chpSafePostTarget(fr)); } catch (_) {}
+      window.chpPostToFrame(fr, { type: 'WALL300_SET_INSPECTOR', hidden: st.yard3dHideInsp });
     }
   }
 
@@ -26024,7 +26072,7 @@ window.HubShowWall = (() => {
     syncYard3dPanelButtons();
     const fr = document.getElementById('swYard3dFrame');
     if (fr && fr.contentWindow) {
-      try { fr.contentWindow.postMessage({ type: 'WALL300_RESIZE_3D' }, window.chpSafePostTarget(fr)); } catch (_) {}
+      window.chpPostToFrame(fr, { type: 'WALL300_RESIZE_3D' });
     }
     setTimeout(() => { try { window.dispatchEvent(new Event('resize')); } catch (_) {} }, 80);
   }
@@ -26844,7 +26892,7 @@ html[data-ui=adv] .hub-nav-btn .lbl-basic{display:none}
     const t = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
     const msg = { type: 'CHP_UI_THEME', theme: t };
     if (target) { try { target.postMessage(msg, window.chpSafePostTarget(targetOrigin)); } catch (_) {} return; }
-    document.querySelectorAll('iframe').forEach(f => { try { f.contentWindow && f.contentWindow.postMessage(msg, window.chpSafePostTarget(f)); } catch (_) {} });
+    document.querySelectorAll('iframe').forEach(f => { window.chpPostToFrame(f, msg); });
   };
   new MutationObserver(() => sendTheme()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   window.addEventListener('message', e => { const d = e.data; if (d && d.type === 'CHP_UI_THEME_REQ') sendTheme(e.source, e.origin); });
