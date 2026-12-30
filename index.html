@@ -1701,7 +1701,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
             <button type="button" class="danger" onclick="HubAuth.logoutAll()">🚪 Thoát / Logout</button>
           </div>
         </div>
-        <button type="button" class="sm" id="btnShowWall300" onclick="HubShowWall.open()" title="Mở Màn hình trình chiếu tổng hợp (TV / LED / Máy tính bảng / Điện thoại · Đổi trang ngẫu nhiên 10–15p)" style="background:linear-gradient(135deg,#0284c7,#7c3aed);color:#fff;border-color:transparent;font-weight:800;box-shadow:0 2px 10px rgba(124,58,237,.32);">📺 Màn hình trình chiếu</button>
+        <button type="button" class="sm" id="btnLichVanNien" onclick="window.ChpLichVanNien && ChpLichVanNien.open()" title="Lịch Vạn Niên — Xem ngày Âm Dương, Can Chi, Ngày Giờ Hoàng Đạo / Hắc Đạo, Việc nên làm &amp; Kiêng kỵ">📅 Lịch Vạn Niên</button>
         <button type="button" class="sm" id="btnTheme" onclick="HubUI.toggleTheme()" title="Đổi Sáng / Tối">☀️</button>
       </div>
     </header>
@@ -26362,8 +26362,8 @@ html[data-ui=adv] .hub-nav-btn .lbl-basic{display:none}
   .hub-top-left{flex:1 1 auto !important;min-width:0 !important}
   .hub-top-right{flex:0 0 auto !important;gap:4px !important}
   #btnHubTour,#hubAcctWrap{display:none !important}
-  #btnShowWall300{font-size:0 !important;padding:0 !important;width:34px;min-width:34px;height:30px;justify-content:center}
-  #btnShowWall300::before{content:"📺";font-size:16px}
+  #btnLichVanNien{font-size:0 !important;padding:0 !important;width:34px;min-width:34px;height:30px;justify-content:center}
+  #btnLichVanNien::before{content:"📅";font-size:15px}
   #uiModeSeg button{padding:3px 7px;font-size:10.5px}
   .hub-page-title{font-size:12.5px}
 }
@@ -26388,6 +26388,1054 @@ html[data-ui=adv] .hub-nav-btn .lbl-basic{display:none}
   new MutationObserver(() => sendTheme()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   window.addEventListener('message', e => { const d = e.data; if (d && d.type === 'CHP_UI_THEME_REQ') sendTheme(e.source); });
   document.addEventListener('load', ev => { if (ev.target && ev.target.tagName === 'IFRAME') setTimeout(() => sendTheme(), 400); }, true);
+})();
+</script>
+
+<!-- ==================== v13.62: SIDEBAR XANH NHẠT THIÊN TRẮNG · PHÁC THẢO CONTAINER/MŨI TÀU · KPI WATERMARK · THÔNG ĐIỆP · LỊCH VẠN NIÊN ==================== -->
+<style id="v1362HubSketchUiCss">
+:root {
+  --chp-sb-sketch: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20280%20340%22%20fill=%22none%22%20stroke=%22%233b6ea5%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cg%20stroke-width=%221.35%22%20opacity=%220.92%22%3E%3Cpath%20d=%22M126%20178%20L131%2062%20M152%20178%20L148%2062%22/%3E%3Cpath%20d=%22M128%20156%20L151%20156%20M129%20124%20L150%20124%20M130%2092%20L149%2092%22/%3E%3Cpath%20d=%22M130%20124%20L149%2092%20M149%20124%20L130%2092%20M129%20156%20L150%20124%22/%3E%3Crect%20x=%22122%22%20y=%2256%22%20width=%2238%22%20height=%2220%22%20rx=%222.5%22%20stroke-width=%221.5%22/%3E%3Ccircle%20cx=%22132%22%20cy=%2266%22%20r=%222.2%22/%3E%3Ccircle%20cx=%22148%22%20cy=%2266%22%20r=%222.2%22/%3E%3Cpath%20d=%22M139%2056%20L139%2024%20L42%2096%20M139%2024%20L182%2094%22/%3E%3Cpath%20d=%22M36%2096%20L186%2094%20M42%20103%20L184%20101%22%20stroke-width=%221.5%22/%3E%3Cpath%20d=%22M58%2096%20L64%20103%20M82%2096%20L88%20103%20M106%2096%20L112%20102%20M162%2095%20L168%20101%22/%3E%3Cpath%20d=%22M84%20103%20L84%20121%20M108%20102%20L108%20121%22/%3E%3Cpath%20d=%22M80%20121%20L112%20121%20L108%20126%20L84%20126%20Z%22/%3E%3Cpath%20d=%22M76%20126%20L116%20126%20L116%20144%20L76%20144%20Z%22%20stroke=%22%230284c7%22%20stroke-width=%221.4%22/%3E%3Cpath%20d=%22M85%20126%20L85%20144%20M96%20126%20L96%20144%20M107%20126%20L107%20144%22%20stroke=%22%230284c7%22%20stroke-width=%221%22/%3E%3C/g%3E%3Cg%20stroke-width=%221.6%22%3E%3Cpath%20d=%22M-8%20148%20C28%20148,%2072%20162,%20118%20192%20L124%20224%20C86%20254,%2042%20288,%206%20322%22/%3E%3Cpath%20d=%22M-8%20148%20C4%20198,%2022%20252,%2024%20294%20C25%20304,%2014%20312,%206%20312%22/%3E%3Cpath%20d=%22M-4%20176%20C22%20184,%2062%20204,%20114%20232%22%20stroke-width=%221.15%22%20opacity=%220.85%22/%3E%3Ccircle%20cx=%2224%22%20cy=%22176%22%20r=%223.4%22%20stroke-width=%221.4%22/%3E%3Ccircle%20cx=%2248%22%20cy=%22186%22%20r=%223.0%22%20stroke-width=%221.3%22/%3E%3Cpath%20d=%22M24%20178%20L88%20262%20M48%20188%20L104%20242%22%20stroke-width=%221.25%22/%3E%3Cpath%20d=%22M46%20164%20L112%20198%20M58%20158%20L116%20188%20M68%20153%20L118%20179%22%20stroke-width=%221.1%22%20opacity=%220.85%22/%3E%3Cpath%20d=%22M68%20153%20L68%20175%20M82%20160%20L82%20183%20M96%20168%20L96%20190%20M109%20175%20L109%20197%22%20stroke-width=%221%22/%3E%3Cpath%20d=%22M10%20332%20L138%20226%20L138%20190%22%20stroke-width=%221.6%22/%3E%3Cpath%20d=%22M24%20336%20L142%20234%22%20stroke-width=%221%22%20opacity=%220.7%22/%3E%3Cellipse%20cx=%2288%22%20cy=%22264%22%20rx=%225.5%22%20ry=%223.2%22%20stroke-width=%221.5%22/%3E%3Cpath%20d=%22M83%20264%20L83%20271%20C83%20273,%2093%20273,%2093%20271%20L93%20264%22/%3E%3Cellipse%20cx=%22105%22%20cy=%22244%22%20rx=%224.2%22%20ry=%222.4%22%20stroke-width=%221.3%22/%3E%3Cellipse%20cx=%22122%22%20cy=%22228%22%20rx=%223.2%22%20ry=%221.8%22%20stroke-width=%221.1%22/%3E%3C/g%3E%3Cg%20stroke-width=%221.1%22%20opacity=%220.72%22%3E%3Cpath%20d=%22M-4%20248%20L22%20248%20M-4%20260%20L28%20260%20M-4%20274%20L34%20274%20M-4%20288%20L26%20288%20M-4%20302%20L36%20302%20M-4%20316%20L18%20316%22/%3E%3Cpath%20d=%22M-4%20236%20L18%20236%20M4%20267%20L22%20267%20M2%20295%20L20%20295%22/%3E%3C/g%3E%3Cg%20stroke-width=%221.5%22%3E%3Cpath%20d=%22M174%20166%20L264%2068%20L286%2082%20L286%20154%20L174%20204%20Z%22/%3E%3Cpath%20d=%22M264%2068%20L264%20164%22%20stroke-width=%221.4%22/%3E%3Cpath%20d=%22M188%20152%20L188%20197%20M202%20136%20L202%20191%20M216%20121%20L216%20184%20M230%20105%20L230%20178%20M244%2090%20L244%20171%20M255%2078%20L255%20167%22%20stroke-width=%221%22%20opacity=%220.8%22/%3E%3Cpath%20d=%22M273%2074%20L273%20158%20M268%20106%20L282%20114%20M268%20128%20L282%20136%22%20stroke-width=%221.1%22/%3E%3Cpath%20d=%22M158%20214%20L236%20164%20L286%20184%20L286%20254%20L158%20242%20Z%22/%3E%3Cpath%20d=%22M236%20164%20L236%20249%22%20stroke-width=%221.45%22/%3E%3Cpath%20d=%22M172%20205%20L172%20243%20M186%20196%20L186%20245%20M200%20187%20L200%20246%20M214%20178%20L214%20247%20M226%20171%20L226%20248%22%20stroke-width=%221%22%20opacity=%220.8%22/%3E%3Cpath%20d=%22M250%20170%20L250%20250%20M264%20176%20L264%20252%20M241%20198%20L281%20212%20M241%20222%20L281%20234%22%20stroke-width=%221.1%22/%3E%3Cpath%20d=%22M148%20256%20L248%20232%20L286%20252%20L286%20322%20L248%20332%20L148%20296%20Z%22%20stroke=%22%230284c7%22%20stroke-width=%221.6%22/%3E%3Cpath%20d=%22M248%20232%20L248%20332%22%20stroke=%22%230284c7%22%20stroke-width=%221.5%22/%3E%3Cpath%20d=%22M162%20253%20L162%20301%20M178%20249%20L178%20307%20M194%20245%20L194%20312%20M210%20241%20L210%20318%20M226%20237%20L226%20324%20M239%20234%20L239%20329%22%20stroke=%22%230284c7%22%20stroke-width=%221.05%22%20opacity=%220.82%22/%3E%3Cpath%20d=%22M261%20239%20L261%20328%20M273%20245%20L273%20325%20M253%20268%20L283%20280%20M253%20296%20L283%20306%22%20stroke=%22%230284c7%22%20stroke-width=%221.1%22/%3E%3C/g%3E%3C/svg%3E");
+  --chp-sk-ship: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20120%2090%22%20fill=%22none%22%20stroke=%22%232b6cb0%22%20stroke-width=%221.7%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M10%2064%20L26%2078%20L98%2078%20L112%2052%20L64%2052%20L54%2044%20L18%2044%20Z%22/%3E%3Cpath%20d=%22M26%2044%20L26%2032%20L52%2032%20L52%2044%20M34%2032%20L34%2022%20L46%2022%20L46%2032%22/%3E%3Crect%20x=%2260%22%20y=%2234%22%20width=%2216%22%20height=%2218%22/%3E%3Crect%20x=%2276%22%20y=%2234%22%20width=%2216%22%20height=%2218%22/%3E%3Crect%20x=%2268%22%20y=%2222%22%20width=%2216%22%20height=%2212%22/%3E%3Cpath%20d=%22M68%2034%20L68%2052%20M84%2034%20L84%2052%22%20stroke-width=%221.1%22/%3E%3Cpath%20d=%22M8%2084%20Q24%2079%2040%2084%20T72%2084%20T108%2084%22%20stroke-width=%221.3%22/%3E%3C/svg%3E");
+  --chp-sk-crane: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20120%2090%22%20fill=%22none%22%20stroke=%22%232b6cb0%22%20stroke-width=%221.7%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M46%2082%20L52%2024%20M74%2082%20L68%2024%20M48%2064%20L72%2064%20M50%2044%20L70%2044%22/%3E%3Cpath%20d=%22M48%2064%20L70%2044%20M72%2064%20L50%2044%22%20stroke-width=%221.2%22/%3E%3Crect%20x=%2244%22%20y=%2216%22%20width=%2232%22%20height=%2212%22%20rx=%222%22/%3E%3Cpath%20d=%22M60%2016%20L60%206%20L12%2036%20M60%206%20L104%2034%22/%3E%3Cpath%20d=%22M10%2036%20L108%2034%20M14%2041%20L106%2039%22/%3E%3Cpath%20d=%22M26%2041%20L26%2054%20M42%2040%20L42%2054%22/%3E%3Crect%20x=%2220%22%20y=%2254%22%20width=%2228%22%20height=%2216%22%20rx=%221%22/%3E%3Cpath%20d=%22M28%2054%20L28%2070%20M36%2054%20L36%2070%22%20stroke-width=%221.1%22/%3E%3Cpath%20d=%22M14%2082%20L108%2082%22%20stroke-width=%221.4%22/%3E%3C/svg%3E");
+  --chp-sk-containers: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20120%2090%22%20fill=%22none%22%20stroke=%22%232b6cb0%22%20stroke-width=%221.7%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M14%2046%20L52%2028%20L88%2042%20L88%2068%20L50%2082%20L14%2068%20Z%22/%3E%3Cpath%20d=%22M50%2056%20L50%2082%20M14%2046%20L50%2056%20L88%2042%22/%3E%3Cpath%20d=%22M24%2050%20L24%2071%20M34%2053%20L34%2075%20M42%2055%20L42%2078%20M62%2052%20L62%2077%20M74%2047%20L74%2072%22%20stroke-width=%221.1%22/%3E%3Cpath%20d=%22M34%2026%20L68%2010%20L104%2024%20L104%2048%20L88%2055%22%20stroke-width=%221.5%22/%3E%3Cpath%20d=%22M34%2026%20L68%2038%20L104%2024%20M68%2038%20L68%2048%22%20stroke-width=%221.2%22/%3E%3Cpath%20d=%22M80%2034%20L80%2046%20M92%2029%20L92%2049%22%20stroke-width=%221%22/%3E%3C/svg%3E");
+  --chp-sk-tide: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20120%2090%22%20fill=%22none%22%20stroke=%22%232b6cb0%22%20stroke-width=%221.7%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M10%2056%20Q26%2042%2042%2056%20T74%2056%20T108%2056%22/%3E%3Cpath%20d=%22M10%2070%20Q26%2056%2042%2070%20T74%2070%20T108%2070%22/%3E%3Cpath%20d=%22M16%2082%20Q32%2072%2048%2082%20T80%2082%20T106%2082%22%20stroke-width=%221.2%22/%3E%3Cpath%20d=%22M86%2014%20L86%2044%20M80%2020%20L86%2014%20L92%2020%20M80%2038%20L86%2044%20L92%2038%22/%3E%3Cpath%20d=%22M22%2022%20L42%2022%20M22%2030%20L36%2030%20M22%2038%20L30%2038%22%20stroke-width=%221.3%22/%3E%3Ccircle%20cx=%2256%22%20cy=%2224%22%20r=%229%22/%3E%3C/svg%3E");
+  --chp-sk-truck: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20120%2090%22%20fill=%22none%22%20stroke=%22%232b6cb0%22%20stroke-width=%221.7%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Crect%20x=%2212%22%20y=%2228%22%20width=%2260%22%20height=%2232%22%20rx=%222%22/%3E%3Cpath%20d=%22M22%2028%20L22%2060%20M32%2028%20L32%2060%20M42%2028%20L42%2060%20M52%2028%20L52%2060%20M62%2028%20L62%2060%22%20stroke-width=%221.1%22/%3E%3Cpath%20d=%22M72%2040%20L94%2040%20L106%2052%20L106%2066%20L72%2066%20Z%22/%3E%3Cpath%20d=%22M78%2045%20L92%2045%20L99%2053%20L78%2053%20Z%22%20stroke-width=%221.2%22/%3E%3Cpath%20d=%22M10%2066%20L108%2066%22/%3E%3Ccircle%20cx=%2228%22%20cy=%2270%22%20r=%228%22/%3E%3Ccircle%20cx=%2254%22%20cy=%2270%22%20r=%228%22/%3E%3Ccircle%20cx=%2290%22%20cy=%2270%22%20r=%228%22/%3E%3Ccircle%20cx=%2228%22%20cy=%2270%22%20r=%223%22/%3E%3Ccircle%20cx=%2254%22%20cy=%2270%22%20r=%223%22/%3E%3Ccircle%20cx=%2290%22%20cy=%2270%22%20r=%223%22/%3E%3C/svg%3E");
+  --chp-sk-rehandle: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20120%2090%22%20fill=%22none%22%20stroke=%22%232b6cb0%22%20stroke-width=%221.7%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Crect%20x=%2218%22%20y=%2254%22%20width=%2234%22%20height=%2222%22%20rx=%221.5%22/%3E%3Crect%20x=%2264%22%20y=%2254%22%20width=%2234%22%20height=%2222%22%20rx=%221.5%22/%3E%3Crect%20x=%2264%22%20y=%2232%22%20width=%2234%22%20height=%2222%22%20rx=%221.5%22/%3E%3Cpath%20d=%22M28%2054%20L28%2076%20M42%2054%20L42%2076%20M74%2054%20L74%2076%20M88%2054%20L88%2076%20M74%2032%20L74%2054%20M88%2032%20L88%2054%22%20stroke-width=%221.1%22/%3E%3Cpath%20d=%22M26%2044%20C26%2020,%2056%2014,%2072%2022%22/%3E%3Cpath%20d=%22M64%2016%20L73%2022%20L65%2028%22/%3E%3Cpath%20d=%22M56%2038%20C46%2042,%2040%2046,%2036%2050%22%20stroke-dasharray=%223%203%22/%3E%3C/svg%3E");
+  --chp-sk-reefer: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20120%2090%22%20fill=%22none%22%20stroke=%22%232b6cb0%22%20stroke-width=%221.7%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Crect%20x=%2214%22%20y=%2224%22%20width=%2254%22%20height=%2250%22%20rx=%223%22/%3E%3Cpath%20d=%22M24%2024%20L24%2074%20M34%2024%20L34%2074%22%20stroke-width=%221.1%22/%3E%3Cpath%20d=%22M50%2034%20L50%2064%20M37%2049%20L63%2049%20M41%2040%20L59%2058%20M59%2040%20L41%2058%22%20stroke-width=%221.5%22/%3E%3Cpolygon%20points=%2290,26%20110,48%2090,70%2070,48%22%20stroke-width=%221.6%22/%3E%3Cpath%20d=%22M90%2038%20L90%2051%20M90%2057%20L90%2059%22%20stroke-width=%222%22/%3E%3C/svg%3E");
+  --chp-sk-clock: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20120%2090%22%20fill=%22none%22%20stroke=%22%232b6cb0%22%20stroke-width=%221.7%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Ccircle%20cx=%2272%22%20cy=%2246%22%20r=%2228%22/%3E%3Ccircle%20cx=%2272%22%20cy=%2246%22%20r=%2222%22%20stroke-dasharray=%223%204%22%20stroke-width=%221.1%22/%3E%3Cpath%20d=%22M72%2030%20L72%2046%20L84%2054%22%20stroke-width=%222%22/%3E%3Crect%20x=%2212%22%20y=%2248%22%20width=%2232%22%20height=%2226%22%20rx=%222%22/%3E%3Cpath%20d=%22M20%2048%20L20%2074%20M28%2048%20L28%2074%20M36%2048%20L36%2074%22%20stroke-width=%221.1%22/%3E%3C/svg%3E");
+  --chp-sk-portmap: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20120%2090%22%20fill=%22none%22%20stroke=%22%232b6cb0%22%20stroke-width=%221.7%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M12%2072%20L108%2072%22/%3E%3Cpath%20d=%22M20%2072%20L20%2052%20L36%2052%20L36%2072%20M44%2072%20L44%2046%20L62%2046%20L62%2072%20M70%2072%20L70%2054%20L94%2054%20L94%2072%22/%3E%3Cpath%20d=%22M28%2052%20L28%2024%20L52%2034%20M52%2046%20L52%2018%20L78%2028%22%20stroke-width=%221.3%22/%3E%3Ccircle%20cx=%2288%22%20cy=%2224%22%20r=%2210%22/%3E%3Cpath%20d=%22M88%2018%20L88%2030%20M82%2024%20L94%2024%22%20stroke-width=%221.2%22/%3E%3Cpath%20d=%22M10%2082%20Q34%2076%2058%2082%20T110%2082%22%20stroke-width=%221.2%22/%3E%3C/svg%3E");
+  --chp-sk-scale: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20120%2090%22%20fill=%22none%22%20stroke=%22%232b6cb0%22%20stroke-width=%221.7%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M60%2016%20L60%2076%20M36%2076%20L84%2076%22/%3E%3Cpath%20d=%22M22%2030%20L98%2030%22/%3E%3Cpath%20d=%22M22%2030%20L12%2054%20L32%2054%20Z%20M98%2030%20L88%2054%20L108%2054%20Z%22/%3E%3Cpath%20d=%22M12%2054%20Q22%2062%2032%2054%20M88%2054%20Q98%2062%20108%2054%22/%3E%3Ccircle%20cx=%2260%22%20cy=%2230%22%20r=%223.5%22/%3E%3C/svg%3E");
+  --chp-sk-cloud: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20120%2090%22%20fill=%22none%22%20stroke=%22%232b6cb0%22%20stroke-width=%221.7%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M32%2066%20H86%20C96%2066%20104%2058%20104%2049%20C104%2040%2097%2033%2088%2033%20C85%2020%2073%2012%2060%2012%20C46%2012%2035%2022%2033%2035%20C23%2036%2016%2044%2016%2053%20C16%2061%2023%2066%2032%2066%20Z%22/%3E%3Cpath%20d=%22M48%2052%20L60%2040%20L72%2052%20M60%2040%20L60%2076%22%20stroke-width=%221.8%22/%3E%3Ccircle%20cx=%2238%22%20cy=%2278%22%20r=%223%22/%3E%3Ccircle%20cx=%2282%22%20cy=%2278%22%20r=%223%22/%3E%3Cpath%20d=%22M41%2078%20L56%2078%20M64%2078%20L79%2078%22%20stroke-dasharray=%222%203%22%20stroke-width=%221.2%22/%3E%3C/svg%3E");
+}
+:root[data-theme="dark"] {
+  --chp-sb-sketch: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20280%20340%22%20fill=%22none%22%20stroke=%22%237dd3fc%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cg%20stroke-width=%221.35%22%20opacity=%220.92%22%3E%3Cpath%20d=%22M126%20178%20L131%2062%20M152%20178%20L148%2062%22/%3E%3Cpath%20d=%22M128%20156%20L151%20156%20M129%20124%20L150%20124%20M130%2092%20L149%2092%22/%3E%3Cpath%20d=%22M130%20124%20L149%2092%20M149%20124%20L130%2092%20M129%20156%20L150%20124%22/%3E%3Crect%20x=%22122%22%20y=%2256%22%20width=%2238%22%20height=%2220%22%20rx=%222.5%22%20stroke-width=%221.5%22/%3E%3Ccircle%20cx=%22132%22%20cy=%2266%22%20r=%222.2%22/%3E%3Ccircle%20cx=%22148%22%20cy=%2266%22%20r=%222.2%22/%3E%3Cpath%20d=%22M139%2056%20L139%2024%20L42%2096%20M139%2024%20L182%2094%22/%3E%3Cpath%20d=%22M36%2096%20L186%2094%20M42%20103%20L184%20101%22%20stroke-width=%221.5%22/%3E%3Cpath%20d=%22M58%2096%20L64%20103%20M82%2096%20L88%20103%20M106%2096%20L112%20102%20M162%2095%20L168%20101%22/%3E%3Cpath%20d=%22M84%20103%20L84%20121%20M108%20102%20L108%20121%22/%3E%3Cpath%20d=%22M80%20121%20L112%20121%20L108%20126%20L84%20126%20Z%22/%3E%3Cpath%20d=%22M76%20126%20L116%20126%20L116%20144%20L76%20144%20Z%22%20stroke=%22%2338bdf8%22%20stroke-width=%221.4%22/%3E%3Cpath%20d=%22M85%20126%20L85%20144%20M96%20126%20L96%20144%20M107%20126%20L107%20144%22%20stroke=%22%2338bdf8%22%20stroke-width=%221%22/%3E%3C/g%3E%3Cg%20stroke-width=%221.6%22%3E%3Cpath%20d=%22M-8%20148%20C28%20148,%2072%20162,%20118%20192%20L124%20224%20C86%20254,%2042%20288,%206%20322%22/%3E%3Cpath%20d=%22M-8%20148%20C4%20198,%2022%20252,%2024%20294%20C25%20304,%2014%20312,%206%20312%22/%3E%3Cpath%20d=%22M-4%20176%20C22%20184,%2062%20204,%20114%20232%22%20stroke-width=%221.15%22%20opacity=%220.85%22/%3E%3Ccircle%20cx=%2224%22%20cy=%22176%22%20r=%223.4%22%20stroke-width=%221.4%22/%3E%3Ccircle%20cx=%2248%22%20cy=%22186%22%20r=%223.0%22%20stroke-width=%221.3%22/%3E%3Cpath%20d=%22M24%20178%20L88%20262%20M48%20188%20L104%20242%22%20stroke-width=%221.25%22/%3E%3Cpath%20d=%22M46%20164%20L112%20198%20M58%20158%20L116%20188%20M68%20153%20L118%20179%22%20stroke-width=%221.1%22%20opacity=%220.85%22/%3E%3Cpath%20d=%22M68%20153%20L68%20175%20M82%20160%20L82%20183%20M96%20168%20L96%20190%20M109%20175%20L109%20197%22%20stroke-width=%221%22/%3E%3Cpath%20d=%22M10%20332%20L138%20226%20L138%20190%22%20stroke-width=%221.6%22/%3E%3Cpath%20d=%22M24%20336%20L142%20234%22%20stroke-width=%221%22%20opacity=%220.7%22/%3E%3Cellipse%20cx=%2288%22%20cy=%22264%22%20rx=%225.5%22%20ry=%223.2%22%20stroke-width=%221.5%22/%3E%3Cpath%20d=%22M83%20264%20L83%20271%20C83%20273,%2093%20273,%2093%20271%20L93%20264%22/%3E%3Cellipse%20cx=%22105%22%20cy=%22244%22%20rx=%224.2%22%20ry=%222.4%22%20stroke-width=%221.3%22/%3E%3Cellipse%20cx=%22122%22%20cy=%22228%22%20rx=%223.2%22%20ry=%221.8%22%20stroke-width=%221.1%22/%3E%3C/g%3E%3Cg%20stroke-width=%221.1%22%20opacity=%220.72%22%3E%3Cpath%20d=%22M-4%20248%20L22%20248%20M-4%20260%20L28%20260%20M-4%20274%20L34%20274%20M-4%20288%20L26%20288%20M-4%20302%20L36%20302%20M-4%20316%20L18%20316%22/%3E%3Cpath%20d=%22M-4%20236%20L18%20236%20M4%20267%20L22%20267%20M2%20295%20L20%20295%22/%3E%3C/g%3E%3Cg%20stroke-width=%221.5%22%3E%3Cpath%20d=%22M174%20166%20L264%2068%20L286%2082%20L286%20154%20L174%20204%20Z%22/%3E%3Cpath%20d=%22M264%2068%20L264%20164%22%20stroke-width=%221.4%22/%3E%3Cpath%20d=%22M188%20152%20L188%20197%20M202%20136%20L202%20191%20M216%20121%20L216%20184%20M230%20105%20L230%20178%20M244%2090%20L244%20171%20M255%2078%20L255%20167%22%20stroke-width=%221%22%20opacity=%220.8%22/%3E%3Cpath%20d=%22M273%2074%20L273%20158%20M268%20106%20L282%20114%20M268%20128%20L282%20136%22%20stroke-width=%221.1%22/%3E%3Cpath%20d=%22M158%20214%20L236%20164%20L286%20184%20L286%20254%20L158%20242%20Z%22/%3E%3Cpath%20d=%22M236%20164%20L236%20249%22%20stroke-width=%221.45%22/%3E%3Cpath%20d=%22M172%20205%20L172%20243%20M186%20196%20L186%20245%20M200%20187%20L200%20246%20M214%20178%20L214%20247%20M226%20171%20L226%20248%22%20stroke-width=%221%22%20opacity=%220.8%22/%3E%3Cpath%20d=%22M250%20170%20L250%20250%20M264%20176%20L264%20252%20M241%20198%20L281%20212%20M241%20222%20L281%20234%22%20stroke-width=%221.1%22/%3E%3Cpath%20d=%22M148%20256%20L248%20232%20L286%20252%20L286%20322%20L248%20332%20L148%20296%20Z%22%20stroke=%22%2338bdf8%22%20stroke-width=%221.6%22/%3E%3Cpath%20d=%22M248%20232%20L248%20332%22%20stroke=%22%2338bdf8%22%20stroke-width=%221.5%22/%3E%3Cpath%20d=%22M162%20253%20L162%20301%20M178%20249%20L178%20307%20M194%20245%20L194%20312%20M210%20241%20L210%20318%20M226%20237%20L226%20324%20M239%20234%20L239%20329%22%20stroke=%22%2338bdf8%22%20stroke-width=%221.05%22%20opacity=%220.82%22/%3E%3Cpath%20d=%22M261%20239%20L261%20328%20M273%20245%20L273%20325%20M253%20268%20L283%20280%20M253%20296%20L283%20306%22%20stroke=%22%2338bdf8%22%20stroke-width=%221.1%22/%3E%3C/g%3E%3C/svg%3E");
+  --chp-sk-ship: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20120%2090%22%20fill=%22none%22%20stroke=%22%237dd3fc%22%20stroke-width=%221.7%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M10%2064%20L26%2078%20L98%2078%20L112%2052%20L64%2052%20L54%2044%20L18%2044%20Z%22/%3E%3Cpath%20d=%22M26%2044%20L26%2032%20L52%2032%20L52%2044%20M34%2032%20L34%2022%20L46%2022%20L46%2032%22/%3E%3Crect%20x=%2260%22%20y=%2234%22%20width=%2216%22%20height=%2218%22/%3E%3Crect%20x=%2276%22%20y=%2234%22%20width=%2216%22%20height=%2218%22/%3E%3Crect%20x=%2268%22%20y=%2222%22%20width=%2216%22%20height=%2212%22/%3E%3Cpath%20d=%22M68%2034%20L68%2052%20M84%2034%20L84%2052%22%20stroke-width=%221.1%22/%3E%3Cpath%20d=%22M8%2084%20Q24%2079%2040%2084%20T72%2084%20T108%2084%22%20stroke-width=%221.3%22/%3E%3C/svg%3E");
+  --chp-sk-crane: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20120%2090%22%20fill=%22none%22%20stroke=%22%237dd3fc%22%20stroke-width=%221.7%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M46%2082%20L52%2024%20M74%2082%20L68%2024%20M48%2064%20L72%2064%20M50%2044%20L70%2044%22/%3E%3Cpath%20d=%22M48%2064%20L70%2044%20M72%2064%20L50%2044%22%20stroke-width=%221.2%22/%3E%3Crect%20x=%2244%22%20y=%2216%22%20width=%2232%22%20height=%2212%22%20rx=%222%22/%3E%3Cpath%20d=%22M60%2016%20L60%206%20L12%2036%20M60%206%20L104%2034%22/%3E%3Cpath%20d=%22M10%2036%20L108%2034%20M14%2041%20L106%2039%22/%3E%3Cpath%20d=%22M26%2041%20L26%2054%20M42%2040%20L42%2054%22/%3E%3Crect%20x=%2220%22%20y=%2254%22%20width=%2228%22%20height=%2216%22%20rx=%221%22/%3E%3Cpath%20d=%22M28%2054%20L28%2070%20M36%2054%20L36%2070%22%20stroke-width=%221.1%22/%3E%3Cpath%20d=%22M14%2082%20L108%2082%22%20stroke-width=%221.4%22/%3E%3C/svg%3E");
+  --chp-sk-containers: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20120%2090%22%20fill=%22none%22%20stroke=%22%237dd3fc%22%20stroke-width=%221.7%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M14%2046%20L52%2028%20L88%2042%20L88%2068%20L50%2082%20L14%2068%20Z%22/%3E%3Cpath%20d=%22M50%2056%20L50%2082%20M14%2046%20L50%2056%20L88%2042%22/%3E%3Cpath%20d=%22M24%2050%20L24%2071%20M34%2053%20L34%2075%20M42%2055%20L42%2078%20M62%2052%20L62%2077%20M74%2047%20L74%2072%22%20stroke-width=%221.1%22/%3E%3Cpath%20d=%22M34%2026%20L68%2010%20L104%2024%20L104%2048%20L88%2055%22%20stroke-width=%221.5%22/%3E%3Cpath%20d=%22M34%2026%20L68%2038%20L104%2024%20M68%2038%20L68%2048%22%20stroke-width=%221.2%22/%3E%3Cpath%20d=%22M80%2034%20L80%2046%20M92%2029%20L92%2049%22%20stroke-width=%221%22/%3E%3C/svg%3E");
+  --chp-sk-tide: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20120%2090%22%20fill=%22none%22%20stroke=%22%237dd3fc%22%20stroke-width=%221.7%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M10%2056%20Q26%2042%2042%2056%20T74%2056%20T108%2056%22/%3E%3Cpath%20d=%22M10%2070%20Q26%2056%2042%2070%20T74%2070%20T108%2070%22/%3E%3Cpath%20d=%22M16%2082%20Q32%2072%2048%2082%20T80%2082%20T106%2082%22%20stroke-width=%221.2%22/%3E%3Cpath%20d=%22M86%2014%20L86%2044%20M80%2020%20L86%2014%20L92%2020%20M80%2038%20L86%2044%20L92%2038%22/%3E%3Cpath%20d=%22M22%2022%20L42%2022%20M22%2030%20L36%2030%20M22%2038%20L30%2038%22%20stroke-width=%221.3%22/%3E%3Ccircle%20cx=%2256%22%20cy=%2224%22%20r=%229%22/%3E%3C/svg%3E");
+  --chp-sk-truck: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20120%2090%22%20fill=%22none%22%20stroke=%22%237dd3fc%22%20stroke-width=%221.7%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Crect%20x=%2212%22%20y=%2228%22%20width=%2260%22%20height=%2232%22%20rx=%222%22/%3E%3Cpath%20d=%22M22%2028%20L22%2060%20M32%2028%20L32%2060%20M42%2028%20L42%2060%20M52%2028%20L52%2060%20M62%2028%20L62%2060%22%20stroke-width=%221.1%22/%3E%3Cpath%20d=%22M72%2040%20L94%2040%20L106%2052%20L106%2066%20L72%2066%20Z%22/%3E%3Cpath%20d=%22M78%2045%20L92%2045%20L99%2053%20L78%2053%20Z%22%20stroke-width=%221.2%22/%3E%3Cpath%20d=%22M10%2066%20L108%2066%22/%3E%3Ccircle%20cx=%2228%22%20cy=%2270%22%20r=%228%22/%3E%3Ccircle%20cx=%2254%22%20cy=%2270%22%20r=%228%22/%3E%3Ccircle%20cx=%2290%22%20cy=%2270%22%20r=%228%22/%3E%3Ccircle%20cx=%2228%22%20cy=%2270%22%20r=%223%22/%3E%3Ccircle%20cx=%2254%22%20cy=%2270%22%20r=%223%22/%3E%3Ccircle%20cx=%2290%22%20cy=%2270%22%20r=%223%22/%3E%3C/svg%3E");
+  --chp-sk-rehandle: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20120%2090%22%20fill=%22none%22%20stroke=%22%237dd3fc%22%20stroke-width=%221.7%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Crect%20x=%2218%22%20y=%2254%22%20width=%2234%22%20height=%2222%22%20rx=%221.5%22/%3E%3Crect%20x=%2264%22%20y=%2254%22%20width=%2234%22%20height=%2222%22%20rx=%221.5%22/%3E%3Crect%20x=%2264%22%20y=%2232%22%20width=%2234%22%20height=%2222%22%20rx=%221.5%22/%3E%3Cpath%20d=%22M28%2054%20L28%2076%20M42%2054%20L42%2076%20M74%2054%20L74%2076%20M88%2054%20L88%2076%20M74%2032%20L74%2054%20M88%2032%20L88%2054%22%20stroke-width=%221.1%22/%3E%3Cpath%20d=%22M26%2044%20C26%2020,%2056%2014,%2072%2022%22/%3E%3Cpath%20d=%22M64%2016%20L73%2022%20L65%2028%22/%3E%3Cpath%20d=%22M56%2038%20C46%2042,%2040%2046,%2036%2050%22%20stroke-dasharray=%223%203%22/%3E%3C/svg%3E");
+  --chp-sk-reefer: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20120%2090%22%20fill=%22none%22%20stroke=%22%237dd3fc%22%20stroke-width=%221.7%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Crect%20x=%2214%22%20y=%2224%22%20width=%2254%22%20height=%2250%22%20rx=%223%22/%3E%3Cpath%20d=%22M24%2024%20L24%2074%20M34%2024%20L34%2074%22%20stroke-width=%221.1%22/%3E%3Cpath%20d=%22M50%2034%20L50%2064%20M37%2049%20L63%2049%20M41%2040%20L59%2058%20M59%2040%20L41%2058%22%20stroke-width=%221.5%22/%3E%3Cpolygon%20points=%2290,26%20110,48%2090,70%2070,48%22%20stroke-width=%221.6%22/%3E%3Cpath%20d=%22M90%2038%20L90%2051%20M90%2057%20L90%2059%22%20stroke-width=%222%22/%3E%3C/svg%3E");
+  --chp-sk-clock: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20120%2090%22%20fill=%22none%22%20stroke=%22%237dd3fc%22%20stroke-width=%221.7%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Ccircle%20cx=%2272%22%20cy=%2246%22%20r=%2228%22/%3E%3Ccircle%20cx=%2272%22%20cy=%2246%22%20r=%2222%22%20stroke-dasharray=%223%204%22%20stroke-width=%221.1%22/%3E%3Cpath%20d=%22M72%2030%20L72%2046%20L84%2054%22%20stroke-width=%222%22/%3E%3Crect%20x=%2212%22%20y=%2248%22%20width=%2232%22%20height=%2226%22%20rx=%222%22/%3E%3Cpath%20d=%22M20%2048%20L20%2074%20M28%2048%20L28%2074%20M36%2048%20L36%2074%22%20stroke-width=%221.1%22/%3E%3C/svg%3E");
+  --chp-sk-portmap: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20120%2090%22%20fill=%22none%22%20stroke=%22%237dd3fc%22%20stroke-width=%221.7%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M12%2072%20L108%2072%22/%3E%3Cpath%20d=%22M20%2072%20L20%2052%20L36%2052%20L36%2072%20M44%2072%20L44%2046%20L62%2046%20L62%2072%20M70%2072%20L70%2054%20L94%2054%20L94%2072%22/%3E%3Cpath%20d=%22M28%2052%20L28%2024%20L52%2034%20M52%2046%20L52%2018%20L78%2028%22%20stroke-width=%221.3%22/%3E%3Ccircle%20cx=%2288%22%20cy=%2224%22%20r=%2210%22/%3E%3Cpath%20d=%22M88%2018%20L88%2030%20M82%2024%20L94%2024%22%20stroke-width=%221.2%22/%3E%3Cpath%20d=%22M10%2082%20Q34%2076%2058%2082%20T110%2082%22%20stroke-width=%221.2%22/%3E%3C/svg%3E");
+  --chp-sk-scale: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20120%2090%22%20fill=%22none%22%20stroke=%22%237dd3fc%22%20stroke-width=%221.7%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M60%2016%20L60%2076%20M36%2076%20L84%2076%22/%3E%3Cpath%20d=%22M22%2030%20L98%2030%22/%3E%3Cpath%20d=%22M22%2030%20L12%2054%20L32%2054%20Z%20M98%2030%20L88%2054%20L108%2054%20Z%22/%3E%3Cpath%20d=%22M12%2054%20Q22%2062%2032%2054%20M88%2054%20Q98%2062%20108%2054%22/%3E%3Ccircle%20cx=%2260%22%20cy=%2230%22%20r=%223.5%22/%3E%3C/svg%3E");
+  --chp-sk-cloud: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20120%2090%22%20fill=%22none%22%20stroke=%22%237dd3fc%22%20stroke-width=%221.7%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M32%2066%20H86%20C96%2066%20104%2058%20104%2049%20C104%2040%2097%2033%2088%2033%20C85%2020%2073%2012%2060%2012%20C46%2012%2035%2022%2033%2035%20C23%2036%2016%2044%2016%2053%20C16%2061%2023%2066%2032%2066%20Z%22/%3E%3Cpath%20d=%22M48%2052%20L60%2040%20L72%2052%20M60%2040%20L60%2076%22%20stroke-width=%221.8%22/%3E%3Ccircle%20cx=%2238%22%20cy=%2278%22%20r=%223%22/%3E%3Ccircle%20cx=%2282%22%20cy=%2278%22%20r=%223%22/%3E%3Cpath%20d=%22M41%2078%20L56%2078%20M64%2078%20L79%2078%22%20stroke-dasharray=%222%203%22%20stroke-width=%221.2%22/%3E%3C/svg%3E");
+}
+
+#hubSide.hub-side {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #ffffff 0%, #f5faff 48%, #e4f1fc 100%) !important;
+  color: #0f2742 !important;
+  border-right: 1px solid #c3dcf2 !important;
+  box-shadow: 2px 0 18px rgba(15, 58, 109, 0.07);
+}
+#hubSide.hub-side::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--chp-sb-sketch);
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  background-size: 100% auto;
+  opacity: 0.24;
+  pointer-events: none;
+  z-index: 0;
+}
+#hubSide.hub-side > * { position: relative; z-index: 1; }
+#hubSide .hub-brand { border-bottom: 1px solid rgba(2, 132, 199, 0.16) !important; background: rgba(255, 255, 255, 0.65); }
+#hubSide .hub-brand-txt b { color: #00569C !important; }
+#hubSide .hub-brand-txt span { color: #0369a1 !important; opacity: 0.9; }
+#hubSide .hub-side-pin { background: rgba(2, 132, 199, 0.1) !important; border-color: rgba(2, 132, 199, 0.28) !important; color: #0369a1 !important; }
+#hubSide .hub-side-pin:hover { background: #0284c7 !important; color: #fff !important; }
+#hubSide .hub-sec-lbl { color: #0369a1 !important; opacity: 0.9; }
+#hubSide .hub-nav-btn { color: #0f2742 !important; background: rgba(255, 255, 255, 0.42); }
+#hubSide .hub-nav-btn:hover { background: rgba(2, 132, 199, 0.12) !important; border-color: rgba(2, 132, 199, 0.28) !important; color: #00569C !important; }
+#hubSide .hub-nav-btn.active {
+  background: linear-gradient(95deg, #0284c7 0%, #0369a1 100%) !important;
+  border-color: #0284c7 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.28) !important;
+}
+#hubSide .hub-nav-pill { background: rgba(2, 132, 199, 0.12) !important; color: #0369a1 !important; }
+#hubSide .hub-nav-btn.active .hub-nav-pill { background: rgba(255, 255, 255, 0.24) !important; color: #ffffff !important; }
+#hubSide .hub-side-foot { border-top: 1px solid rgba(2, 132, 199, 0.18) !important; background: rgba(255, 255, 255, 0.78) !important; backdrop-filter: blur(4px); }
+#hubSide .hub-user-av { background: rgba(2, 132, 199, 0.14) !important; border-color: rgba(2, 132, 199, 0.35) !important; }
+#hubSide .hub-user-meta b { color: #0f2742 !important; }
+#hubSide .hub-user-meta span { color: #0369a1 !important; }
+#hubSide .hub-side-foot button.sm:not(.danger) { background: #ffffff !important; color: #0f2742 !important; border-color: #b7d3ee !important; }
+
+:root[data-theme="dark"] #hubSide.hub-side {
+  background: linear-gradient(180deg, #0b1d35 0%, #09172b 58%, #071222 100%) !important;
+  color: #e2ecf8 !important;
+  border-right: 1px solid rgba(56, 189, 248, 0.26) !important;
+}
+:root[data-theme="dark"] #hubSide.hub-side::after { opacity: 0.14; }
+:root[data-theme="dark"] #hubSide .hub-brand { background: rgba(7, 18, 34, 0.45); border-bottom-color: rgba(56, 189, 248, 0.18) !important; }
+:root[data-theme="dark"] #hubSide .hub-brand-txt b { color: #ffffff !important; }
+:root[data-theme="dark"] #hubSide .hub-brand-txt span,
+:root[data-theme="dark"] #hubSide .hub-sec-lbl,
+:root[data-theme="dark"] #hubSide .hub-user-meta span { color: #7dd3fc !important; }
+:root[data-theme="dark"] #hubSide .hub-side-pin { background: rgba(255,255,255,0.1) !important; color: #e0f2fe !important; border-color: rgba(125,211,252,0.3) !important; }
+:root[data-theme="dark"] #hubSide .hub-nav-btn { color: #dbeafe !important; background: transparent; }
+:root[data-theme="dark"] #hubSide .hub-nav-btn:hover { background: rgba(56,189,248,0.14) !important; color: #fff !important; }
+:root[data-theme="dark"] #hubSide .hub-nav-pill { background: rgba(0,0,0,0.32) !important; color: #bae6fd !important; }
+:root[data-theme="dark"] #hubSide .hub-side-foot { background: rgba(4, 12, 24, 0.72) !important; border-top-color: rgba(56,189,248,0.18) !important; }
+:root[data-theme="dark"] #hubSide .hub-user-meta b { color: #fff !important; }
+:root[data-theme="dark"] #hubSide .hub-side-foot button.sm:not(.danger) { background: rgba(255,255,255,0.12) !important; color: #fff !important; border-color: rgba(255,255,255,0.24) !important; }
+
+.hub-topbar::after { display: none !important; }
+
+.hub-kpi-card, .mk-kpi-box { position: relative; overflow: hidden; }
+.hub-kpi-card > *, .mk-kpi-box > * { position: relative; z-index: 1; }
+.hub-kpi-card::after, .mk-kpi-box::after {
+  content: "";
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  width: 92px;
+  height: 68px;
+  background-repeat: no-repeat;
+  background-position: right bottom;
+  background-size: contain;
+  opacity: 0.16;
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+:root[data-theme="dark"] .hub-kpi-card::after,
+:root[data-theme="dark"] .mk-kpi-box::after { opacity: 0.13; }
+.hub-kpi-card:hover::after, .mk-kpi-box:hover::after { transform: scale(1.06) translate(-2px, -1px); opacity: 0.24; }
+#kpiCardPort::after      { background-image: var(--chp-sk-ship); }
+#kpiCardTide::after      { background-image: var(--chp-sk-tide); }
+#kpiCardBerthEff::after  { background-image: var(--chp-sk-crane); }
+#kpiCardAreaHp::after    { background-image: var(--chp-sk-portmap); }
+#kpiCardVessel::after    { background-image: var(--chp-sk-ship); }
+#kpiCardReadiness::after { background-image: var(--chp-sk-clock); }
+#kpiCardYardCap::after   { background-image: var(--chp-sk-containers); }
+#kpiCardRehandle::after  { background-image: var(--chp-sk-rehandle); }
+#kpiCardSpecial::after   { background-image: var(--chp-sk-reefer); }
+.mk-kpi-box:nth-child(1)::after { background-image: var(--chp-sk-portmap); }
+.mk-kpi-box:nth-child(2)::after { background-image: var(--chp-sk-clock); }
+.mk-kpi-box:nth-child(3)::after { background-image: var(--chp-sk-crane); }
+.mk-kpi-box:nth-child(4)::after { background-image: var(--chp-sk-crane); }
+.mk-kpi-box:nth-child(5)::after { background-image: var(--chp-sk-containers); }
+.mk-kpi-box:nth-child(6)::after { background-image: var(--chp-sk-rehandle); }
+
+
+@keyframes chpGreetScroll {
+  0%   { transform: translate3d(var(--greet-from, 100%), 0, 0); }
+  100% { transform: translate3d(var(--greet-to, -100%), 0, 0); }
+}
+.chp-greet-bar {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  height: 28px;
+  max-height: 28px;
+  overflow: hidden;
+  background: linear-gradient(90deg, #f0f8ff 0%, #ffffff 50%, #edf6ff 100%);
+  border-bottom: 1px solid #c7e0f7;
+  color: #0f3a6d;
+  font-size: 12px;
+  font-weight: 700;
+  transition: max-height 0.42s ease, opacity 0.36s ease, border-bottom-width 0.36s ease;
+  z-index: 38;
+}
+.chp-greet-bar.is-holiday {
+  background: linear-gradient(90deg, #fff7ed 0%, #ffffff 50%, #fef2f2 100%);
+  border-bottom-color: #fdba74;
+  color: #9a3412;
+}
+.chp-greet-bar.is-hidden {
+  max-height: 0 !important;
+  height: 0 !important;
+  opacity: 0 !important;
+  border-bottom-width: 0 !important;
+  pointer-events: none !important;
+}
+.chp-greet-bar.is-show { opacity: 1; }
+.chp-greet-badge {
+  flex: 0 0 auto;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 0.4px;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: linear-gradient(135deg, #0284c7, #0369a1);
+  color: #ffffff;
+  white-space: nowrap;
+}
+.chp-greet-bar.is-holiday .chp-greet-badge { background: linear-gradient(135deg, #ea580c, #dc2626); }
+.chp-greet-viewport {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  position: relative;
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+.chp-greet-track { display: inline-block; white-space: nowrap; will-change: transform; padding-right: 20px; }
+.chp-greet-bar:hover .chp-greet-track { animation-play-state: paused !important; }
+.chp-greet-close {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  min-height: 20px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  border: 1px solid rgba(15, 58, 109, 0.22) !important;
+  background: rgba(255, 255, 255, 0.75) !important;
+  color: #475569 !important;
+  font-size: 10px !important;
+  line-height: 1 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.chp-greet-close:hover { background: #e2e8f0 !important; color: #0f172a !important; }
+:root[data-theme="dark"] .chp-greet-bar,
+html[data-theme="dark"] .chp-greet-bar {
+  background: linear-gradient(90deg, #0b223e 0%, #102b4c 50%, #0b223e 100%);
+  border-bottom-color: rgba(56, 189, 248, 0.28);
+  color: #e0f2fe;
+}
+:root[data-theme="dark"] .chp-greet-bar.is-holiday,
+html[data-theme="dark"] .chp-greet-bar.is-holiday {
+  background: linear-gradient(90deg, #2d1610 0%, #3a1a12 50%, #2d1610 100%);
+  border-bottom-color: rgba(251, 146, 60, 0.45);
+  color: #fde68a;
+}
+:root[data-theme="dark"] .chp-greet-close,
+html[data-theme="dark"] .chp-greet-close {
+  background: rgba(15, 32, 64, 0.8) !important;
+  border-color: rgba(125, 211, 252, 0.3) !important;
+  color: #cbd5e1 !important;
+}
+@media (max-width: 640px) {
+  .chp-greet-bar { font-size: 11.2px; height: 26px; max-height: 26px; padding: 0 7px; gap: 6px; }
+  .chp-greet-badge { font-size: 9px; padding: 1px 6px; }
+}
+
+
+#btnLichVanNien {
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+  color: #0369a1;
+  border: 1px solid #7dd3fc;
+  font-weight: 850;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.14);
+}
+#btnLichVanNien:hover { background: linear-gradient(135deg, #0284c7, #0369a1); color: #fff; border-color: #0284c7; }
+:root[data-theme="dark"] #btnLichVanNien {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.22), rgba(2, 132, 199, 0.18));
+  color: #bae6fd;
+  border-color: rgba(56, 189, 248, 0.45);
+}
+.lvn-shade {
+  position: fixed; inset: 0; z-index: 9995;
+  background: rgba(8, 22, 42, 0.62); backdrop-filter: blur(3px);
+  display: none; align-items: center; justify-content: center; padding: 12px;
+}
+.lvn-shade.open { display: flex; }
+.lvn-modal {
+  width: min(980px, 96vw); max-height: 92vh; overflow: hidden;
+  background: var(--bg-elev, #ffffff); color: var(--ink, #0f172a);
+  border: 1px solid var(--line, #cbd5e1); border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(8, 22, 42, 0.36);
+  display: flex; flex-direction: column;
+}
+.lvn-head {
+  flex: none; padding: 12px 16px;
+  background: linear-gradient(95deg, #f4faff 0%, #e6f2fc 100%);
+  border-bottom: 1px solid #c7dff5;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+}
+:root[data-theme="dark"] .lvn-head { background: linear-gradient(95deg, #0d2240 0%, #102b4f 100%); border-bottom-color: #1f4a7a; }
+.lvn-head-l { display: flex; align-items: center; gap: 10px; }
+.lvn-head-ico { font-size: 24px; line-height: 1; }
+.lvn-head-l b { display: block; font-size: 14px; color: var(--navy, #00569c); letter-spacing: 0.2px; }
+:root[data-theme="dark"] .lvn-head-l b { color: #7dd3fc; }
+.lvn-head-l small { display: block; font-size: 11px; color: var(--muted, #64748b); }
+.lvn-head-r { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.lvn-date-inp {
+  height: 30px; padding: 0 8px; border-radius: 8px; font-size: 12px; font-weight: 700;
+  border: 1px solid var(--line, #cbd5e1); background: var(--bg-elev, #fff); color: var(--ink, #0f172a);
+}
+.lvn-btn {
+  height: 30px; min-height: 30px; padding: 0 10px; border-radius: 8px; font-size: 12px; font-weight: 700;
+  border: 1px solid var(--line, #cbd5e1); background: var(--bg-elev, #fff); color: var(--ink, #0f172a); cursor: pointer;
+}
+.lvn-btn.primary { background: linear-gradient(135deg, #0284c7, #0369a1); color: #fff; border-color: transparent; }
+.lvn-body {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 14px 16px;
+  display: grid; grid-template-columns: 330px 1fr; gap: 16px; align-items: start;
+}
+@media (max-width: 820px) { .lvn-body { grid-template-columns: 1fr; padding: 10px 12px; } }
+.lvn-cal-pane { background: var(--bg-soft, #f8fafc); border: 1px solid var(--line, #d3dbe6); border-radius: 12px; padding: 10px; }
+.lvn-cal-nav { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+.lvn-nav-btn {
+  width: 28px; height: 28px; min-height: 28px; padding: 0; border-radius: 7px;
+  border: 1px solid var(--line, #cbd5e1); background: var(--bg-elev, #fff); color: var(--ink, #0f172a); font-weight: 900; cursor: pointer;
+}
+.lvn-cal-title { font-weight: 900; font-size: 13.5px; color: var(--navy, #00569c); }
+:root[data-theme="dark"] .lvn-cal-title { color: #7dd3fc; }
+.lvn-dow-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; font-size: 10.5px; font-weight: 850; color: var(--muted); margin-bottom: 4px; }
+.lvn-dow-row .sun { color: #dc2626; }
+.lvn-dow-row .wk { color: #0284c7; }
+.lvn-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.lvn-cell {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 42px; padding: 3px 2px; border-radius: 8px; border: 1px solid transparent;
+  background: var(--bg-elev, #fff); color: var(--ink, #0f172a); cursor: pointer; transition: all .14s;
+}
+.lvn-cell.empty { background: transparent; pointer-events: none; }
+.lvn-cell:hover { border-color: #38bdf8; background: color-mix(in srgb, #38bdf8 10%, var(--bg-elev)); }
+.lvn-cell.is-sun .lvn-sd { color: #dc2626; }
+.lvn-cell.is-sat .lvn-sd { color: #0284c7; }
+.lvn-cell .lvn-sd { font-size: 13px; font-weight: 850; line-height: 1.1; }
+.lvn-cell .lvn-ld { font-size: 9.2px; color: var(--muted); font-weight: 600; }
+.lvn-cell .lvn-dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 1px; background: #94a3b8; }
+.lvn-cell.is-hd .lvn-dot { background: #10b981; }
+.lvn-cell.is-hol .lvn-dot { background: #ef4444; width: 6px; height: 6px; }
+.lvn-cell.is-today { border-color: #f59e0b; box-shadow: inset 0 0 0 1px #f59e0b; }
+.lvn-cell.is-sel { background: linear-gradient(135deg, #0284c7, #0369a1) !important; color: #fff !important; border-color: #0284c7 !important; }
+.lvn-cell.is-sel .lvn-sd, .lvn-cell.is-sel .lvn-ld { color: #fff !important; }
+.lvn-cell.is-sel .lvn-dot { background: #fde047 !important; }
+.lvn-legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 9px; font-size: 10.5px; color: var(--muted); justify-content: center; }
+.lvn-legend .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+.lvn-legend .dot.hd { background: #10b981; }
+.lvn-legend .dot.hcd { background: #94a3b8; }
+.lvn-legend .dot.hol { background: #ef4444; }
+.lvn-detail-pane { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.lvn-hero { border-radius: 12px; padding: 12px 14px; border: 1px solid #bae6fd; background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); }
+.lvn-hero.hcd { border-color: #cbd5e1; background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); }
+:root[data-theme="dark"] .lvn-hero { background: linear-gradient(135deg, #0c2647 0%, #10325d 100%); border-color: #1e4b80; }
+.lvn-hero-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lvn-hero-thu { font-size: 11px; font-weight: 800; text-transform: uppercase; color: #0369a1; }
+:root[data-theme="dark"] .lvn-hero-thu { color: #7dd3fc; }
+.lvn-hero-date { font-size: 24px; font-weight: 900; color: var(--navy, #0f2742); line-height: 1.15; font-family: var(--mono); }
+:root[data-theme="dark"] .lvn-hero-date { color: #fff; }
+.lvn-hero-lunar { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+.lvn-lunar-pill { font-size: 12.5px; color: var(--ink); }
+.lvn-status-pill { font-size: 11px; font-weight: 900; padding: 3px 10px; border-radius: 99px; }
+.lvn-status-pill.good { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+.lvn-status-pill.bad { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+:root[data-theme="dark"] .lvn-status-pill.good { background: rgba(16,185,129,0.2); color: #6ee7b7; border-color: rgba(16,185,129,0.45); }
+:root[data-theme="dark"] .lvn-status-pill.bad { background: rgba(245,158,11,0.2); color: #fde68a; border-color: rgba(245,158,11,0.45); }
+.lvn-hol-banner { margin-top: 8px; padding: 5px 9px; border-radius: 8px; background: rgba(220, 38, 38, 0.1); color: #b91c1c; font-size: 12px; }
+:root[data-theme="dark"] .lvn-hol-banner { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+.lvn-meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 560px) { .lvn-meta-grid { grid-template-columns: 1fr; } }
+.lvn-meta-box { background: var(--bg-soft, #f8fafc); border: 1px solid var(--line, #dbe4f0); border-radius: 10px; padding: 8px 10px; }
+.lvn-meta-box small { display: block; font-size: 10px; font-weight: 800; color: var(--muted); text-transform: uppercase; margin-bottom: 2px; }
+.lvn-meta-box b { font-size: 12px; color: var(--ink); }
+.lvn-tag { font-size: 10px; font-weight: 850; padding: 1px 6px; border-radius: 99px; margin-left: 4px; }
+.lvn-tag.good { background: #dcfce7; color: #166534; }
+.lvn-tag.warn { background: #fef3c7; color: #92400e; }
+.lvn-sec { background: var(--bg-soft, #f8fafc); border: 1px solid var(--line, #dbe4f0); border-radius: 10px; padding: 8px 10px; }
+.lvn-sec-h { font-size: 11.5px; font-weight: 900; margin-bottom: 6px; }
+.lvn-sec-h.good { color: #047857; }
+.lvn-sec-h.bad { color: #b45309; }
+:root[data-theme="dark"] .lvn-sec-h.good { color: #34d399; }
+:root[data-theme="dark"] .lvn-sec-h.bad { color: #fbbf24; }
+.lvn-gio-list { display: flex; flex-wrap: wrap; gap: 5px; }
+.lvn-gio-chip { font-size: 11px; padding: 3px 8px; border-radius: 7px; border: 1px solid transparent; background: var(--bg-elev, #fff); color: var(--ink); }
+.lvn-gio-chip.good { border-color: rgba(16,185,129,0.42); background: rgba(16,185,129,0.08); }
+.lvn-gio-chip.bad { border-color: rgba(148,163,184,0.35); opacity: 0.85; }
+.lvn-gio-chip.now { border-color: #0284c7 !important; box-shadow: 0 0 0 2px rgba(2,132,199,0.25); font-weight: 800; opacity: 1; }
+.lvn-gio-chip em { font-style: normal; color: #0284c7; font-weight: 900; font-size: 10px; }
+.lvn-advice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 560px) { .lvn-advice-grid { grid-template-columns: 1fr; } }
+.lvn-adv { border-radius: 10px; padding: 8px 10px; font-size: 11.8px; line-height: 1.45; }
+.lvn-adv.good { background: rgba(16,185,129,0.09); border: 1px solid rgba(16,185,129,0.32); }
+.lvn-adv.bad { background: rgba(245,158,11,0.09); border: 1px solid rgba(245,158,11,0.34); }
+.lvn-adv small { display: block; font-size: 10.5px; font-weight: 900; margin-bottom: 3px; }
+
+</style>
+<script id="v1362HubFeaturesJs">
+
+(function initChpLunarAndGreetingV1362() {
+  if (window.__CHP_LUNAR_GREETING_V1362__) return;
+  window.__CHP_LUNAR_GREETING_V1362__ = true;
+
+  const PI = Math.PI;
+  const CAN = ['Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ', 'Canh', 'Tân', 'Nhâm', 'Quý'];
+  const CHI = ['Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi'];
+  const GIO_RANGE = ['23h–01h', '01h–03h', '03h–05h', '05h–07h', '07h–09h', '09h–11h', '11h–13h', '13h–15h', '15h–17h', '17h–19h', '19h–21h', '21h–23h'];
+  const THU_VN = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+
+  function jdFromDate(dd, mm, yy) {
+    const a = Math.floor((14 - mm) / 12);
+    const y = yy + 4800 - a;
+    const m = mm + 12 * a - 3;
+    let jd = dd + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) - 32045;
+    if (jd < 2299161) jd = dd + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - 32083;
+    return jd;
+  }
+  function newMoon(k) {
+    const T = k / 1236.85, T2 = T * T, T3 = T2 * T, dr = PI / 180;
+    let Jd1 = 2415020.75933 + 29.53058868 * k + 0.0001178 * T2 - 0.000000155 * T3;
+    Jd1 += 0.00033 * Math.sin((166.56 + 132.87 * T - 0.009173 * T2) * dr);
+    const M = 359.2242 + 29.10535608 * k - 0.0000333 * T2 - 0.00000347 * T3;
+    const Mpr = 306.0253 + 385.81691806 * k + 0.0107306 * T2 + 0.00001236 * T3;
+    const F = 21.2964 + 390.67050646 * k - 0.0016528 * T2 - 0.00000239 * T3;
+    let C1 = (0.1734 - 0.000393 * T) * Math.sin(M * dr) + 0.0021 * Math.sin(2 * dr * M);
+    C1 = C1 - 0.4068 * Math.sin(Mpr * dr) + 0.0161 * Math.sin(dr * 2 * Mpr) - 0.0004 * Math.sin(dr * 3 * Mpr);
+    C1 = C1 + 0.0104 * Math.sin(dr * 2 * F) - 0.0051 * Math.sin(dr * (M + Mpr)) - 0.0074 * Math.sin(dr * (M - Mpr));
+    C1 = C1 + 0.0004 * Math.sin(dr * (2 * F + M)) - 0.0004 * Math.sin(dr * (2 * F - M)) - 0.0006 * Math.sin(dr * (2 * F + Mpr));
+    C1 = C1 + 0.0010 * Math.sin(dr * (2 * F - Mpr)) + 0.0005 * Math.sin(dr * (2 * Mpr + M));
+    const deltat = (T < -11) ? (0.001 + 0.000839 * T + 0.0002261 * T2 - 0.00000845 * T3 - 0.000000081 * T * T3) : (-0.000278 + 0.000265 * T + 0.000262 * T2);
+    return Jd1 + C1 - deltat;
+  }
+  function sunLongitude(jdn) {
+    const T = (jdn - 2451545.0) / 36525.0, T2 = T * T, dr = PI / 180;
+    const M = 357.52910 + 35999.05030 * T - 0.0001559 * T2 - 0.00000048 * T * T2;
+    const L0 = 280.46645 + 36000.76983 * T + 0.0003032 * T2;
+    const DL = (1.914600 - 0.004817 * T - 0.000014 * T2) * Math.sin(dr * M)
+      + (0.019993 - 0.000101 * T) * Math.sin(dr * 2 * M) + 0.000290 * Math.sin(dr * 3 * M);
+    let L = (L0 + DL) * dr;
+    L -= PI * 2 * Math.floor(L / (PI * 2));
+    return L;
+  }
+  function getSunLongitudeSector(dayNumber, tz = 7) {
+    return Math.floor(sunLongitude(dayNumber - 0.5 - tz / 24) / PI * 6);
+  }
+  function getSunLongitude24(dayNumber, tz = 7) {
+    return Math.floor(sunLongitude(dayNumber - 0.5 - tz / 24) / PI * 12);
+  }
+  function getNewMoonDay(k, tz = 7) { return Math.floor(newMoon(k) + 0.5 + tz / 24); }
+  function getLunarMonth11(yy, tz = 7) {
+    const off = jdFromDate(31, 12, yy) - 2415021;
+    const k = Math.floor(off / 29.530588853);
+    let nm = getNewMoonDay(k, tz);
+    if (getSunLongitudeSector(nm, tz) >= 9) nm = getNewMoonDay(k - 1, tz);
+    return nm;
+  }
+  function getLeapMonthOffset(a11, tz = 7) {
+    const k = Math.floor((a11 - 2415021.076998695) / 29.530588853 + 0.5);
+    let last = 0, i = 1, arc = getSunLongitudeSector(getNewMoonDay(k + i, tz), tz);
+    do { last = arc; i++; arc = getSunLongitudeSector(getNewMoonDay(k + i, tz), tz); } while (arc !== last && i < 14);
+    return i - 1;
+  }
+  function solarToLunar(dd, mm, yy, tz = 7) {
+    const dayNumber = jdFromDate(dd, mm, yy);
+    const k = Math.floor((dayNumber - 2415021.076998695) / 29.530588853);
+    let monthStart = getNewMoonDay(k + 1, tz);
+    if (monthStart > dayNumber) monthStart = getNewMoonDay(k, tz);
+    let a11 = getLunarMonth11(yy, tz), b11 = a11, lunarYear;
+    if (a11 >= monthStart) { lunarYear = yy; a11 = getLunarMonth11(yy - 1, tz); }
+    else { lunarYear = yy + 1; b11 = getLunarMonth11(yy + 1, tz); }
+    const lunarDay = dayNumber - monthStart + 1;
+    const diff = Math.floor((monthStart - a11) / 29);
+    let lunarLeap = 0, lunarMonth = diff + 11;
+    if (b11 - a11 > 365) {
+      const leapOff = getLeapMonthOffset(a11, tz);
+      if (diff >= leapOff) { lunarMonth = diff + 10; if (diff === leapOff) lunarLeap = 1; }
+    }
+    if (lunarMonth > 12) lunarMonth -= 12;
+    if (lunarMonth >= 11 && diff < 4) lunarYear -= 1;
+    return { day: lunarDay, month: lunarMonth, year: lunarYear, leap: Boolean(lunarLeap), jd: dayNumber };
+  }
+
+  const THAN_SAT = [
+    { name: 'Thanh Long', good: true }, { name: 'Minh Đường', good: true },
+    { name: 'Thiên Hình', good: false }, { name: 'Chu Tước', good: false },
+    { name: 'Kim Quỹ', good: true }, { name: 'Bảo Quang', good: true },
+    { name: 'Bạch Hổ', good: false }, { name: 'Ngọc Đường', good: true },
+    { name: 'Thiên Lao', good: false }, { name: 'Nguyên Vũ', good: false },
+    { name: 'Tư Mệnh', good: true }, { name: 'Câu Trần', good: false }
+  ];
+  const HD_START_BY_MONTH = [0, 0, 2, 4, 6, 8, 10, 0, 2, 4, 6, 8, 10];
+  const GIO_HD_MAP = {
+    0: [0,1,3,6,8,9], 6: [0,1,3,6,8,9],
+    1: [2,3,5,8,10,11], 7: [2,3,5,8,10,11],
+    2: [0,1,4,5,7,10], 8: [0,1,4,5,7,10],
+    3: [0,2,3,6,7,9], 9: [0,2,3,6,7,9],
+    4: [2,4,5,8,9,11], 10: [2,4,5,8,9,11],
+    5: [1,4,6,7,10,11], 11: [1,4,6,7,10,11]
+  };
+  const TRUC_12 = [
+    { n: 'Trực Kiến', tag: 'Tốt vừa', ok: 'Xuất hành, nhậm chức, khởi sự mới, họp triển khai kế hoạch', no: 'Động thổ, đào đất lớn' },
+    { n: 'Trực Trừ', tag: 'Tốt', ok: 'Dọn dẹp, bảo dưỡng thiết bị, giải quyết tồn đọng, chữa bệnh', no: 'Khai trương rầm rộ, xuất tiền lớn' },
+    { n: 'Trực Mãn', tag: 'Tốt', ok: 'Khai trương, ký kết hợp đồng, nhập kho, giao nhận hàng hóa', no: 'Kiện tụng, tranh chấp' },
+    { n: 'Trực Bình', tag: 'Tốt', ok: 'Mọi việc đều bình hòa, sửa chữa cầu đường, điều phối công việc', no: 'Đòi nợ gay gắt, quyết định vội vàng' },
+    { n: 'Trực Định', tag: 'Rất tốt', ok: 'Ký kết, giao dịch, họp bàn phương án, bàn giao ca/dự án', no: 'Kiện cáo, xuất hành đi xa vội' },
+    { n: 'Trực Chấp', tag: 'Bình', ok: 'Khởi công xây lắp, kiểm kê, chốt số liệu, nghiệm thu', no: 'Dời chỗ ở, xuất kho hàng lớn thiếu kiểm tra' },
+    { n: 'Trực Phá', tag: 'Xấu', ok: 'Phá dỡ công trình cũ, thanh lý vật tư hỏng, dọn kho bãi', no: 'Khai trương, ký hợp đồng quan trọng, cưới hỏi' },
+    { n: 'Trực Nguy', tag: 'Thận trọng', ok: 'Cầu an, kiểm tra an toàn lao động, rà soát kỹ thuật', no: 'Leo cao, đi sông biển mạo hiểm, đầu tư lớn' },
+    { n: 'Trực Thành', tag: 'Đại cát', ok: 'Khai trương, ký kết, xuất hành, đón tàu mới, bàn giao dự án', no: 'Kiện tụng, cãi vã' },
+    { n: 'Trực Thu', tag: 'Tốt', ok: 'Thu hoạch, chốt sản lượng, nhập kho, đối soát công nợ', no: 'Khởi công mới, ma chay' },
+    { n: 'Trực Khai', tag: 'Đại cát', ok: 'Khai trương, mở tuyến dịch vụ mới, xuất hành, hội nghị, ký kết', no: 'Động thổ chôn cất' },
+    { n: 'Trực Bế', tag: 'Thận trọng', ok: 'Đắp đê, gia cố kho bãi, lưu trữ hồ sơ, tổng kết nội bộ', no: 'Khai trương, xuất hành xa, mổ xẻ' }
+  ];
+  const TIET_KHI_24 = [
+    'Xuân Phân','Thanh Minh','Cốc Vũ','Lập Hạ','Tiểu Mãn','Mang Chủng',
+    'Hạ Chí','Tiểu Thử','Đại Thử','Lập Thu','Xử Thử','Bạch Lộ',
+    'Thu Phân','Hàn Lộ','Sương Giáng','Lập Đông','Tiểu Tuyết','Đại Tuyết',
+    'Đông Chí','Tiểu Hàn','Đại Hàn','Lập Xuân','Vũ Thủy','Kinh Trập'
+  ];
+  const NAP_AM_30 = [
+    'Hải Trung Kim (Vàng trong biển)','Lư Trung Hỏa (Lửa trong lò)','Đại Lâm Mộc (Gỗ rừng già)',
+    'Lộ Bàng Thổ (Đất ven đường)','Kiếm Phong Kim (Vàng mũi kiếm)','Sơn Đầu Hỏa (Lửa trên núi)',
+    'Giản Hạ Thủy (Nước khe suối)','Thành Đầu Thổ (Đất đầu thành)','Bạch Lạp Kim (Vàng sáp ong)',
+    'Dương Liễu Mộc (Gỗ cây liễu)','Tuyền Trung Thủy (Nước trong suối)','Ốc Thượng Thổ (Đất nóc nhà)',
+    'Tích Lịch Hỏa (Lửa sấm sét)','Tùng Bách Mộc (Gỗ tùng bách)','Trường Lưu Thủy (Nước chảy dài)',
+    'Sa Trung Kim (Vàng trong cát)','Sơn Hạ Hỏa (Lửa dưới núi)','Bình Địa Mộc (Gỗ đồng bằng)',
+    'Bích Thượng Thổ (Đất trên vách)','Kim Bạch Kim (Vàng pha bạc)','Phúc Đăng Hỏa (Lửa đèn to)',
+    'Thiên Hà Thủy (Nước trên trời)','Đại Trạch Thổ (Đất nền nhà)','Thoa Xuyến Kim (Vàng trang sức)',
+    'Tang Đố Mộc (Gỗ cây dâu)','Đại Khê Thủy (Nước khe lớn)','Sa Trung Thổ (Đất pha cát)',
+    'Thiên Thượng Hỏa (Lửa trên trời)','Thạch Lựu Mộc (Gỗ thạch lựu)','Đại Hải Thủy (Nước biển lớn)'
+  ];
+  const HY_THAN = ['Đông Bắc','Tây Bắc','Tây Nam','Chính Nam','Đông Nam','Đông Bắc','Tây Bắc','Tây Nam','Chính Nam','Đông Nam'];
+  const TAI_THAN = ['Đông Nam','Đông Nam','Chính Đông','Chính Đông','Chính Bắc','Chính Nam','Tây Nam','Tây Nam','Chính Tây','Tây Bắc'];
+
+  function getDayInfo(dd, mm, yy) {
+    const lun = solarToLunar(dd, mm, yy, 7);
+    const jd = lun.jd;
+    const dow = (jd + 1) % 7;
+    const dayCan = (jd + 9) % 10;
+    const dayChi = (jd + 1) % 12;
+    const yearCan = (lun.year + 6) % 10;
+    const yearChi = (lun.year + 8) % 12;
+    const monthCan = (lun.year * 12 + lun.month + 3) % 10;
+    const monthChi = (lun.month + 1) % 12;
+    const hdStart = HD_START_BY_MONTH[lun.month] || 0;
+    const tsIdx = (dayChi - hdStart + 12) % 12;
+    const thanSat = THAN_SAT[tsIdx];
+    const trucIdx = (dayChi - monthChi + 12) % 12;
+    const truc = TRUC_12[trucIdx];
+    const gioHdIdx = GIO_HD_MAP[dayChi] || [0,1,3,6,8,9];
+    const napAmIdx = Math.floor((((jd + 9) % 60 + 60) % 60) / 2) % 30;
+    const tietKhi = TIET_KHI_24[getSunLongitude24(jd, 7) % 24];
+    const xungChi = (dayChi + 6) % 12;
+    const xungCan = (dayCan + 6) % 10;
+
+    let holiday = '';
+    const smd = mm * 100 + dd;
+    const lmd = lun.month * 100 + lun.day;
+    if (smd === 101) holiday = 'Tết Dương Lịch';
+    else if (smd === 203) holiday = 'Thành lập Đảng CSVN';
+    else if (smd === 227) holiday = 'Ngày Thầy thuốc VN';
+    else if (smd === 308) holiday = 'Quốc tế Phụ nữ 8/3';
+    else if (smd === 430) holiday = 'Giải phóng Miền Nam 30/4';
+    else if (smd === 501) holiday = 'Quốc tế Lao động 1/5';
+    else if (smd === 513) holiday = 'Giải phóng Hải Phòng 13/5';
+    else if (smd === 519) holiday = 'Sinh nhật Bác Hồ 19/5';
+    else if (smd === 601) holiday = 'Quốc tế Thiếu nhi 1/6';
+    else if (smd === 727) holiday = 'Thương binh Liệt sĩ 27/7';
+    else if (smd === 819) holiday = 'Cách mạng Tháng Tám';
+    else if (smd === 902) holiday = 'Quốc khánh 2/9';
+    else if (smd === 1013) holiday = 'Ngày Doanh nhân VN';
+    else if (smd === 1020) holiday = 'Ngày Phụ nữ VN 20/10';
+    else if (smd === 1120) holiday = 'Ngày Nhà giáo VN 20/11';
+    else if (smd === 1124) holiday = 'Thành lập Cảng Hải Phòng (1874)';
+    else if (smd === 1222) holiday = 'Thành lập QĐND Việt Nam';
+    else if (smd === 1224 || smd === 1225) holiday = 'Lễ Giáng Sinh';
+    if (!lun.leap) {
+      if (lmd === 101) holiday = 'Mùng 1 Tết Nguyên Đán';
+      else if (lmd === 102) holiday = 'Mùng 2 Tết Nguyên Đán';
+      else if (lmd === 103) holiday = 'Mùng 3 Tết Nguyên Đán';
+      else if (lmd === 115) holiday = 'Rằm Tháng Giêng (Tết Nguyên Tiêu)';
+      else if (lmd === 310) holiday = 'Giỗ Tổ Hùng Vương (10/3 ÂL)';
+      else if (lmd === 415) holiday = 'Đại lễ Phật Đản';
+      else if (lmd === 505) holiday = 'Tết Đoan Ngọ (5/5 ÂL)';
+      else if (lmd === 715) holiday = 'Lễ Vu Lan (15/7 ÂL)';
+      else if (lmd === 815) holiday = 'Tết Trung Thu (15/8 ÂL)';
+      else if (lmd === 1223) holiday = 'Ông Công Ông Táo (23 Chạp)';
+      else if (lmd >= 1229) {
+        const tom = solarToLunar(dd + 1, mm, yy, 7);
+        if (tom.month === 1 && tom.day === 1) holiday = 'Đêm Giao Thừa Tết Nguyên Đán';
+      }
+    }
+    return {
+      dd, mm, yy, dow, thu: THU_VN[dow], lunar: lun,
+      dayCan, dayChi, dayCanChi: `${CAN[dayCan]} ${CHI[dayChi]}`,
+      monthCanChi: `${CAN[monthCan]} ${CHI[monthChi]}`,
+      yearCanChi: `${CAN[yearCan]} ${CHI[yearChi]}`,
+      thanSat, isHoangDao: thanSat.good, truc, gioHdIdx,
+      napAm: NAP_AM_30[napAmIdx], tietKhi,
+      hyThan: HY_THAN[dayCan], taiThan: TAI_THAN[dayCan],
+      tuoiXung: `${CAN[xungCan]} ${CHI[xungChi]}`,
+      holiday
+    };
+  }
+
+  window.ChpLunarCore = { CAN, CHI, GIO_RANGE, THU_VN, solarToLunar, getDayInfo };
+
+  function buildGreetingPool(now = new Date()) {
+    const dd = now.getDate(), mm = now.getMonth() + 1, yy = now.getFullYear(), hr = now.getHours(), dow = now.getDay();
+    const smd = mm * 100 + dd;
+    const info = getDayInfo(dd, mm, yy);
+    const lmd = info.lunar.month * 100 + info.lunar.day;
+    const lunarStr = `${info.lunar.day}/${info.lunar.month}${info.lunar.leap ? ' nhuận' : ''} ÂL (${info.dayCanChi})`;
+
+    const holidayMsgs = [];
+    if (smd >= 1226 || smd <= 103) {
+      holidayMsgs.push(
+        `🎉 Chào đón Năm Mới ${smd >= 1226 ? yy + 1 : yy}! Kính chúc toàn thể CBCNV Cảng Hải Phòng Sức khỏe – Hạnh phúc – Thắng lợi mới!`,
+        `✨ Năm mới rộn ràng trên từng cầu bến — Chúc Cảng Hải Phòng vươn khơi bứt phá, sản lượng tăng trưởng vượt bậc!`,
+        `🥂 Cảm ơn những đóng góp bền bỉ suốt năm qua — Chúc đại gia đình Trung tâm Khai thác & DVKH năm mới An khang – Thịnh vượng!`
+      );
+    }
+    if (smd >= 1220 && smd <= 1226) {
+      holidayMsgs.push(
+        `🎄 Giáng Sinh An Lành & Ấm Áp! Chúc toàn thể anh chị em trực ca sức khỏe, niềm vui và khai thác an toàn tuyệt đối!`,
+        `❄️ Mùa lễ hội rực rỡ nơi cửa biển — Chúc Cảng Hải Phòng mùa Giáng Sinh bình an, tàu vào ra tấp nập thông suốt!`
+      );
+    }
+    if (!info.lunar.leap && (lmd >= 1222 || lmd <= 107)) {
+      holidayMsgs.push(
+        `🧧 Chúc Mừng Năm Mới Xuân ${info.yearCanChi}! Kính chúc toàn thể CBCNV & Gia đình An Khang – Thịnh Vượng – Vạn Sự Như Ý!`,
+        `🏮 Xuân về trên bến cảng thân yêu — Tri ân các kíp trực Tết giữ nhịp cầu tàu sáng đèn 24/7, chúc một năm mới Đại Cát Đại Lợi!`,
+        `🌸 Khai xuân rộn ràng, tàu cập đầy cầu — Chúc Cảng Hải Phòng năm ${info.yearCanChi} Mã Đáo Thành Công, vượt mọi chỉ tiêu sản lượng!`
+      );
+    }
+    if (smd >= 201 && smd <= 204) {
+      holidayMsgs.push(`🚩 Chào mừng kỷ niệm Ngày thành lập Đảng Cộng sản Việt Nam (03/02) — Thi đua lao động giỏi, khai thác an toàn – hiệu quả!`);
+    }
+    if (smd >= 306 && smd <= 309) {
+      holidayMsgs.push(
+        `🌷 Chúc mừng Ngày Quốc tế Phụ nữ 8/3! Kính chúc các nữ CBCNV Cảng Hải Phòng luôn rạng rỡ, hạnh phúc và thành công rực rỡ!`,
+        `💐 Gửi ngàn bông hoa tươi thắm tới một nửa xinh đẹp của Cảng Hải Phòng nhân dịp 8/3 — Luôn tự tin, tỏa sáng và bình an!`
+      );
+    }
+    if (!info.lunar.leap && lmd >= 308 && lmd <= 311) {
+      holidayMsgs.push(`🏛️ Hướng về Ngày Giỗ Tổ Hùng Vương (10/3 Âm lịch) — Tự hào truyền thống Lạc Hồng, chung sức xây dựng Cảng Hải Phòng phát triển bền vững!`);
+    }
+    if (smd >= 428 && smd <= 502) {
+      holidayMsgs.push(
+        `🇻🇳 Chào mừng Đại lễ 30/4 & Ngày Quốc tế Lao động 1/5! Kính chúc toàn thể CBCNV kỳ nghỉ lễ vui tươi, bình an và nhiều năng lượng!`,
+        `⭐ Tự hào truyền thống 30/4 – 1/5, tri ân những người lao động Cảng Hải Phòng ngày đêm giữ vững nhịp cầu bến thông suốt!`
+      );
+    }
+    if (smd >= 511 && smd <= 514) {
+      holidayMsgs.push(
+        `🌺 Chào mừng Ngày Giải phóng Hải Phòng 13/5 — Tháng Năm rực đỏ hoa phượng, tự hào Cảng Hải Phòng cửa ngõ biển lớn miền Bắc!`,
+        `⚓ Kỷ niệm Ngày Giải phóng Thành phố Hoa Phượng Đỏ (13/5) — Chúc toàn thể CBCNV thi đua lập thành tích xuất sắc trên mọi tuyến cầu bãi!`
+      );
+    }
+    if (smd >= 518 && smd <= 520) {
+      holidayMsgs.push(`🪷 Kỷ niệm Ngày sinh Chủ tịch Hồ Chí Minh (19/5) — Học tập và làm theo tấm gương đạo đức Bác, tận tâm phục vụ khách hàng!`);
+    }
+    if (smd === 601 || smd === 531) {
+      holidayMsgs.push(`🎈 Chúc mừng Ngày Quốc tế Thiếu nhi 1/6! Chúc các thiên thần nhỏ con em CBCNV Cảng Hải Phòng luôn chăm ngoan, mạnh khỏe và tràn ngập tiếng cười!`);
+    }
+    if (smd >= 726 && smd <= 727) {
+      holidayMsgs.push(`🕯️ Đời đời ghi nhớ công ơn các Anh hùng Liệt sĩ, Thương binh nhân ngày 27/7 — Uống nước nhớ nguồn, tiếp bước truyền thống hào hùng!`);
+    }
+    if (smd >= 818 && smd <= 820) {
+      holidayMsgs.push(`🇻🇳 Chào mừng kỷ niệm Cách mạng Tháng Tám thành công (19/8) — Thi đua lao động sáng tạo, nâng cao năng suất xếp dỡ!`);
+    }
+    if (smd >= 830 && smd <= 903) {
+      holidayMsgs.push(
+        `🇻🇳 Chào mừng Quốc khánh nước CHXHCN Việt Nam (02/09)! Kính chúc toàn thể CBCNV và gia đình kỳ nghỉ lễ Hạnh phúc – An lành!`,
+        `⭐ Tự hào cờ đỏ sao vàng tung bay trên bến cảng — Mừng Quốc khánh 2/9, chúc đội ngũ trực ca vận hành an toàn, thông suốt!`
+      );
+    }
+    if (!info.lunar.leap && lmd >= 812 && lmd <= 816) {
+      holidayMsgs.push(
+        `🌕 Chúc Mừng Tết Trung Thu Đầm Ấm & Đoàn Viên! Chúc toàn thể CBCNV Cảng Hải Phòng cùng gia đình mùa trăng rằm sum vầy, hạnh phúc!`,
+        `🏮 Đêm rằm trăng sáng trên bến Tân Vũ — Chúc các em nhỏ và gia đình CBCNV mùa Trung Thu tràn đầy niềm vui!`
+      );
+    }
+    if (smd >= 1012 && smd <= 1014) {
+      holidayMsgs.push(`🤝 Chúc mừng Ngày Doanh nhân Việt Nam 13/10 — Chúc Cảng Hải Phòng và Quý Hãng tàu, Đối tác hợp tác bền chặt, cùng thịnh vượng!`);
+    }
+    if (smd >= 1018 && smd <= 1021) {
+      holidayMsgs.push(
+        `🌹 Chúc mừng Ngày Phụ nữ Việt Nam 20/10! Trân trọng gửi tới toàn thể nữ CBCNV Cảng Hải Phòng lời chúc tươi trẻ, bình an và thành công!`,
+        `💐 20/10 ngọt ngào — Cảm ơn những bóng hồng tận tụy góp phần làm nên sức mạnh và uy tín của Cảng Hải Phòng!`
+      );
+    }
+    if (smd >= 1119 && smd <= 1120) {
+      holidayMsgs.push(`📚 Chúc mừng Ngày Nhà giáo Việt Nam 20/11 — Tri ân các thế hệ thầy cô và những người anh chị truyền nghề tận tâm tại Cảng Hải Phòng!`);
+    }
+    if (smd >= 1122 && smd <= 1125) {
+      holidayMsgs.push(
+        `⚓ Chào mừng Ngày Truyền thống Công nhân Cảng & Kỷ niệm Thành lập Cảng Hải Phòng (24/11 — Since 1874)! Tự hào hơn 150 năm vươn ra biển lớn!`,
+        `🚢 Kỷ niệm 24/11 — Tiếp nối truyền thống "Đoàn kết – Kiên cường – Sáng tạo", chúc Cảng Hải Phòng không ngừng hiện đại hóa và bứt phá!`
+      );
+    }
+    if (smd >= 1221 && smd <= 1222) {
+      holidayMsgs.push(`🎖️ Chào mừng Ngày Thành lập Quân đội Nhân dân Việt Nam (22/12) — Kính chúc các đồng chí cựu chiến binh, lực lượng tự vệ Cảng mạnh khỏe, kiên cường!`);
+    }
+
+    let timeMsgs = [];
+    if (hr >= 5 && hr < 9) {
+      timeMsgs = [
+        `🌅 Chào buổi sáng tốt lành! Chúc toàn thể anh chị em ca sáng tràn đầy năng lượng, khai thác an toàn – đúng kế hoạch!`,
+        `☀️ Bình minh rạng rỡ trên bến Tân Vũ — Chúc một ngày làm việc suôn sẻ, năng suất cẩu bờ vượt định mức, xe bãi thông suốt!`,
+        `⚓ Chào ngày mới (${info.thu}, ${String(dd).padStart(2,'0')}/${String(mm).padStart(2,'0')} · ${lunarStr}) — Khởi đầu hứng khởi, vạn sự hanh thông!`
+      ];
+    } else if (hr >= 9 && hr < 13) {
+      timeMsgs = [
+        `🌤️ Chúc buổi trưa nhiều sức khỏe! Anh chị em chú ý nghỉ ngơi hợp lý, bổ sung nước và giữ vững an toàn lao động trên cầu bãi!`,
+        `🚢 Nhịp độ khai thác đang lên cao — Chúc các tổ cẩu bờ, xe đầu kéo và điều độ phối hợp nhịp nhàng, giảm tối đa thời gian chờ xe!`,
+        `📋 Hôm nay ${info.thu} (${lunarStr}) · ${info.isHoangDao ? 'Ngày Hoàng Đạo (' + info.thanSat.name + ')' : info.truc.n} — Chúc công việc hanh thông, giải phóng tàu nhanh gọn!`
+      ];
+    } else if (hr >= 13 && hr < 18) {
+      timeMsgs = [
+        `🌇 Chào buổi chiều năng động! Chúc toàn thể đội ngũ bứt tốc hiệu quả, hoàn thành vượt mức kế hoạch sản lượng trong ngày!`,
+        `📦 Chiều về trên cầu bến Hải Phòng — Giữ vững nhịp độ khai thác chuẩn xác, quy hoạch bãi gọn gàng, giảm thiểu đảo chuyển!`,
+        `💪 Chúc anh chị em buổi chiều làm việc tập trung, vui vẻ và hoàn thành xuất sắc mọi nhiệm vụ được giao!`
+      ];
+    } else if (hr >= 18 && hr < 22) {
+      timeMsgs = [
+        `🌆 Chào buổi tối ấm áp! Trân trọng cảm ơn các kíp trực ca tối luôn giữ vững nhịp sáng đèn và sự thông suốt của Cảng Hải Phòng!`,
+        `✨ Buổi tối bình an — Chúc anh chị em trực ca tối làm việc an toàn tuyệt đối, quan sát kỹ hiện trường, chúc gia đình buổi tối sum vầy!`,
+        `⚓ Đêm xuống bến cảng vẫn rực sáng — Chúc ca tối vận hành mượt mà, tàu vào cầu thuận lợi, giải phóng đúng ETD!`
+      ];
+    } else {
+      timeMsgs = [
+        `🌙 Chào ca đêm bình an! Chúc anh chị em trực đêm luôn tỉnh táo, vững tay cẩu – chắc tay lái, đặt An toàn lao động lên hàng đầu!`,
+        `🌟 Cảm ơn những chiến sĩ thầm lặng ca đêm tại Cảng Tân Vũ — Chúc kíp trực đêm hanh thông, khỏe mạnh và an toàn tuyệt đối!`,
+        `🚢 Ca đêm thông suốt — Chúc mọi chuyến tàu đêm xếp dỡ nhịp nhàng, chờ xe thấp, đón bình minh với năng suất rực rỡ!`
+      ];
+    }
+
+    const extraDayMsgs = [];
+    if (dow === 1) extraDayMsgs.push(`🚀 Chào Thứ Hai đầu tuần! Chúc tập thể Cảng Hải Phòng một tuần mới bứt phá năng suất, mọi kế hoạch cầu bãi đều thuận lợi!`);
+    else if (dow === 5) extraDayMsgs.push(`🎯 Thứ Sáu bứt tốc về đích! Chúc toàn thể anh chị em hoàn thành xuất sắc mục tiêu tuần và đón cuối tuần thật nhiều niềm vui!`);
+    else if (dow === 0 || dow === 6) extraDayMsgs.push(`💙 Cuối tuần an lành! Trân trọng gửi lời chúc sức khỏe tới lực lượng trực sản xuất 24/7 luôn giữ nhịp hàng hóa thông suốt!`);
+
+    extraDayMsgs.push(
+      `🛡️ An toàn là trên hết — Tuân thủ quy trình HSSE, giữ khoảng cách an toàn thiết bị, vì nụ cười và bình an của mỗi gia đình!`,
+      `⚓ Cảng Hải Phòng · Since 1874 — Chuyên nghiệp · Tận tâm · Hiệu quả · Không ngừng đổi mới và vươn xa!`
+    );
+
+    return { holidayMsgs, regularMsgs: [...timeMsgs, ...extraDayMsgs] };
+  }
+
+  function mountGreetingTicker(anchorSelector, opts = {}) {
+    if (document.getElementById('chpGreetTickerBar')) return;
+    const anchor = document.querySelector(anchorSelector);
+    if (!anchor || !anchor.parentNode) return;
+
+    const bar = document.createElement('div');
+    bar.id = 'chpGreetTickerBar';
+    bar.className = 'chp-greet-bar is-hidden';
+    bar.setAttribute('role', 'status');
+    bar.setAttribute('aria-live', 'polite');
+    bar.innerHTML = `
+      <span class="chp-greet-badge" id="chpGreetBadge">⚓ CHP</span>
+      <div class="chp-greet-viewport" id="chpGreetViewport">
+        <div class="chp-greet-track" id="chpGreetTrack"></div>
+      </div>
+      <button type="button" class="chp-greet-close" id="chpGreetClose" title="Ẩn tạm lời chúc này">✕</button>
+    `;
+    anchor.parentNode.insertBefore(bar, anchor.nextSibling);
+
+    const track = bar.querySelector('#chpGreetTrack');
+    const viewport = bar.querySelector('#chpGreetViewport');
+    const badge = bar.querySelector('#chpGreetBadge');
+    const closeBtn = bar.querySelector('#chpGreetClose');
+
+    let lastMsg = '';
+    let nextTimer = null;
+    let fallbackTimer = null;
+    let isPlaying = false;
+
+    const pickNextMessage = () => {
+      const { holidayMsgs, regularMsgs } = buildGreetingPool(new Date());
+      let pool = regularMsgs;
+      let isHoliday = false;
+      if (holidayMsgs.length && Math.random() < 0.72) {
+        pool = holidayMsgs;
+        isHoliday = true;
+      }
+      const candidates = pool.filter(m => m !== lastMsg);
+      const chosen = (candidates.length ? candidates : pool)[Math.floor(Math.random() * (candidates.length || pool.length))];
+      lastMsg = chosen;
+      return { text: chosen, isHoliday };
+    };
+
+    const scheduleNext = () => {
+      clearTimeout(nextTimer);
+      const minMs = (opts.minGapMin || 5) * 60000;
+      const maxMs = (opts.maxGapMin || 10) * 60000;
+      const delayMs = Math.round(minMs + Math.random() * (maxMs - minMs));
+      nextTimer = setTimeout(() => {
+        if (document.hidden) {
+          const onVis = () => {
+            if (!document.hidden) {
+              document.removeEventListener('visibilitychange', onVis);
+              setTimeout(playOnce, 1800);
+            }
+          };
+          document.addEventListener('visibilitychange', onVis);
+          return;
+        }
+        playOnce();
+      }, delayMs);
+    };
+
+    const hideAndWait = () => {
+      if (!isPlaying && bar.classList.contains('is-hidden')) return;
+      isPlaying = false;
+      clearTimeout(fallbackTimer);
+      track.style.animation = 'none';
+      bar.classList.remove('is-show', 'is-holiday');
+      bar.classList.add('is-hidden');
+      scheduleNext();
+    };
+
+    const playOnce = () => {
+      if (isPlaying) return;
+      if (document.body.classList.contains('app-fullscreen-mode') || document.body.classList.contains('fs-mode') || document.body.classList.contains('tour-3d-active')) {
+        scheduleNext();
+        return;
+      }
+      const { text, isHoliday } = pickNextMessage();
+      isPlaying = true;
+      bar.classList.toggle('is-holiday', isHoliday);
+      if (badge) badge.textContent = isHoliday ? '🎉 LỄ TẾT' : '✨ LỜI CHÚC';
+      track.style.animation = 'none';
+      track.textContent = text;
+      bar.classList.remove('is-hidden');
+      bar.classList.add('is-show');
+
+      requestAnimationFrame(() => {
+        const vw = Math.max(280, viewport.clientWidth || window.innerWidth || 900);
+        const tw = Math.max(260, track.scrollWidth || 500);
+        const totalDist = vw + tw + 48;
+        const speedPxPerSec = vw < 640 ? 50 : 62;
+        const durSec = Math.max(15, Math.min(36, totalDist / speedPxPerSec));
+        track.style.setProperty('--greet-from', `${vw + 16}px`);
+        track.style.setProperty('--greet-to', `${-(tw + 32)}px`);
+        void track.offsetWidth;
+        track.style.animation = `chpGreetScroll ${durSec.toFixed(2)}s linear 1 forwards`;
+        clearTimeout(fallbackTimer);
+        fallbackTimer = setTimeout(hideAndWait, Math.round((durSec + 2.5) * 1000));
+      });
+    };
+
+    track.addEventListener('animationend', () => hideAndWait());
+    if (closeBtn) closeBtn.addEventListener('click', (e) => { e.stopPropagation(); hideAndWait(); });
+
+    setTimeout(() => {
+      if (!document.hidden) playOnce();
+      else scheduleNext();
+    }, 2800);
+
+    window.ChpGreetingTicker = { playNow: playOnce, hide: hideAndWait };
+  }
+
+  window.ChpMountGreetingTicker = mountGreetingTicker;
+})();
+
+
+(function initChpLichVanNienModal() {
+  if (window.ChpLichVanNien) return;
+  let curYear = new Date().getFullYear();
+  let curMonth = new Date().getMonth() + 1;
+  let selDate = { d: new Date().getDate(), m: curMonth, y: curYear };
+
+  function ensureModal() {
+    let shade = document.getElementById('chpLvnModalShade');
+    if (shade) return shade;
+    shade = document.createElement('div');
+    shade.id = 'chpLvnModalShade';
+    shade.className = 'lvn-shade';
+    shade.innerHTML = `
+      <div class="lvn-modal" role="dialog" aria-modal="true" aria-label="Lịch Vạn Niên Cảng Hải Phòng">
+        <div class="lvn-head">
+          <div class="lvn-head-l">
+            <span class="lvn-head-ico">📅</span>
+            <div>
+              <b>LỊCH VẠN NIÊN · XEM NGÀY GIỜ TỐT XẤU</b>
+              <small>Âm Dương chuẩn Việt Nam (UTC+7) · Can Chi · Hoàng Đạo · 12 Trực · Giờ Tốt Xấu</small>
+            </div>
+          </div>
+          <div class="lvn-head-r">
+            <input type="date" id="lvnJumpDate" class="lvn-date-inp" title="Chọn nhanh ngày bất kỳ">
+            <button type="button" class="lvn-btn primary" id="lvnBtnToday">Hôm nay</button>
+            <button type="button" class="lvn-btn" id="lvnBtnClose">✕ Đóng</button>
+          </div>
+        </div>
+        <div class="lvn-body">
+          <div class="lvn-cal-pane">
+            <div class="lvn-cal-nav">
+              <button type="button" class="lvn-nav-btn" id="lvnPrevY" title="Năm trước">«</button>
+              <button type="button" class="lvn-nav-btn" id="lvnPrevM" title="Tháng trước">‹</button>
+              <span class="lvn-cal-title" id="lvnCalTitle">Tháng 12 / 2026</span>
+              <button type="button" class="lvn-nav-btn" id="lvnNextM" title="Tháng sau">›</button>
+              <button type="button" class="lvn-nav-btn" id="lvnNextY" title="Năm sau">»</button>
+            </div>
+            <div class="lvn-dow-row">
+              <span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span class="wk">T7</span><span class="sun">CN</span>
+            </div>
+            <div class="lvn-grid" id="lvnGrid"></div>
+            <div class="lvn-legend">
+              <span><i class="dot hd"></i> Ngày Hoàng Đạo (Tốt)</span>
+              <span><i class="dot hcd"></i> Ngày Hắc Đạo</span>
+              <span><i class="dot hol"></i> Lễ / Tết</span>
+            </div>
+          </div>
+          <div class="lvn-detail-pane" id="lvnDetailPane"></div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(shade);
+    shade.addEventListener('click', (e) => { if (e.target === shade) close(); });
+    shade.querySelector('#lvnBtnClose').onclick = close;
+    shade.querySelector('#lvnBtnToday').onclick = () => {
+      const n = new Date();
+      curYear = n.getFullYear(); curMonth = n.getMonth() + 1;
+      selDate = { d: n.getDate(), m: curMonth, y: curYear };
+      render();
+    };
+    shade.querySelector('#lvnPrevM').onclick = () => { curMonth--; if (curMonth < 1) { curMonth = 12; curYear--; } render(); };
+    shade.querySelector('#lvnNextM').onclick = () => { curMonth++; if (curMonth > 12) { curMonth = 1; curYear++; } render(); };
+    shade.querySelector('#lvnPrevY').onclick = () => { curYear--; render(); };
+    shade.querySelector('#lvnNextY').onclick = () => { curYear++; render(); };
+    shade.querySelector('#lvnJumpDate').onchange = (e) => {
+      const v = String(e.target.value || '');
+      const m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return;
+      curYear = parseInt(m[1], 10); curMonth = parseInt(m[2], 10);
+      selDate = { d: parseInt(m[3], 10), m: curMonth, y: curYear };
+      render();
+    };
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && shade.classList.contains('open')) close();
+    });
+    return shade;
+  }
+
+  function render() {
+    const core = window.ChpLunarCore;
+    if (!core) return;
+    const shade = ensureModal();
+    const now = new Date();
+    const todayD = now.getDate(), todayM = now.getMonth() + 1, todayY = now.getFullYear();
+    const curHourChi = Math.floor(((now.getHours() + 1) % 24) / 2);
+
+    const titleEl = shade.querySelector('#lvnCalTitle');
+    if (titleEl) titleEl.textContent = `Tháng ${String(curMonth).padStart(2, '0')} / ${curYear}`;
+    const inp = shade.querySelector('#lvnJumpDate');
+    if (inp) inp.value = `${selDate.y}-${String(selDate.m).padStart(2, '0')}-${String(selDate.d).padStart(2, '0')}`;
+
+    const grid = shade.querySelector('#lvnGrid');
+    const firstDow = new Date(curYear, curMonth - 1, 1).getDay();
+    const leadBlanks = (firstDow + 6) % 7;
+    const daysInMonth = new Date(curYear, curMonth, 0).getDate();
+    let cells = '';
+    for (let i = 0; i < leadBlanks; i++) cells += `<div class="lvn-cell empty"></div>`;
+    for (let d = 1; d <= daysInMonth; d++) {
+      const info = core.getDayInfo(d, curMonth, curYear);
+      const isToday = (d === todayD && curMonth === todayM && curYear === todayY);
+      const isSel = (d === selDate.d && curMonth === selDate.m && curYear === selDate.y);
+      const lunLbl = info.lunar.day === 1 ? `${info.lunar.day}/${info.lunar.month}` : `${info.lunar.day}`;
+      const cls = [
+        'lvn-cell',
+        info.dow === 0 ? 'is-sun' : (info.dow === 6 ? 'is-sat' : ''),
+        info.isHoangDao ? 'is-hd' : 'is-hcd',
+        info.holiday ? 'is-hol' : '',
+        isToday ? 'is-today' : '',
+        isSel ? 'is-sel' : ''
+      ].filter(Boolean).join(' ');
+      cells += `<button type="button" class="${cls}" data-d="${d}" title="${info.thu} ${d}/${curMonth}/${curYear} · ÂL ${info.lunar.day}/${info.lunar.month} · ${info.isHoangDao ? 'Hoàng Đạo (' + info.thanSat.name + ')' : 'Hắc Đạo (' + info.thanSat.name + ')'}${info.holiday ? ' · ' + info.holiday : ''}">
+        <span class="lvn-sd">${d}</span>
+        <span class="lvn-ld">${lunLbl}</span>
+        <span class="lvn-dot"></span>
+      </button>`;
+    }
+    grid.innerHTML = cells;
+    grid.querySelectorAll('button.lvn-cell').forEach(btn => {
+      btn.onclick = () => {
+        selDate = { d: parseInt(btn.dataset.d, 10), m: curMonth, y: curYear };
+        render();
+      };
+    });
+
+    const di = core.getDayInfo(selDate.d, selDate.m, selDate.y);
+    const isSelToday = (selDate.d === todayD && selDate.m === todayM && selDate.y === todayY);
+    const gioCanStart = (di.dayCan % 5) * 2;
+    const curGioCan = (gioCanStart + curHourChi) % 10;
+    const gioGoodHtml = [];
+    const gioBadHtml = [];
+    for (let g = 0; g < 12; g++) {
+      const gCan = core.CAN[(gioCanStart + g) % 10];
+      const gChi = core.CHI[g];
+      const isGood = di.gioHdIdx.includes(g);
+      const isNow = isSelToday && g === curHourChi;
+      const chip = `<span class="lvn-gio-chip ${isGood ? 'good' : 'bad'} ${isNow ? 'now' : ''}">${gCan} <b>${gChi}</b> <small>(${core.GIO_RANGE[g]})</small>${isNow ? ' <em>● Hiện tại</em>' : ''}</span>`;
+      if (isGood) gioGoodHtml.push(chip);
+      else gioBadHtml.push(chip);
+    }
+
+    const detail = shade.querySelector('#lvnDetailPane');
+    detail.innerHTML = `
+      <div class="lvn-hero ${di.isHoangDao ? 'hd' : 'hcd'}">
+        <div class="lvn-hero-top">
+          <div>
+            <div class="lvn-hero-thu">${di.thu} · Dương lịch</div>
+            <div class="lvn-hero-date">${String(di.dd).padStart(2,'0')}/${String(di.mm).padStart(2,'0')}/${di.yy}</div>
+          </div>
+          <div class="lvn-hero-lunar">
+            <div class="lvn-lunar-pill">🌙 Âm lịch: <b>${String(di.lunar.day).padStart(2,'0')}/${String(di.lunar.month).padStart(2,'0')}${di.lunar.leap ? ' (Nhuận)' : ''}/${di.lunar.year}</b></div>
+            <div class="lvn-status-pill ${di.isHoangDao ? 'good' : 'bad'}">
+              ${di.isHoangDao ? `✨ NGÀY HOÀNG ĐẠO · ${di.thanSat.name}` : `⚖️ NGÀY HẮC ĐẠO · ${di.thanSat.name}`}
+            </div>
+          </div>
+        </div>
+        ${di.holiday ? `<div class="lvn-hol-banner">🎊 Dịp lễ: <b>${di.holiday}</b></div>` : ''}
+      </div>
+
+      <div class="lvn-meta-grid">
+        <div class="lvn-meta-box"><small>Năm / Tháng / Ngày (Can Chi)</small><b>Năm ${di.yearCanChi} · Tháng ${di.monthCanChi} · Ngày ${di.dayCanChi}</b></div>
+        <div class="lvn-meta-box"><small>Ngũ hành Nạp âm &amp; Tiết khí</small><b>${di.napAm} · Tiết ${di.tietKhi}</b></div>
+        <div class="lvn-meta-box"><small>12 Trực &amp; Đánh giá</small><b>${di.truc.n}</b> <span class="lvn-tag ${di.truc.tag.includes('cát') || di.truc.tag.includes('Tốt') ? 'good' : 'warn'}">${di.truc.tag}</span></div>
+        <div class="lvn-meta-box"><small>Xuất hành &amp; Tuổi xung</small><b>Hỷ Thần: ${di.hyThan} · Tài Thần: ${di.taiThan}</b><div style="font-size:10.8px;color:var(--muted);margin-top:2px;">Tuổi xung: ${di.tuoiXung}${isSelToday ? ` · Giờ hiện tại: ${core.CAN[curGioCan]} ${core.CHI[curHourChi]}` : ''}</div></div>
+      </div>
+
+      <div class="lvn-sec">
+        <div class="lvn-sec-h good">✨ 6 Giờ Hoàng Đạo (Giờ Tốt trong ngày)</div>
+        <div class="lvn-gio-list">${gioGoodHtml.join('')}</div>
+      </div>
+
+      <div class="lvn-sec">
+        <div class="lvn-sec-h bad">⏳ 6 Giờ Hắc Đạo (Giờ nên thận trọng)</div>
+        <div class="lvn-gio-list">${gioBadHtml.join('')}</div>
+      </div>
+
+      <div class="lvn-advice-grid">
+        <div class="lvn-adv good"><small>✅ Việc nên làm</small><div>${di.truc.ok}.</div></div>
+        <div class="lvn-adv bad"><small>⚠️ Việc cần thận trọng / Kiêng kỵ</small><div>${di.truc.no}.</div></div>
+      </div>
+    `;
+  }
+
+  function open() {
+    const n = new Date();
+    curYear = n.getFullYear(); curMonth = n.getMonth() + 1;
+    selDate = { d: n.getDate(), m: curMonth, y: curYear };
+    const shade = ensureModal();
+    render();
+    shade.classList.add('open');
+  }
+  function close() {
+    const shade = document.getElementById('chpLvnModalShade');
+    if (shade) shade.classList.remove('open');
+  }
+
+  window.ChpLichVanNien = { open, close, render };
+})();
+
+(function bootHubGreetV1362() {
+  const run = () => {
+    if (typeof window.ChpMountGreetingTicker === 'function') {
+      window.ChpMountGreetingTicker('header.hub-topbar', { minGapMin: 5, maxGapMin: 10 });
+    }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+  else run();
 })();
 </script>
 
