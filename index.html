@@ -10040,6 +10040,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
 
   const sbVessel = window.supabase.createClient(CFG.VESSEL_URL, CFG.VESSEL_KEY);
   window._chpSbVessel = sbVessel;
+  window.sbVessel = sbVessel;
   const sbYard   = window.supabase.createClient(CFG.YARD_URL, CFG.YARD_KEY);
   const sbPort   = window.supabase.createClient(CFG.PORT_URL, CFG.PORT_KEY);
   const sbCskh   = window.supabase.createClient(CFG.CSKH_URL, CFG.CSKH_KEY);
@@ -27457,14 +27458,27 @@ body.role-viewer .tp-admin-only { display:none !important; }
     </table>`;
   }
 
+  function getSbVessel() {
+    if (window._chpSbVessel) return window._chpSbVessel;
+    if (window.sbVessel) return window.sbVessel;
+    if (window.supabase && window.CFG && window.CFG.VESSEL_URL && window.CFG.VESSEL_KEY) {
+      window._chpSbVessel = window.supabase.createClient(window.CFG.VESSEL_URL, window.CFG.VESSEL_KEY);
+      window.sbVessel = window._chpSbVessel;
+      return window._chpSbVessel;
+    }
+    return null;
+  }
+
   const state = {
     year: getVnNow().year,
     month: String(getVnNow().month),
+    userPickedMonth: false,
     unit: 'teus',
     tableMode: 'MONTH',
     records: [],
     target: null,
     loadedYear: null,
+    lastError: '',
     charts: {}
   };
 
@@ -27560,19 +27574,45 @@ body.role-viewer .tp-admin-only { display:none !important; }
       initYearSelector();
       const ySel = document.getElementById('tpYearSel');
       if (ySel && ySel.value) state.year = parseInt(ySel.value, 10) || getVnNow().year;
-      if (typeof sbVessel === 'undefined') return;
+      const sb = getSbVessel();
+      if (!sb) {
+        console.warn('[HubThroughput] Supabase client chưa sẵn sàng, sẽ tự thử lại sau 1.5s...');
+        if (!force) setTimeout(() => this.loadYear(false), 1500);
+        return;
+      }
       try {
+        state.lastError = '';
         const [rRecs, rTgt] = await Promise.all([
-          sbVessel.from('tanvu_throughput_monthly').select('*').eq('year_num', state.year).order('month_num', { ascending: true }),
-          sbVessel.from('tanvu_throughput_targets').select('*').eq('year_num', state.year).maybeSingle()
+          sb.from('tanvu_throughput_monthly').select('*').eq('year_num', state.year).order('month_num', { ascending: true }),
+          sb.from('tanvu_throughput_targets').select('*').eq('year_num', state.year).maybeSingle()
         ]);
-        if (!rRecs.error) state.records = Array.isArray(rRecs.data) ? rRecs.data : [];
-        if (!rTgt.error) state.target = rTgt.data || null;
+        if (rRecs.error) {
+          console.error('[HubThroughput] tanvu_throughput_monthly error:', rRecs.error);
+          state.lastError = rRecs.error.message || 'Lỗi đọc bảng tanvu_throughput_monthly';
+        } else {
+          state.records = Array.isArray(rRecs.data) ? rRecs.data : [];
+        }
+        if (rTgt.error) {
+          console.warn('[HubThroughput] tanvu_throughput_targets error:', rTgt.error);
+        } else {
+          state.target = rTgt.data || null;
+        }
+        if (state.records.length > 0 && !state.userPickedMonth && state.month !== 'ALL') {
+          const curM = parseInt(state.month, 10);
+          if (!state.records.some(r => Number(r.month_num) === curM)) {
+            const latestM = state.records[state.records.length - 1].month_num;
+            state.month = String(latestM);
+            const mSel = document.getElementById('tpMonthSel');
+            if (mSel) mSel.value = String(latestM);
+          }
+        }
         state.loadedYear = state.year;
         this.updateOverviewKpiCard();
         this.renderAll();
       } catch (e) {
-        console.warn('[HubThroughput] loadYear:', e.message);
+        state.lastError = e && e.message ? e.message : String(e);
+        console.error('[HubThroughput] loadYear exception:', e);
+        this.renderAll();
       }
     },
 
@@ -27581,8 +27621,10 @@ body.role-viewer .tp-admin-only { display:none !important; }
       const mSel = document.getElementById('tpMonthSel');
       const newY = parseInt(ySel?.value || state.year, 10);
       state.month = mSel ? mSel.value : 'ALL';
+      state.userPickedMonth = true;
       if (newY !== state.year) {
         state.year = newY;
+        state.userPickedMonth = false;
         this.loadYear(true);
       } else {
         this.renderAll();
@@ -27669,9 +27711,15 @@ body.role-viewer .tp-admin-only { display:none !important; }
       const forecastYr = nMo > 0 ? (ytdTeus / monthsElapsed) * 12 : 0;
 
       const metaEl = document.getElementById('tpSyncMeta');
-      if (metaEl && rec) {
-        const ts = rec.captured_at ? new Date(rec.captured_at).toLocaleString('vi-VN', { hour12: false }) : '—';
-        metaEl.textContent = `Cập nhật T${String(mNum).padStart(2, '0')}/${state.year} lúc ${ts} [${rec.captured_slot || 'MANUAL'}] · ${rec.detail_row_count ? fmtI(rec.detail_row_count) + ' dòng Chi tiết' : 'Bảng Tổng kết'} · Chốt tự động 00:00 & 12:00`;
+      if (metaEl) {
+        if (state.lastError) {
+          metaEl.textContent = `⚠️ Lỗi tải dữ liệu Cloud: ${state.lastError}`;
+        } else if (rec) {
+          const ts = rec.captured_at ? new Date(rec.captured_at).toLocaleString('vi-VN', { hour12: false }) : '—';
+          metaEl.textContent = `Cập nhật T${String(mNum).padStart(2, '0')}/${state.year} lúc ${ts} [${rec.captured_slot || 'MANUAL'}] · ${rec.detail_row_count ? fmtI(rec.detail_row_count) + ' dòng Chi tiết' : 'Bảng Tổng kết'} · Đã có ${nMo}/12 tháng năm ${state.year}`;
+        } else {
+          metaEl.textContent = `Năm ${state.year}: đã có ${nMo}/12 tháng · Chốt tự động Bot CSKH 00:00 & 12:00`;
+        }
       }
 
       const ban = document.getElementById('tpAlertBanner');
@@ -28077,7 +28125,8 @@ body.role-viewer .tp-admin-only { display:none !important; }
         monthly[String(m)] = Number(document.getElementById(`tpCfgM${m}`)?.value || 0);
       }
       try {
-        const { data, error } = await sbVessel.rpc('tanvu_throughput_save_target', {
+        const sb = getSbVessel(); if (!sb) throw new Error('Chưa kết nối Supabase Chính.');
+        const { data, error } = await sb.rpc('tanvu_throughput_save_target', {
           p_session_token: tok,
           p_year_num: yr,
           p_annual_teus: Number(document.getElementById('tpCfgAnnTeus').value || 0),
@@ -28106,7 +28155,8 @@ body.role-viewer .tp-admin-only { display:none !important; }
       if (!tok) { toast('🔒 Vui lòng đăng xuất & đăng nhập lại trên Hub.', 'err'); return; }
       const ym = `${state.year}-${String(this.getActiveMonthNum()).padStart(2, '0')}`;
       try {
-        const { data, error } = await sbVessel.rpc('tanvu_throughput_request_cmd', {
+        const sb = getSbVessel(); if (!sb) throw new Error('Chưa kết nối Supabase Chính.');
+        const { data, error } = await sb.rpc('tanvu_throughput_request_cmd', {
           p_session_token: tok,
           p_action: action,
           p_year_month: ym,
@@ -28176,12 +28226,19 @@ body.role-viewer .tp-admin-only { display:none !important; }
             const j = (mat[i] || []).map(normRowLabel).join(' ');
             if (j.includes('20H') && j.includes('40R')) { sIdx = i + 1; break; }
           }
+          let tableOff = null;
+          for (let r = sIdx; r < mat.length; r++) {
+            const ln = mat[r] || [];
+            const c0 = normRowLabel(ln[0]), c1 = normRowLabel(ln[1]);
+            if (c0.includes('NHAP KHAU') || c0.includes('XUAT KHAU') || c0.includes('NOI DIA') || c0.includes('TONG CONG')) { tableOff = -1; break; }
+            if (c1.includes('NHAP KHAU') || c1.includes('XUAT KHAU') || c1.includes('NOI DIA') || c1.includes('TONG CONG')) { tableOff = 0; break; }
+          }
           const out = [];
           for (let r = sIdx; r < mat.length; r++) {
             const ln = mat[r] || [];
             if (!ln.some(c => String(c || '').trim())) continue;
             const c0 = normRowLabel(ln[0]), c1 = normRowLabel(ln[1]);
-            const off = (/^\d+$/.test(c0) || c1.includes('NHAP') || c1.includes('XUAT') || c1.includes('NOI') || c1.includes('TONG')) ? 0 : -1;
+            const off = tableOff !== null ? tableOff : ((/^\d+$/.test(c0) || c1.includes('NHAP') || c1.includes('XUAT') || c1.includes('NOI') || c1.includes('TONG')) ? 0 : -1);
             const rawL = String(ln[off + 1] || '').trim();
             const nl = normRowLabel(rawL);
             const lbl = nl.includes('TONG CONG') ? 'TỔNG CỘNG' : nl.includes('NHAP KHAU') ? 'NHẬP KHẨU' : nl.includes('XUAT KHAU') ? 'XUẤT KHẨU' : nl.includes('NOI DIA') ? 'NỘI ĐỊA' : (rawL || 'Khác');
@@ -28330,7 +28387,8 @@ body.role-viewer .tp-admin-only { display:none !important; }
 
         const [yP, mP] = ym.split('-');
         const lastD = new Date(Date.UTC(Number(yP), Number(mP), 0)).getUTCDate();
-        const { data, error } = await sbVessel.rpc('tanvu_throughput_upsert_monthly', {
+        const sb = getSbVessel(); if (!sb) throw new Error('Chưa kết nối Supabase Chính.');
+        const { data, error } = await sb.rpc('tanvu_throughput_upsert_monthly', {
           p_year_month: ym,
           p_period_from: `01/${mP}/${yP} 00:00:00`,
           p_period_to: `${String(lastD).padStart(2, '0')}/${mP}/${yP} 23:59:59`,
