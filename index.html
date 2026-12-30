@@ -1993,8 +1993,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
                 <thead>
                   <tr>
                     <th>Tàu · Cầu</th>
-                    <th style="text-align:right;">Tiến độ (C/Tổng)</th>
-                    <th style="text-align:right;">NS Net / 60p</th>
+                    <th style="text-align:right;">Tiến độ · N/X · TEU</th>
+                    <th style="text-align:right;">NS Gross / Net · 60p</th>
                     <th style="text-align:right;">Định mức (mv/h · p)</th>
                     <th style="text-align:right;">So ĐM · %ĐM</th>
                     <th style="text-align:right;">Cẩu chờ: TB / 90%</th>
@@ -6390,7 +6390,9 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       .vog-pill.dual{background:rgba(124,58,237,.15);color:#6d28d9;}
       .vog-shade{position:fixed;inset:0;background:rgba(15,23,42,.62);backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center;padding:12px;z-index:9990;}
       .vog-shade.open{display:flex;}
-      .vog-modal{background:#fff;color:#0f172a;border-radius:12px;width:min(1160px,97vw);max-height:92vh;overflow:auto;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.38);display:flex;flex-direction:column;gap:9px;}
+      .vog-modal{background:#fff;color:#0f172a;border-radius:12px;width:min(1220px,97vw);height:min(88vh,860px);min-width:min(560px,96vw);min-height:420px;max-width:98vw;max-height:96vh;resize:both;overflow:hidden;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.38);display:flex;flex-direction:column;gap:9px;}
+      .vog-modal.is-max{width:98vw !important;height:96vh !important;}
+      #vogMainBody{flex:1 1 auto;min-height:0;overflow-y:auto;padding-right:2px;}
       [data-theme="dark"] .vog-modal{background:#0f2238;color:#e2e8f0;border:1px solid #243b55;}
       .vog-shift-bar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:6px 9px;border-radius:9px;background:linear-gradient(90deg,rgba(2,132,199,.09),rgba(124,58,237,.05));border:1px solid rgba(2,132,199,.32);margin-bottom:8px;font-size:11px;}
       .vog-shift-pill{cursor:pointer;border:1.5px solid #cbd5e1;background:#fff;color:#475569;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800;min-height:25px;white-space:nowrap;}
@@ -7074,13 +7076,31 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         (i === 0 || pt.date !== tl[i - 1].date ? `<text x="${x}" y="${svgH - 5}" text-anchor="middle" font-size="7.5" fill="#94a3b8">${escHtml(pt.date)}</text>` : '');
     }).join('');
 
-    const linePts = tl.map((pt, i) => `${xOf(i)},${yOf(Number(pt.cum_net_mph ?? pt.cum_gross_mph) || 0)}`).join(' ');
+    const hasGrossSeries = tl.some(pt => pt && pt.cum_gross_mph != null && Number.isFinite(Number(pt.cum_gross_mph)));
+    const netPts = tl.map((pt, i) => `${xOf(i)},${yOf(Number(pt.cum_net_mph ?? pt.cum_gross_mph) || 0)}`).join(' ');
+    const grossPts = hasGrossSeries
+      ? tl.map((pt, i) => `${xOf(i)},${yOf(Number(pt.cum_gross_mph ?? pt.cum_net_mph) || 0)}`).join(' ')
+      : '';
     const dots = tl.map((pt, i) => {
-      const val = Number(pt.cum_net_mph ?? pt.cum_gross_mph) || 0;
-      const x = xOf(i), y = yOf(val), isLast = i === tl.length - 1;
+      const vNet = Number(pt.cum_net_mph ?? pt.cum_gross_mph) || 0;
+      const vGross = hasGrossSeries ? (Number(pt.cum_gross_mph ?? vNet) || 0) : null;
+      const x = xOf(i), yN = yOf(vNet), isLast = i === tl.length - 1;
+      const yG = vGross != null ? yOf(vGross) : null;
       const showVal = isLast || tl.length <= 8 || i % 3 === 0;
-      return `<circle cx="${x}" cy="${y}" r="${isLast ? 3.8 : 2.6}" fill="${isLast ? '#10b981' : '#f97316'}" stroke="#fff" stroke-width="1.1"><title>${escHtml(pt.date)} ${escHtml(pt.window)}: Lũy kế Net ${val} mv/h</title></circle>` +
-        (showVal ? `<text x="${x}" y="${Math.max(10, y - 5)}" text-anchor="middle" font-size="8.5" fill="${isLast ? '#10b981' : '#f97316'}" font-weight="800">${val}</text>` : '');
+      const tipStr = `${escHtml(pt.date)} ${escHtml(pt.window)}: Lũy kế Net ${vNet} mv/h${vGross != null ? ` · Gross ${vGross} mv/h` : ''} · Giờ này ${Number(pt.hourly_moves) || 0} mv`;
+      let out = `<circle cx="${x}" cy="${yN}" r="${isLast ? 3.8 : 2.6}" fill="${isLast ? '#10b981' : '#f97316'}" stroke="#fff" stroke-width="1.1"><title>${tipStr}</title></circle>`;
+      if (showVal) {
+        out += `<text x="${x}" y="${Math.max(10, yN - 5)}" text-anchor="middle" font-size="8.4" fill="${isLast ? '#10b981' : '#f97316'}" font-weight="800">${vNet}</text>`;
+      }
+      if (vGross != null && yG != null) {
+        const diffPx = Math.abs(yG - yN);
+        out += `<circle cx="${x}" cy="${yG}" r="${isLast ? 3.4 : 2.3}" fill="#0f766e" stroke="#fff" stroke-width="1"><title>${tipStr}</title></circle>`;
+        if (showVal && (isLast || diffPx >= 8)) {
+          const lblY = (yG >= yN && diffPx < 15) ? Math.min(padT + plotH - 2, yG + 11) : Math.max(10, yG - 4);
+          out += `<text x="${x}" y="${lblY}" text-anchor="middle" font-size="8" fill="#0f766e" font-weight="800">${vGross}</text>`;
+        }
+      }
+      return out;
     }).join('');
 
     let bmLine = '';
@@ -7093,7 +7113,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
 
     return `<svg viewBox="0 0 ${svgW} ${svgH}" style="width:100%;min-width:${Math.min(svgW, 280)}px;height:${svgH}px;display:block;">
       ${grid}${bars}
-      <polyline fill="none" stroke="#f97316" stroke-width="2" stroke-linejoin="round" points="${linePts}"/>
+      ${grossPts ? `<polyline fill="none" stroke="#0f766e" stroke-width="1.8" stroke-linejoin="round" points="${grossPts}"/>` : ''}
+      <polyline fill="none" stroke="#f97316" stroke-width="2" stroke-linejoin="round" points="${netPts}"/>
       ${bmLine}${dots}
     </svg>`;
   }
@@ -7253,6 +7274,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
     const craneIntensity = Number(vp?.crane_intensity ?? fl.craneIntensity) || Math.max(1, cranes.length || Number(data.activeCr) || 1);
     const vesselTargetMph = Number(vp?.vessel_target_mph ?? fl.vesselTargetMph ?? data.vesselTargetMph) || (craneTargetMph > 0 ? roundNum(craneIntensity * craneTargetMph, 1) : 0);
     const vesselNetMph = Number(vp?.final_net_mph ?? data.netMph ?? 0);
+    const vesselGrossMph = Number(vp?.final_gross_mph ?? data.grossMph ?? 0);
     const vDelta = vesselTargetMph > 0 ? roundNum(vesselNetMph - vesselTargetMph, 1) : null;
 
     const truckTgt = Number(fl.truckTargetCycleMin ?? data.truckTargetCycleMin ?? OPS_BENCHMARKS.TRUCK_SLA_TARGET_MIN) || OPS_BENCHMARKS.TRUCK_SLA_TARGET_MIN;
@@ -7263,11 +7285,12 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
     return `<div class="vog-chart-grid${large ? ' is-large' : ''}">
       <div class="vog-chart-card">
         <div class="vog-chart-head">
-          <span style="display:inline-flex;align-items:center;gap:4px;">🚢 Năng suất Tàu (mv/h) <button type="button" class="hub-chart-q" data-help="CHART_VESSEL" title="Giải thích công thức NS Net tàu, mật độ cẩu &amp; ĐM tàu">?</button></span>
-          <span class="badge ${vDelta != null && vDelta >= 0 ? 'ok' : (vDelta != null && vDelta >= -5 ? 'warn' : 'err')}">Net ${vesselNetMph} · ĐM ${vesselTargetMph || '—'}</span>
+          <span style="display:inline-flex;align-items:center;gap:4px;">🚢 Năng suất Tàu (mv/h) <button type="button" class="hub-chart-q" data-help="CHART_VESSEL" title="Giải thích công thức NS Gross/Net tàu, mật độ cẩu &amp; ĐM tàu">?</button></span>
+          <span class="badge ${vDelta != null && vDelta >= 0 ? 'ok' : (vDelta != null && vDelta >= -5 ? 'warn' : 'err')}">Gross ${vesselGrossMph || '—'} · Net ${vesselNetMph} · ĐM ${vesselTargetMph || '—'}</span>
         </div>
         <div class="vog-chart-legend">
           <span><i style="background:#0284c7;"></i>Theo giờ</span>
+          <span><i style="background:#0f766e;"></i>Lũy kế Gross</span>
           <span><i style="background:#f97316;"></i>Lũy kế Net</span>
           <span><i class="dash"></i>ĐM tàu (${vesselTargetMph || '—'} mv/h · ${craneIntensity} cẩu)</span>
         </div>
@@ -7790,6 +7813,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         <div class="vog-modal-head">
           <h3 id="vogMainTitle" style="margin:0;font-size:15px;">📈 Phân tích Cẩu bờ &amp; Xe vận chuyển — ${escHtml(initTitle)}</h3>
           <div style="display:flex;gap:6px;align-items:center;">
+            <button type="button" class="vog-btn" id="vogMainMax" title="Phóng to / Thu gọn cửa sổ (hoặc kéo góc dưới-phải)">⛶ Phóng to</button>
             <button type="button" class="vog-btn" id="vogMainHelp" title="Hướng dẫn đọc các chỉ số &amp; cột">❓ Giải thích</button>
             <button type="button" class="vog-btn" id="vogMainClose">✕ Đóng</button>
           </div>
@@ -7799,6 +7823,14 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       </div>`;
       shade.querySelector('#vogMainClose').onclick = () => shade.classList.remove('open');
       shade.querySelector('#vogMainHelp').onclick = () => openGatewayHelpPopup('OVERVIEW');
+      const maxBtnVog = shade.querySelector('#vogMainMax');
+      const vogModalEl = shade.querySelector('.vog-modal');
+      if (maxBtnVog && vogModalEl) {
+        maxBtnVog.onclick = () => {
+          const isM = vogModalEl.classList.toggle('is-max');
+          maxBtnVog.textContent = isM ? '🗗 Thu gọn' : '⛶ Phóng to';
+        };
+      }
       const cmpBtn = shade.querySelector('#vogOpenComparePicker');
       if (cmpBtn && hubDash && typeof hubDash.openTanVuVesselPicker === 'function') {
         cmpBtn.onclick = () => { shade.classList.remove('open'); hubDash.openTanVuVesselPicker(opts?.defaultTab || 'cranes'); };
@@ -8907,22 +8939,25 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
 
     const byMonth = {};
     const byVessel = {};
-    let totMoves = 0, totGrossHr = 0, totNetHr = 0, totWaitMin = 0;
+    let totMoves = 0, totImp = 0, totExp = 0, totTeu = 0, totGrossHr = 0, totNetHr = 0, totWaitMin = 0;
     const rdAll = [];
     rows.forEach(r => {
       const mv = Number(r.total_moves) || 0;
+      const impD = Number(r.import_done) || 0;
+      const expD = Number(r.export_done) || 0;
+      const teuD = Number(r.teu_done ?? r.metadata?.teu_done) || Math.round(mv * 1.55);
       const gh = Number(r.gross_hours) || 0;
       const nh = Number(r.net_hours) || 0;
       const wm = Number(r.wait_total_mins) || 0;
       const rdM = (r.readiness_wait_min != null && Number.isFinite(Number(r.readiness_wait_min))) ? Number(r.readiness_wait_min) : null;
-      totMoves += mv; totGrossHr += gh; totNetHr += nh; totWaitMin += wm;
+      totMoves += mv; totImp += impD; totExp += expD; totTeu += teuD; totGrossHr += gh; totNetHr += nh; totWaitMin += wm;
       if (rdM != null) rdAll.push(rdM);
-      if (!byMonth[r.call_month]) byMonth[r.call_month] = { month: r.call_month, calls: 0, moves: 0, grossHr: 0, netHr: 0, rdSum: 0, rdCnt: 0 };
-      byMonth[r.call_month].calls++; byMonth[r.call_month].moves += mv; byMonth[r.call_month].grossHr += gh; byMonth[r.call_month].netHr += nh;
+      if (!byMonth[r.call_month]) byMonth[r.call_month] = { month: r.call_month, calls: 0, moves: 0, imp: 0, exp: 0, teu: 0, grossHr: 0, netHr: 0, rdSum: 0, rdCnt: 0 };
+      byMonth[r.call_month].calls++; byMonth[r.call_month].moves += mv; byMonth[r.call_month].imp += impD; byMonth[r.call_month].exp += expD; byMonth[r.call_month].teu += teuD; byMonth[r.call_month].grossHr += gh; byMonth[r.call_month].netHr += nh;
       if (rdM != null) { byMonth[r.call_month].rdSum += rdM; byMonth[r.call_month].rdCnt++; }
-      if (!byVessel[r.vessel_name]) byVessel[r.vessel_name] = { vessel: r.vessel_name, calls: 0, voyages: [], moves: 0, grossHr: 0, netHr: 0, rdSum: 0, rdCnt: 0, lastDate: '' };
+      if (!byVessel[r.vessel_name]) byVessel[r.vessel_name] = { vessel: r.vessel_name, calls: 0, voyages: [], moves: 0, imp: 0, exp: 0, teu: 0, grossHr: 0, netHr: 0, rdSum: 0, rdCnt: 0, lastDate: '' };
       byVessel[r.vessel_name].calls++; if (r.voyage) byVessel[r.vessel_name].voyages.push(r.voyage);
-      byVessel[r.vessel_name].moves += mv; byVessel[r.vessel_name].grossHr += gh; byVessel[r.vessel_name].netHr += nh;
+      byVessel[r.vessel_name].moves += mv; byVessel[r.vessel_name].imp += impD; byVessel[r.vessel_name].exp += expD; byVessel[r.vessel_name].teu += teuD; byVessel[r.vessel_name].grossHr += gh; byVessel[r.vessel_name].netHr += nh;
       if (rdM != null) { byVessel[r.vessel_name].rdSum += rdM; byVessel[r.vessel_name].rdCnt++; }
       if (r.call_date > byVessel[r.vessel_name].lastDate) byVessel[r.vessel_name].lastDate = r.call_date;
     });
@@ -8936,6 +8971,9 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         calls: rows.length,
         finalizedCalls: rows.filter(x => x.is_finalized).length,
         totalMoves: totMoves,
+        totalImp: totImp,
+        totalExp: totExp,
+        totalTeu: totTeu,
         weightedGrossMph: totGrossHr > 0 ? round(totMoves / totGrossHr, 1) : 0,
         weightedNetMph: totNetHr > 0 ? round(totMoves / totNetHr, 1) : 0,
         totalWaitMin: Math.round(totWaitMin),
@@ -9553,16 +9591,16 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       };
 
       if (fState.viewMode === 'MONTH') {
-        tblHtml = `<table class="chp-tbl"><thead><tr><th>Tháng</th><th class="chp-num">Số chuyến</th><th class="chp-num">Tổng Moves (C)</th><th class="chp-num">NS Gross TB (mv/h)</th><th class="chp-num">NS Net TB (mv/h)</th><th class="chp-num">Chờ sẵn sàng TB</th></tr></thead><tbody>${
-          data.byMonth.map(m => `<tr><td><b>Tháng ${m.month.slice(5, 7)}/${m.month.slice(0, 4)}</b></td><td class="chp-num">${m.calls}</td><td class="chp-num"><b>${m.moves.toLocaleString('en-US')}</b></td><td class="chp-num">${m.grossMph}</td><td class="chp-num" style="color:var(--cyan);font-weight:900;">${m.netMph}</td><td class="chp-num">${m.avgReadinessMin != null ? `<b>${m.avgReadinessMin}p</b> <small style="color:var(--muted);">(${m.rdCnt}/${m.calls})</small>` : '—'}</td></tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:14px;">Chưa có dữ liệu tháng.</td></tr>'
+        tblHtml = `<table class="chp-tbl"><thead><tr><th>Tháng</th><th class="chp-num">Số chuyến</th><th class="chp-num">Moves · N/X · TEU</th><th class="chp-num">NS Gross TB (mv/h)</th><th class="chp-num">NS Net TB (mv/h)</th><th class="chp-num">Chờ sẵn sàng TB</th></tr></thead><tbody>${
+          data.byMonth.map(m => `<tr><td><b>Tháng ${m.month.slice(5, 7)}/${m.month.slice(0, 4)}</b></td><td class="chp-num">${m.calls}</td><td class="chp-num"><b>${m.moves.toLocaleString('en-US')}</b> <small style="color:var(--muted);">· ~${m.teu.toLocaleString('en-US')} TEU</small><div style="font-size:9.8px;color:var(--muted);">N:${m.imp.toLocaleString('en-US')} · X:${m.exp.toLocaleString('en-US')}</div></td><td class="chp-num">${m.grossMph}</td><td class="chp-num" style="color:var(--cyan);font-weight:900;">${m.netMph}</td><td class="chp-num">${m.avgReadinessMin != null ? `<b>${m.avgReadinessMin}p</b> <small style="color:var(--muted);">(${m.rdCnt}/${m.calls})</small>` : '—'}</td></tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:14px;">Chưa có dữ liệu tháng.</td></tr>'
         }</tbody></table>`;
       } else if (fState.viewMode === 'VESSEL') {
-        tblHtml = `<table class="chp-tbl"><thead><tr><th>Tên tàu</th><th class="chp-num">Số chuyến</th><th>Danh sách chuyến</th><th>Chuyến gần nhất</th><th class="chp-num">Tổng Moves (C)</th><th class="chp-num">NS Gross / Net TB</th><th class="chp-num">Chờ sẵn sàng TB</th></tr></thead><tbody>${
-          data.byVessel.map(v => `<tr><td><b>${escHtml(v.vessel)}</b></td><td class="chp-num">${v.calls}</td><td style="font-size:10.5px;color:var(--muted);">${escHtml(v.voyages.slice(0, 6).join(', ') || '—')}</td><td>${fmtVnDateHub(v.lastDate)}</td><td class="chp-num"><b>${v.moves.toLocaleString('en-US')}</b></td><td class="chp-num">${v.grossMph} / <b style="color:var(--cyan);">${v.netMph}</b></td><td class="chp-num">${v.avgReadinessMin != null ? `<b>${v.avgReadinessMin}p</b>` : '—'}</td></tr>`).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:14px;">Chưa có dữ liệu tàu.</td></tr>'
+        tblHtml = `<table class="chp-tbl"><thead><tr><th>Tên tàu</th><th class="chp-num">Số chuyến</th><th>Danh sách chuyến</th><th>Chuyến gần nhất</th><th class="chp-num">Moves · N/X · TEU</th><th class="chp-num">NS Gross / Net TB</th><th class="chp-num">Chờ sẵn sàng TB</th></tr></thead><tbody>${
+          data.byVessel.map(v => `<tr><td><b>${escHtml(v.vessel)}</b></td><td class="chp-num">${v.calls}</td><td style="font-size:10.5px;color:var(--muted);">${escHtml(v.voyages.slice(0, 6).join(', ') || '—')}</td><td>${fmtVnDateHub(v.lastDate)}</td><td class="chp-num"><b>${v.moves.toLocaleString('en-US')}</b> <small style="color:var(--muted);">· ~${v.teu.toLocaleString('en-US')} TEU</small><div style="font-size:9.8px;color:var(--muted);">N:${v.imp.toLocaleString('en-US')} · X:${v.exp.toLocaleString('en-US')}</div></td><td class="chp-num">${v.grossMph} / <b style="color:var(--cyan);">${v.netMph}</b></td><td class="chp-num">${v.avgReadinessMin != null ? `<b>${v.avgReadinessMin}p</b>` : '—'}</td></tr>`).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:14px;">Chưa có dữ liệu tàu.</td></tr>'
         }</tbody></table>`;
       } else {
         const dropSet = new Set(dupPlan.removals.map(x => x.drop.archive_id));
-        tblHtml = `<table class="chp-tbl"><thead><tr><th>Ngày tàu</th><th>Tàu / Chuyến</th><th>Cầu</th><th>Trạng thái</th><th class="chp-num">Moves (C)</th><th class="chp-num">NS Gross / Net</th><th class="chp-num">4 Ca · Xe/Ca</th><th class="chp-num">Chờ xe</th><th class="chp-num">Chờ sẵn sàng</th>${isViewer ? '' : '<th style="text-align:center;">Thao tác</th>'}</tr></thead><tbody>${
+        tblHtml = `<table class="chp-tbl"><thead><tr><th>Ngày tàu</th><th>Tàu / Chuyến</th><th>Cầu</th><th>Trạng thái</th><th class="chp-num">Moves · N/X · TEU</th><th class="chp-num">NS Gross / Net</th><th class="chp-num">4 Ca · Xe/Ca</th><th class="chp-num">Chờ xe</th><th class="chp-num">Chờ sẵn sàng</th>${isViewer ? '' : '<th style="text-align:center;">Thao tác</th>'}</tr></thead><tbody>${
           data.rows.map((r, idx) => {
             const isDupSuspect = dropSet.has(r.archive_id);
             const shCnt = Number(r.shifts_count || (Array.isArray(r.shifts_4ca) ? r.shifts_4ca.length : 0));
@@ -9572,12 +9610,13 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
               ? `${shCnt ? `<b>${shCnt} ca</b>` : '—'}${avgShT > 0 ? ` · <span style="color:var(--purple);font-weight:800;">${avgShT} xe/ca</span>${tpc > 0 ? ` <small style="color:var(--muted);">(${tpc}/cẩu)</small>` : ''}` : ''}`
               : '<span style="color:var(--muted);font-size:10.5px;">Mở xem 4 Ca</span>';
             const commTag = (r.commercial_voyage && r.commercial_voyage !== r.voyage) ? ` <small style="color:var(--muted);font-weight:600;" title="Chuyến thương mại">(${escHtml(r.commercial_voyage)})</small>` : '';
+            const rTeu = Number(r.teu_done ?? r.metadata?.teu_done) || Math.round((Number(r.total_moves) || 0) * 1.55);
             return `<tr${isDupSuspect ? ' style="background:rgba(217,119,6,0.09);"' : ''}>
             <td><b>${fmtVnDateHub(r.call_date)}</b>${isDupSuspect ? ' <span class="badge warn" title="Nghi trùng chuyến hoặc lệch ngày">Trùng?</span>' : ''}</td>
             <td><b>${escHtml(r.vessel_name)}</b> ${r.voyage ? `<span class="badge purple">${escHtml(r.voyage)}</span>` : ''}${commTag}</td>
             <td><span class="badge">${escHtml(r.berth || 'TV')}</span></td>
             <td>${r.is_finalized ? '<span class="badge ok">Đã chốt</span>' : '<span class="badge warn">Đang làm</span>'}</td>
-            <td class="chp-num"><b>${(r.total_moves || 0).toLocaleString('en-US')}</b> (${r.completion_pct || 0}%)</td>
+            <td class="chp-num"><b>${(r.total_moves || 0).toLocaleString('en-US')}</b> (${r.completion_pct || 0}%)<div style="font-size:9.8px;color:var(--muted);">N:${Number(r.import_done || 0).toLocaleString('en-US')} · X:${Number(r.export_done || 0).toLocaleString('en-US')} · ${rTeu.toLocaleString('en-US')} TEU</div></td>
             <td class="chp-num">${r.vessel_gross_mph || 0} / <b style="color:var(--cyan);">${r.vessel_net_mph || 0}</b></td>
             <td class="chp-num">${shCell}</td>
             <td class="chp-num">${r.wait_truck_pct ? `${r.wait_truck_pct}%` : `${r.wait_total_mins || 0}p`}</td>
@@ -9596,7 +9635,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         <div class="chp-hub-bar">
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
             <span class="badge ok">${data.summary.calls} chuyến</span>
-            <span class="badge">${data.summary.totalMoves.toLocaleString('en-US')} moves (C)</span>
+            <span class="badge">${data.summary.totalMoves.toLocaleString('en-US')} moves (N: ${(data.summary.totalImp || 0).toLocaleString('en-US')} · X: ${(data.summary.totalExp || 0).toLocaleString('en-US')})</span>
+            <span class="badge" style="background:rgba(2,132,199,0.12);color:#0369a1;border-color:rgba(2,132,199,0.34);">📦 ~${(data.summary.totalTeu || 0).toLocaleString('en-US')} TEU</span>
             <span class="badge purple">Gross TB ${data.summary.weightedGrossMph} · Net TB ${data.summary.weightedNetMph} mv/h</span>
             <span class="badge ok" style="background:rgba(20,184,166,0.14);color:#0f766e;border-color:rgba(20,184,166,0.38);" title="Thời gian chờ sẵn sàng làm hàng trung bình (ATB Berth Planning -> Cont 1)">⏳ Sẵn sàng TB: ${data.summary.avgReadinessMin != null ? `${data.summary.avgReadinessMin}p (${data.summary.readinessCount}/${data.summary.calls} tàu)` : 'Chưa có ATB'}</span>
           </div>
@@ -14564,8 +14604,15 @@ Hành động này không thể hoàn tác.`)) return;
                       ? totalCr
                       : Math.round(Number(v.vessel_productivity?.crane_intensity ?? fl.craneIntensity) || 0))))
           : 0;
-        const netMph = Number(cr.vessel_net_mph) || 0;
+        const netMph = Number(v.vessel_productivity?.final_net_mph ?? cr.vessel_net_mph) || 0;
+        const grossMph = Number(v.vessel_productivity?.final_gross_mph ?? cr.vessel_gross_mph) || 0;
         const m60 = Number(cr.vessel_last_60m_mph) || 0;
+        const impDone = Number(p.import?.done ?? 0);
+        const impTot = Number(p.import?.total ?? 0);
+        const expDone = Number(p.export?.done ?? 0);
+        const expTot = Number(p.export?.total ?? 0);
+        const teuDone = Number(p.teu_done) || Math.round(done * 1.55);
+        const teuTot = Number(p.teu_total) || Math.round(tot * 1.55);
         const waitPct = fl.craneWaitPct != null ? Number(fl.craneWaitPct) : null;
         const slaPct = fl.truckSla15Pct != null ? Number(fl.truckSla15Pct) : null;
         const hardCnt = Number(fl.hardMoves ?? eta.hardSummary?.total ?? 0);
@@ -14583,7 +14630,7 @@ Hành động này không thể hoàn tác.`)) return;
         const truckTargetTripsPerHr = fl.truckTargetTripsPerHr ?? null;
         const truckDeltaCycleMin = fl.truckDeltaCycleMin ?? null;
         const truckBenchPct = fl.truckBenchPct ?? null;
-        let voy = String(v.voyage || v.vessel_seq || '').trim().toUpperCase();
+        let voy = String(v.om_voyage_seq || v.voyage || v.vessel_seq || '').trim().toUpperCase();
         if (!voy || voy === 'AUTO_LATEST') {
           const vm = String(v.session_id || '').toUpperCase().match(/_(V?\d{2,5}[A-Z]{0,2})$/);
           voy = vm ? vm[1] : '';
@@ -14600,7 +14647,7 @@ Hành động này không thể hoàn tác.`)) return;
           display_label: v.display_label || '',
           berth: (portRec && portRec.tvBerth) || v.berth || 'TV',
           isTvWorking, isTvUpcoming, isTvDeparted, isAtOtherPort, realCraneMoveMs,
-          done, tot, rem, pct, activeCr, totalCr, craneIds: Array.from(crIdsSet), netMph, m60,
+          done, tot, rem, pct, impDone, impTot, expDone, expTot, teuDone, teuTot, activeCr, totalCr, craneIds: Array.from(crIdsSet), grossMph, netMph, m60,
           fairAdjMph: fl.fairAdjMph ?? null,
           craneNetMphFleet,
           craneTargetMph,
@@ -14667,16 +14714,20 @@ Hành động này không thể hoàn tác.`)) return;
         .filter(v => !v.isActiveNow && v.ageSinceMoveMs <= 24 * 3600000)
         .sort((a, b) => (b.lastMoveMs || 0) - (a.lastMoveMs || 0));
 
-      let sumDone = 0, sumTotal = 0, sumCranes = 0, sumTotalCranes = 0, sumCranes60m = 0, sumNetMph = 0, sum60mMph = 0;
+      let sumDone = 0, sumTotal = 0, sumImpDone = 0, sumImpTot = 0, sumExpDone = 0, sumExpTot = 0, sumTeuDone = 0, sumTeuTot = 0;
+      let sumCranes = 0, sumTotalCranes = 0, sumCranes60m = 0, sumGrossMph = 0, sumNetMph = 0, sum60mMph = 0;
       let wWaitNum = 0, wWaitDen = 0, wSlaNum = 0, wSlaDen = 0;
       let totalHardMoves = 0, totalNhuong25m = 0, totalStops = 0;
 
       vesselsDetailed.forEach(v => {
         sumDone += v.done; sumTotal += v.tot;
+        sumImpDone += (v.impDone || 0); sumImpTot += (v.impTot || 0);
+        sumExpDone += (v.expDone || 0); sumExpTot += (v.expTot || 0);
+        sumTeuDone += (v.teuDone || 0); sumTeuTot += (v.teuTot || 0);
         sumCranes += v.activeCr;
         sumTotalCranes += (v.totalCr || v.activeCr);
         if (v.m60 > 0 && v.activeCr > 0) sumCranes60m += v.activeCr;
-        sumNetMph += v.netMph; sum60mMph += v.m60;
+        sumGrossMph += (v.grossMph || 0); sumNetMph += v.netMph; sum60mMph += v.m60;
         totalHardMoves += v.hardCnt; totalNhuong25m += v.nhuongCnt; totalStops += v.stopCnt;
         if (v.waitPct != null && v.done > 0) { wWaitNum += v.waitPct * v.done; wWaitDen += v.done; }
         if (v.slaPct != null && v.done > 0) { wSlaNum += v.slaPct * v.done; wSlaDen += v.done; }
@@ -14867,7 +14918,7 @@ Hành động này không thể hoàn tác.`)) return;
         tide,
         tide3Days,
         // App 2
-        vesselsCount, workingCranes, totalWorkedCranes: sumTotalCranes, cranes60m: sumCranes60m, sumDone, sumTotal, vesselPct,
+        vesselsCount, workingCranes, totalWorkedCranes: sumTotalCranes, cranes60m: sumCranes60m, sumDone, sumTotal, sumImpDone, sumImpTot, sumExpDone, sumExpTot, sumTeuDone, sumTeuTot, sumGrossMph: Number(sumGrossMph.toFixed(1)), vesselPct,
         sumNetMph: Number(sumNetMph.toFixed(1)),
         sum60mMph: Number(sum60mMph.toFixed(1)),
         hubWaitPct, hubSlaPct, totalHardMoves, totalNhuong25m, totalStops,
@@ -15005,7 +15056,7 @@ Hành động này không thể hoàn tác.`)) return;
         } else {
           slot.status = 'WORKING';
           slot.pct = v.pct;
-          slot.meta = `${v.pct}% · 60p:${v.m60} · Net:${v.netMph}`;
+          slot.meta = `${v.pct}% · N:${v.impDone}/${v.impTot} X:${v.expDone}/${v.expTot} · ${v.teuDone}T · G:${v.grossMph || '—'}/N:${v.netMph}`;
         }
       });
 
@@ -15037,7 +15088,12 @@ Hành động này không thể hoàn tác.`)) return;
               call_date: ar.call_date || '',
               berth: slot.code,
               done, tot, rem: Math.max(0, tot - done), pct,
+              impDone: Number(ar.import_done || 0), impTot: Number(ar.import_total || 0),
+              expDone: Number(ar.export_done || 0), expTot: Number(ar.export_total || 0),
+              teuDone: Number(ar.teu_done ?? ar.metadata?.teu_done) || Math.round(done * 1.55),
+              teuTot: Number(ar.teu_total ?? ar.metadata?.teu_total) || Math.round(tot * 1.55),
               activeCr: Number(ar.cranes_count || 0),
+              grossMph: Number(ar.vessel_gross_mph || 0),
               netMph: Number(ar.vessel_net_mph || ar.vessel_gross_mph || 0),
               m60: Number(ar.vessel_net_mph || ar.vessel_gross_mph || 0),
               waitPct: ar.wait_truck_pct != null ? Number(ar.wait_truck_pct) : null,
@@ -15067,7 +15123,7 @@ Hành động này không thể hoàn tác.`)) return;
           if (fb.commercial_voyage) slot.commercial_voyage = fb.commercial_voyage;
           slot.status = (fb.isDone100 || (fb.pct != null && Number(fb.pct) >= 100)) ? 'CARGO_DONE' : 'WORKING';
           slot.pct = fb.pct ?? slot.pct;
-          slot.meta = `${slot.pct ?? 0}% · Net:${fb.netMph || '—'}`;
+          slot.meta = `${slot.pct ?? 0}% · N:${fb.impDone || 0}/${fb.impTot || 0} X:${fb.expDone || 0}/${fb.expTot || 0} · G:${fb.grossMph || '—'}/N:${fb.netMph || '—'}`;
         }
       });
       return slots;
@@ -15373,7 +15429,8 @@ Hành động này không thể hoàn tác.`)) return;
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <b style="font-size:11.8px;color:var(--cyan);">📈 Biểu đồ Trực quan vs Định mức · ${esc(v.berth)} · ${esc(v.vessel_name)}${metaTag ? ` (${esc(metaTag)})` : ''}</b>
             <button type="button" class="q-btn" onclick="HelpModal.open('sec_berth')" title="Giải thích công thức 3 biểu đồ, thanh mini &amp; ĐM tàu">?</button>
-            <span class="badge ok">${v.pct}% (${this.fmtNum(v.done)}/${this.fmtNum(v.tot)})</span>
+            <span class="badge ok">${v.pct}% (${this.fmtNum(v.done)}/${this.fmtNum(v.tot)} · N:${v.impDone || 0}/${v.impTot || 0} · X:${v.expDone || 0}/${v.expTot || 0} · ${this.fmtNum(v.teuDone || 0)}/${this.fmtNum(v.teuTot || 0)} TEU)</span>
+            <span class="badge" style="background:rgba(15,118,110,0.12);color:#0f766e;border-color:rgba(15,118,110,0.34);">Gross ${v.grossMph || '—'} · Net ${v.netMph} mv/h</span>
             ${isSingleSh && window.VesselOpsGateway?.formatShiftShortPill ? `<span class="badge purple">⏱️ ${esc(window.VesselOpsGateway.formatShiftShortPill(activeShiftKey))}</span>` : ''}
           </div>
           <div class="hub-spot-pills">
@@ -15576,7 +15633,7 @@ Hành động này không thể hoàn tác.`)) return;
         ? ` · Chờ ${s.hubWaitPct != null ? s.hubWaitPct + '%' : '—'} · Đúng giờ ${s.hubSlaPct != null ? s.hubSlaPct + '%' : '—'}`
         : '';
       this.setCardText('hkVesselSub', s.sumTotal
-        ? `${this.fmtNum(s.sumDone)}/${this.fmtNum(s.sumTotal)} mv · 60p:${s.sum60mMph} · Net:${s.sumNetMph}${waitSlaTxt}`
+        ? `${this.fmtNum(s.sumDone)}/${this.fmtNum(s.sumTotal)} mv (N:${s.sumImpDone || 0}/${s.sumImpTot || 0} · X:${s.sumExpDone || 0}/${s.sumExpTot || 0} · ${this.fmtNum(s.sumTeuDone || 0)} TEU) · G:${s.sumGrossMph || '—'} / N:${s.sumNetMph} · 60p:${s.sum60mMph}${waitSlaTxt}`
         : (upNames ? `Sắp cập: ${upNames}` : 'Hiện chưa có tàu làm hàng tại Tân Vũ'));
 
       // 5B. Thời gian sẵn sàng làm hàng TB (ATB thực tế Berth Planning -> Container đầu tiên)
@@ -15803,8 +15860,8 @@ Hành động này không thể hoàn tác.`)) return;
         const subLbl = v.isActiveNow ? `${v.activeCr} cẩu đang làm` : 'Đã hoàn tất / Rời bến';
         return `<tr style="${v.isActiveNow ? '' : 'opacity:0.78;'}">
           <td><b>${vName}</b> ${v.voyage ? `<span class="badge purple">${esc(v.voyage)}</span>` : ''}${v.commercial_voyage ? ` <small style="color:var(--muted);font-weight:700;" title="Chuyến thương mại">(${esc(v.commercial_voyage)})</small>` : ''} ${v.short_date ? `<span class="badge" style="font-size:9.5px;">${esc(v.short_date)}</span>` : ''} <span class="badge ${v.isActiveNow ? 'ok' : ''}">${esc(v.berth)}</span><div style="font-size:10px;color:var(--muted);">${subLbl}</div></td>
-          <td style="text-align:right;"><span class="hub-cell-link" onclick="HubKpiDashboard.openDrilldown('${sid}','KPI_FLEET_JOBS','','ALL')">${v.pct}% (${v.done}/${v.tot})</span></td>
-          <td style="text-align:right;"><span class="hub-cell-link" onclick="HubKpiDashboard.openDrilldown('${sid}','KPI_CRANE_CYCLE','','ACTIVE')">${v.netMph} / <b>${v.m60}</b></span></td>
+          <td style="text-align:right;"><span class="hub-cell-link" onclick="HubKpiDashboard.openDrilldown('${sid}','KPI_FLEET_JOBS','','ALL')">${v.pct}% (${v.done}/${v.tot})</span><div style="font-size:9.8px;color:var(--muted);font-family:var(--mono);">N:${v.impDone || 0}/${v.impTot || 0} · X:${v.expDone || 0}/${v.expTot || 0} · ${this.fmtNum(v.teuDone || 0)} TEU</div></td>
+          <td style="text-align:right;"><span class="hub-cell-link" onclick="HubKpiDashboard.openDrilldown('${sid}','KPI_CRANE_CYCLE','','ACTIVE')"><span style="color:#0f766e;">G:${v.grossMph || '—'}</span> / <b style="color:var(--cyan);">N:${v.netMph}</b> · 60p:<b>${v.m60}</b></span></td>
           <td style="text-align:right;font-family:var(--mono);color:var(--cyan);font-weight:800;">${v.craneTargetMph != null ? `${v.craneTargetMph} <small style="color:var(--muted);font-weight:600;">(${v.craneTargetCycleMin ?? '—'}p)</small>` : '—'}</td>
           <td style="text-align:right;font-family:var(--mono);"><b style="color:${v.craneDeltaMph == null ? 'var(--muted)' : (v.craneDeltaMph >= 0 ? 'var(--green)' : (v.craneDeltaMph >= -2 ? 'var(--amber)' : 'var(--red)'))};">${v.craneDeltaMph != null ? `${v.craneDeltaMph > 0 ? '+' : ''}${v.craneDeltaMph}` : '—'}</b> · <b style="color:${(v.benchPct || 0) >= 95 ? 'var(--green)' : 'var(--amber)'};">${v.benchPct != null ? v.benchPct + '%' : '—'}</b></td>
           <td style="text-align:right;"><span class="hub-cell-link" onclick="HubKpiDashboard.openDrilldown('${sid}','KPI_CRANE_CYCLE','','GE_P90')">${v.craneMed ?? '—'}p / ${v.craneP90 ?? '—'}p</span></td>
@@ -16370,9 +16427,9 @@ Hành động này không thể hoàn tác.`)) return;
             ${d.fullReasons ? `<div style="font-size:10.8px;margin-top:3px;font-weight:850;color:${d.sev==='red'?'#dc2626':'#b45309'};">${d.sev==='red'?'🚨':'⚠'} ${escH(d.fullReasons)}</div>` : ''}
             ${d.whereLong ? `<div style="font-size:10.5px;margin-top:2px;color:var(--muted);">📍 ${escH(d.whereLong)}</div>` : ''}
           </td>
-          <td style="font-family:var(--mono);">${v.done ? `${v.done}/${v.tot}` : '—'} (<b>${v.pct ?? '—'}%</b>)</td>
+          <td style="font-family:var(--mono);">${v.done ? `${v.done}/${v.tot}` : '—'} (<b>${v.pct ?? '—'}%</b>)<div style="font-size:10px;color:var(--muted);">N:${v.impDone || 0}/${v.impTot || 0} · X:${v.expDone || 0}/${v.expTot || 0} · ${(v.teuDone || 0).toLocaleString('en-US')} TEU</div></td>
           <td style="font-family:var(--mono);" title="${escH(crIdsTip)}"><b>${v.activeCr || v.totalCr || 0}</b>${(v.totalCr || 0) > (v.activeCr || 0) ? `/${v.totalCr}` : ''} cẩu${crIdsTip ? `<div style="font-size:10px;color:var(--muted);">${escH(crIdsTip)}</div>` : ''}</td>
-          <td style="font-family:var(--mono);"><b>${v.netMph ?? '—'}</b> · 60p: ${v.m60 ?? 0}</td>
+          <td style="font-family:var(--mono);"><span style="color:#0f766e;">G:${v.grossMph || '—'}</span> / <b>N:${v.netMph ?? '—'}</b> · 60p:${v.m60 ?? 0}</td>
           <td style="font-family:var(--mono);${waitCol}">${v.waitPct != null ? v.waitPct + '%' : '—'}</td>
           <td style="font-family:var(--mono);${slaCol}">${v.slaPct != null ? v.slaPct + '%' : '—'}</td>
           <td style="white-space:nowrap;">
@@ -16407,12 +16464,12 @@ Hành động này không thể hoàn tác.`)) return;
         ${diagBannerHtml}
         <div class="tbl-wrap">
           <table class="data-tbl" style="width:100%;">
-            <thead><tr><th>Tàu / Cầu / Nguyên nhân &amp; Điểm nghẽn</th><th>Tiến độ</th><th>Cẩu bờ</th><th>NS Net / 60p</th><th>Chờ xe</th><th>SLA xe</th><th>Truy vết nhanh</th></tr></thead>
+            <thead><tr><th>Tàu / Cầu / Nguyên nhân &amp; Điểm nghẽn</th><th>Tiến độ</th><th>Cẩu bờ</th><th>NS Gross / Net · 60p</th><th>Chờ xe</th><th>SLA xe</th><th>Truy vết nhanh</th></tr></thead>
             <tbody>${inPortDiags.map(renderRow).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:16px;">Hiện chưa có tàu đang làm tại Tân Vũ.</td></tr>'}</tbody>
           </table>
         </div>
         ${recentDiags.length ? `<div style="margin-top:12px;font-size:11.5px;font-weight:850;color:var(--muted);">⏱ Đã rời / hoàn tất trong 24h gần đây (${recentDiags.length} tàu)</div>
-        <div class="tbl-wrap" style="margin-top:5px;"><table class="data-tbl" style="width:100%;"><thead><tr><th>Tàu / Cầu / Đánh giá</th><th>Tiến độ</th><th>Cẩu bờ</th><th>NS Net / 60p</th><th>Chờ xe</th><th>SLA xe</th><th>Truy vết nhanh</th></tr></thead><tbody>${recentDiags.map(renderRow).join('')}</tbody></table></div>` : ''}
+        <div class="tbl-wrap" style="margin-top:5px;"><table class="data-tbl" style="width:100%;"><thead><tr><th>Tàu / Cầu / Đánh giá</th><th>Tiến độ</th><th>Cẩu bờ</th><th>NS Gross / Net · 60p</th><th>Chờ xe</th><th>SLA xe</th><th>Truy vết nhanh</th></tr></thead><tbody>${recentDiags.map(renderRow).join('')}</tbody></table></div>` : ''}
       `;
       $('hubDetailModal').classList.add('open');
     },
@@ -17605,6 +17662,7 @@ Hành động này không thể hoàn tác.`)) return;
           total_moves: totalMoves,
           import_done: impDone,
           export_done: expDone,
+          teu_done: Number(r.teu_done ?? det?.teu_done ?? r.metadata?.teu_done ?? 0) || Math.round(totalMoves * 1.55),
           gross_hours: grossHrs,
           net_hours: netHrs,
           vessel_gross_mph: Number(r.vessel_gross_mph ?? det?.vessel_gross_mph ?? 0) || (grossHrs > 0 ? totalMoves / grossHrs : 0),
@@ -17664,6 +17722,7 @@ Hành động này không thể hoàn tác.`)) return;
           total_moves: totalMoves,
           import_done: Number(v.progress?.import?.done || 0),
           export_done: Number(v.progress?.export?.done || 0),
+          teu_done: Number(v.progress?.teu_done || 0) || Math.round(totalMoves * 1.55),
           gross_hours: grossHrs,
           net_hours: netHrs,
           vessel_gross_mph: Number(vp.gross_mph || 0) || (grossHrs > 0 ? totalMoves / grossHrs : 0),
@@ -17795,6 +17854,9 @@ Hành động này không thể hoàn tác.`)) return;
         const idleRows = matchedOpsTimeRows.length ? matchedOpsTimeRows : subset.filter(x => x.idleHr != null);
         const rdRows = subset.filter(x => x.readiness_wait_min != null && Number.isFinite(x.readiness_wait_min));
         const totalMoves = subset.reduce((a, x) => a + (x.total_moves || 0), 0);
+        const impMoves = subset.reduce((a, x) => a + (Number(x.import_done) || 0), 0);
+        const expMoves = subset.reduce((a, x) => a + (Number(x.export_done) || 0), 0);
+        const totalTeu = subset.reduce((a, x) => a + (Number(x.teu_done) || Math.round((Number(x.total_moves) || 0) * 1.55)), 0);
         const sumStayWithMoves = subset.filter(x => x.total_moves > 0 && x.stayHr > 0).reduce((a, x) => a + x.stayHr, 0);
         const movesWithStay = subset.filter(x => x.total_moves > 0 && x.stayHr > 0).reduce((a, x) => a + x.total_moves, 0);
         const sumNetWithMoves = subset.filter(x => x.total_moves > 0 && x.netHr > 0).reduce((a, x) => a + x.netHr, 0);
@@ -17815,6 +17877,9 @@ Hành động này không thể hoàn tác.`)) return;
           avgRdMin: rdRows.length ? Number((rdRows.reduce((a, x) => a + x.readiness_wait_min, 0) / rdRows.length).toFixed(1)) : null,
           rdCnt: rdRows.length,
           totalMoves,
+          impMoves,
+          expMoves,
+          totalTeu,
           bmph: sumStayWithMoves > 0 ? Number((movesWithStay / sumStayWithMoves).toFixed(1)) : null,
           pmphNet: sumNetWithMoves > 0 ? Number((movesWithNet / sumNetWithMoves).toFixed(1)) : null,
           pmphGross: sumGrossWithMoves > 0 ? Number((movesWithGross / sumGrossWithMoves).toFixed(1)) : null
@@ -18385,7 +18450,7 @@ Hành động này không thể hoàn tác.`)) return;
           <div class="mk-kpi-box sev-${bSev} clickable" onclick="HubMasterKpi.openDrilldown('VESSELS', '${m.bFilter}', 'stay')" title="Bấm xem chi tiết danh sách tàu &amp; tải Excel">
             <small>Mức dùng cầu bến (${m.bFilter === 'ALL' ? 'B1–B5' : m.bFilter}) ↗</small>
             <strong>${m.scopeBerthAgg.occPct}%</strong>
-            <div class="mk-sub">${m.scopeBerthAgg.callsCnt} lượt tàu · ${m.scopeBerthAgg.occHrs}h / ${m.scopeBerthAgg.availHrs}h</div>
+            <div class="mk-sub">${m.scopeBerthAgg.callsCnt} lượt · ${(m.scopeBerthAgg.totalMoves || 0).toLocaleString('en-US')} mv (N:${(m.scopeBerthAgg.impMoves || 0).toLocaleString('en-US')} · X:${(m.scopeBerthAgg.expMoves || 0).toLocaleString('en-US')} · ~${(m.scopeBerthAgg.totalTeu || 0).toLocaleString('en-US')} TEU)</div>
           </div>
           <div class="mk-kpi-box sev-${psSev} clickable" onclick="HubMasterKpi.openDrilldown('VESSELS', '${m.bFilter}', 'stay')" title="Bấm xem chi tiết Port Stay &amp; Port Net từng tàu + tải Excel">
             <small>Nằm cảng / làm hàng (TB) ↗</small>
@@ -18400,7 +18465,7 @@ Hành động này không thể hoàn tác.`)) return;
           <div class="mk-kpi-box sev-${cSev} clickable" onclick="HubMasterKpi.openDrilldown('CRANE_CALLS', 'ALL', 'cmph')" title="Bấm xem chi tiết năng suất 14 cẩu từng chuyến + tải Excel">
             <small>Năng suất cẩu và tàu ↗</small>
             <strong>${m.allCraneSummary.cmphNet != null ? m.allCraneSummary.cmphNet : '—'} <span style="font-size:11px;font-weight:700;">mv/h</span></strong>
-            <div class="mk-sub">NS giờ cảng: ${m.scopeBerthAgg.bmph ?? '—'} · NS giờ làm: ${m.scopeBerthAgg.pmphNet ?? '—'}</div>
+            <div class="mk-sub">Gross: ${m.scopeBerthAgg.pmphGross ?? '—'} · Net: ${m.scopeBerthAgg.pmphNet ?? '—'} · Giờ cảng: ${m.scopeBerthAgg.bmph ?? '—'}</div>
           </div>
           <div class="mk-kpi-box sev-${ySev} clickable" onclick="HubMasterKpi.openDrilldown('YARD_DAYS', 'ALL', 'util')" title="Bấm xem chi tiết mật độ bãi theo ngày + tải Excel">
             <small>Mức dùng bãi ↗</small>
@@ -22553,8 +22618,10 @@ window.HubShowWall = (() => {
       const crCnt = Number(v.activeCr || (Array.isArray(v.craneIds) ? v.craneIds.length : 0) || 0);
       out.push({
         kind: 'CONT_LIVE', name: v.vessel_name, berth: v.berth || 'TV', pct: v.pct, done: v.done, tot: v.tot,
+        impDone: v.impDone || 0, impTot: v.impTot || 0, expDone: v.expDone || 0, expTot: v.expTot || 0,
+        teuDone: v.teuDone || Math.round((v.done || 0) * 1.55), teuTot: v.teuTot || Math.round((v.tot || 0) * 1.55),
         craneCount: crCnt, craneNames: Array.isArray(v.craneIds) && v.craneIds.length ? v.craneIds.join(', ') : '',
-        netMph: v.netMph, m60: v.m60, waitPct: v.waitPct, slaPct: v.slaPct,
+        grossMph: v.grossMph || 0, netMph: v.netMph, m60: v.m60, waitPct: v.waitPct, slaPct: v.slaPct,
         loa: pm?.loa || 0, draft: pm?.draft || 0, dwt: pm?.dwt_mt || 0
       });
     });
@@ -22572,8 +22639,10 @@ window.HubShowWall = (() => {
           kind: (vo.isDone100 || validPct >= 100) ? 'RECENT_DONE' : 'CONT_LIVE',
           name: vo.vessel_name || sl.vessel, berth: sl.code || vo.berth || 'TV',
           pct: validPct ?? 100, done: vo.done, tot: vo.tot,
+          impDone: vo.impDone || 0, impTot: vo.impTot || 0, expDone: vo.expDone || 0, expTot: vo.expTot || 0,
+          teuDone: vo.teuDone || Math.round((vo.done || 0) * 1.55), teuTot: vo.teuTot || Math.round((vo.tot || 0) * 1.55),
           craneCount: crCnt, craneNames: Array.isArray(vo.craneIds) && vo.craneIds.length ? vo.craneIds.join(', ') : '',
-          netMph: vo.netMph, m60: vo.m60, waitPct: vo.waitPct, slaPct: vo.slaPct,
+          grossMph: vo.grossMph || 0, netMph: vo.netMph, m60: vo.m60, waitPct: vo.waitPct, slaPct: vo.slaPct,
           loa: pm?.loa || 0, draft: pm?.draft || 0, dwt: pm?.dwt_mt || 0
         });
       } else {
@@ -22610,8 +22679,8 @@ window.HubShowWall = (() => {
     if (sh.kind === 'CONT_LIVE' || sh.kind === 'RECENT_DONE') {
       const statusTag = sh.kind === 'RECENT_DONE' ? `Vừa xong · ${sh.berth}` : `${sh.berth}${sh.craneCount > 0 ? ` · ${sh.craneCount} cẩu` : ''}`;
       return `<div class="sw-hero-top"><span>🚢 ${escS(sh.name)}</span><span style="display:inline-flex;align-items:center;gap:6px;">${dotsHtml}<span class="sw-hero-pill">${escS(statusTag)}</span></span></div>
-        <div class="sw-hero-val">${sh.pct != null ? sh.pct + '%' : 'Đang làm'} <span style="font-size:0.46em;opacity:.92;">(${fmtN(sh.done)}/${fmtN(sh.tot)} mv)</span></div>
-        <div class="sw-hero-sub"><span>⚡ Năng suất: ${sh.netMph ?? '—'} mv/h${sh.m60 ? ` · 60p: ${sh.m60} mv/h` : ''} · Chờ xe: ${sh.waitPct ?? '—'}%</span><span>${sh.craneNames ? `🏗️ Cẩu: ${escS(sh.craneNames)}` : (sh.slaPct != null ? `🚛 Xe kéo đúng giờ: ${sh.slaPct}%` : `Tàu ${idx + 1}/${ships.length} tại Tân Vũ`)}</span></div>`;
+        <div class="sw-hero-val">${sh.pct != null ? sh.pct + '%' : 'Đang làm'} <span style="font-size:0.42em;opacity:.94;">(${fmtN(sh.done)}/${fmtN(sh.tot)} mv · ${fmtN(sh.teuDone || 0)} TEU)</span></div>
+        <div class="sw-hero-sub"><span>⚡ Gross: <b>${sh.grossMph || '—'}</b> · Net: <b>${sh.netMph ?? '—'}</b> mv/h${sh.m60 ? ` · 60p: ${sh.m60}` : ''} · Chờ: ${sh.waitPct ?? '—'}%</span><span>📦 N:${sh.impDone || 0}/${sh.impTot || 0} · X:${sh.expDone || 0}/${sh.expTot || 0}${sh.craneNames ? ` · 🏗️ ${escS(sh.craneNames)}` : ''}</span></div>`;
     }
     return `<div class="sw-hero-top"><span>🚢 ${escS(sh.name)}</span><span style="display:inline-flex;align-items:center;gap:6px;">${dotsHtml}<span class="sw-hero-pill">Cầu ${escS(sh.berth)} · Đang đỗ</span></span></div>
       <div class="sw-hero-val" style="font-size:clamp(20px,calc(1.7 * var(--sw-vw, 1vw)),34px);">${sh.pct != null ? `${sh.pct}%` : 'Đang khai thác'}</div>
@@ -23570,7 +23639,7 @@ window.HubShowWall = (() => {
       return `
         <div class="sw-hero-top"><span>⚓ MỨC DÙNG CẦU BẾN</span><span style="display:inline-flex;gap:4px;align-items:center;"><span class="sw-hero-pill">${bAgg.callsCnt ?? 0} chuyến</span>${pager}</span></div>
         <div class="sw-hero-val">${bAgg.occPct ?? '—'}%</div>
-        <div class="sw-hero-sub"><span>🕒 Chiếm cầu: ${bAgg.occHrs ?? '—'}h / ${bAgg.availHrs ?? '—'}h</span><span>📦 Sản lượng (${escS(m._periodShort || '1 Tháng')}): <b>${fmtN(bAgg.totalMoves)} moves</b></span></div>`;
+        <div class="sw-hero-sub"><span>🕒 Chiếm cầu: ${bAgg.occHrs ?? '—'}h / ${bAgg.availHrs ?? '—'}h · <b>${fmtN(bAgg.totalMoves)} mv</b></span><span>📦 N:${fmtN(bAgg.impMoves || 0)} · X:${fmtN(bAgg.expMoves || 0)} · <b>~${fmtN(bAgg.totalTeu || 0)} TEU</b></span></div>`;
     }
     return `
       <div class="sw-hero-top"><span>⏱️ THỜI GIAN TÀU Ở CẢNG</span><span style="display:inline-flex;gap:4px;align-items:center;"><span class="sw-hero-pill">Nằm cảng · Làm hàng · Chờ</span>${pager}</span></div>
@@ -23798,14 +23867,14 @@ window.HubShowWall = (() => {
         </div>
         <div style="overflow:auto;flex:1;">
           <table class="sw-mini-tbl">
-            <thead><tr><th>Tàu / Cầu</th><th class="num">Hoàn thành</th><th class="num">Sản lượng</th><th class="num">Cẩu</th><th class="num">Giờ làm</th><th class="num">Chờ xe</th><th class="num">Đúng giờ xe</th></tr></thead>
+            <thead><tr><th>Tàu / Cầu</th><th class="num">Hoàn thành</th><th class="num">Sản lượng · N/X · TEU</th><th class="num">Cẩu</th><th class="num">Gross / Net</th><th class="num">Chờ xe</th><th class="num">Đúng giờ xe</th></tr></thead>
             <tbody>
               ${ships.length ? ships.slice(0, 6).map(sh => `<tr>
                 <td><b>${escS(sh.name)}</b> <span class="sw-tag" style="margin-left:4px;">${escS(sh.berth)}</span></td>
                 <td class="num" style="color:${sh.pct >= 90 ? '#10b981' : '#0284c7'};">${sh.pct != null ? sh.pct + '%' : 'Tại cầu'}</td>
-                <td class="num">${sh.tot ? `${fmtN(sh.done)}/${fmtN(sh.tot)}` : (sh.loa ? `LOA ${sh.loa}m` : '—')}</td>
+                <td class="num">${sh.tot ? `${fmtN(sh.done)}/${fmtN(sh.tot)} <small style="opacity:.78;">(N:${sh.impDone || 0} X:${sh.expDone || 0} · ${fmtN(sh.teuDone || 0)}T)</small>` : (sh.loa ? `LOA ${sh.loa}m` : '—')}</td>
                 <td class="num">${sh.craneCount > 0 ? sh.craneCount : '—'}</td>
-                <td class="num">${sh.netMph ?? '—'}</td>
+                <td class="num">${sh.grossMph || '—'} / <b>${sh.netMph ?? '—'}</b></td>
                 <td class="num" style="color:${Number(sh.waitPct) >= 25 ? '#ef4444' : '#10b981'};">${sh.waitPct != null ? sh.waitPct + '%' : '—'}</td>
                 <td class="num">${sh.slaPct != null ? sh.slaPct + '%' : '—'}</td>
               </tr>`).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--sw-muted);padding:14px;">Chưa có tàu đang làm hàng.</td></tr>'}
@@ -23848,10 +23917,10 @@ window.HubShowWall = (() => {
       return `
         <div class="sw-card-h"><h3>🍩 Nhập/xuất và thời gian cẩu chờ xe</h3>${renderCardPager('donut', pg, 2)}</div>
         <div class="sw-donut-row">
-          ${svgDonutRing('Sản lượng Nhập / Xuất', [
+          ${svgDonutRing('Sản lượng Nhập / Xuất · TEU', [
             { lbl: 'Nhập tàu', val: impMv || 50, color: '#0284c7', disp: fmtN(impMv) },
             { lbl: 'Xuất tàu', val: expMv || 50, color: '#10b981', disp: fmtN(expMv) }
-          ], fmtN(impMv + expMv), 'Moves')}
+          ], fmtN(impMv + expMv), `~${fmtN(Math.round((impMv + expMv) * 1.55))} TEU`)}
           ${svgDonutRing('Cẩu chờ xe', [
             { lbl: 'Nội bãi', val: cyWaitMin || 1, color: '#f59e0b', disp: `${Math.round(cyWaitMin)}p` },
             { lbl: 'Bãi ngoài',   val: ssWaitMin || 0, color: '#ef4444', disp: `${Math.round(ssWaitMin)}p` }
@@ -24590,10 +24659,11 @@ window.HubShowWall = (() => {
           <div class="sw-berth-sched-item"><small>${depLbl}</small><b>${escS(depTxt)}</b></div>
         </div>
         ${pct != null ? `<div style="display:flex;justify-content:space-between;font-family:monospace;font-size:11.5px;font-weight:900;"><span style="color:#10b981;">Hoàn thành: ${pct}%</span><span>${det?.tot ? `${fmtN(det.done)}/${fmtN(det.tot)} mv` : ''}</span></div>
-          <div class="sw-hbar-rail"><div class="sw-hbar-fill" style="width:${Math.min(100, pct)}%;background:linear-gradient(90deg,#0284c7,#10b981);"></div></div>`
+          <div class="sw-hbar-rail"><div class="sw-hbar-fill" style="width:${Math.min(100, pct)}%;background:linear-gradient(90deg,#0284c7,#10b981);"></div></div>
+          ${det?.tot ? `<div style="font-size:10px;font-family:monospace;opacity:.88;display:flex;justify-content:space-between;"><span>N:${det.impDone || 0}/${det.impTot || 0} · X:${det.expDone || 0}/${det.expTot || 0}</span><span>${fmtN(det.teuDone || 0)}/${fmtN(det.teuTot || 0)} TEU</span></div>` : ''}`
           : `<div style="font-size:11.5px;color:#0284c7;font-weight:800;">${escS(slot.meta || 'Đang khai thác tại cầu')}</div>`}
-        <div style="margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:10.3px;font-weight:800;font-family:monospace;">
-          <span class="sw-tag">NS: ${det?.netMph ?? '—'}</span>
+        <div style="margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:10.2px;font-weight:800;font-family:monospace;">
+          <span class="sw-tag">G/N: ${det?.grossMph || '—'}/${det?.netMph ?? '—'}</span>
           <span class="sw-tag ${Number(det?.waitPct) >= 25 ? 'crit' : 'ok'}">Chờ: ${det?.waitPct ?? '—'}%</span>
           <span class="sw-tag">Xe: ${det?.truckMed ?? '—'}p</span>
           <span class="sw-tag">60p: ${det?.m60 ?? '—'} mv</span>
