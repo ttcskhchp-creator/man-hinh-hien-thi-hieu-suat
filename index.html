@@ -1630,7 +1630,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         <span>📈</span><span>Master KPI Tổng hợp</span><span class="hub-nav-pill" id="navMasterKpiPill">B1–B5</span>
       </button>
       <button type="button" class="hub-nav-btn" id="navShowWall300Btn" onclick="HubShowWall.open()" title="Mở Màn hình trình chiếu tổng hợp (TV / LED / Máy tính bảng / Điện thoại) — Luân phiên ngẫu nhiên 10–15 phút">
-        <span>📺</span><span>Màn hình trình chiếu</span><span class="hub-nav-pill" style="background:linear-gradient(135deg,#0284c7,#7c3aed);color:#fff;">SHOW</span>
+        <span>📺</span><span>Màn hình trình chiếu</span><span class="hub-nav-pill hub-pill-show">SHOW</span>
       </button>
 
       <div class="hub-sec-lbl">Ứng dụng làm việc</div>
@@ -1701,7 +1701,6 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
             <button type="button" class="danger" onclick="HubAuth.logoutAll()">🚪 Thoát / Logout</button>
           </div>
         </div>
-        <button type="button" class="sm" id="btnShowWall300" onclick="HubShowWall.open()" title="Mở Màn hình trình chiếu tổng hợp (TV / LED / Máy tính bảng / Điện thoại · Đổi trang ngẫu nhiên 10–15p)" style="background:linear-gradient(135deg,#0284c7,#7c3aed);color:#fff;border-color:transparent;font-weight:800;box-shadow:0 2px 10px rgba(124,58,237,.32);">📺 Màn hình trình chiếu</button>
         <button type="button" class="sm" id="btnTheme" onclick="HubUI.toggleTheme()" title="Đổi Sáng / Tối">☀️</button>
       </div>
     </header>
@@ -26362,8 +26361,6 @@ html[data-ui=adv] .hub-nav-btn .lbl-basic{display:none}
   .hub-top-left{flex:1 1 auto !important;min-width:0 !important}
   .hub-top-right{flex:0 0 auto !important;gap:4px !important}
   #btnHubTour,#hubAcctWrap{display:none !important}
-  #btnShowWall300{font-size:0 !important;padding:0 !important;width:34px;min-width:34px;height:30px;justify-content:center}
-  #btnShowWall300::before{content:"📺";font-size:16px}
   #uiModeSeg button{padding:3px 7px;font-size:10.5px}
   .hub-page-title{font-size:12.5px}
 }
@@ -26436,13 +26433,43 @@ html[data-ui=adv] .hub-nav-btn .lbl-basic{display:none}
   color: #ffffff !important;
   box-shadow: 0 3px 12px rgba(2, 132, 199, 0.28) !important;
 }
-:root:not([data-theme="dark"]) .hub-nav-pill {
-  background: rgba(2, 132, 199, 0.13) !important;
-  color: #0369a1 !important;
+/* v13.63: Con số & nhãn tích hợp trên Sidebar tương phản sắc nét, khác hẳn màu xanh nền */
+:root:not([data-theme="dark"]) .hub-side .hub-nav-pill {
+  background: #fff3d6 !important;
+  color: #9a3412 !important;
+  border: 1px solid #f59e0b !important;
+  font-weight: 850 !important;
+  font-size: 10.5px !important;
+  padding: 1.5px 7px !important;
+  box-shadow: 0 1px 2px rgba(180, 83, 9, 0.16) !important;
 }
-:root:not([data-theme="dark"]) .hub-nav-btn.active .hub-nav-pill {
-  background: rgba(255, 255, 255, 0.24) !important;
+:root:not([data-theme="dark"]) .hub-side .hub-nav-btn.active .hub-nav-pill {
+  background: #fbbf24 !important;
+  color: #451a03 !important;
+  border: 1px solid #fef08a !important;
+  font-weight: 900 !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22) !important;
+}
+:root:not([data-theme="dark"]) .hub-side .hub-nav-pill.hub-pill-show,
+:root[data-theme="dark"] .hub-side .hub-nav-pill.hub-pill-show {
+  background: linear-gradient(135deg, #ea580c, #d97706) !important;
   color: #ffffff !important;
+  border: 1px solid #fdba74 !important;
+  box-shadow: 0 1px 5px rgba(234, 88, 12, 0.32) !important;
+}
+:root[data-theme="dark"] .hub-side .hub-nav-pill {
+  background: rgba(245, 158, 11, 0.22) !important;
+  color: #fde68a !important;
+  border: 1px solid rgba(251, 191, 36, 0.58) !important;
+  font-weight: 850 !important;
+  font-size: 10.5px !important;
+  padding: 1.5px 7px !important;
+}
+:root[data-theme="dark"] .hub-side .hub-nav-btn.active .hub-nav-pill {
+  background: #fbbf24 !important;
+  color: #451a03 !important;
+  border: 1px solid #fef08a !important;
+  font-weight: 900 !important;
 }
 :root:not([data-theme="dark"]) html[data-ui=basic] .nav-sub,
 :root:not([data-theme="dark"]) .nav-sub { color: #3b638f !important; }
