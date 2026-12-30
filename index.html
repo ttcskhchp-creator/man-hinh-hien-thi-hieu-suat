@@ -25126,7 +25126,7 @@ window.HubShowWall = (() => {
       const hasCur = Boolean(slot && slot.vessel && (slot.status === 'WORKING' || slot.status === 'CARGO_DONE'));
       const nxt = (slot && slot.vessel && slot.status === 'UPCOMING') ? slot : (upSlotsArr.find(x => x && x.code === bm.id) || null);
       if (!hasCur) {
-        const nxtPm = nxt ? movs.find(x => normK(x.vessel_name) === normK(nxt.vessel) && /TÂN VŨ|TAN VU/i.test(String(x.terminal || ''))) : null;
+        const nxtPm = nxt ? (movs.find(x => normK(x.vessel_name) === normK(nxt.vessel) && /TÂN VŨ|TAN VU/i.test(String(x.terminal || '')) && x.status === 'UPCOMING') || movs.find(x => normK(x.vessel_name) === normK(nxt.vessel) && /TÂN VŨ|TAN VU/i.test(String(x.terminal || '')))) : null;
         const nxtEtb = nxtPm?.etb ? HubKpiDashboard.fmtDateTimeShort(nxtPm.etb) : '';
         const nxtEtd = nxtPm?.etd ? HubKpiDashboard.fmtDateTimeShort(nxtPm.etd) : '';
         return `<div class="sw-berth-bay empty">
@@ -25142,7 +25142,7 @@ window.HubShowWall = (() => {
         </div>`;
       }
       const det = quayVessels.find(x => x.berth === bm.id || normK(x.vessel_name) === normK(slot.vessel)) || slot.vesselObj || null;
-      const pm = movs.find(x => normK(x.vessel_name) === normK(slot.vessel) && /TÂN VŨ|TAN VU/i.test(String(x.terminal || ''))) || null;
+      const pm = movs.find(x => normK(x.vessel_name) === normK(slot.vessel) && /TÂN VŨ|TAN VU/i.test(String(x.terminal || '')) && (x.status === 'WORKING' || x.status === 'CARGO_DONE')) || movs.find(x => normK(x.vessel_name) === normK(slot.vessel) && /TÂN VŨ|TAN VU/i.test(String(x.terminal || ''))) || null;
       const pct = det ? det.pct : ((slot.pct != null && Number(slot.pct) > 0) ? Number(slot.pct) : null);
 
       const rawArr = det?.atbAt || pm?.atb || pm?.etb || det?.etbAt || '';
@@ -25311,7 +25311,7 @@ window.HubShowWall = (() => {
             <div style="overflow:auto;flex:1;">
               <table class="sw-mini-tbl"><thead><tr><th>Tàu</th><th>Cầu</th><th class="num">ETB / ETD</th><th class="num">LOA · Mớn</th></tr></thead><tbody>
                 ${upcomingList.length ? upcomingList.map(u => {
-                  const drS = (Number(u.draft_in) > 0 && Number(u.draft_out) > 0) ? `${fmtD1(u.draft_in)}/${fmtD1(u.draft_out)}m` : `${u.draft || '—'}m`;
+                  const drS = (Number(u.draft_in) > 0 && Number(u.draft_out) > 0) ? `${fmtD1(u.draft_in)}/${fmtD1(u.draft_out)}m` : (Number(u.draft_in) > 0 ? `${fmtD1(u.draft_in)}m` : (Number(u.draft_out) > 0 ? `→${fmtD1(u.draft_out)}m` : (Number(u.draft) > 0 ? `${fmtD1(u.draft)}m` : '—')));
                   const etdS = u.etd ? `<div style="font-size:9.5px;color:var(--sw-muted);">Rời ${HubKpiDashboard.fmtDateTimeShort(u.etd)}</div>` : '';
                   return `<tr class="sw-clickable" onclick="HubShowWall.openDetail('gantt_port','TÂN VŨ','${escS(u.vessel_name || u.vessel)}')"><td><b>${escS(u.vessel_name || u.vessel)}</b></td><td><span class="sw-tag">${escS(u.berth || 'TV')}</span></td><td class="num"><b>${HubKpiDashboard.fmtDateTimeShort(u.etb)}</b>${etdS}</td><td class="num">${u.loa || '—'}m · ${drS}</td></tr>`;
                 }).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--sw-muted);padding:16px;">Chưa có tàu sắp cập trong 24h tới.</td></tr>'}
