@@ -27395,9 +27395,10 @@ body.role-viewer .tp-admin-only { display:none !important; }
         if (!k) continue;
         let cur = map.get(k);
         if (!cur) {
-          cur = { name: k, calls: 0, boxes: 0, teus: 0, tons: 0, imp_teus: 0, exp_teus: 0, dom_teus: 0, sz20: 0, sz40: 0, sz45: 0 };
+          cur = { name: k, is_barge: Boolean(item.is_barge), calls: 0, boxes: 0, teus: 0, tons: 0, imp_teus: 0, exp_teus: 0, dom_teus: 0, sz20: 0, sz40: 0, sz45: 0 };
           map.set(k, cur);
         }
+        if (item.is_barge) cur.is_barge = true;
         cur.calls += Number(item.calls || 0);
         cur.boxes += Number(item.boxes || 0);
         cur.teus += Number(item.teus || 0);
@@ -27932,7 +27933,7 @@ body.role-viewer .tp-admin-only { display:none !important; }
               const bw = Math.max(4, Math.round((x.teus / maxV) * 48));
               return `<tr>
                 <td>${idx + 1}</td>
-                <td>${esc(x.name)}</td>
+                <td>${esc(x.name)}${x.is_barge ? ' <span class="badge" style="font-size:9px;padding:1px 4px;margin-left:3px;">Sà lan</span>' : ''}</td>
                 <td>${fmtI(x.calls || 1)}</td>
                 <td>${fmtI(x.boxes)}</td>
                 <td><span class="tp-bar-mini" style="width:${bw}px;"></span><b>${fmt1(x.teus)}</b></td>
@@ -27959,7 +27960,7 @@ body.role-viewer .tp-admin-only { display:none !important; }
               const bw = Math.max(4, Math.round((x.teus / maxL) * 48));
               return `<tr>
                 <td>${idx + 1}</td>
-                <td>${esc(x.name)}</td>
+                <td>${esc(x.name)}${x.is_barge ? ' <span class="badge" style="font-size:9px;padding:1px 4px;margin-left:3px;">Sà lan</span>' : ''}</td>
                 <td>${fmtI(x.boxes)}</td>
                 <td><span class="tp-bar-mini" style="width:${bw}px;background:#10b981;"></span><b>${fmt1(x.teus)}</b></td>
                 <td>${fmt1(x.tons)}</td>
@@ -28209,46 +28210,87 @@ body.role-viewer .tp-admin-only { display:none !important; }
             if (row.some(c => c.includes('CONT') || c.includes('CNTR') || c.includes('ISO') || c.includes('TAU'))) {
               hIdx = i;
               row.forEach((h, idx) => {
-                if (cm.cont == null && (h.includes('SO CONT') || h.includes('CONTAINER') || h === 'CNTR')) cm.cont = idx;
-                if (cm.iso == null && (h.includes('ISO') || h.includes('KICH CO') || h === 'SIZE' || h === 'SZ')) cm.iso = idx;
+                if (cm.cont == null && (h === 'SO CONTAINER' || h.includes('SO CONT') || h === 'CONTAINER' || h === 'CNTR')) cm.cont = idx;
+                if (cm.size == null && (h === 'KICH CO' || h === 'SIZE' || h === 'SZ' || h === 'CO')) cm.size = idx;
+                if (cm.iso == null && (h.includes('KICH CO ISO') || h === 'ISO' || h.includes('ISO CODE'))) cm.iso = idx;
                 if (cm.fe == null && (h === 'F/E' || h === 'FE' || h.includes('HANG/RONG') || h.includes('FULL'))) cm.fe = idx;
-                if (cm.dir == null && (h.includes('XUAT NHAP') || h.includes('HUONG') || h.includes('CLASS'))) cm.dir = idx;
-                if (cm.vessel == null && (h.includes('TEN TAU') || h === 'TAU' || h.includes('VESSEL') || h === 'VSL') && !h.includes('HANG TAU')) cm.vessel = idx;
-                if (cm.voyage == null && (h.includes('CHUYEN') || h.includes('VOY'))) cm.voyage = idx;
-                if (cm.line == null && (h.includes('HANG TAU') || h.includes('CHU KT') || h.includes('OPERATOR') || h === 'OPR' || h === 'LINE')) cm.line = idx;
-                if (cm.weight == null && (h.includes('TRONG LUONG') || h.includes('TAN') || h.includes('WEIGHT'))) cm.weight = idx;
+                if (cm.domInt == null && (h.includes('NOI/NGOAI') || h.includes('HANG NOI') || h.includes('XUAT NHAP') || h.includes('HUONG') || h.includes('CLASS'))) cm.domInt = idx;
+                if (cm.pa == null && (h === 'PHUONG AN' || h === 'PHUONG AN VAO')) cm.pa = idx;
+                if (cm.paOut == null && h === 'PHUONG AN RA') cm.paOut = idx;
+                if (cm.ptgn == null && (h === 'PTGN' || h === 'PTGN VAO')) cm.ptgn = idx;
+                if (cm.ptgnOut == null && h === 'PTGN RA') cm.ptgnOut = idx;
+                if (cm.vessel == null && (h === 'TEN TAU' || h === 'TAU' || h.includes('VESSEL') || h === 'VSL') && !h.includes('HANG TAU')) cm.vessel = idx;
+                if (cm.ata == null && (h === 'NGAY CAP' || h === 'ETA' || h === 'ETB' || h === 'ATA')) cm.ata = idx;
+                if (cm.voyIn == null && (h === 'CHUYEN NHAP' || h === 'CHUYEN' || h === 'VOY IN')) cm.voyIn = idx;
+                if (cm.voyOut == null && (h === 'CHUYEN XUAT' || h === 'VOY OUT')) cm.voyOut = idx;
+                if (cm.line == null && (h === 'HANG KHAI THAC' || h.includes('HANG KHAI THAC') || h.includes('HANG TAU') || h.includes('CHU KT') || h.includes('OPERATOR') || h === 'OPR' || h === 'LINE')) cm.line = idx;
+                if (cm.weight == null && (h === 'TRONG LUONG' || h.includes('TRONG LUONG') || h.includes('TAN') || h.includes('WEIGHT'))) cm.weight = idx;
+                if (cm.cargo == null && (h === 'LOAI HANG' || h.includes('CARGO'))) cm.cargo = idx;
               });
               break;
             }
           }
           if (hIdx >= 0) {
             const vMap = new Map(), lMap = new Map();
-            const sb = { sz20f:0, sz20e:0, sz40f:0, sz40e:0, sz45f:0, sz45e:0, sz20:0, sz40:0, sz45:0, c20h:0, c20r:0, c40h:0, c40r:0 };
+            const typeCounts = {}, cargoTypes = {};
+            const sb = { sz20f:0, sz20e:0, sz40f:0, sz40e:0, sz45f:0, sz45e:0, sz20:0, sz40:0, sz45:0, c20h:0, c20r:0, c40h:0, c40r:0, type_counts: typeCounts, cargo_types: cargoTypes };
+            const sRows = { OTH: emptyRow(1, 'Khác'), IMP: emptyRow(2, 'NHẬP KHẨU'), EXP: emptyRow(3, 'XUẤT KHẨU'), DOM: emptyRow(4, 'NỘI ĐỊA') };
             for (let r = hIdx + 1; r < mat.length; r++) {
               const ln = mat[r] || [];
               const cv = cm.cont != null ? String(ln[cm.cont] || '').trim() : '';
               const vr = cm.vessel != null ? String(ln[cm.vessel] || '').trim() : '';
               const lr = cm.line != null ? String(ln[cm.line] || '').trim() : '';
+              const szCell = cm.size != null ? String(ln[cm.size] || '').trim() : '';
+              const isoCell = cm.iso != null ? String(ln[cm.iso] || '').trim() : '';
+              const feCell = cm.fe != null ? String(ln[cm.fe] || '').trim() : '';
               if (!cv && !vr && !lr) continue;
-              if (normRowLabel(cv || vr).includes('TONG CONG')) continue;
+              const nCv = normRowLabel(cv || vr || ln[0]);
+              if (/^(DA GIAO|CON LAI|DA RELEASE|CHUA RELEASE|TONG CONG|TOTAL)\b/.test(nCv)) continue;
+              if (!szCell && !isoCell && !feCell && !vr) continue;
+
               detCount++;
-              const iso = normRowLabel(cm.iso != null ? ln[cm.iso] : '');
-              const fe = normRowLabel(cm.fe != null ? ln[cm.fe] : '');
-              const dir = normRowLabel(cm.dir != null ? ln[cm.dir] : '');
-              const sz = /^L|^9|^45|45/.test(iso) ? 45 : (/^4|40/.test(iso) ? 40 : 20);
-              const isE = fe === 'E' || fe.includes('RONG') || fe.includes('VO') || fe.includes('EMPTY');
-              const teu = sz === 20 ? 1 : (sz === 45 ? 2.25 : 2);
+              const szRaw = normRowLabel(szCell);
+              const iso = normRowLabel(isoCell);
+              const fe = normRowLabel(feCell);
+              const domInt = normRowLabel(cm.domInt != null ? ln[cm.domInt] : '');
+              const pa = normRowLabel(cm.pa != null ? ln[cm.pa] : '');
+              const paOut = normRowLabel(cm.paOut != null ? ln[cm.paOut] : '');
+              const ptgn = normRowLabel(cm.ptgn != null ? ln[cm.ptgn] : '');
+              const ptgnOut = normRowLabel(cm.ptgnOut != null ? ln[cm.ptgnOut] : '');
+              const cgo = String(cm.cargo != null ? (ln[cm.cargo] || '') : '').trim() || 'General';
+
+              const sz = szRaw.startsWith('45') ? 45 : (szRaw.startsWith('40') ? 40 : (szRaw.startsWith('20') ? 20 : (/^[LM]/.test(iso) ? 45 : (iso.startsWith('4') ? 40 : 20))));
+              const isE = fe === 'E' || fe.includes('RONG') || fe.includes('VO') || fe.includes('EMPTY') || normRowLabel(cgo).startsWith('EMPTY');
+              const teu = sz === 20 ? 1 : 2;
               let wt = cm.weight != null ? pNum(ln[cm.weight]) : 0;
               if (wt > 200) wt /= 1000;
+
               if (sz === 20) { sb.sz20++; if (isE) { sb.sz20e++; sb.c20r++; } else { sb.sz20f++; sb.c20h++; } }
               else if (sz === 45) { sb.sz45++; if (isE) { sb.sz45e++; sb.c40r++; } else { sb.sz45f++; sb.c40h++; } }
               else { sb.sz40++; if (isE) { sb.sz40e++; sb.c40r++; } else { sb.sz40f++; sb.c40h++; } }
-              const dk = dir.includes('NOI') ? 'DOM' : dir.includes('NHAP') ? 'IMP' : dir.includes('XUAT') ? 'EXP' : 'OTH';
+              const tk = szRaw || (sz + (isE ? 'E' : 'F'));
+              typeCounts[tk] = (typeCounts[tk] || 0) + 1;
+              cargoTypes[cgo] = (cargoTypes[cgo] || 0) + 1;
+
+              const dk = (domInt.includes('HANG NOI') || domInt.includes('NOI DIA') || domInt.includes('DOM')) ? 'DOM'
+                : (domInt.includes('NHAP KHAU') || domInt === 'IMPORT') ? 'IMP'
+                : (domInt.includes('XUAT KHAU') || domInt === 'EXPORT') ? 'EXP'
+                : (pa.includes('XUAT') || paOut.includes('XUAT')) ? 'EXP'
+                : (pa.includes('NHAP') || pa.includes('TRA RONG') || paOut.includes('NHAP') || paOut.includes('LAY NGUYEN')) ? 'IMP' : 'OTH';
+              const isDirect = pa.includes('THANG') || paOut.includes('THANG') || ptgn.includes('TAU-XE') || ptgn.includes('SALAN-XE');
+              const sr = sRows[dk];
+              const colKey = (isDirect ? 'dt_de_' : 'kb_de_') + (sz === 20 ? '20' : '40') + (isE ? 'r' : 'h');
+              sr[colKey] = (sr[colKey] || 0) + 1;
+              sr.boxes += 1; sr.teus = Number((sr.teus + teu).toFixed(2)); sr.tons = Number((sr.tons + wt).toFixed(3));
+
               const vn = (vr || 'KHÔNG RÕ TÀU').toUpperCase();
-              const voy = cm.voyage != null ? String(ln[cm.voyage] || '').trim().toUpperCase() : '';
-              if (!vMap.has(vn)) vMap.set(vn, { vessel: vn, voys: new Set(), boxes:0, teus:0, tons:0, imp_teus:0, exp_teus:0, dom_teus:0, sz20:0, sz40:0, sz45:0 });
+              const ataStr = cm.ata != null ? String(ln[cm.ata] || '').trim().slice(0, 16) : '';
+              const voyKey = ataStr || [cm.voyIn != null ? ln[cm.voyIn] : '', cm.voyOut != null ? ln[cm.voyOut] : ''].filter(Boolean).join('/');
+              const isBarge = ptgn.includes('SALAN') || ptgn.includes('GHE/SL') || ptgnOut.includes('SALAN') || /^BN[-\s]?\d+/i.test(vn);
+              if (!vMap.has(vn)) vMap.set(vn, { vessel: vn, is_barge: isBarge, callsSet: new Set(), boxes:0, teus:0, tons:0, imp_teus:0, exp_teus:0, dom_teus:0, sz20:0, sz40:0, sz45:0 });
               const vRec = vMap.get(vn);
-              if (voy) vRec.voys.add(voy);
+              if (voyKey) vRec.callsSet.add(voyKey);
+              if (isBarge) vRec.is_barge = true;
               vRec.boxes++; vRec.teus += teu; vRec.tons += wt;
               if (dk === 'IMP') vRec.imp_teus += teu; else if (dk === 'EXP') vRec.exp_teus += teu; else if (dk === 'DOM') vRec.dom_teus += teu;
               if (sz === 20) vRec.sz20++; else if (sz === 45) vRec.sz45++; else vRec.sz40++;
@@ -28262,11 +28304,11 @@ body.role-viewer .tp-admin-only { display:none !important; }
             }
             sizeBk = sb;
             topVessels = Array.from(vMap.values()).map(v => ({
-              vessel: v.vessel, calls: Math.max(1, v.voys.size), boxes: v.boxes,
+              vessel: v.vessel, is_barge: Boolean(v.is_barge), calls: Math.max(1, v.callsSet.size), boxes: v.boxes,
               teus: Number(v.teus.toFixed(2)), tons: Number(v.tons.toFixed(3)),
               imp_teus: Number(v.imp_teus.toFixed(2)), exp_teus: Number(v.exp_teus.toFixed(2)), dom_teus: Number(v.dom_teus.toFixed(2)),
               sz20: v.sz20, sz40: v.sz40, sz45: v.sz45
-            })).sort((a, b) => b.teus - a.teus).slice(0, 100);
+            })).sort((a, b) => b.teus - a.teus).slice(0, 120);
             topLines = Array.from(lMap.values()).map(l => ({
               line: l.line, boxes: l.boxes,
               teus: Number(l.teus.toFixed(2)), tons: Number(l.tons.toFixed(3)),
@@ -28274,9 +28316,14 @@ body.role-viewer .tp-admin-only { display:none !important; }
               sz20: l.sz20, sz40: l.sz40, sz45: l.sz45
             })).sort((a, b) => b.teus - a.teus).slice(0, 80);
             if (!sumRows) {
+              const sTot = emptyRow(5, 'TỔNG CỘNG');
+              [sRows.OTH, sRows.IMP, sRows.EXP, sRows.DOM].forEach(sr => {
+                NUM_KEYS.forEach(k => { sTot[k] = Number((sTot[k] + (Number(sr[k]) || 0)).toFixed(k === 'tons' ? 3 : 2)); });
+              });
+              sumRows = [sRows.OTH, sRows.IMP, sRows.EXP, sRows.DOM, sTot];
               totBoxes = detCount;
-              totTeus = Number(topVessels.reduce((s, x) => s + x.teus, 0).toFixed(2));
-              totTons = Number(topVessels.reduce((s, x) => s + x.tons, 0).toFixed(3));
+              totTeus = Number(sTot.teus.toFixed(2));
+              totTons = Number(sTot.tons.toFixed(3));
             }
           }
         }
