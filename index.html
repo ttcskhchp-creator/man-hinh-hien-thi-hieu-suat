@@ -1061,7 +1061,23 @@ body.role-viewer .hub-cell-link {
 body.role-viewer .hub-move-pill { cursor: default !important; }
 body.role-viewer .hub-berth-slot { cursor: default !important; }
 body.role-viewer .hub-berth-acts .primary { display: none !important; }
-body.role-viewer .internal-center-only { display: none !important; }
+body.role-viewer .internal-center-only,
+body.role-viewer .viewer-restricted-block,
+body.role-viewer #hubKpiTierTanVu,
+body.role-viewer #btnKpi2Toggle,
+body.role-viewer #kpiCardThroughput,
+body.role-viewer #navMasterKpiBtn,
+body.role-viewer #view-master-kpi,
+body.role-viewer #navTanVuThroughputBtn,
+body.role-viewer #view-tanvu-throughput,
+body.role-viewer #tvTpDetailModal,
+body.role-viewer #navShowWall300Btn,
+body.role-viewer #hubShowWallOverlay,
+body.role-viewer #cardHubArchiveHistory,
+body.role-viewer button[onclick*="openAppSection('app-berth','search')"],
+body.role-viewer button[onclick*="openAppSection('app-yard','tab2d')"],
+body.role-viewer #basicAdvNote,
+body.role-viewer #navAdvHint { display: none !important; pointer-events: none !important; }
 body:not(.can-internal-any) .internal-center-only,
 body:not(.can-internal-any) #sideInternalWrap,
 body:not(.can-internal-any) #cardHubInternalCenter { display: none !important; }
@@ -1830,8 +1846,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
             </div>
           </div>
 
-          <!-- HÀNG 2: 5 THẺ KPI KHAI THÁC CẢNG TÂN VŨ -->
-          <div class="hub-kpi-tier" style="--tier-col:#059669;">
+          <!-- HÀNG 2: 6 THẺ KPI KHAI THÁC CẢNG TÂN VŨ (ẨN VỚI VIEWER) -->
+          <div class="hub-kpi-tier viewer-restricted-block" id="hubKpiTierTanVu" style="--tier-col:#059669;">
             <div class="hub-kpi-tier-head">
               <b>🏗️ KPI Khai thác · Chi nhánh Cảng Tân Vũ</b>
               <span>Tàu &amp; Cầu B1–B5 · Sản lượng Thông qua · Sẵn sàng làm hàng · Tồn bãi &amp; Sức chứa · Đảo chuyển · TB Chờ TB nâng/hạ</span>
@@ -2042,8 +2058,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           </div>
         </div>
 
-        <!-- TẦNG 4: KHO LỊCH SỬ HIỆU SUẤT TÀU · CHUYẾN · NGÀY · THÁNG (APP 2 v2.63 · CHỐNG GHI ĐÈ CHUYẾN) -->
-        <div class="card">
+        <!-- TẦNG 4: KHO LỊCH SỬ HIỆU SUẤT TÀU · CHUYẾN · NGÀY · THÁNG (APP 2 v2.63 · ẨN VỚI VIEWER) -->
+        <div class="card viewer-restricted-block" id="cardHubArchiveHistory">
           <div class="card-head">
             <h3>📚 Kho Lịch sử Hiệu suất Tàu · Chuyến · Ngày · Tháng <button type="button" class="q-btn" onclick="HelpModal.open('sec_archive')" title="Giải thích Kho Lịch sử & Quyền Xóa/Dọn trùng">?</button></h3>
             <button type="button" class="sm" onclick="HubKpiDashboard.refreshArchive()">🔄 Tải lại Kho</button>
@@ -11383,6 +11399,15 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       if (!canViewAdmin && window.HubUI && HubUI.currentTab === 'admin') {
         HubUI.switchTab('overview', { fromPopState: true, replaceHistory: true });
       }
+      if (isViewerSession) {
+        if (window.HubUI && ['master-kpi', 'tanvu-throughput'].includes(HubUI.currentTab)) {
+          HubUI.switchTab('overview', { fromPopState: true, replaceHistory: true });
+        }
+        if (window.HubShowWall && typeof HubShowWall.close === 'function') {
+          try { HubShowWall.close(); } catch (_) {}
+        }
+        document.getElementById('tvTpDetailModal')?.classList.remove('open');
+      }
     },
 
     broadcastSSO() {
@@ -13590,11 +13615,17 @@ Hành động này không thể hoàn tác.`)) return;
 
     openAppSection(appTab, subTarget = '') {
       this.closeModal('hubDetailModal');
+      const isV = window.HubAuth && HubAuth.isViewer();
+      let safeSub = subTarget;
+      if (isV) {
+        if (appTab === 'app-berth' && safeSub && safeSub !== 'overview' && safeSub !== 'planning') safeSub = 'overview';
+        else if (appTab === 'app-yard') safeSub = 'tabOverview';
+      }
       this.switchTab(appTab);
-      if (!subTarget) return;
+      if (!safeSub) return;
       const sendCmd = () => {
-        if (appTab === 'app-berth') HubFrames.sendBerthCmd('SWITCH_PAGE', { page: subTarget });
-        else if (appTab === 'app-yard') HubFrames.switchYardTab(subTarget);
+        if (appTab === 'app-berth') HubFrames.sendBerthCmd('SWITCH_PAGE', { page: safeSub });
+        else if (appTab === 'app-yard') HubFrames.switchYardTab(safeSub);
       };
       setTimeout(sendCmd, 320);
       setTimeout(sendCmd, 1150);
@@ -13602,6 +13633,12 @@ Hành động này không thể hoàn tác.`)) return;
 
     switchTab(tab, opts = {}) {
       let safeTab = TAB_TITLES[tab] ? tab : 'overview';
+      if (HubAuth.isViewer() && ['master-kpi', 'tanvu-throughput'].includes(safeTab)) {
+        if (!opts.fromPopState && HubAuth.session) {
+          toast('🔒 Tài khoản VIEWER không có quyền truy cập mục Master KPI / Sản lượng Thông qua.', 'err');
+        }
+        safeTab = 'overview';
+      }
       if (safeTab === 'bots' && !HubAuth.isBotAdmin()) {
         if (!opts.fromPopState && HubAuth.session) {
           toast('⛔ Chỉ tài khoản Admin (SUPER_ADMIN / OPS_ADMIN) mới được truy cập mục Ra lệnh Hệ thống 3 Bot.', 'err');
@@ -17008,6 +17045,7 @@ Hành động này không thể hoàn tác.`)) return;
     },
 
     refreshArchive() {
+      if (window.HubAuth && HubAuth.isViewer()) return;
       this.ensureArchiveMounted(true);
       toast('Đã làm mới Kho Lịch sử Tàu · Chuyến · Ngày · Tháng.', 'ok');
     },
@@ -17192,6 +17230,7 @@ Hành động này không thể hoàn tác.`)) return;
     },
 
     ensureLoaded(force = false) {
+      if (window.HubAuth && HubAuth.isViewer()) return Promise.resolve();
       this._ensureInitDates();
       this._syncPresetButtons();
       if (window.HubKpiDashboard && !HubKpiDashboard.lastSummary && typeof HubKpiDashboard.refresh === 'function') {
@@ -26403,6 +26442,10 @@ window.HubShowWall = (() => {
   }
 
   function open(startScene = 0) {
+    if (window.HubAuth && typeof HubAuth.isViewer === 'function' && HubAuth.isViewer()) {
+      if (typeof window.toast === 'function') window.toast('🔒 Tài khoản VIEWER không có quyền mở Màn hình trình chiếu.', 'err');
+      return;
+    }
     const ov = document.getElementById('hubShowWallOverlay');
     if (!ov) return;
     cancel3dReturn();
@@ -27981,7 +28024,7 @@ body.role-viewer .tp-admin-only { display:none !important; }
               const bw = Math.max(4, Math.round((x.teus / maxV) * 48));
               return `<tr>
                 <td>${idx + 1}</td>
-                <td>${esc(x.name)}${x.is_barge ? ' <span class="badge" style="font-size:9px;padding:1px 4px;margin-left:3px;">Sà lan</span>' : ''}</td>
+                <td>${esc(x.name)}</td>
                 <td>${fmtI(x.calls || 1)}</td>
                 <td>${fmtI(x.boxes)}</td>
                 <td><span class="tp-bar-mini" style="width:${bw}px;"></span><b>${fmt1(x.teus)}</b></td>
@@ -28008,7 +28051,7 @@ body.role-viewer .tp-admin-only { display:none !important; }
               const bw = Math.max(4, Math.round((x.teus / maxL) * 48));
               return `<tr>
                 <td>${idx + 1}</td>
-                <td>${esc(x.name)}${x.is_barge ? ' <span class="badge" style="font-size:9px;padding:1px 4px;margin-left:3px;">Sà lan</span>' : ''}</td>
+                <td>${esc(x.name)}</td>
                 <td>${fmtI(x.boxes)}</td>
                 <td><span class="tp-bar-mini" style="width:${bw}px;background:#10b981;"></span><b>${fmt1(x.teus)}</b></td>
                 <td>${fmt1(x.tons)}</td>
@@ -28023,6 +28066,10 @@ body.role-viewer .tp-admin-only { display:none !important; }
     },
 
     openSummaryModal() {
+      if (window.HubAuth && typeof HubAuth.isViewer === 'function' && HubAuth.isViewer()) {
+        if (typeof window.toast === 'function') window.toast('🔒 Tài khoản VIEWER không có quyền xem Sản lượng Thông qua.', 'err');
+        return;
+      }
       this.ensureLoaded(false).then(() => {
         const sel = document.getElementById('tvTpModalMonthSel');
         if (sel) {
@@ -28343,11 +28390,9 @@ body.role-viewer .tp-admin-only { display:none !important; }
               const vn = (vr || 'KHÔNG RÕ TÀU').toUpperCase();
               const ataStr = cm.ata != null ? String(ln[cm.ata] || '').trim().slice(0, 16) : '';
               const voyKey = ataStr || [cm.voyIn != null ? ln[cm.voyIn] : '', cm.voyOut != null ? ln[cm.voyOut] : ''].filter(Boolean).join('/');
-              const isBarge = ptgn.includes('SALAN') || ptgn.includes('GHE/SL') || ptgnOut.includes('SALAN') || /^BN[-\s]?\d+/i.test(vn);
-              if (!vMap.has(vn)) vMap.set(vn, { vessel: vn, is_barge: isBarge, callsSet: new Set(), boxes:0, teus:0, tons:0, imp_teus:0, exp_teus:0, dom_teus:0, sz20:0, sz40:0, sz45:0 });
+              if (!vMap.has(vn)) vMap.set(vn, { vessel: vn, is_barge: false, callsSet: new Set(), boxes:0, teus:0, tons:0, imp_teus:0, exp_teus:0, dom_teus:0, sz20:0, sz40:0, sz45:0 });
               const vRec = vMap.get(vn);
               if (voyKey) vRec.callsSet.add(voyKey);
-              if (isBarge) vRec.is_barge = true;
               vRec.boxes++; vRec.teus += teu; vRec.tons += wt;
               if (dk === 'IMP') vRec.imp_teus += teu; else if (dk === 'EXP') vRec.exp_teus += teu; else if (dk === 'DOM') vRec.dom_teus += teu;
               if (sz === 20) vRec.sz20++; else if (sz === 45) vRec.sz45++; else vRec.sz40++;
