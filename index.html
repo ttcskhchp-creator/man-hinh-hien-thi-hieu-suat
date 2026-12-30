@@ -11653,13 +11653,13 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
     sendBerthCmd(action, extra = {}) {
       const f = $('iframeVesselDaily');
       if (!f || !f.contentWindow) return;
-      f.contentWindow.postMessage({ type: 'CHP_BOT_CMD', target: 'BERTH_DAILY', request_id: 'hub_' + Date.now(), action, ...extra }, '*');
+      f.contentWindow.postMessage({ type: 'CHP_BOT_CMD', target: 'BERTH_DAILY', request_id: 'hub_' + Date.now(), action, ...extra }, window.chpSafePostTarget(f));
     },
 
     sendExportBotCmd(action) {
       const f = $('iframeVesselExport');
       if (!f || !f.contentWindow) return;
-      f.contentWindow.postMessage({ type: 'CHP_BOT_CMD', request_id: 'hub_' + Date.now(), action }, '*');
+      f.contentWindow.postMessage({ type: 'CHP_BOT_CMD', request_id: 'hub_' + Date.now(), action }, window.chpSafePostTarget(f));
     },
 
     switchYardTab(tab) {
@@ -25179,7 +25179,7 @@ window.HubShowWall = (() => {
           user: { ...enrichedSession, role: yardRole }
         }, '*');
       }
-      fr.contentWindow.postMessage({ type: 'PORTAL_SWITCH_TAB', tab: 'tab3d', startTour: true, wall300: true, hideInsp: Boolean(st.yard3dHideInsp) }, '*');
+      fr.contentWindow.postMessage({ type: 'PORTAL_SWITCH_TAB', tab: 'tab3d', startTour: true, wall300: true, hideInsp: Boolean(st.yard3dHideInsp) }, window.chpSafePostTarget(fr));
     } catch (_) {}
   }
 
@@ -25814,7 +25814,7 @@ window.HubShowWall = (() => {
       st.yardAcked = true;
       const fr = document.getElementById('swYard3dFrame');
       if (fr && fr.contentWindow && st.open && st.sceneIdx === 5) {
-        try { fr.contentWindow.postMessage({ type: 'PORTAL_SWITCH_TAB', tab: 'tab3d', startTour: true, wall300: true, hideInsp: Boolean(st.yard3dHideInsp) }, '*'); } catch (_) {}
+        try { fr.contentWindow.postMessage({ type: 'PORTAL_SWITCH_TAB', tab: 'tab3d', startTour: true, wall300: true, hideInsp: Boolean(st.yard3dHideInsp) }, window.chpSafePostTarget(fr)); } catch (_) {}
       }
     } else if (d.type === 'WALL300_INSPECTOR_STATE') {
       st.yard3dHideInsp = Boolean(d.hidden);
@@ -27252,7 +27252,7 @@ body.app-fullscreen-mode #hubGreetBanner { display: none !important; }
     try {
       const ha = window.HubAuth;
       if (!ha || !ha.session || ha.isViewer(ha.session)) return;
-      if (document.getElementById('showWallOverlay')?.classList.contains('open')) return;
+      if (document.getElementById('hubShowWallOverlay')?.classList.contains('open')) return;
       const isAdm = ha.isAdmin(ha.session);
       const limitMs = (isAdm ? 5 : 15) * 60000;
       if (Date.now() - lastActiveMs > limitMs) {
@@ -27270,11 +27270,11 @@ body.app-fullscreen-mode #hubGreetBanner { display: none !important; }
 <!-- ==================== HUB v13.65 · SẢN LƯỢNG CONTAINER THÔNG QUA CẢNG TÂN VŨ (CSS + ENGINE) ==================== -->
 <style id="v1365-tanvu-throughput-css">
 .tp-wrap { display:flex; flex-direction:column; gap:12px; padding:12px 14px 24px; }
-.tp-toolbar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 14px; }
-.tp-title-grp h2 { margin:0; font-size:16px; font-weight:800; color:var(--text); }
+.tp-toolbar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:var(--bg-elev); border:1px solid var(--line); border-radius:12px; padding:10px 14px; }
+.tp-title-grp h2 { margin:0; font-size:16px; font-weight:800; color:var(--ink); }
 .tp-subtitle { font-size:11px; color:var(--muted); }
 .tp-tb-right { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
-.tp-sel { height:29px; padding:0 8px; border-radius:7px; border:1px solid var(--line); background:var(--bg); color:var(--text); font-size:11.5px; font-weight:600; }
+.tp-sel { height:29px; padding:0 8px; border-radius:7px; border:1px solid var(--line); background:var(--bg); color:var(--ink); font-size:11.5px; font-weight:600; }
 .tp-unit-seg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--bg); }
 .tp-u-btn { border:none; background:transparent; color:var(--muted); padding:4px 9px; font-size:11px; font-weight:700; cursor:pointer; }
 .tp-u-btn.active { background:#0284c7; color:#fff; }
@@ -27284,12 +27284,12 @@ body.role-viewer .tp-admin-only { display:none !important; }
 .tp-alert-banner.sev-red  { border-color:rgba(239,68,68,0.58); background:rgba(239,68,68,0.14); }
 .tp-ab-icon { font-size:20px; line-height:1; }
 .tp-ab-body { flex:1; min-width:0; }
-.tp-ab-body b { font-size:12.5px; display:block; color:var(--text); }
+.tp-ab-body b { font-size:12.5px; display:block; color:var(--ink); }
 .tp-ab-body div { font-size:11.2px; color:var(--muted); margin-top:2px; }
 .tp-kpi-row { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px; }
 @media (max-width:1100px) { .tp-kpi-row { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
 @media (max-width:600px)  { .tp-kpi-row { grid-template-columns:1fr; } }
-.tp-kpi-card { background:var(--card); border:1px solid var(--line); border-top:3px solid var(--ac, #0284c7); border-radius:12px; padding:11px 13px; display:flex; flex-direction:column; gap:5px; }
+.tp-kpi-card { background:var(--bg-elev); border:1px solid var(--line); border-top:3px solid var(--ac, #0284c7); border-radius:12px; padding:11px 13px; display:flex; flex-direction:column; gap:5px; }
 .tp-kpi-card.sev-warn { border-top-color:#f59e0b; box-shadow:0 0 0 1px rgba(245,158,11,0.35); }
 .tp-kpi-card.sev-red  { border-top-color:#ef4444; box-shadow:0 0 0 1px rgba(239,68,68,0.4); }
 .tp-klbl { display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:11.2px; font-weight:700; color:var(--muted); }
@@ -27297,8 +27297,8 @@ body.role-viewer .tp-admin-only { display:none !important; }
 .tp-kbadge.ok { background:rgba(16,185,129,0.16); color:#059669; }
 .tp-kbadge.warn { background:rgba(245,158,11,0.18); color:#d97706; }
 .tp-kbadge.red { background:rgba(239,68,68,0.18); color:#dc2626; }
-.tp-kval { font-size:21px; font-weight:900; font-family:var(--mono, ui-monospace, monospace); color:var(--text); }
-.tp-ksub { font-size:11.2px; color:var(--text); opacity:0.88; }
+.tp-kval { font-size:21px; font-weight:900; font-family:var(--mono, ui-monospace, monospace); color:var(--ink); }
+.tp-ksub { font-size:11.2px; color:var(--ink); opacity:0.88; }
 .tp-kfoot { font-size:10.8px; color:var(--muted); }
 .tp-prog { height:7px; border-radius:99px; background:rgba(148,163,184,0.22); overflow:hidden; margin:2px 0; }
 .tp-prog-fill { height:100%; border-radius:99px; background:#10b981; transition:width .3s ease; }
@@ -27306,7 +27306,7 @@ body.role-viewer .tp-admin-only { display:none !important; }
 .tp-table-scroll { width:100%; overflow-x:auto; border-radius:8px; border:1px solid var(--line); }
 .tp-pltos-tbl { width:100%; border-collapse:collapse; font-size:11.2px; font-variant-numeric:tabular-nums; min-width:1080px; }
 .tp-pltos-tbl th, .tp-pltos-tbl td { border:1px solid rgba(148,163,184,0.34); padding:5px 6px; text-align:right; white-space:nowrap; }
-.tp-pltos-tbl th { text-align:center; font-weight:800; background:rgba(148,163,184,0.15); color:var(--text); }
+.tp-pltos-tbl th { text-align:center; font-weight:800; background:rgba(148,163,184,0.15); color:var(--ink); }
 .tp-pltos-tbl th.th-xuatnhap { background:linear-gradient(180deg,#fed7aa,#fb923c); color:#1e293b; }
 .tp-pltos-tbl th.th-kb { background:rgba(2,132,199,0.16); }
 .tp-pltos-tbl th.th-dt { background:rgba(16,185,129,0.16); }
@@ -27320,14 +27320,20 @@ body.role-viewer .tp-admin-only { display:none !important; }
 @media (max-width:1050px) { .tp-chart-grid, .tp-rank-grid { grid-template-columns:1fr; } }
 .tp-chart-box { position:relative; height:270px; width:100%; }
 .tp-chart-box.tp-chart-sm { height:235px; margin-bottom:10px; }
-.tp-search { height:26px; padding:0 8px; border-radius:6px; border:1px solid var(--line); background:var(--bg); color:var(--text); font-size:11px; width:155px; }
+.tp-search { height:26px; padding:0 8px; border-radius:6px; border:1px solid var(--line); background:var(--bg); color:var(--ink); font-size:11px; width:155px; }
 .tp-rank-scroll { max-height:310px; overflow:auto; border:1px solid var(--line); border-radius:8px; }
 .tp-rank-tbl { width:100%; border-collapse:collapse; font-size:11px; font-variant-numeric:tabular-nums; }
 .tp-rank-tbl th, .tp-rank-tbl td { border-bottom:1px solid var(--line); padding:5px 7px; text-align:right; white-space:nowrap; }
-.tp-rank-tbl th { position:sticky; top:0; background:var(--card); font-weight:800; color:var(--muted); text-align:right; z-index:1; }
+.tp-rank-tbl th { position:sticky; top:0; background:var(--bg-elev); font-weight:800; color:var(--muted); text-align:right; z-index:1; }
 .tp-rank-tbl th:nth-child(1), .tp-rank-tbl td:nth-child(1) { text-align:center; width:30px; }
-.tp-rank-tbl th:nth-child(2), .tp-rank-tbl td:nth-child(2) { text-align:left; font-weight:700; color:var(--text); }
+.tp-rank-tbl th:nth-child(2), .tp-rank-tbl td:nth-child(2) { text-align:left; font-weight:700; color:var(--ink); }
 .tp-bar-mini { display:inline-block; height:6px; border-radius:99px; background:#0284c7; vertical-align:middle; margin-right:5px; }
+
+@media (max-width: 768px) {
+  #tvTpModalTopMini { grid-template-columns: 1fr !important; }
+  #tvTpTargetModal .modal-body > div:first-child { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  #tpCfgMonthsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
 </style>
 
 <script id="v1365-tanvu-throughput-js">
@@ -27614,6 +27620,7 @@ body.role-viewer .tp-admin-only { display:none !important; }
     },
 
     async loadYear(force = false) {
+      if (window.HubAuth && typeof HubAuth.isViewer === 'function' && HubAuth.isViewer()) return;
       initYearSelector();
       const ySel = document.getElementById('tpYearSel');
       if (ySel && ySel.value) state.year = parseInt(ySel.value, 10) || getVnNow().year;
@@ -28466,6 +28473,10 @@ body.role-viewer .tp-admin-only { display:none !important; }
     },
 
     exportExcel() {
+      if (window.HubAuth && typeof HubAuth.isViewer === 'function' && HubAuth.isViewer()) {
+        if (typeof toast === 'function') toast('🔒 Tài khoản VIEWER không có quyền xuất Excel Sản lượng Thông qua.', 'err');
+        return;
+      }
       if (typeof window.XLSX === 'undefined') { toast('Thư viện Excel chưa sẵn sàng.', 'err'); return; }
       const wb = window.XLSX.utils.book_new();
       const rows = (state.tableMode === 'YTD' || state.month === 'ALL') ? sumMonthlyRows(state.records) : (this.getActiveRecord()?.rows_json || []);
