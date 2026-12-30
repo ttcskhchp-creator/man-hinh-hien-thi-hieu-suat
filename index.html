@@ -25177,7 +25177,7 @@ window.HubShowWall = (() => {
           capabilities: caps,
           session: enrichedSession,
           user: { ...enrichedSession, role: yardRole }
-        }, '*');
+        }, window.chpSafePostTarget(fr));
       }
       fr.contentWindow.postMessage({ type: 'PORTAL_SWITCH_TAB', tab: 'tab3d', startTour: true, wall300: true, hideInsp: Boolean(st.yard3dHideInsp) }, window.chpSafePostTarget(fr));
     } catch (_) {}
