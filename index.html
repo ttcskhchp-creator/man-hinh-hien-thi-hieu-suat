@@ -8759,7 +8759,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
 
   function requestHubAction(action, payload = {}) {
     if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
-      try { window.parent.postMessage({ type: 'CHP_HUB_ACTION', action, payload }, '*'); return true; } catch (_) {}
+      try { window.parent.postMessage({ type: 'CHP_HUB_ACTION', action, payload }, window.chpSafePostTarget(location.origin)); return true; } catch (_) {}
     }
     return false;
   }
@@ -10964,9 +10964,13 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
     getYardBotToken(sess = this.session) {
       if (this.yardToken) return this.yardToken;
       if (!sess || this.isViewer(sess) || !sess.username) return '';
-      const role = String(sess.role_code || sess.role || '').toUpperCase();
       if (this.isAdmin(sess) && this.canBot('BOT_YARD')) {
-        return `ADMIN_SSO:${role || 'SUPER_ADMIN'}:${sess.username}`;
+        if (sess.sso_hmac_token && String(sess.sso_hmac_token).startsWith('SSO_V2:')) {
+          return String(sess.sso_hmac_token).trim();
+        }
+        if (sess.session_token && String(sess.session_token).length >= 20) {
+          return String(sess.session_token).trim();
+        }
       }
       return '';
     },
@@ -11145,13 +11149,17 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
 
     logoutAll() {
       this.closeAcctMenu();
+      const prevTok = this.session?.session_token || '';
+      if (prevTok && typeof sbVessel !== 'undefined') {
+        try { sbVessel.rpc('auth_revoke_session', { p_token: prevTok }).catch(() => {}); } catch (_) {}
+      }
       this.session = null;
       this.setYardToken('');
       localStorage.removeItem(CFG.SESSION_KEY);
       ['iframeVesselDaily', 'iframeVesselExport'].forEach(id => {
-        try { $(id)?.contentWindow?.postMessage({ type: 'CHP_AUTH_LOGOUT' }, '*'); } catch (_) {}
+        try { $(id)?.contentWindow?.postMessage({ type: 'CHP_AUTH_LOGOUT' }, window.chpSafePostTarget($(id))); } catch (_) {}
       });
-      try { $('iframeYardOps')?.contentWindow?.postMessage({ type: 'PORTAL_LOGOUT' }, '*'); } catch (_) {}
+      try { $('iframeYardOps')?.contentWindow?.postMessage({ type: 'PORTAL_LOGOUT' }, window.chpSafePostTarget($('iframeYardOps'))); } catch (_) {}
       if (window.HubAdmin) { HubAdmin.users = []; HubAdmin.logs = []; HubAdmin.lastAdminPin = ''; }
       $('adminUsersTbody').innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:18px;">Bấm <b>"Tải DS &amp; Audit (PIN)"</b> để xác thực quản trị và nạp danh sách tài khoản.</td></tr>';
       $('adminLogsTbody').innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:14px;">Chưa tải Audit Log.</td></tr>';
@@ -11320,14 +11328,14 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
             capabilities: caps,
             session: enrichedSession,
             user: { ...enrichedSession, role: yardRole }
-          }, '*');
+          }, window.chpSafePostTarget(f));
         } else {
           f.contentWindow.postMessage({
             type: 'CHP_AUTH_SYNC',
             hub_url: window.location.origin,
             capabilities: caps,
             session: enrichedSession
-          }, '*');
+          }, window.chpSafePostTarget(f));
         }
       } catch (_) {}
     },
@@ -11385,7 +11393,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
     switchYardTab(tab) {
       const f = $('iframeYardOps');
       if (!f || !f.contentWindow) return;
-      f.contentWindow.postMessage({ type: 'PORTAL_SWITCH_TAB', tab }, '*');
+      f.contentWindow.postMessage({ type: 'PORTAL_SWITCH_TAB', tab }, window.chpSafePostTarget(f));
     }
   };
 
@@ -11533,7 +11541,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
               ok: true,
               bypassPin: true,
               message: `OK (Phiên Hub ${HubAuth.session.username} · Không cần PIN)`
-            }, '*');
+            }, window.chpSafePostTarget(ev.origin));
             return;
           }
           const pin = d.pin || await PinPrompt.ask(
@@ -11541,7 +11549,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
             `Nhập mã PIN cá nhân của [${HubAuth.session.username}] cho thao tác: ${d.label || d.action || 'Can thiệp dữ liệu'}`
           );
           if (!pin) {
-            ev.source.postMessage({ type: 'CHP_PIN_VERIFY_RES', request_id: d.request_id, ok: false, cancelled: true, message: 'Đã hủy xác thực PIN.' }, '*');
+            ev.source.postMessage({ type: 'CHP_PIN_VERIFY_RES', request_id: d.request_id, ok: false, cancelled: true, message: 'Đã hủy xác thực PIN.' }, window.chpSafePostTarget(ev.origin));
             return;
           }
           let res = await sbVessel.rpc('auth_verify_action_pin', {
@@ -11564,9 +11572,9 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
             request_id: d.request_id,
             ok,
             message: res.data?.message || res.error?.message || (ok ? 'OK' : 'Sai mã PIN')
-          }, '*');
+          }, window.chpSafePostTarget(ev.origin));
         } catch (err) {
-          ev.source.postMessage({ type: 'CHP_PIN_VERIFY_RES', request_id: d.request_id, ok: false, message: err.message }, '*');
+          ev.source.postMessage({ type: 'CHP_PIN_VERIFY_RES', request_id: d.request_id, ok: false, message: 'Lỗi xác thực PIN.' }, window.chpSafePostTarget(ev.origin));
         }
       })();
     } else if (d.type === 'VESSEL_DAILY_READY_LEGACY') {
@@ -12126,7 +12134,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           p_key_sequence: keySeq,
           p_payload: payload,
           p_issued_by: actor,
-          p_ttl_sec: 120
+          p_ttl_sec: 120,
+          ...(HubAuth.session?.session_token ? { p_session_token: HubAuth.session.session_token } : {})
         });
         if (error || !data?.ok) throw new Error(data?.message || error?.message || 'Gửi lệnh thất bại.');
         toast(`⌨️ Đã đẩy phím [${keySeq.join(' → ')}] tới [${targetNode}]!`, 'ok');
@@ -12202,7 +12211,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           p_key_sequence: ['HANDOVER'],
           p_payload: { bot_code: botCode, to_node: toNode },
           p_issued_by: auth.actor,
-          p_ttl_sec: 120
+          p_ttl_sec: 120,
+          ...(HubAuth.session?.session_token ? { p_session_token: HubAuth.session.session_token } : {})
         });
         if (error || !data?.ok) throw new Error(data?.message || error?.message || 'Chuyển máy thất bại.');
         toast(`⇄ Đã gửi lệnh bàn giao [${botCode}] từ [${fromNode}] sang [${toNode}]!`, 'ok');
@@ -12221,7 +12231,11 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       try {
         const auth = await this.verifyFleetPin('SYSTEM', `FAILOVER_${enabled ? 'ON' : 'OFF'}`, `${botCode} -> ${enabled ? 'BẬT' : 'TẮT'} Auto-Failover`);
         if (!auth) return;
-        const { data, error } = await sbVessel.rpc('fleet_set_failover', { p_bot_code: botCode, p_enabled: Boolean(enabled) });
+        const { data, error } = await sbVessel.rpc('fleet_set_failover', {
+          p_bot_code: botCode,
+          p_enabled: Boolean(enabled),
+          ...(HubAuth.session?.session_token ? { p_session_token: HubAuth.session.session_token } : {})
+        });
         if (error || !data?.ok) throw new Error(error?.message || 'Cập nhật thất bại.');
         toast(`🔄 Đã ${enabled ? 'BẬT' : 'TẮT'} Auto-Failover cho ${botCode}.`, 'ok');
         this.refresh(false);
@@ -12235,7 +12249,10 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       try {
         const auth = await this.verifyFleetPin('SYSTEM', 'REMOVE_NODE', `Gỡ máy [${nodeId}] khỏi danh bạ Cụm Bot`);
         if (!auth) return;
-        const { data, error } = await sbVessel.rpc('fleet_remove_node', { p_node_id: nodeId });
+        const { data, error } = await sbVessel.rpc('fleet_remove_node', {
+          p_node_id: nodeId,
+          ...(HubAuth.session?.session_token ? { p_session_token: HubAuth.session.session_token } : {})
+        });
         if (error || !data?.ok) throw new Error(error?.message || 'Gỡ máy thất bại.');
         toast(`🗑️ Đã gỡ máy [${nodeId}] khỏi danh bạ Cụm Bot.`, 'ok');
         this.refresh(false);
@@ -20592,7 +20609,7 @@ html[data-ui=basic] #basicAdvNote{display:flex}
       try {
         const fr = $(fid);
         if (fr && fr.contentWindow && fr.contentWindow !== skipWin) {
-          fr.contentWindow.postMessage(payload, '*');
+          fr.contentWindow.postMessage(payload, window.chpSafePostTarget(fr));
         }
       } catch (_) {}
     });
@@ -20620,7 +20637,7 @@ html[data-ui=basic] #basicAdvNote{display:flex}
       const cur = window.HubMode.get();
       try {
         if (ev.source && typeof ev.source.postMessage === 'function') {
-          ev.source.postMessage({ type: 'CHP_UI_MODE', mode: cur === 'adv' ? 'advanced' : 'basic', ui: cur }, '*');
+          ev.source.postMessage({ type: 'CHP_UI_MODE', mode: cur === 'adv' ? 'advanced' : 'basic', ui: cur }, window.chpSafePostTarget(ev.origin));
         }
       } catch (_) {}
     } else if (d.type === 'CHP_UI_MODE') {
@@ -20636,7 +20653,7 @@ html[data-ui=basic] #basicAdvNote{display:flex}
     const fr = $(fid);
     if (fr) fr.addEventListener('load', () => {
       const cur = window.HubMode.get();
-      try { fr.contentWindow && fr.contentWindow.postMessage({ type: 'CHP_UI_MODE', mode: cur === 'adv' ? 'advanced' : 'basic', ui: cur }, '*'); } catch (_) {}
+      try { fr.contentWindow && fr.contentWindow.postMessage({ type: 'CHP_UI_MODE', mode: cur === 'adv' ? 'advanced' : 'basic', ui: cur }, window.chpSafePostTarget(fr)); } catch (_) {}
     });
   });
   // nhớ nếu người dùng tự bấm ghim/tự ẩn menu
@@ -20795,10 +20812,11 @@ window.HubSubNav = (() => {
       const win = getFrameWin(tab);
       if (!win) return;
       const visible = (tab === activeTab);
-      try { win.postMessage({ type: 'CHP_FRAME_VISIBILITY', visible }, '*'); } catch (_) {}
+      const _tOrg = window.chpSafePostTarget(document.getElementById(TAB_TO_FRAME[tab]));
+      try { win.postMessage({ type: 'CHP_FRAME_VISIBILITY', visible }, _tOrg); } catch (_) {}
       if (visible) {
-        setTimeout(() => { try { win.postMessage({ type: 'CHP_FRAME_VISIBILITY', visible: true }, '*'); } catch (_) {} }, 180);
-        setTimeout(() => { try { win.postMessage({ type: 'CHP_FRAME_VISIBILITY', visible: true }, '*'); } catch (_) {} }, 520);
+        setTimeout(() => { try { win.postMessage({ type: 'CHP_FRAME_VISIBILITY', visible: true }, _tOrg); } catch (_) {} }, 180);
+        setTimeout(() => { try { win.postMessage({ type: 'CHP_FRAME_VISIBILITY', visible: true }, _tOrg); } catch (_) {} }, 520);
       }
     });
     if (TAB_TO_FRAME[activeTab] && childDepth[activeTab] > 0) {
@@ -20819,7 +20837,7 @@ window.HubSubNav = (() => {
       return false;
     }
     guardArmedForTab = '';
-    try { win.postMessage({ type: 'CHP_NAV_BACK' }, '*'); } catch (_) { return false; }
+    try { win.postMessage({ type: 'CHP_NAV_BACK' }, window.chpSafePostTarget(document.getElementById(TAB_TO_FRAME[currentAppTab]))); } catch (_) { return false; }
     // Giữ lại đúng tab App con trên thanh địa chỉ; nếu sau khi lùi vẫn còn tầng sâu > 0 thì tự dựng lại chốt guard
     try { history.replaceState({ tab: currentAppTab }, '', '#' + currentAppTab); } catch (_) {}
     return true;
@@ -25174,7 +25192,7 @@ window.HubShowWall = (() => {
     st.stageAutoScroll = !st.stageAutoScroll;
     const hFr = document.getElementById('swHold3dFrame');
     if (hFr && hFr.contentWindow) {
-      try { hFr.contentWindow.postMessage({ type: 'VH3D_SET_AUTOROLL', enabled: st.stageAutoScroll }, '*'); } catch (_) {}
+      try { hFr.contentWindow.postMessage({ type: 'VH3D_SET_AUTOROLL', enabled: st.stageAutoScroll }, window.chpSafePostTarget(hFr)); } catch (_) {}
     }
     const b = document.getElementById('swStageRollBtn');
     if (b) {
@@ -25553,7 +25571,7 @@ window.HubShowWall = (() => {
     syncYard3dPanelButtons();
     const fr = document.getElementById('swYard3dFrame');
     if (fr && fr.contentWindow) {
-      try { fr.contentWindow.postMessage({ type: 'WALL300_SET_INSPECTOR', hidden: st.yard3dHideInsp }, '*'); } catch (_) {}
+      try { fr.contentWindow.postMessage({ type: 'WALL300_SET_INSPECTOR', hidden: st.yard3dHideInsp }, window.chpSafePostTarget(fr)); } catch (_) {}
     }
   }
 
@@ -25564,7 +25582,7 @@ window.HubShowWall = (() => {
     syncYard3dPanelButtons();
     const fr = document.getElementById('swYard3dFrame');
     if (fr && fr.contentWindow) {
-      try { fr.contentWindow.postMessage({ type: 'WALL300_RESIZE_3D' }, '*'); } catch (_) {}
+      try { fr.contentWindow.postMessage({ type: 'WALL300_RESIZE_3D' }, window.chpSafePostTarget(fr)); } catch (_) {}
     }
     setTimeout(() => { try { window.dispatchEvent(new Event('resize')); } catch (_) {} }, 80);
   }
@@ -26376,14 +26394,14 @@ html[data-ui=adv] .hub-nav-btn .lbl-basic{display:none}
     sp.innerHTML = '<span class="lbl-adv">' + orig.replace(small ? small.textContent : '', '').trim() + '</span><span class="lbl-basic">Tiến độ hàng xuất</span>' + keep;
   }
   // Đồng bộ Sáng/Tối xuống các app con (iframe) và trả lời khi app con hỏi
-  const sendTheme = (target) => {
+  const sendTheme = (target, targetOrigin) => {
     const t = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
     const msg = { type: 'CHP_UI_THEME', theme: t };
-    if (target) { try { target.postMessage(msg, '*'); } catch (_) {} return; }
-    document.querySelectorAll('iframe').forEach(f => { try { f.contentWindow && f.contentWindow.postMessage(msg, '*'); } catch (_) {} });
+    if (target) { try { target.postMessage(msg, window.chpSafePostTarget(targetOrigin)); } catch (_) {} return; }
+    document.querySelectorAll('iframe').forEach(f => { try { f.contentWindow && f.contentWindow.postMessage(msg, window.chpSafePostTarget(f)); } catch (_) {} });
   };
   new MutationObserver(() => sendTheme()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  window.addEventListener('message', e => { const d = e.data; if (d && d.type === 'CHP_UI_THEME_REQ') sendTheme(e.source); });
+  window.addEventListener('message', e => { const d = e.data; if (d && d.type === 'CHP_UI_THEME_REQ') sendTheme(e.source, e.origin); });
   document.addEventListener('load', ev => { if (ev.target && ev.target.tagName === 'IFRAME') setTimeout(() => sendTheme(), 400); }, true);
 })();
 </script>
@@ -26901,6 +26919,58 @@ body.app-fullscreen-mode #hubGreetBanner { display: none !important; }
   // Hiện lời chúc đầu tiên sau khi mở trang 3,5 giây; sau khi chạy hết sẽ tự ẩn và hẹn ngẫu nhiên 5–10 phút
   scheduleNext(3500);
   window.HubGreetingTicker = { showNow: tryShowGreeting, hide: hideBanner };
+})();
+</script>
+
+
+<!-- ==================== HUB v13.64 SECURITY HARDENING (TCVN 14423:2026: ORIGIN GUARD · IDLE TIMEOUT 5P/15P) ==================== -->
+<script id="v1364-hub-tcvn-security-js">
+(function () {
+  'use strict';
+  const ALLOWED_APP_ORIGINS = [
+    'https://man-hinh-hien-thi-hieu-suat.vercel.app',
+    'https://vesselcalldaily.vercel.app',
+    'https://dailyoperationsreport.vercel.app',
+    'https://yardoperation-8y8k.vercel.app'
+  ];
+  window.chpSafePostTarget = function (frameOrOrigin) {
+    try {
+      if (typeof frameOrOrigin === 'string' && frameOrOrigin && frameOrOrigin !== 'null') {
+        if (ALLOWED_APP_ORIGINS.includes(frameOrOrigin) || /^https:\/\/(man-hinh-hien-thi-hieu-suat|vesselcalldaily|dailyoperationsreport|yardoperation-8y8k)(-[a-z0-9-]+)?\.vercel\.app$/i.test(frameOrOrigin) || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(frameOrOrigin)) {
+          return frameOrOrigin;
+        }
+      }
+      if (frameOrOrigin && frameOrOrigin.src) {
+        const u = new URL(frameOrOrigin.src, location.href);
+        if (u.origin && u.origin !== 'null') return u.origin;
+      }
+    } catch (_) {}
+    return (location.origin && location.origin !== 'null') ? location.origin : ALLOWED_APP_ORIGINS[0];
+  };
+
+  let lastActiveMs = Date.now();
+  const touch = () => { lastActiveMs = Date.now(); };
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => {
+    window.addEventListener(ev, touch, { passive: true, capture: true });
+  });
+  window.addEventListener('message', (ev) => {
+    if (ev && ev.data && ev.data.type === 'CHP_USER_ACTIVITY') touch();
+  });
+  setInterval(() => {
+    try {
+      const ha = window.HubAuth;
+      if (!ha || !ha.session || ha.isViewer(ha.session)) return;
+      if (document.getElementById('showWallOverlay')?.classList.contains('open')) return;
+      const isAdm = ha.isAdmin(ha.session);
+      const limitMs = (isAdm ? 5 : 15) * 60000;
+      if (Date.now() - lastActiveMs > limitMs) {
+        ha.logoutAll();
+        if (typeof toast === 'function') {
+          toast(`🔒 Tự động khóa phiên sau ${isAdm ? 5 : 15} phút không tương tác (TCVN 14423:2026 4.5.2.2).`, 'warn');
+        }
+      }
+    } catch (_) {}
+  }, 15000);
 })();
 </script>
 
