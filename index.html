@@ -8776,8 +8776,9 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         });
         return await window.VesselOpsGateway.fetchBerthMapFormat();
       }
-      const feed = await fetchJsonSafe(`${vCfg.supabaseUrl}/storage/v1/object/${vCfg.bucket}/${encodeURI(vCfg.feedPath)}?t=${Date.now()}`, vHeaders);
-      const bm = await fetchJsonSafe(`${vCfg.supabaseUrl}/storage/v1/object/${vCfg.bucket}/${encodeURI(vCfg.benchmarksPath)}?t=${Date.now()}`, vHeaders);
+      const v60 = Math.floor(Date.now() / 60000);
+      const feed = await fetchJsonSafe(`${vCfg.supabaseUrl}/storage/v1/object/${vCfg.bucket}/${encodeURI(vCfg.feedPath)}?v=${v60}`, vHeaders);
+      const bm = await fetchJsonSafe(`${vCfg.supabaseUrl}/storage/v1/object/${vCfg.bucket}/${encodeURI(vCfg.benchmarksPath)}?v=${v60}`, vHeaders);
       const mapByVessel = {};
       (feed?.vessels || []).forEach(v => {
         const key = String(v.vessel_name || v.session_id).trim().toUpperCase();
@@ -8805,10 +8806,11 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       return { feed: feed || { vessels: [] }, mapByVessel, benchmarks: bm || null };
     })();
 
+    const v60b = Math.floor(Date.now() / 60000);
     const pArchive = includeArchive
-      ? fetchJsonSafe(`${vCfg.supabaseUrl}/storage/v1/object/${vCfg.bucket}/${encodeURI(vCfg.archiveIndexPath)}?t=${Date.now()}`, vHeaders)
+      ? fetchJsonSafe(`${vCfg.supabaseUrl}/storage/v1/object/${vCfg.bucket}/${encodeURI(vCfg.archiveIndexPath)}?v=${v60b}`, vHeaders)
       : Promise.resolve([]);
-    const pBerth = includeBerth ? fetchJsonSafe(`${_cfg.berthSchedule.cangVuUrl}?t=${Date.now()}`) : Promise.resolve(null);
+    const pBerth = includeBerth ? fetchJsonSafe(`${_cfg.berthSchedule.cangVuUrl}?v=${v60b}`) : Promise.resolve(null);
     const pYard = includeYard
       ? Promise.all([
           fetchPrivateGzJson(_cfg.yardLive, _cfg.yardLive.yardPath),
@@ -13867,11 +13869,23 @@ Hành động này không thể hoàn tác.`)) return;
       try { return JSON.parse(await blob.text()); } catch (_) { return null; }
     },
 
+    _bucketListCache: new Map(),
     async fetchBucketJsonSafe(client, bucket, folder, fileName, url, headers = null) {
       try {
-        const { data, error } = await client.storage.from(bucket).list(folder, { limit: 100 });
-        if (error || !Array.isArray(data) || !data.some(x => x && x.name === fileName)) return null;
-        const r = await fetch(`${url}?t=${Date.now()}`, headers ? { cache: 'no-store', headers } : { cache: 'no-store' });
+        const lk = `${bucket}|${folder || ''}`;
+        let names = null;
+        const hit = this._bucketListCache.get(lk);
+        if (hit && (Date.now() - hit.ts) < 60000) {
+          names = hit.names;
+        } else {
+          const { data, error } = await client.storage.from(bucket).list(folder, { limit: 100 });
+          if (error || !Array.isArray(data)) return null;
+          names = new Set(data.map(x => x && x.name).filter(Boolean));
+          this._bucketListCache.set(lk, { ts: Date.now(), names });
+        }
+        if (!names.has(fileName)) return null;
+        const v60 = Math.floor(Date.now() / 60000);
+        const r = await fetch(`${url}?v=${v60}`, headers ? { cache: 'default', headers } : { cache: 'default' });
         return r.ok ? await r.json() : null;
       } catch (_) { return null; }
     },
@@ -14186,22 +14200,45 @@ Hành động này không thể hoàn tác.`)) return;
     },
 
     // 1. Nguồn App 3: đọc thẳng tos_daily_job_stats + tos_snapshots và tính Live từ gzip snapshot (bỏ truy vấn tos_daily_kpi_snapshots bị khóa RLS -> 0 lỗi 401 trên Console)
+    _jobStatCache: { ts: 0, data: null },
     async fetchYardKpi() {
+      const useJobCache = this._jobStatCache.data && (Date.now() - this._jobStatCache.ts) < 180000;
+      const fetchSnapsEdgeFirst = async () => {
+        if (Date.now() >= (window.__CHP_YARD_EDGE_DOWN_UNTIL || 0)) {
+          try {
+            const v30 = Math.floor(Date.now() / 30000);
+            const r = await fetch(`https://yardoperation-8y8k.vercel.app/api/yard-snapshot?type=meta&v=${v30}`, { cache: 'default' });
+            if (r.ok) {
+              const j = await r.json();
+              if (j && j.ok && j.snapshots) {
+                const arr = Object.values(j.snapshots).filter(Boolean);
+                if (arr.length) return { data: arr, error: null };
+              }
+            } else if (r.status >= 500) {
+              window.__CHP_YARD_EDGE_DOWN_UNTIL = Date.now() + 300000;
+            }
+          } catch (_) {}
+        }
+        return await sbYard.from('tos_snapshots').select('snapshot_type,storage_path,row_count,is_active,created_at').eq('is_active', true).order('created_at', { ascending: false }).limit(8);
+      };
       const [jobRes, snapRes] = await Promise.allSettled([
-        sbYard.from('tos_daily_job_stats').select('stat_date,total_jobs,rehandle_total,rehandle_exact,rehandle_plus_shift,rehandle_rate,by_type,updated_at').order('stat_date', { ascending: false }).limit(1).maybeSingle(),
-        sbYard.from('tos_snapshots').select('snapshot_type,storage_path,row_count,is_active,created_at').eq('is_active', true).order('created_at', { ascending: false }).limit(8)
+        useJobCache
+          ? Promise.resolve({ data: this._jobStatCache.data, error: null })
+          : sbYard.from('tos_daily_job_stats').select('stat_date,total_jobs,rehandle_total,rehandle_exact,rehandle_plus_shift,rehandle_rate,by_type,updated_at').order('stat_date', { ascending: false }).limit(1).maybeSingle(),
+        fetchSnapsEdgeFirst()
       ]);
 
       let kpi = null;
       const job = jobRes.status === 'fulfilled' && !jobRes.value.error ? jobRes.value.data : null;
+      if (job && !useJobCache) this._jobStatCache = { ts: Date.now(), data: job };
       const snaps = snapRes.status === 'fulfilled' && !snapRes.value.error ? (snapRes.value.data || []) : [];
 
-      // Tính live trực tiếp từ snapshot gzip trong bucket tos-snapshots (cache 90s)
+      // Tính live trực tiếp từ snapshot gzip qua Vercel Edge CDN (cache 180s -> tối ưu 50 người dùng Free Tier)
       if (!kpi) {
         const yMeta = snaps.find(s => s.snapshot_type === 'yard' && s.storage_path);
         const gMeta = snaps.find(s => s.snapshot_type === 'current_jobs' && s.storage_path);
         const cache = this._yardLiveCache;
-        const sameFiles = cache.metrics && cache.yardPath === (yMeta?.storage_path || '') && cache.gatePath === (gMeta?.storage_path || '') && (Date.now() - cache.ts) < 150000;
+        const sameFiles = cache.metrics && cache.yardPath === (yMeta?.storage_path || '') && cache.gatePath === (gMeta?.storage_path || '') && (Date.now() - cache.ts) < 180000;
         if (sameFiles) {
           kpi = cache.metrics;
         } else if (yMeta || gMeta) {
@@ -17164,9 +17201,14 @@ Hành động này không thể hoàn tác.`)) return;
         window.addEventListener('orientationchange', () => setTimeout(() => this.scheduleMarqueeSync(), 260));
       }
       if (this.timer) clearInterval(this.timer);
+      const jitterMs = Math.floor(Math.random() * 8000);
       this.timer = setInterval(() => {
-        if (HubAuth.session && !document.hidden && HubUI.currentTab === 'overview') this.refresh(false);
-      }, 60000);
+        if (HubAuth.session && !document.hidden && HubUI.currentTab === 'overview') {
+          setTimeout(() => {
+            if (HubAuth.session && !document.hidden && HubUI.currentTab === 'overview') this.refresh(false);
+          }, jitterMs);
+        }
+      }, 90000);
     }
   };
 
