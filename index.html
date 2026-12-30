@@ -13,6 +13,7 @@
 <link rel="preconnect" href="https://yardoperation-8y8k.vercel.app" crossorigin>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
 <!-- VesselOpsGateway v2.6 được nhúng trực tiếp (self-contained) phía dưới -->
 <script src="./vessel-hold-3d-widget-v4.js?v=13.53" defer onerror="if(!this.dataset.fb1){this.dataset.fb1='1';this.src='./vessel-hold-3d-widget-v4.1.js?v=13.53';}else if(!this.dataset.fb2){this.dataset.fb2='1';this.src='https://vesselcalldaily.vercel.app/vessel-hold-3d-widget.js?v=13.53';}else{this.onerror=null;}"></script>
 <style>
@@ -528,6 +529,11 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
 .hub-kpi-grid {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px;
 }
+.hub-kpi-grid.cols-6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 9px;
+}
+@media (max-width: 1520px) { .hub-kpi-grid.cols-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; } }
+@media (max-width: 860px)  { .hub-kpi-grid.cols-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
 .hub-kpi-grid.cols-5 {
   grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px;
 }
@@ -1629,6 +1635,9 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       <button type="button" class="hub-nav-btn" data-tab="master-kpi" id="navMasterKpiBtn" onclick="HubUI.switchTab('master-kpi')" title="Trang Master tổng hợp toàn bộ chỉ số Tàu · Cầu B1–B5 · 14 Cẩu · Bãi · Dwell Time &amp; Xuất Excel">
         <span>📈</span><span>Master KPI Tổng hợp</span><span class="hub-nav-pill" id="navMasterKpiPill">B1–B5</span>
       </button>
+      <button type="button" class="hub-nav-btn" data-tab="tanvu-throughput" id="navTanVuThroughputBtn" onclick="HubUI.switchTab('tanvu-throughput')" title="Sản lượng Container Thông qua Cảng Tân Vũ · Cảnh báo Tháng/Năm · Top Tàu &amp; Hãng tàu">
+        <span>📊</span><span>Sản lượng Thông qua TV</span><span class="hub-nav-pill" id="navTpPlanPill">TEU</span>
+      </button>
       <button type="button" class="hub-nav-btn" id="navShowWall300Btn" onclick="HubShowWall.open()" title="Mở Màn hình trình chiếu tổng hợp (TV / LED / Máy tính bảng / Điện thoại) — Luân phiên ngẫu nhiên 10–15 phút">
         <span>📺</span><span>Màn hình trình chiếu</span><span class="hub-nav-pill hub-pill-show">SHOW</span>
       </button>
@@ -1825,9 +1834,9 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           <div class="hub-kpi-tier" style="--tier-col:#059669;">
             <div class="hub-kpi-tier-head">
               <b>🏗️ KPI Khai thác · Chi nhánh Cảng Tân Vũ</b>
-              <span>Tàu &amp; Cầu B1–B5 · Sẵn sàng làm hàng · Tồn bãi &amp; Sức chứa · Đảo chuyển · TB Chờ TB nâng/hạ</span>
+              <span>Tàu &amp; Cầu B1–B5 · Sản lượng Thông qua · Sẵn sàng làm hàng · Tồn bãi &amp; Sức chứa · Đảo chuyển · TB Chờ TB nâng/hạ</span>
             </div>
-            <div class="hub-kpi-grid cols-5">
+            <div class="hub-kpi-grid cols-6">
               <!-- 5. TÀU & CẦU TÂN VŨ (APP 1 + APP 2) -->
               <div class="hub-kpi-card" id="kpiCardVessel" style="--kpi-accent:#2563eb;" onclick="HubKpiDashboard.openFirstVesselAnalytics('cranes')" title="Bấm mở phân tích Cẩu bờ &amp; Xe đầu kéo Tân Vũ">
                 <div class="hub-kpi-top">
@@ -1939,6 +1948,27 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
                 <div class="hub-kpi-sub" id="hkHoldSub">Hàng (F): — (0) · Vỏ (E): — (0)</div>
                 <div class="hub-kpi-foot">
                   <div class="hub-kpi-hint"><span>Chờ thiết bị nâng/hạ</span><span>→</span></div>
+                </div>
+              </div>
+
+              <!-- 9. SẢN LƯỢNG CONTAINER THÔNG QUA TÂN VŨ (CHỐT 00H/12H · CẢNH BÁO THÁNG & KH NĂM) -->
+              <div class="hub-kpi-card" id="kpiCardThroughput" style="--kpi-accent:#0284c7;" onclick="HubThroughput.openSummaryModal()" title="Bấm xem bảng Tổng kết sản lượng thông qua chuẩn PL-TOS &amp; kế hoạch tháng/năm">
+                <div class="hub-kpi-top">
+                  <div class="hub-kpi-title-wrap">
+                    <span class="hub-kpi-ico">📊</span>
+                    <span class="hub-kpi-title">SL Thông qua TV</span>
+                  </div>
+                  <div class="hub-kpi-top-right">
+                    <span class="hub-kpi-sev-pill" id="kpiSevThroughput"></span>
+                  </div>
+                </div>
+                <div class="hub-kpi-val-row">
+                  <div class="hub-kpi-val" id="hkTpTeus">—</div>
+                  <span class="hub-kpi-chip" id="hkTpMonthBadge">Tháng —</span>
+                </div>
+                <div class="hub-kpi-sub" id="hkTpSub">KH tháng: — · Lũy kế năm: —</div>
+                <div class="hub-kpi-foot">
+                  <div class="hub-kpi-hint"><span id="hkTpFootTxt">Xem bảng Tổng kết PL-TOS</span><span>→</span></div>
                 </div>
               </div>
             </div>
@@ -2631,6 +2661,222 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
 
         </div>
       </section>
+      <!-- ==================== VIEW 8: SẢN LƯỢNG CONTAINER THÔNG QUA · TÂN VŨ (v13.65) ==================== -->
+      <section id="view-tanvu-throughput" class="hub-view">
+        <div class="tp-wrap">
+          <div class="tp-toolbar">
+            <div class="tp-tb-left">
+              <div class="tp-title-grp">
+                <h2>📊 Sản lượng Container Thông qua · Cảng Tân Vũ</h2>
+                <span class="tp-subtitle" id="tpSyncMeta">Chốt tự động Bot CSKH mỗi 12 tiếng (00:00 &amp; 12:00) · Nguồn: PL-TOS OM (Chi tiết + Tổng kết)</span>
+              </div>
+            </div>
+            <div class="tp-tb-right">
+              <select id="tpYearSel" class="tp-sel" onchange="HubThroughput.onFilterChange()" title="Chọn năm"></select>
+              <select id="tpMonthSel" class="tp-sel" onchange="HubThroughput.onFilterChange()" title="Chọn tháng xem chi tiết">
+                <option value="ALL">📅 Cộng dồn cả năm</option>
+                <option value="1">Tháng 01</option><option value="2">Tháng 02</option><option value="3">Tháng 03</option>
+                <option value="4">Tháng 04</option><option value="5">Tháng 05</option><option value="6">Tháng 06</option>
+                <option value="7">Tháng 07</option><option value="8">Tháng 08</option><option value="9">Tháng 09</option>
+                <option value="10">Tháng 10</option><option value="11">Tháng 11</option><option value="12">Tháng 12</option>
+              </select>
+              <div class="tp-unit-seg" role="group" aria-label="Đơn vị hiển thị">
+                <button type="button" class="tp-u-btn active" data-unit="teus" onclick="HubThroughput.setUnit('teus', this)">TEUs</button>
+                <button type="button" class="tp-u-btn" data-unit="boxes" onclick="HubThroughput.setUnit('boxes', this)">Chiếc</button>
+                <button type="button" class="tp-u-btn" data-unit="tons" onclick="HubThroughput.setUnit('tons', this)">Tấn</button>
+              </div>
+              <button type="button" class="sm" onclick="HubThroughput.loadYear(true)">🔄 Tải lại</button>
+              <button type="button" class="sm success hub-excel-btn" onclick="HubThroughput.exportExcel()">📥 Xuất Excel</button>
+              <button type="button" class="sm primary tp-admin-only" onclick="HubThroughput.openTargetModal()">⚙️ KH &amp; Cảnh báo</button>
+              <button type="button" class="sm tp-admin-only" onclick="HubThroughput.openImportModal()">📂 Nhập Excel OM</button>
+              <button type="button" class="sm warning tp-admin-only" onclick="HubThroughput.triggerBotScrape('RUN_NOW')">🤖 Cào tháng này</button>
+              <button type="button" class="sm tp-admin-only" onclick="HubThroughput.triggerBotScrape('BACKFILL_YEAR')" title="Yêu cầu Bot CSKH cào lần lượt từ Tháng 01 đến Tháng hiện tại của năm đang chọn">📅 Cào bù cả năm</button>
+            </div>
+          </div>
+
+          <div id="tpAlertBanner" class="tp-alert-banner sev-ok">
+            <div class="tp-ab-icon" id="tpAlertIcon">✅</div>
+            <div class="tp-ab-body">
+              <b id="tpAlertTitle">Đang tải dữ liệu Sản lượng Thông qua Cảng Tân Vũ...</b>
+              <div id="tpAlertDesc">Hệ thống đối chiếu thực hiện tháng, tiến độ ngày và kế hoạch năm từ Supabase Chính.</div>
+            </div>
+            <button type="button" class="sm" onclick="HubThroughput.openSummaryModal()">📋 Xem bảng Tổng kết phóng to</button>
+          </div>
+
+          <div class="tp-kpi-row">
+            <div class="tp-kpi-card" style="--ac:#0284c7;">
+              <div class="tp-klbl"><span id="tpKpi1Lbl">Sản lượng Tháng đang chọn</span><span class="tp-kbadge" id="tpKpi1Badge">—</span></div>
+              <div class="tp-kval" id="tpKpi1Val">—</div>
+              <div class="tp-ksub" id="tpKpi1Sub">Chiếc: — · Tấn: —</div>
+              <div class="tp-kfoot" id="tpKpi1Foot">So tháng trước: —</div>
+            </div>
+            <div class="tp-kpi-card" style="--ac:#10b981;">
+              <div class="tp-klbl"><span>Cộng dồn cả năm (YTD)</span><span class="tp-kbadge" id="tpKpi2Badge">0 tháng</span></div>
+              <div class="tp-kval" id="tpKpi2Val">—</div>
+              <div class="tp-ksub" id="tpKpi2Sub">Chiếc: — · Tấn: —</div>
+              <div class="tp-kfoot" id="tpKpi2Foot">Bình quân/tháng: —</div>
+            </div>
+            <div class="tp-kpi-card" id="tpKpiMonthCard" style="--ac:#f59e0b;">
+              <div class="tp-klbl"><span>Cảnh báo &amp; Kế hoạch Tháng</span><span class="tp-kbadge" id="tpKpi3Badge">—</span></div>
+              <div class="tp-kval" id="tpKpi3Val">—</div>
+              <div class="tp-prog"><div class="tp-prog-fill" id="tpKpi3Bar" style="width:0%;"></div></div>
+              <div class="tp-kfoot" id="tpKpi3Foot">KH tháng: — · Ngưỡng cảnh báo: 90% / 80%</div>
+            </div>
+            <div class="tp-kpi-card" id="tpKpiYearCard" style="--ac:#7c3aed;">
+              <div class="tp-klbl"><span>Kế hoạch Sản lượng Năm</span><span class="tp-kbadge" id="tpKpi4Badge">—</span></div>
+              <div class="tp-kval" id="tpKpi4Val">—</div>
+              <div class="tp-prog"><div class="tp-prog-fill" id="tpKpi4Bar" style="width:0%;background:#7c3aed;"></div></div>
+              <div class="tp-kfoot" id="tpKpi4Foot">KH năm: — · Dự báo về đích: —</div>
+            </div>
+          </div>
+
+          <div class="card tp-card">
+            <div class="card-head">
+              <h3>📋 Bảng Tổng kết Sản lượng Container Thông qua Cảng (Chuẩn PL-TOS)</h3>
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                <span class="badge" id="tpTablePeriodBadge">—</span>
+                <button type="button" class="sm active" id="tpTblModeMonth" onclick="HubThroughput.setTableMode('MONTH')">Tháng đang chọn</button>
+                <button type="button" class="sm" id="tpTblModeYtd" onclick="HubThroughput.setTableMode('YTD')">Cộng dồn cả năm</button>
+                <button type="button" class="sm primary" onclick="HubThroughput.openSummaryModal()">🔍 Phóng to</button>
+              </div>
+            </div>
+            <div class="tp-table-scroll" id="tpMainSummaryTableHost"></div>
+          </div>
+
+          <div class="tp-chart-grid">
+            <div class="card tp-card">
+              <div class="card-head">
+                <h3>🎯 Biểu đồ Đạt Kế hoạch Tháng &amp; Cộng dồn Kế hoạch Năm</h3>
+                <span class="badge purple" id="tpChartPlanBadge">T1 → T12</span>
+              </div>
+              <div class="tp-chart-box"><canvas id="tpChartPlan"></canvas></div>
+            </div>
+            <div class="card tp-card">
+              <div class="card-head">
+                <h3>🚢 So sánh Nhập khẩu · Xuất khẩu · Nội địa theo Tháng</h3>
+                <span class="badge" id="tpChartDirBadge">TEUs</span>
+              </div>
+              <div class="tp-chart-box"><canvas id="tpChartDir"></canvas></div>
+            </div>
+            <div class="card tp-card">
+              <div class="card-head">
+                <h3>🏗️ Vào Kho bãi vs Đi thẳng (Xuất giao thẳng) theo Tháng</h3>
+                <span class="badge ok" id="tpChartModeBadge">% Đi thẳng</span>
+              </div>
+              <div class="tp-chart-box"><canvas id="tpChartMode"></canvas></div>
+            </div>
+            <div class="card tp-card">
+              <div class="card-head">
+                <h3>📦 Cơ cấu Loại &amp; Cỡ Container (20' · 40' · 45' · Hàng/Rỗng)</h3>
+                <span class="badge" id="tpChartSizeBadge">Chiếc</span>
+              </div>
+              <div class="tp-chart-box"><canvas id="tpChartSize"></canvas></div>
+            </div>
+          </div>
+
+          <div class="tp-rank-grid">
+            <div class="card tp-card">
+              <div class="card-head">
+                <h3>⚓ Top Tàu Sản lượng cao nhất (<span id="tpTopVslScopeLbl">Tháng</span>)</h3>
+                <div style="display:flex;gap:5px;align-items:center;">
+                  <input id="tpVslSearch" class="tp-search" placeholder="🔍 Lọc tên tàu..." oninput="HubThroughput.renderRankTables()" />
+                  <span class="badge" id="tpVslCountBadge">0 tàu</span>
+                </div>
+              </div>
+              <div class="tp-chart-box tp-chart-sm"><canvas id="tpChartTopVessels"></canvas></div>
+              <div class="tp-rank-scroll" id="tpTopVesselsTableHost"></div>
+            </div>
+
+            <div class="card tp-card">
+              <div class="card-head">
+                <h3>🏢 Top Hãng tàu (Chủ KT) Sản lượng cao nhất (<span id="tpTopLineScopeLbl">Tháng</span>)</h3>
+                <div style="display:flex;gap:5px;align-items:center;">
+                  <input id="tpLineSearch" class="tp-search" placeholder="🔍 Lọc hãng tàu..." oninput="HubThroughput.renderRankTables()" />
+                  <span class="badge" id="tpLineCountBadge">0 hãng</span>
+                </div>
+              </div>
+              <div class="tp-chart-box tp-chart-sm"><canvas id="tpChartTopLines"></canvas></div>
+              <div class="tp-rank-scroll" id="tpTopLinesTableHost"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: BẢNG CHI TIẾT SẢN LƯỢNG THÔNG QUA CHUẨN PL-TOS ==================== -->
+<div id="tvTpDetailModal" class="modal-bg" onclick="if(event.target===this) HubThroughput.closeModal('tvTpDetailModal')">
+  <div class="modal-box" style="width:min(1340px,97vw);max-height:92vh;display:flex;flex-direction:column;">
+    <div class="modal-head">
+      <b id="tvTpModalTitle">📊 Bảng Tổng kết Sản lượng Container Thông qua · Cảng Tân Vũ</b>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <select id="tvTpModalMonthSel" class="tp-sel" onchange="HubThroughput.renderModalTable()"></select>
+        <button type="button" class="sm primary" onclick="HubThroughput.closeModal('tvTpDetailModal'); HubUI.switchTab('tanvu-throughput')">📈 Mở màn hình Phân tích đầy đủ →</button>
+        <button type="button" class="sm ghost" onclick="HubThroughput.closeModal('tvTpDetailModal')">✕ Đóng</button>
+      </div>
+    </div>
+    <div class="modal-body" style="overflow:auto;padding:12px;">
+      <div id="tvTpModalAlert" class="tp-alert-banner sev-ok" style="margin-bottom:10px;"></div>
+      <div class="tp-table-scroll" id="tvTpModalTableHost"></div>
+      <div id="tvTpModalTopMini" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: CÀI ĐẶT KẾ HOẠCH NĂM / 12 THÁNG & NGƯỠNG CẢNH BÁO ==================== -->
+<div id="tvTpTargetModal" class="modal-bg" onclick="if(event.target===this) HubThroughput.closeModal('tvTpTargetModal')">
+  <div class="modal-box" style="width:min(760px,95vw);max-height:90vh;display:flex;flex-direction:column;">
+    <div class="modal-head">
+      <b>⚙️ Cài đặt Kế hoạch Sản lượng Năm / Tháng &amp; Ngưỡng Cảnh báo</b>
+      <button type="button" class="sm ghost" onclick="HubThroughput.closeModal('tvTpTargetModal')">✕</button>
+    </div>
+    <div class="modal-body" style="overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px;">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">
+        <div class="field"><label>Năm kế hoạch</label><input id="tpCfgYear" type="number" min="2020" max="2045" /></div>
+        <div class="field"><label>Kế hoạch Năm (TEUs)</label><input id="tpCfgAnnTeus" type="number" step="100" /></div>
+        <div class="field"><label>KH Năm (Chiếc - tùy chọn)</label><input id="tpCfgAnnBoxes" type="number" step="100" /></div>
+        <div class="field"><label>KH Năm (Tấn - tùy chọn)</label><input id="tpCfgAnnTons" type="number" step="1000" /></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;">
+        <div class="field"><label>🟡 Ngưỡng Cảnh báo Vàng (% tiến độ)</label><input id="tpCfgWarnPct" type="number" min="50" max="100" value="90" /></div>
+        <div class="field"><label>🔴 Ngưỡng Báo động Đỏ (% tiến độ)</label><input id="tpCfgCritPct" type="number" min="30" max="99" value="80" /></div>
+        <button type="button" class="sm primary" onclick="HubThroughput.autoSplitMonthlyPlan()">➗ Chia đều 12 tháng</button>
+      </div>
+      <div>
+        <div style="font-size:11.5px;font-weight:700;margin-bottom:6px;">Kế hoạch riêng từng tháng (TEUs):</div>
+        <div id="tpCfgMonthsGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px;"></div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--line);padding-top:10px;">
+        <button type="button" class="sm ghost" onclick="HubThroughput.closeModal('tvTpTargetModal')">Hủy</button>
+        <button type="button" class="sm primary" onclick="HubThroughput.saveTargets()">💾 Lưu Kế hoạch &amp; Cảnh báo</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: NHẬP EXCEL PL-TOS THỦ CÔNG (TỔNG KẾT + CHI TIẾT) ==================== -->
+<div id="tvTpImportModal" class="modal-bg" onclick="if(event.target===this) HubThroughput.closeModal('tvTpImportModal')">
+  <div class="modal-box" style="width:min(640px,95vw);">
+    <div class="modal-head">
+      <b>📂 Nhập Excel Sản lượng từ PL-TOS OM (Tổng kết &amp; Chi tiết)</b>
+      <button type="button" class="sm ghost" onclick="HubThroughput.closeModal('tvTpImportModal')">✕</button>
+    </div>
+    <div class="modal-body" style="padding:14px;display:flex;flex-direction:column;gap:10px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="field"><label>Tháng dữ liệu (YYYY-MM)</label><input id="tpImpYm" type="month" /></div>
+        <div class="field"><label>Trạng thái kỳ</label>
+          <select id="tpImpFinal"><option value="0">Đang lũy kế trong tháng</option><option value="1">Đã chốt sổ chính thức</option></select>
+        </div>
+      </div>
+      <div class="field"><label>1. File Excel tab [Tổng kết] (bảng 5 dòng × 19 cột)</label><input id="tpImpSummaryFile" type="file" accept=".xlsx,.xls,.csv" /></div>
+      <div class="field"><label>2. File Excel tab [Chi tiết] (để tách 20/40/45, Top Tàu &amp; Top Hãng tàu)</label><input id="tpImpDetailFile" type="file" accept=".xlsx,.xls,.csv" /></div>
+      <div id="tpImpStatus" style="font-size:11.5px;color:var(--muted);min-height:20px;">Chọn 1 hoặc cả 2 file Excel xuất từ mục OM → Báo cáo tàu → Sản lượng container thông qua cảng.</div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--line);padding-top:10px;">
+        <button type="button" class="sm ghost" onclick="HubThroughput.closeModal('tvTpImportModal')">Đóng</button>
+        <button type="button" class="sm primary" id="tpImpSubmitBtn" onclick="HubThroughput.handleManualImport()">⬆️ Phân tích &amp; Lưu lên Cloud</button>
+      </div>
     </div>
   </div>
 </div>
@@ -13209,6 +13455,7 @@ Hành động này không thể hoàn tác.`)) return;
   const TAB_TITLES = {
     overview:     '🧭 Trung tâm Điều hành',
     'master-kpi': '📈 Master KPI Tổng hợp · Tân Vũ (B1–B5) & Hệ thống',
+    'tanvu-throughput': '📊 Sản lượng Container Thông qua · Chi nhánh Cảng Tân Vũ',
     'app-berth':  '🚢 Lịch tàu & Cầu bến',
     'app-export': '📦 Điều độ Hàng Container Xuất',
     'app-yard':   '🧱 Giám sát Bãi 2D/3D',
@@ -13402,6 +13649,7 @@ Hành động này không thể hoàn tác.`)) return;
       else if (safeTab === 'bots') BotHub.refreshAll(false);
       else if (safeTab === 'admin') { if (window.HubStorageHealth) HubStorageHealth.refresh(false); }
       else if (safeTab === 'master-kpi') { if (window.HubMasterKpi) HubMasterKpi.ensureLoaded(false); }
+      else if (safeTab === 'tanvu-throughput') { if (window.HubThroughput) HubThroughput.ensureLoaded(false); }
       else if (safeTab === 'overview') { BotHub.refreshAll(false); if (window.HubKpiDashboard) { const fromExport = (prevTab === 'app-export'); if (fromExport && window.VesselOpsGateway?.invalidateCache) window.VesselOpsGateway.invalidateCache(); HubKpiDashboard.refresh(fromExport); setTimeout(() => HubKpiDashboard.scheduleMarqueeSync(), 120); } }
       if (window.HubSubNav && typeof window.HubSubNav.notifyFrameVisibility === 'function') {
         window.HubSubNav.notifyFrameVisibility(safeTab);
@@ -26971,6 +27219,1128 @@ body.app-fullscreen-mode #hubGreetBanner { display: none !important; }
       }
     } catch (_) {}
   }, 15000);
+})();
+</script>
+
+
+<!-- ==================== HUB v13.65 · SẢN LƯỢNG CONTAINER THÔNG QUA CẢNG TÂN VŨ (CSS + ENGINE) ==================== -->
+<style id="v1365-tanvu-throughput-css">
+.tp-wrap { display:flex; flex-direction:column; gap:12px; padding:12px 14px 24px; }
+.tp-toolbar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 14px; }
+.tp-title-grp h2 { margin:0; font-size:16px; font-weight:800; color:var(--text); }
+.tp-subtitle { font-size:11px; color:var(--muted); }
+.tp-tb-right { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.tp-sel { height:29px; padding:0 8px; border-radius:7px; border:1px solid var(--line); background:var(--bg); color:var(--text); font-size:11.5px; font-weight:600; }
+.tp-unit-seg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--bg); }
+.tp-u-btn { border:none; background:transparent; color:var(--muted); padding:4px 9px; font-size:11px; font-weight:700; cursor:pointer; }
+.tp-u-btn.active { background:#0284c7; color:#fff; }
+body.role-viewer .tp-admin-only { display:none !important; }
+.tp-alert-banner { display:flex; align-items:center; gap:12px; padding:10px 14px; border-radius:11px; border:1px solid rgba(16,185,129,0.4); background:rgba(16,185,129,0.10); }
+.tp-alert-banner.sev-warn { border-color:rgba(245,158,11,0.55); background:rgba(245,158,11,0.13); }
+.tp-alert-banner.sev-red  { border-color:rgba(239,68,68,0.58); background:rgba(239,68,68,0.14); }
+.tp-ab-icon { font-size:20px; line-height:1; }
+.tp-ab-body { flex:1; min-width:0; }
+.tp-ab-body b { font-size:12.5px; display:block; color:var(--text); }
+.tp-ab-body div { font-size:11.2px; color:var(--muted); margin-top:2px; }
+.tp-kpi-row { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px; }
+@media (max-width:1100px) { .tp-kpi-row { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+@media (max-width:600px)  { .tp-kpi-row { grid-template-columns:1fr; } }
+.tp-kpi-card { background:var(--card); border:1px solid var(--line); border-top:3px solid var(--ac, #0284c7); border-radius:12px; padding:11px 13px; display:flex; flex-direction:column; gap:5px; }
+.tp-kpi-card.sev-warn { border-top-color:#f59e0b; box-shadow:0 0 0 1px rgba(245,158,11,0.35); }
+.tp-kpi-card.sev-red  { border-top-color:#ef4444; box-shadow:0 0 0 1px rgba(239,68,68,0.4); }
+.tp-klbl { display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:11.2px; font-weight:700; color:var(--muted); }
+.tp-kbadge { padding:2px 7px; border-radius:99px; font-size:10px; font-weight:800; background:rgba(2,132,199,0.14); color:#0284c7; }
+.tp-kbadge.ok { background:rgba(16,185,129,0.16); color:#059669; }
+.tp-kbadge.warn { background:rgba(245,158,11,0.18); color:#d97706; }
+.tp-kbadge.red { background:rgba(239,68,68,0.18); color:#dc2626; }
+.tp-kval { font-size:21px; font-weight:900; font-family:var(--mono, ui-monospace, monospace); color:var(--text); }
+.tp-ksub { font-size:11.2px; color:var(--text); opacity:0.88; }
+.tp-kfoot { font-size:10.8px; color:var(--muted); }
+.tp-prog { height:7px; border-radius:99px; background:rgba(148,163,184,0.22); overflow:hidden; margin:2px 0; }
+.tp-prog-fill { height:100%; border-radius:99px; background:#10b981; transition:width .3s ease; }
+.tp-card { padding:10px 12px; }
+.tp-table-scroll { width:100%; overflow-x:auto; border-radius:8px; border:1px solid var(--line); }
+.tp-pltos-tbl { width:100%; border-collapse:collapse; font-size:11.2px; font-variant-numeric:tabular-nums; min-width:1080px; }
+.tp-pltos-tbl th, .tp-pltos-tbl td { border:1px solid rgba(148,163,184,0.34); padding:5px 6px; text-align:right; white-space:nowrap; }
+.tp-pltos-tbl th { text-align:center; font-weight:800; background:rgba(148,163,184,0.15); color:var(--text); }
+.tp-pltos-tbl th.th-xuatnhap { background:linear-gradient(180deg,#fed7aa,#fb923c); color:#1e293b; }
+.tp-pltos-tbl th.th-kb { background:rgba(2,132,199,0.16); }
+.tp-pltos-tbl th.th-dt { background:rgba(16,185,129,0.16); }
+.tp-pltos-tbl th.th-tot { background:rgba(124,58,237,0.16); }
+.tp-pltos-tbl td.td-no { text-align:center; font-weight:700; width:34px; background:rgba(148,163,184,0.10); }
+.tp-pltos-tbl td.td-lbl { text-align:left; font-weight:700; min-width:110px; background:rgba(148,163,184,0.08); }
+.tp-pltos-tbl tr.tr-total td { color:#dc2626 !important; font-weight:900 !important; background:rgba(239,68,68,0.08) !important; }
+:root[data-theme="dark"] .tp-pltos-tbl tr.tr-total td { color:#f87171 !important; background:rgba(239,68,68,0.16) !important; }
+.tp-chart-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
+.tp-rank-grid  { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
+@media (max-width:1050px) { .tp-chart-grid, .tp-rank-grid { grid-template-columns:1fr; } }
+.tp-chart-box { position:relative; height:270px; width:100%; }
+.tp-chart-box.tp-chart-sm { height:235px; margin-bottom:10px; }
+.tp-search { height:26px; padding:0 8px; border-radius:6px; border:1px solid var(--line); background:var(--bg); color:var(--text); font-size:11px; width:155px; }
+.tp-rank-scroll { max-height:310px; overflow:auto; border:1px solid var(--line); border-radius:8px; }
+.tp-rank-tbl { width:100%; border-collapse:collapse; font-size:11px; font-variant-numeric:tabular-nums; }
+.tp-rank-tbl th, .tp-rank-tbl td { border-bottom:1px solid var(--line); padding:5px 7px; text-align:right; white-space:nowrap; }
+.tp-rank-tbl th { position:sticky; top:0; background:var(--card); font-weight:800; color:var(--muted); text-align:right; z-index:1; }
+.tp-rank-tbl th:nth-child(1), .tp-rank-tbl td:nth-child(1) { text-align:center; width:30px; }
+.tp-rank-tbl th:nth-child(2), .tp-rank-tbl td:nth-child(2) { text-align:left; font-weight:700; color:var(--text); }
+.tp-bar-mini { display:inline-block; height:6px; border-radius:99px; background:#0284c7; vertical-align:middle; margin-right:5px; }
+</style>
+
+<script id="v1365-tanvu-throughput-js">
+(function () {
+  'use strict';
+  if (window.HubThroughput) return;
+
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtI = n => Math.round(Number(n) || 0).toLocaleString('en-US');
+  const fmt1 = n => (Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 1 });
+  const fmt3 = n => (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 3 });
+
+  const NUM_KEYS = [
+    'kb_de_20h','kb_de_20r','kb_de_40h','kb_de_40r',
+    'kb_ct_20h','kb_ct_20r','kb_ct_40h','kb_ct_40r',
+    'dt_de_20h','dt_de_20r','dt_de_40h','dt_de_40r',
+    'dt_ct_20h','dt_ct_20r','dt_ct_40h','dt_ct_40r',
+    'boxes','teus','tons'
+  ];
+
+  function getVnNow() {
+    const d = new Date(Date.now() + 7 * 3600000);
+    return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() };
+  }
+
+  function normRowLabel(lbl) {
+    return String(lbl || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toUpperCase().trim();
+  }
+
+  function emptyRow(no, label) {
+    const r = { no, label };
+    NUM_KEYS.forEach(k => { r[k] = 0; });
+    return r;
+  }
+
+  function sumMonthlyRows(records) {
+    const buckets = [emptyRow(1, 'Khác'), emptyRow(2, 'NHẬP KHẨU'), emptyRow(3, 'XUẤT KHẨU'), emptyRow(4, 'NỘI ĐỊA')];
+    const total = emptyRow(5, 'TỔNG CỘNG');
+    for (const rec of (records || [])) {
+      const rows = Array.isArray(rec.rows_json) ? rec.rows_json : [];
+      for (const r of rows) {
+        const nl = normRowLabel(r.label);
+        if (nl.includes('TONG CONG')) continue;
+        const tgt = nl.includes('NHAP KHAU') ? buckets[1]
+          : nl.includes('XUAT KHAU') ? buckets[2]
+          : nl.includes('NOI DIA') ? buckets[3]
+          : buckets[0];
+        NUM_KEYS.forEach(k => {
+          const v = Number(r[k]) || 0;
+          tgt[k] += v;
+          total[k] += v;
+        });
+      }
+    }
+    return [...buckets, total];
+  }
+
+  function rowBoxesOf(row, prefix) {
+    if (!row) return 0;
+    return (Number(row[prefix + '_20h']) || 0) + (Number(row[prefix + '_20r']) || 0)
+         + (Number(row[prefix + '_40h']) || 0) + (Number(row[prefix + '_40r']) || 0);
+  }
+  function rowTeusOf(row, prefix) {
+    if (!row) return 0;
+    return (Number(row[prefix + '_20h']) || 0) + (Number(row[prefix + '_20r']) || 0)
+         + ((Number(row[prefix + '_40h']) || 0) + (Number(row[prefix + '_40r']) || 0)) * 2;
+  }
+
+  function extractDirMetrics(rec, unit) {
+    const rows = Array.isArray(rec?.rows_json) ? rec.rows_json : [];
+    const pick = key => {
+      const r = rows.find(x => normRowLabel(x.label).includes(key));
+      if (!r) return 0;
+      return unit === 'boxes' ? (Number(r.boxes) || 0) : unit === 'tons' ? (Number(r.tons) || 0) : (Number(r.teus) || 0);
+    };
+    return { imp: pick('NHAP KHAU'), exp: pick('XUAT KHAU'), dom: pick('NOI DIA') };
+  }
+
+  function extractModeMetrics(rec, unit) {
+    const rows = Array.isArray(rec?.rows_json) ? rec.rows_json : [];
+    const tot = rows.find(x => normRowLabel(x.label).includes('TONG CONG'));
+    if (!tot) return { kb: 0, dt: 0, kb_de: 0, kb_ct: 0, dt_de: 0, dt_ct: 0 };
+    const fn = unit === 'boxes' ? rowBoxesOf : rowTeusOf;
+    const kb_de = fn(tot, 'kb_de'), kb_ct = fn(tot, 'kb_ct');
+    const dt_de = fn(tot, 'dt_de'), dt_ct = fn(tot, 'dt_ct');
+    return { kb: kb_de + kb_ct, dt: dt_de + dt_ct, kb_de, kb_ct, dt_de, dt_ct };
+  }
+
+  function extractSizeMetrics(rec) {
+    const sb = (rec && rec.size_breakdown && typeof rec.size_breakdown === 'object') ? rec.size_breakdown : {};
+    const rows = Array.isArray(rec?.rows_json) ? rec.rows_json : [];
+    const tot = rows.find(x => normRowLabel(x.label).includes('TONG CONG'));
+    const c20h = sb.c20h != null ? Number(sb.c20h) : (tot ? (Number(tot.kb_de_20h)||0)+(Number(tot.kb_ct_20h)||0)+(Number(tot.dt_de_20h)||0)+(Number(tot.dt_ct_20h)||0) : 0);
+    const c20r = sb.c20r != null ? Number(sb.c20r) : (tot ? (Number(tot.kb_de_20r)||0)+(Number(tot.kb_ct_20r)||0)+(Number(tot.dt_de_20r)||0)+(Number(tot.dt_ct_20r)||0) : 0);
+    const c40h = sb.c40h != null ? Number(sb.c40h) : (tot ? (Number(tot.kb_de_40h)||0)+(Number(tot.kb_ct_40h)||0)+(Number(tot.dt_de_40h)||0)+(Number(tot.dt_ct_40h)||0) : 0);
+    const c40r = sb.c40r != null ? Number(sb.c40r) : (tot ? (Number(tot.kb_de_40r)||0)+(Number(tot.kb_ct_40r)||0)+(Number(tot.dt_de_40r)||0)+(Number(tot.dt_ct_40r)||0) : 0);
+    const sz45 = Number(sb.sz45 || ((Number(sb.sz45f) || 0) + (Number(sb.sz45e) || 0)));
+    const sz40h = Math.max(0, sb.sz40f != null ? Number(sb.sz40f) : (c40h - (Number(sb.sz45f) || 0)));
+    const sz40r = Math.max(0, sb.sz40e != null ? Number(sb.sz40e) : (c40r - (Number(sb.sz45e) || 0)));
+    return { c20h, c20r, sz40h, sz40r, sz45 };
+  }
+
+  function mergeRankings(records, field, keyName) {
+    const map = new Map();
+    for (const rec of (records || [])) {
+      const list = Array.isArray(rec[field]) ? rec[field] : [];
+      for (const item of list) {
+        const k = String(item[keyName] || '').trim().toUpperCase();
+        if (!k) continue;
+        let cur = map.get(k);
+        if (!cur) {
+          cur = { name: k, calls: 0, boxes: 0, teus: 0, tons: 0, imp_teus: 0, exp_teus: 0, dom_teus: 0, sz20: 0, sz40: 0, sz45: 0 };
+          map.set(k, cur);
+        }
+        cur.calls += Number(item.calls || 0);
+        cur.boxes += Number(item.boxes || 0);
+        cur.teus += Number(item.teus || 0);
+        cur.tons += Number(item.tons || 0);
+        cur.imp_teus += Number(item.imp_teus || 0);
+        cur.exp_teus += Number(item.exp_teus || 0);
+        cur.dom_teus += Number(item.dom_teus || 0);
+        cur.sz20 += Number(item.sz20 || 0);
+        cur.sz40 += Number(item.sz40 || 0);
+        cur.sz45 += Number(item.sz45 || 0);
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => b.teus - a.teus);
+  }
+
+  function renderPltosTableHtml(rows) {
+    const list = (Array.isArray(rows) && rows.length) ? rows : [emptyRow(1, 'Khác'), emptyRow(2, 'NHẬP KHẨU'), emptyRow(3, 'XUẤT KHẨU'), emptyRow(4, 'NỘI ĐỊA'), emptyRow(5, 'TỔNG CỘNG')];
+    const body = list.map((r, i) => {
+      const isTot = normRowLabel(r.label).includes('TONG CONG');
+      const cell = k => {
+        const v = Number(r[k]) || 0;
+        return v === 0 && !isTot ? '' : fmtI(v);
+      };
+      return `<tr class="${isTot ? 'tr-total' : ''}">
+        <td class="td-no">${r.no || (i + 1)}</td>
+        <td class="td-lbl">${esc(r.label === 'Khác' ? '' : r.label)}</td>
+        <td>${cell('kb_de_20h')}</td><td>${cell('kb_de_20r')}</td><td>${cell('kb_de_40h')}</td><td>${cell('kb_de_40r')}</td>
+        <td>${cell('kb_ct_20h')}</td><td>${cell('kb_ct_20r')}</td><td>${cell('kb_ct_40h')}</td><td>${cell('kb_ct_40r')}</td>
+        <td>${cell('dt_de_20h')}</td><td>${cell('dt_de_20r')}</td><td>${cell('dt_de_40h')}</td><td>${cell('dt_de_40r')}</td>
+        <td>${cell('dt_ct_20h')}</td><td>${cell('dt_ct_20r')}</td><td>${cell('dt_ct_40h')}</td><td>${cell('dt_ct_40r')}</td>
+        <td><b>${fmtI(r.boxes)}</b></td><td><b>${fmt1(r.teus)}</b></td><td><b>${fmt3(r.tons)}</b></td>
+      </tr>`;
+    }).join('');
+    return `<table class="tp-pltos-tbl">
+      <thead>
+        <tr>
+          <th rowspan="3">No.</th>
+          <th rowspan="3" class="th-xuatnhap">XUẤT NHẬP</th>
+          <th colspan="8" class="th-kb">VÀO KHO BÃI</th>
+          <th colspan="8" class="th-dt">ĐI THẲNG</th>
+          <th colspan="3" class="th-tot">TỔNG CỘNG</th>
+        </tr>
+        <tr>
+          <th colspan="4" class="th-kb">ĐẾ</th><th colspan="4" class="th-kb">CẦN TÀU</th>
+          <th colspan="4" class="th-dt">ĐẾ</th><th colspan="4" class="th-dt">CẦN TÀU</th>
+          <th rowspan="2" class="th-tot">Chiếc</th><th rowspan="2" class="th-tot">Teus</th><th rowspan="2" class="th-tot">Tấn</th>
+        </tr>
+        <tr>
+          <th>20H</th><th>20R</th><th>40H</th><th>40R</th>
+          <th>20H</th><th>20R</th><th>40H</th><th>40R</th>
+          <th>20H</th><th>20R</th><th>40H</th><th>40R</th>
+          <th>20H</th><th>20R</th><th>40H</th><th>40R</th>
+        </tr>
+      </thead>
+      <tbody>${body}</tbody>
+    </table>`;
+  }
+
+  const state = {
+    year: getVnNow().year,
+    month: String(getVnNow().month),
+    unit: 'teus',
+    tableMode: 'MONTH',
+    records: [],
+    target: null,
+    loadedYear: null,
+    charts: {}
+  };
+
+  function getTargetForYear() {
+    const t = state.target || {};
+    const annTeus = Number(t.annual_plan_teus || 1100000);
+    const mp = (t.monthly_plans && typeof t.monthly_plans === 'object') ? t.monthly_plans : {};
+    const monthly = {};
+    for (let m = 1; m <= 12; m++) {
+      monthly[m] = Number(mp[String(m)] || mp[m] || Math.round(annTeus / 12));
+    }
+    return {
+      annual_plan_teus: annTeus,
+      annual_plan_boxes: Number(t.annual_plan_boxes || 0),
+      annual_plan_tons: Number(t.annual_plan_tons || 0),
+      monthly,
+      warn_pct: Number(t.warn_pct || 90),
+      crit_pct: Number(t.crit_pct || 80)
+    };
+  }
+
+  function evalMonthAlert(rec, monthNum, yearNum, tgt) {
+    const vn = getVnNow();
+    const plan = tgt.monthly[monthNum] || Math.round(tgt.annual_plan_teus / 12);
+    const actual = Number(rec?.total_teus || 0);
+    const pctPlan = plan > 0 ? (actual / plan) * 100 : 0;
+
+    let elapsedRatio = 1;
+    let daysLeft = 0;
+    if (yearNum === vn.year && monthNum === vn.month) {
+      const daysInMo = new Date(Date.UTC(yearNum, monthNum, 0)).getUTCDate();
+      elapsedRatio = Math.max(1, vn.day) / daysInMo;
+      daysLeft = Math.max(0, daysInMo - vn.day);
+    }
+    const expectedNow = plan * elapsedRatio;
+    const pacingPct = expectedNow > 0 ? (actual / expectedNow) * 100 : 0;
+
+    let sev = 'ok', label = 'ĐẠT NHỊP', icon = '✅';
+    if (!rec) {
+      sev = 'warn'; label = 'CHƯA CÓ DL'; icon = '⏳';
+    } else if (pacingPct < tgt.crit_pct) {
+      sev = 'red'; label = 'CHẬM KẾ HOẠCH'; icon = '🚨';
+    } else if (pacingPct < tgt.warn_pct) {
+      sev = 'warn'; label = 'CẢNH BÁO CHẬM'; icon = '⚠️';
+    }
+    const remain = Math.max(0, plan - actual);
+    const needPerDay = daysLeft > 0 ? remain / daysLeft : remain;
+    return { plan, actual, pctPlan, expectedNow, pacingPct, sev, label, icon, remain, daysLeft, needPerDay };
+  }
+
+  function getChartColors() {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    return {
+      txt: isDark ? '#e2e8f0' : '#1e293b',
+      grid: isDark ? 'rgba(148,163,184,0.16)' : 'rgba(15,23,42,0.09)'
+    };
+  }
+
+  function mountChart(key, canvasId, cfg) {
+    if (typeof window.Chart === 'undefined') return;
+    const cv = document.getElementById(canvasId);
+    if (!cv) return;
+    if (state.charts[key]) { try { state.charts[key].destroy(); } catch (_) {} }
+    state.charts[key] = new window.Chart(cv.getContext('2d'), cfg);
+  }
+
+  function initYearSelector() {
+    const sel = document.getElementById('tpYearSel');
+    if (!sel || sel.options.length > 0) return;
+    const curY = getVnNow().year;
+    for (let y = curY + 1; y >= curY - 3; y--) {
+      const o = document.createElement('option');
+      o.value = String(y);
+      o.textContent = `Năm ${y}`;
+      if (y === curY) o.selected = true;
+      sel.appendChild(o);
+    }
+    const ms = document.getElementById('tpMonthSel');
+    if (ms) ms.value = String(getVnNow().month);
+  }
+
+  const HubThroughput = {
+    async ensureLoaded(force = false) {
+      initYearSelector();
+      if (!force && state.loadedYear === state.year && state.records.length >= 0) {
+        this.renderAll();
+        return;
+      }
+      await this.loadYear(force);
+    },
+
+    async loadYear(force = false) {
+      initYearSelector();
+      const ySel = document.getElementById('tpYearSel');
+      if (ySel && ySel.value) state.year = parseInt(ySel.value, 10) || getVnNow().year;
+      if (typeof sbVessel === 'undefined') return;
+      try {
+        const [rRecs, rTgt] = await Promise.all([
+          sbVessel.from('tanvu_throughput_monthly').select('*').eq('year_num', state.year).order('month_num', { ascending: true }),
+          sbVessel.from('tanvu_throughput_targets').select('*').eq('year_num', state.year).maybeSingle()
+        ]);
+        if (!rRecs.error) state.records = Array.isArray(rRecs.data) ? rRecs.data : [];
+        if (!rTgt.error) state.target = rTgt.data || null;
+        state.loadedYear = state.year;
+        this.updateOverviewKpiCard();
+        this.renderAll();
+      } catch (e) {
+        console.warn('[HubThroughput] loadYear:', e.message);
+      }
+    },
+
+    onFilterChange() {
+      const ySel = document.getElementById('tpYearSel');
+      const mSel = document.getElementById('tpMonthSel');
+      const newY = parseInt(ySel?.value || state.year, 10);
+      state.month = mSel ? mSel.value : 'ALL';
+      if (newY !== state.year) {
+        state.year = newY;
+        this.loadYear(true);
+      } else {
+        this.renderAll();
+      }
+    },
+
+    setUnit(u, btn) {
+      state.unit = u;
+      document.querySelectorAll('.tp-u-btn').forEach(b => b.classList.toggle('active', b.dataset.unit === u));
+      this.renderAll();
+    },
+
+    setTableMode(mode) {
+      state.tableMode = mode;
+      const bM = document.getElementById('tpTblModeMonth');
+      const bY = document.getElementById('tpTblModeYtd');
+      if (bM) bM.classList.toggle('active', mode === 'MONTH');
+      if (bY) bY.classList.toggle('active', mode === 'YTD');
+      this.renderSummaryTable();
+    },
+
+    getActiveMonthNum() {
+      if (state.month !== 'ALL') return parseInt(state.month, 10) || getVnNow().month;
+      if (state.records.length) return state.records[state.records.length - 1].month_num;
+      return getVnNow().month;
+    },
+
+    getActiveRecord() {
+      const m = this.getActiveMonthNum();
+      return state.records.find(r => r.month_num === m) || null;
+    },
+
+    updateOverviewKpiCard() {
+      const vn = getVnNow();
+      const tgt = getTargetForYear();
+      const latestRec = state.records.find(r => r.month_num === vn.month) || state.records[state.records.length - 1] || null;
+      const mNum = latestRec ? latestRec.month_num : vn.month;
+      const al = evalMonthAlert(latestRec, mNum, state.year, tgt);
+      const ytdTeus = state.records.reduce((s, r) => s + (Number(r.total_teus) || 0), 0);
+      const pctYr = tgt.annual_plan_teus > 0 ? (ytdTeus / tgt.annual_plan_teus) * 100 : 0;
+
+      const elVal = document.getElementById('hkTpTeus');
+      const elMo  = document.getElementById('hkTpMonthBadge');
+      const elSub = document.getElementById('hkTpSub');
+      const elSev = document.getElementById('kpiSevThroughput');
+      const elCard = document.getElementById('kpiCardThroughput');
+      const elNavP = document.getElementById('navTpPlanPill');
+
+      if (elVal) elVal.textContent = latestRec ? `${fmtI(latestRec.total_teus)} TEU` : 'Chưa chốt';
+      if (elMo)  elMo.textContent = `T${String(mNum).padStart(2, '0')}/${state.year}`;
+      if (elSub) elSub.textContent = latestRec
+        ? `KH T${mNum}: ${al.pctPlan.toFixed(1)}% · Năm: ${fmtI(ytdTeus)} TEU (${pctYr.toFixed(1)}%)`
+        : `KH năm ${state.year}: ${fmtI(tgt.annual_plan_teus)} TEU · Chờ Bot 00H/12H`;
+      if (elSev) elSev.textContent = al.label;
+      if (elNavP) elNavP.textContent = latestRec ? `${al.pctPlan.toFixed(0)}%` : 'TEU';
+      if (elCard) {
+        elCard.classList.remove('kpi-sev-warn', 'kpi-sev-red');
+        if (al.sev === 'warn') elCard.classList.add('kpi-sev-warn');
+        else if (al.sev === 'red') elCard.classList.add('kpi-sev-red');
+      }
+    },
+
+    renderAll() {
+      this.renderKpisAndAlert();
+      this.renderSummaryTable();
+      this.renderCharts();
+      this.renderRankTables();
+    },
+
+    renderKpisAndAlert() {
+      const tgt = getTargetForYear();
+      const mNum = this.getActiveMonthNum();
+      const rec = this.getActiveRecord();
+      const prevRec = state.records.find(r => r.month_num === mNum - 1) || null;
+      const al = evalMonthAlert(rec, mNum, state.year, tgt);
+
+      const ytdBoxes = state.records.reduce((s, r) => s + (Number(r.total_boxes) || 0), 0);
+      const ytdTeus  = state.records.reduce((s, r) => s + (Number(r.total_teus) || 0), 0);
+      const ytdTons  = state.records.reduce((s, r) => s + (Number(r.total_tons) || 0), 0);
+      const nMo = state.records.length;
+      const pctYr = tgt.annual_plan_teus > 0 ? (ytdTeus / tgt.annual_plan_teus) * 100 : 0;
+      const vn = getVnNow();
+      const monthsElapsed = state.year === vn.year ? Math.max(1, vn.month - 1 + vn.day / 30) : Math.max(1, nMo);
+      const forecastYr = nMo > 0 ? (ytdTeus / monthsElapsed) * 12 : 0;
+
+      const metaEl = document.getElementById('tpSyncMeta');
+      if (metaEl && rec) {
+        const ts = rec.captured_at ? new Date(rec.captured_at).toLocaleString('vi-VN', { hour12: false }) : '—';
+        metaEl.textContent = `Cập nhật T${String(mNum).padStart(2, '0')}/${state.year} lúc ${ts} [${rec.captured_slot || 'MANUAL'}] · ${rec.detail_row_count ? fmtI(rec.detail_row_count) + ' dòng Chi tiết' : 'Bảng Tổng kết'} · Chốt tự động 00:00 & 12:00`;
+      }
+
+      const ban = document.getElementById('tpAlertBanner');
+      if (ban) {
+        ban.className = `tp-alert-banner sev-${al.sev}`;
+        document.getElementById('tpAlertIcon').textContent = al.icon;
+        document.getElementById('tpAlertTitle').textContent = rec
+          ? `${al.label} · Tháng ${String(mNum).padStart(2, '0')}/${state.year}: ${fmtI(al.actual)} / ${fmtI(al.plan)} TEU (${al.pctPlan.toFixed(1)}% KH tháng · Pacing ngày: ${al.pacingPct.toFixed(1)}%)`
+          : `Chưa có dữ liệu tháng ${String(mNum).padStart(2, '0')}/${state.year} — Bấm "🤖 Cào tháng này" hoặc "📂 Nhập Excel OM"`;
+        document.getElementById('tpAlertDesc').textContent = rec
+          ? (al.remain > 0
+              ? `Còn thiếu ${fmtI(al.remain)} TEU để đạt KH tháng${al.daysLeft > 0 ? ` (cần bình quân ${fmtI(al.needPerDay)} TEU/ngày trong ${al.daysLeft} ngày còn lại)` : ''}. Lũy kế năm ${state.year}: ${fmtI(ytdTeus)} / ${fmtI(tgt.annual_plan_teus)} TEU (${pctYr.toFixed(1)}%).`
+              : `🎉 Đã vượt kế hoạch tháng ${String(mNum).padStart(2, '0')}/${state.year} (+${fmtI(al.actual - al.plan)} TEU)! Lũy kế năm đạt ${pctYr.toFixed(1)}% kế hoạch.`)
+          : `Kế hoạch năm ${state.year}: ${fmtI(tgt.annual_plan_teus)} TEU · Ngưỡng cảnh báo: Vàng < ${tgt.warn_pct}% / Đỏ < ${tgt.crit_pct}%.`;
+      }
+
+      document.getElementById('tpKpi1Lbl').textContent = `Tháng ${String(mNum).padStart(2, '0')}/${state.year}`;
+      document.getElementById('tpKpi1Badge').textContent = rec ? (rec.is_final ? 'ĐÃ CHỐT' : (rec.captured_slot || 'LIVE')) : 'TRỐNG';
+      document.getElementById('tpKpi1Val').textContent = rec ? `${fmtI(rec.total_teus)} TEU` : '—';
+      document.getElementById('tpKpi1Sub').textContent = rec ? `Chiếc: ${fmtI(rec.total_boxes)} · Tấn: ${fmt1(rec.total_tons)}` : 'Chiếc: — · Tấn: —';
+      const momTxt = (rec && prevRec && prevRec.total_teus > 0)
+        ? (() => { const d = ((rec.total_teus - prevRec.total_teus) / prevRec.total_teus) * 100; return `So T${mNum - 1}: ${d >= 0 ? '▲ +' : '▼ '}${d.toFixed(1)}%`; })()
+        : `Kỳ: ${rec?.period_from ? `${rec.period_from.slice(0, 10)} → ${rec.period_to.slice(0, 10)}` : 'Chưa có kỳ trước'}`;
+      document.getElementById('tpKpi1Foot').textContent = momTxt;
+
+      document.getElementById('tpKpi2Badge').textContent = `${nMo}/12 tháng`;
+      document.getElementById('tpKpi2Val').textContent = `${fmtI(ytdTeus)} TEU`;
+      document.getElementById('tpKpi2Sub').textContent = `Chiếc: ${fmtI(ytdBoxes)} · Tấn: ${fmt1(ytdTons)}`;
+      document.getElementById('tpKpi2Foot').textContent = `Bình quân/tháng: ${nMo ? fmtI(ytdTeus / nMo) : 0} TEU`;
+
+      const mCard = document.getElementById('tpKpiMonthCard');
+      if (mCard) mCard.className = `tp-kpi-card sev-${al.sev}`;
+      const b3 = document.getElementById('tpKpi3Badge');
+      if (b3) { b3.className = `tp-kbadge ${al.sev}`; b3.textContent = al.label; }
+      document.getElementById('tpKpi3Val').textContent = `${al.pctPlan.toFixed(1)}%`;
+      const bar3 = document.getElementById('tpKpi3Bar');
+      if (bar3) {
+        bar3.style.width = `${Math.min(100, Math.max(0, al.pctPlan))}%`;
+        bar3.style.background = al.sev === 'red' ? '#ef4444' : (al.sev === 'warn' ? '#f59e0b' : '#10b981');
+      }
+      document.getElementById('tpKpi3Foot').textContent = `KH T${mNum}: ${fmtI(al.plan)} TEU · Cảnh báo <${tgt.warn_pct}% / <${tgt.crit_pct}%`;
+
+      const ySev = forecastYr > 0 && tgt.annual_plan_teus > 0
+        ? ((forecastYr / tgt.annual_plan_teus) * 100 < tgt.crit_pct ? 'red' : ((forecastYr / tgt.annual_plan_teus) * 100 < tgt.warn_pct ? 'warn' : 'ok'))
+        : 'ok';
+      const yCard = document.getElementById('tpKpiYearCard');
+      if (yCard) yCard.className = `tp-kpi-card sev-${ySev}`;
+      const b4 = document.getElementById('tpKpi4Badge');
+      if (b4) { b4.className = `tp-kbadge ${ySev}`; b4.textContent = `${pctYr.toFixed(1)}% NĂM`; }
+      document.getElementById('tpKpi4Val').textContent = `${pctYr.toFixed(1)}%`;
+      const bar4 = document.getElementById('tpKpi4Bar');
+      if (bar4) bar4.style.width = `${Math.min(100, Math.max(0, pctYr))}%`;
+      document.getElementById('tpKpi4Foot').textContent = `KH ${state.year}: ${fmtI(tgt.annual_plan_teus)} TEU · Dự báo: ${fmtI(forecastYr)} TEU`;
+    },
+
+    renderSummaryTable() {
+      const host = document.getElementById('tpMainSummaryTableHost');
+      const badge = document.getElementById('tpTablePeriodBadge');
+      if (!host) return;
+      if (state.tableMode === 'YTD' || state.month === 'ALL') {
+        const ytdRows = sumMonthlyRows(state.records);
+        if (badge) badge.textContent = `Cộng dồn năm ${state.year} (${state.records.length} tháng)`;
+        host.innerHTML = renderPltosTableHtml(ytdRows);
+      } else {
+        const rec = this.getActiveRecord();
+        const mNum = this.getActiveMonthNum();
+        if (badge) badge.textContent = rec ? `T${String(mNum).padStart(2, '0')}/${state.year} (${rec.period_from} → ${rec.period_to})` : `Tháng ${String(mNum).padStart(2, '0')}/${state.year} (chưa có dữ liệu)`;
+        host.innerHTML = renderPltosTableHtml(rec ? rec.rows_json : []);
+      }
+    },
+
+    renderCharts() {
+      const cc = getChartColors();
+      const tgt = getTargetForYear();
+      const labels = Array.from({ length: 12 }, (_, i) => `T${String(i + 1).padStart(2, '0')}`);
+      const recByM = new Map(state.records.map(r => [r.month_num, r]));
+      const unitLbl = state.unit === 'boxes' ? 'Chiếc' : (state.unit === 'tons' ? 'Tấn' : 'TEUs');
+
+      const actM = [], planM = [], barCols = [], cumAct = [], cumPlan = [];
+      let rA = 0, rP = 0;
+      for (let m = 1; m <= 12; m++) {
+        const rec = recByM.get(m);
+        const a = Number(rec?.total_teus || 0);
+        const p = tgt.monthly[m] || 0;
+        actM.push(a); planM.push(p); rA += a; rP += p;
+        cumAct.push(rec ? Number(rA.toFixed(1)) : null);
+        cumPlan.push(Number(rP.toFixed(1)));
+        const pct = p > 0 ? (a / p) * 100 : 100;
+        barCols.push(!rec ? 'rgba(148,163,184,0.22)' : pct >= tgt.warn_pct ? 'rgba(16,185,129,0.82)' : pct >= tgt.crit_pct ? 'rgba(245,158,11,0.85)' : 'rgba(239,68,68,0.85)');
+      }
+      mountChart('plan', 'tpChartPlan', {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Thực hiện tháng (TEU)', data: actM, backgroundColor: barCols, borderRadius: 5, yAxisID: 'y' },
+            { type: 'line', label: 'KH tháng (TEU)', data: planM, borderColor: '#f59e0b', borderDash: [5, 4], borderWidth: 2, pointRadius: 2.5, tension: 0.2, yAxisID: 'y' },
+            { type: 'line', label: 'Lũy kế năm (TEU)', data: cumAct, borderColor: '#0284c7', borderWidth: 2.5, pointRadius: 3, tension: 0.25, yAxisID: 'y1' },
+            { type: 'line', label: 'Tiến độ KH năm', data: cumPlan, borderColor: '#7c3aed', borderDash: [4, 4], borderWidth: 1.8, pointRadius: 0, tension: 0.1, yAxisID: 'y1' }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: cc.txt, font: { size: 10.5 } } } },
+          scales: {
+            x: { ticks: { color: cc.txt }, grid: { display: false } },
+            y: { position: 'left', ticks: { color: cc.txt }, grid: { color: cc.grid }, title: { display: true, text: 'Tháng (TEU)', color: cc.txt, font: { size: 10 } } },
+            y1: { position: 'right', ticks: { color: '#0284c7' }, grid: { drawOnChartArea: false }, title: { display: true, text: 'Lũy kế Năm', color: '#0284c7', font: { size: 10 } } }
+          }
+        }
+      });
+
+      document.getElementById('tpChartDirBadge').textContent = unitLbl;
+      const impArr = [], expArr = [], domArr = [];
+      for (let m = 1; m <= 12; m++) {
+        const dm = extractDirMetrics(recByM.get(m), state.unit);
+        impArr.push(dm.imp); expArr.push(dm.exp); domArr.push(dm.dom);
+      }
+      mountChart('dir', 'tpChartDir', {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Nhập khẩu', data: impArr, backgroundColor: '#0284c7', borderRadius: 3 },
+            { label: 'Xuất khẩu', data: expArr, backgroundColor: '#10b981', borderRadius: 3 },
+            { label: 'Nội địa',   data: domArr, backgroundColor: '#f59e0b', borderRadius: 3 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: cc.txt, font: { size: 10.5 } } } },
+          scales: {
+            x: { stacked: true, ticks: { color: cc.txt }, grid: { display: false } },
+            y: { stacked: true, ticks: { color: cc.txt }, grid: { color: cc.grid } }
+          }
+        }
+      });
+
+      const kbArr = [], dtArr = [], dtPctArr = [];
+      for (let m = 1; m <= 12; m++) {
+        const mm = extractModeMetrics(recByM.get(m), state.unit === 'boxes' ? 'boxes' : 'teus');
+        kbArr.push(mm.kb); dtArr.push(mm.dt);
+        const s = mm.kb + mm.dt;
+        dtPctArr.push(s > 0 ? Number(((mm.dt / s) * 100).toFixed(1)) : null);
+      }
+      mountChart('mode', 'tpChartMode', {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Vào kho bãi (Đế + Cần tàu)', data: kbArr, backgroundColor: '#3b82f6', stack: 'm', yAxisID: 'y' },
+            { label: 'Đi thẳng / Xuất giao thẳng', data: dtArr, backgroundColor: '#14b8a6', stack: 'm', yAxisID: 'y' },
+            { type: 'line', label: '% Đi thẳng', data: dtPctArr, borderColor: '#f97316', borderWidth: 2.2, pointRadius: 3, tension: 0.25, yAxisID: 'y1' }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: cc.txt, font: { size: 10.5 } } } },
+          scales: {
+            x: { stacked: true, ticks: { color: cc.txt }, grid: { display: false } },
+            y: { stacked: true, ticks: { color: cc.txt }, grid: { color: cc.grid } },
+            y1: { position: 'right', min: 0, max: 100, ticks: { color: '#f97316', callback: v => v + '%' }, grid: { drawOnChartArea: false } }
+          }
+        }
+      });
+
+      const s20h = [], s20r = [], s40h = [], s40r = [], s45 = [];
+      for (let m = 1; m <= 12; m++) {
+        const sm = extractSizeMetrics(recByM.get(m));
+        s20h.push(sm.c20h); s20r.push(sm.c20r); s40h.push(sm.sz40h); s40r.push(sm.sz40r); s45.push(sm.sz45);
+      }
+      mountChart('size', 'tpChartSize', {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: "20' Hàng (20H)", data: s20h, backgroundColor: '#2563eb' },
+            { label: "20' Rỗng (20R)", data: s20r, backgroundColor: '#93c5fd' },
+            { label: "40' Hàng (40H)", data: s40h, backgroundColor: '#059669' },
+            { label: "40' Rỗng (40R)", data: s40r, backgroundColor: '#6ee7b7' },
+            { label: "45' (45H/R)",    data: s45,  backgroundColor: '#a855f7' }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: cc.txt, font: { size: 10.5 } } } },
+          scales: {
+            x: { stacked: true, ticks: { color: cc.txt }, grid: { display: false } },
+            y: { stacked: true, ticks: { color: cc.txt }, grid: { color: cc.grid } }
+          }
+        }
+      });
+    },
+
+    renderRankTables() {
+      const cc = getChartColors();
+      const scopeRecs = state.month === 'ALL'
+        ? state.records
+        : (this.getActiveRecord() ? [this.getActiveRecord()] : []);
+      const scopeLbl = state.month === 'ALL' ? `Cả năm ${state.year}` : `Tháng ${String(this.getActiveMonthNum()).padStart(2, '0')}/${state.year}`;
+      const elVslLbl = document.getElementById('tpTopVslScopeLbl');
+      const elLineLbl = document.getElementById('tpTopLineScopeLbl');
+      if (elVslLbl) elVslLbl.textContent = scopeLbl;
+      if (elLineLbl) elLineLbl.textContent = scopeLbl;
+
+      const allVessels = mergeRankings(scopeRecs, 'top_vessels', 'vessel');
+      const allLines   = mergeRankings(scopeRecs, 'top_lines', 'line');
+      const totVslTeus  = allVessels.reduce((s, x) => s + x.teus, 0) || 1;
+      const totLineTeus = allLines.reduce((s, x) => s + x.teus, 0) || 1;
+
+      const qV = (document.getElementById('tpVslSearch')?.value || '').trim().toUpperCase();
+      const qL = (document.getElementById('tpLineSearch')?.value || '').trim().toUpperCase();
+      const fVessels = qV ? allVessels.filter(x => x.name.includes(qV)) : allVessels;
+      const fLines   = qL ? allLines.filter(x => x.name.includes(qL)) : allLines;
+
+      const bV = document.getElementById('tpVslCountBadge');
+      const bL = document.getElementById('tpLineCountBadge');
+      if (bV) bV.textContent = `${fVessels.length} tàu`;
+      if (bL) bL.textContent = `${fLines.length} hãng`;
+
+      const top12V = fVessels.slice(0, 12);
+      mountChart('topVsl', 'tpChartTopVessels', {
+        type: 'bar',
+        data: {
+          labels: top12V.map(x => x.name.slice(0, 22)),
+          datasets: [{ label: 'TEUs', data: top12V.map(x => x.teus), backgroundColor: '#0284c7', borderRadius: 4 }]
+        },
+        options: {
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { ticks: { color: cc.txt }, grid: { color: cc.grid } }, y: { ticks: { color: cc.txt, font: { size: 10.5 } }, grid: { display: false } } }
+        }
+      });
+
+      const top12L = fLines.slice(0, 12);
+      mountChart('topLine', 'tpChartTopLines', {
+        type: 'bar',
+        data: {
+          labels: top12L.map(x => x.name.slice(0, 22)),
+          datasets: [{ label: 'TEUs', data: top12L.map(x => x.teus), backgroundColor: '#10b981', borderRadius: 4 }]
+        },
+        options: {
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { ticks: { color: cc.txt }, grid: { color: cc.grid } }, y: { ticks: { color: cc.txt, font: { size: 10.5 } }, grid: { display: false } } }
+        }
+      });
+
+      const vHost = document.getElementById('tpTopVesselsTableHost');
+      if (vHost) {
+        if (!fVessels.length) {
+          vHost.innerHTML = '<div style="padding:16px;text-align:center;color:var(--muted);font-size:11.5px;">Chưa có dữ liệu từ tab [Chi tiết] OM cho kỳ này. Bot CSKH sẽ tự cào khung Chi tiết vào 00:00 &amp; 12:00 (hoặc bấm "📂 Nhập Excel OM").</div>';
+        } else {
+          const maxV = fVessels[0].teus || 1;
+          vHost.innerHTML = `<table class="tp-rank-tbl">
+            <thead><tr><th>#</th><th>Tên tàu</th><th>Lượt</th><th>Chiếc</th><th>TEUs</th><th>Tấn</th><th>Nhập/Xuất/NĐ</th><th>20'/40'/45'</th><th>Tỷ trọng</th></tr></thead>
+            <tbody>${fVessels.slice(0, 60).map((x, idx) => {
+              const pct = (x.teus / totVslTeus) * 100;
+              const bw = Math.max(4, Math.round((x.teus / maxV) * 48));
+              return `<tr>
+                <td>${idx + 1}</td>
+                <td>${esc(x.name)}</td>
+                <td>${fmtI(x.calls || 1)}</td>
+                <td>${fmtI(x.boxes)}</td>
+                <td><span class="tp-bar-mini" style="width:${bw}px;"></span><b>${fmt1(x.teus)}</b></td>
+                <td>${fmt1(x.tons)}</td>
+                <td>${fmtI(x.imp_teus)} / ${fmtI(x.exp_teus)} / ${fmtI(x.dom_teus)}</td>
+                <td>${fmtI(x.sz20)} / ${fmtI(x.sz40)} / ${fmtI(x.sz45)}</td>
+                <td><b>${pct.toFixed(1)}%</b></td>
+              </tr>`;
+            }).join('')}</tbody>
+          </table>`;
+        }
+      }
+
+      const lHost = document.getElementById('tpTopLinesTableHost');
+      if (lHost) {
+        if (!fLines.length) {
+          lHost.innerHTML = '<div style="padding:16px;text-align:center;color:var(--muted);font-size:11.5px;">Chưa có dữ liệu Hãng tàu từ tab [Chi tiết] OM cho kỳ này.</div>';
+        } else {
+          const maxL = fLines[0].teus || 1;
+          lHost.innerHTML = `<table class="tp-rank-tbl">
+            <thead><tr><th>#</th><th>Hãng tàu (Chủ KT)</th><th>Chiếc</th><th>TEUs</th><th>Tấn</th><th>Nhập/Xuất/NĐ</th><th>20'/40'/45'</th><th>Thị phần</th></tr></thead>
+            <tbody>${fLines.slice(0, 60).map((x, idx) => {
+              const pct = (x.teus / totLineTeus) * 100;
+              const bw = Math.max(4, Math.round((x.teus / maxL) * 48));
+              return `<tr>
+                <td>${idx + 1}</td>
+                <td>${esc(x.name)}</td>
+                <td>${fmtI(x.boxes)}</td>
+                <td><span class="tp-bar-mini" style="width:${bw}px;background:#10b981;"></span><b>${fmt1(x.teus)}</b></td>
+                <td>${fmt1(x.tons)}</td>
+                <td>${fmtI(x.imp_teus)} / ${fmtI(x.exp_teus)} / ${fmtI(x.dom_teus)}</td>
+                <td>${fmtI(x.sz20)} / ${fmtI(x.sz40)} / ${fmtI(x.sz45)}</td>
+                <td><b>${pct.toFixed(1)}%</b></td>
+              </tr>`;
+            }).join('')}</tbody>
+          </table>`;
+        }
+      }
+    },
+
+    openSummaryModal() {
+      this.ensureLoaded(false).then(() => {
+        const sel = document.getElementById('tvTpModalMonthSel');
+        if (sel) {
+          sel.innerHTML = `<option value="ALL">📅 Cộng dồn cả năm ${state.year}</option>` +
+            Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">Tháng ${String(i + 1).padStart(2, '0')}/${state.year}</option>`).join('');
+          sel.value = state.month;
+        }
+        this.renderModalTable();
+        const m = document.getElementById('tvTpDetailModal');
+        if (m) m.classList.add('open');
+      });
+    },
+
+    renderModalTable() {
+      const selVal = document.getElementById('tvTpModalMonthSel')?.value || state.month;
+      const tgt = getTargetForYear();
+      const host = document.getElementById('tvTpModalTableHost');
+      const alEl = document.getElementById('tvTpModalAlert');
+      const mini = document.getElementById('tvTpModalTopMini');
+
+      if (selVal === 'ALL') {
+        const rows = sumMonthlyRows(state.records);
+        const ytdTeus = state.records.reduce((s, r) => s + (Number(r.total_teus) || 0), 0);
+        const pctYr = tgt.annual_plan_teus > 0 ? (ytdTeus / tgt.annual_plan_teus) * 100 : 0;
+        if (alEl) {
+          alEl.className = 'tp-alert-banner sev-ok';
+          alEl.innerHTML = `<div class="tp-ab-icon">📊</div><div class="tp-ab-body"><b>Cộng dồn Năm ${state.year} (${state.records.length} tháng): ${fmtI(ytdTeus)} / ${fmtI(tgt.annual_plan_teus)} TEU (${pctYr.toFixed(1)}% Kế hoạch năm)</b></div>`;
+        }
+        if (host) host.innerHTML = renderPltosTableHtml(rows);
+      } else {
+        const mNum = parseInt(selVal, 10) || getVnNow().month;
+        const rec = state.records.find(r => r.month_num === mNum) || null;
+        const al = evalMonthAlert(rec, mNum, state.year, tgt);
+        if (alEl) {
+          alEl.className = `tp-alert-banner sev-${al.sev}`;
+          alEl.innerHTML = `<div class="tp-ab-icon">${al.icon}</div><div class="tp-ab-body"><b>${al.label} · Tháng ${String(mNum).padStart(2, '0')}/${state.year}: ${fmtI(al.actual)} / ${fmtI(al.plan)} TEU (${al.pctPlan.toFixed(1)}% KH tháng)</b><div>Kỳ dữ liệu: ${rec ? `${rec.period_from} → ${rec.period_to}` : 'Chưa có dữ liệu'}</div></div>`;
+        }
+        if (host) host.innerHTML = renderPltosTableHtml(rec ? rec.rows_json : []);
+      }
+
+      if (mini) {
+        const scopeRecs = selVal === 'ALL' ? state.records : state.records.filter(r => r.month_num === parseInt(selVal, 10));
+        const topV = mergeRankings(scopeRecs, 'top_vessels', 'vessel').slice(0, 5);
+        const topL = mergeRankings(scopeRecs, 'top_lines', 'line').slice(0, 5);
+        mini.innerHTML = `
+          <div class="card" style="padding:8px 10px;"><b style="font-size:11.5px;">⚓ Top 5 Tàu sản lượng cao nhất</b>
+            <div style="margin-top:6px;font-size:11px;">${topV.length ? topV.map((x, i) => `<div style="display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px dashed var(--line);"><span>${i + 1}. <b>${esc(x.name)}</b></span><span>${fmt1(x.teus)} TEU (${fmtI(x.boxes)} cont)</span></div>`).join('') : '<span style="color:var(--muted);">Chưa có dữ liệu tab Chi tiết</span>'}</div>
+          </div>
+          <div class="card" style="padding:8px 10px;"><b style="font-size:11.5px;">🏢 Top 5 Hãng tàu sản lượng cao nhất</b>
+            <div style="margin-top:6px;font-size:11px;">${topL.length ? topL.map((x, i) => `<div style="display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px dashed var(--line);"><span>${i + 1}. <b>${esc(x.name)}</b></span><span>${fmt1(x.teus)} TEU (${fmtI(x.boxes)} cont)</span></div>`).join('') : '<span style="color:var(--muted);">Chưa có dữ liệu tab Chi tiết</span>'}</div>
+          </div>`;
+      }
+    },
+
+    closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('open');
+    },
+
+    openTargetModal() {
+      if (!window.HubAuth || !HubAuth.isAdmin()) {
+        toast('🔒 Chỉ tài khoản Admin mới được cài đặt Kế hoạch & Cảnh báo.', 'err');
+        return;
+      }
+      const tgt = getTargetForYear();
+      document.getElementById('tpCfgYear').value = state.year;
+      document.getElementById('tpCfgAnnTeus').value = tgt.annual_plan_teus;
+      document.getElementById('tpCfgAnnBoxes').value = tgt.annual_plan_boxes;
+      document.getElementById('tpCfgAnnTons').value = tgt.annual_plan_tons;
+      document.getElementById('tpCfgWarnPct').value = tgt.warn_pct;
+      document.getElementById('tpCfgCritPct').value = tgt.crit_pct;
+      const g = document.getElementById('tpCfgMonthsGrid');
+      if (g) {
+        g.innerHTML = Array.from({ length: 12 }, (_, i) => {
+          const m = i + 1;
+          return `<div class="field"><label>Tháng ${String(m).padStart(2, '0')}</label><input id="tpCfgM${m}" type="number" step="100" value="${Math.round(tgt.monthly[m] || 0)}" /></div>`;
+        }).join('');
+      }
+      document.getElementById('tvTpTargetModal')?.classList.add('open');
+    },
+
+    autoSplitMonthlyPlan() {
+      const ann = Number(document.getElementById('tpCfgAnnTeus')?.value || 0);
+      if (ann <= 0) return;
+      const base = Math.floor(ann / 12);
+      const rem = Math.round(ann - base * 12);
+      for (let m = 1; m <= 12; m++) {
+        const el = document.getElementById(`tpCfgM${m}`);
+        if (el) el.value = m === 12 ? (base + rem) : base;
+      }
+    },
+
+    async saveTargets() {
+      if (!window.HubAuth || !HubAuth.isAdmin()) return;
+      const tok = HubAuth.session?.session_token || '';
+      if (!tok) { toast('🔒 Vui lòng đăng xuất & đăng nhập lại để lấy phiên quản trị chuẩn v13.64+.', 'err'); return; }
+      const yr = parseInt(document.getElementById('tpCfgYear').value, 10) || state.year;
+      const monthly = {};
+      for (let m = 1; m <= 12; m++) {
+        monthly[String(m)] = Number(document.getElementById(`tpCfgM${m}`)?.value || 0);
+      }
+      try {
+        const { data, error } = await sbVessel.rpc('tanvu_throughput_save_target', {
+          p_session_token: tok,
+          p_year_num: yr,
+          p_annual_teus: Number(document.getElementById('tpCfgAnnTeus').value || 0),
+          p_annual_boxes: parseInt(document.getElementById('tpCfgAnnBoxes').value || '0', 10) || 0,
+          p_annual_tons: Number(document.getElementById('tpCfgAnnTons').value || 0),
+          p_monthly_plans: monthly,
+          p_warn_pct: Number(document.getElementById('tpCfgWarnPct').value || 90),
+          p_crit_pct: Number(document.getElementById('tpCfgCritPct').value || 80)
+        });
+        if (error || !data?.ok) throw new Error(data?.message || error?.message || 'Lưu kế hoạch thất bại.');
+        toast(`✅ Đã lưu Kế hoạch & Ngưỡng cảnh báo năm ${yr}!`, 'ok');
+        this.closeModal('tvTpTargetModal');
+        state.year = yr;
+        await this.loadYear(true);
+      } catch (e) {
+        toast('Lỗi lưu kế hoạch: ' + e.message, 'err');
+      }
+    },
+
+    async triggerBotScrape(action = 'RUN_NOW') {
+      if (!window.HubAuth || !HubAuth.isAdmin()) {
+        toast('🔒 Chỉ Admin mới được ra lệnh Bot cào Sản lượng Thông qua.', 'err');
+        return;
+      }
+      const tok = HubAuth.session?.session_token || '';
+      if (!tok) { toast('🔒 Vui lòng đăng xuất & đăng nhập lại trên Hub.', 'err'); return; }
+      const ym = `${state.year}-${String(this.getActiveMonthNum()).padStart(2, '0')}`;
+      try {
+        const { data, error } = await sbVessel.rpc('tanvu_throughput_request_cmd', {
+          p_session_token: tok,
+          p_action: action,
+          p_year_month: ym,
+          p_year_num: state.year
+        });
+        if (error || !data?.ok) throw new Error(data?.message || error?.message || 'Gửi lệnh thất bại.');
+        toast(`🤖 Đã gửi lệnh cào Sản lượng Thông qua (${action === 'BACKFILL_YEAR' ? 'Năm ' + state.year : ym}) tới Bot CSKH!`, 'ok');
+      } catch (e) {
+        toast('Lỗi gửi lệnh Bot CSKH: ' + e.message, 'err');
+      }
+    },
+
+    openImportModal() {
+      if (!window.HubAuth || !HubAuth.isAdmin()) {
+        toast('🔒 Chỉ Admin mới được nhập Excel Sản lượng.', 'err');
+        return;
+      }
+      const ymEl = document.getElementById('tpImpYm');
+      if (ymEl) ymEl.value = `${state.year}-${String(this.getActiveMonthNum()).padStart(2, '0')}`;
+      document.getElementById('tpImpStatus').textContent = 'Chọn file Excel tab [Tổng kết] và/hoặc tab [Chi tiết] xuất từ PL-TOS OM.';
+      document.getElementById('tvTpImportModal')?.classList.add('open');
+    },
+
+    async handleManualImport() {
+      if (typeof window.XLSX === 'undefined') { toast('Đang tải thư viện Excel, thử lại sau 2 giây.', 'err'); return; }
+      const tok = HubAuth.session?.session_token || '';
+      if (!tok) { toast('🔒 Vui lòng đăng nhập lại tài khoản Admin.', 'err'); return; }
+      const ym = (document.getElementById('tpImpYm')?.value || '').trim();
+      if (!/^\d{4}-\d{2}$/.test(ym)) { toast('Chọn đúng tháng YYYY-MM!', 'err'); return; }
+      const fSum = document.getElementById('tpImpSummaryFile')?.files?.[0] || null;
+      const fDet = document.getElementById('tpImpDetailFile')?.files?.[0] || null;
+      if (!fSum && !fDet) { toast('Vui lòng chọn ít nhất 1 file Excel (Tổng kết hoặc Chi tiết).', 'err'); return; }
+
+      const stEl = document.getElementById('tpImpStatus');
+      const readMat = file => new Promise((res, rej) => {
+        const fr = new FileReader();
+        fr.onload = ev => {
+          try {
+            const wb = window.XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+            const ws = wb.Sheets[wb.SheetNames[0]];
+            res(window.XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' }));
+          } catch (e) { rej(e); }
+        };
+        fr.onerror = () => rej(new Error('Không đọc được file.'));
+        fr.readAsArrayBuffer(file);
+      });
+
+      const pNum = v => {
+        if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+        let s = String(v == null ? '' : v).trim();
+        if (!s) return 0;
+        if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+        else s = s.replace(/,/g, '');
+        const n = Number(s);
+        return Number.isFinite(n) ? n : 0;
+      };
+
+      try {
+        if (stEl) stEl.textContent = '⏳ Đang phân tích tệp Excel PL-TOS...';
+        let sumRows = null, totBoxes = 0, totTeus = 0, totTons = 0;
+        let sizeBk = {}, topVessels = [], topLines = [], detCount = 0;
+
+        if (fSum) {
+          const mat = await readMat(fSum);
+          let sIdx = 0;
+          for (let i = 0; i < Math.min(mat.length, 15); i++) {
+            const j = (mat[i] || []).map(normRowLabel).join(' ');
+            if (j.includes('20H') && j.includes('40R')) { sIdx = i + 1; break; }
+          }
+          const out = [];
+          for (let r = sIdx; r < mat.length; r++) {
+            const ln = mat[r] || [];
+            if (!ln.some(c => String(c || '').trim())) continue;
+            const c0 = normRowLabel(ln[0]), c1 = normRowLabel(ln[1]);
+            const off = (/^\d+$/.test(c0) || c1.includes('NHAP') || c1.includes('XUAT') || c1.includes('NOI') || c1.includes('TONG')) ? 0 : -1;
+            const rawL = String(ln[off + 1] || '').trim();
+            const nl = normRowLabel(rawL);
+            const lbl = nl.includes('TONG CONG') ? 'TỔNG CỘNG' : nl.includes('NHAP KHAU') ? 'NHẬP KHẨU' : nl.includes('XUAT KHAU') ? 'XUẤT KHẨU' : nl.includes('NOI DIA') ? 'NỘI ĐỊA' : (rawL || 'Khác');
+            const o = {
+              no: parseInt(ln[off + 0], 10) || (out.length + 1), label: lbl,
+              kb_de_20h: pNum(ln[off + 2]), kb_de_20r: pNum(ln[off + 3]), kb_de_40h: pNum(ln[off + 4]), kb_de_40r: pNum(ln[off + 5]),
+              kb_ct_20h: pNum(ln[off + 6]), kb_ct_20r: pNum(ln[off + 7]), kb_ct_40h: pNum(ln[off + 8]), kb_ct_40r: pNum(ln[off + 9]),
+              dt_de_20h: pNum(ln[off + 10]), dt_de_20r: pNum(ln[off + 11]), dt_de_40h: pNum(ln[off + 12]), dt_de_40r: pNum(ln[off + 13]),
+              dt_ct_20h: pNum(ln[off + 14]), dt_ct_20r: pNum(ln[off + 15]), dt_ct_40h: pNum(ln[off + 16]), dt_ct_40r: pNum(ln[off + 17]),
+              boxes: pNum(ln[off + 18]), teus: pNum(ln[off + 19]), tons: Number(pNum(ln[off + 20]).toFixed(3))
+            };
+            if (o.boxes || o.teus || o.tons) out.push(o);
+          }
+          if (out.length) {
+            sumRows = out;
+            const tr = out.find(x => normRowLabel(x.label).includes('TONG CONG')) || out[out.length - 1];
+            totBoxes = Math.round(tr.boxes); totTeus = Number(tr.teus.toFixed(2)); totTons = Number(tr.tons.toFixed(3));
+          }
+        }
+
+        if (fDet) {
+          const mat = await readMat(fDet);
+          let hIdx = -1; const cm = {};
+          for (let i = 0; i < Math.min(mat.length, 15); i++) {
+            const row = (mat[i] || []).map(normRowLabel);
+            if (row.some(c => c.includes('CONT') || c.includes('CNTR') || c.includes('ISO') || c.includes('TAU'))) {
+              hIdx = i;
+              row.forEach((h, idx) => {
+                if (cm.cont == null && (h.includes('SO CONT') || h.includes('CONTAINER') || h === 'CNTR')) cm.cont = idx;
+                if (cm.iso == null && (h.includes('ISO') || h.includes('KICH CO') || h === 'SIZE' || h === 'SZ')) cm.iso = idx;
+                if (cm.fe == null && (h === 'F/E' || h === 'FE' || h.includes('HANG/RONG') || h.includes('FULL'))) cm.fe = idx;
+                if (cm.dir == null && (h.includes('XUAT NHAP') || h.includes('HUONG') || h.includes('CLASS'))) cm.dir = idx;
+                if (cm.vessel == null && (h.includes('TEN TAU') || h === 'TAU' || h.includes('VESSEL') || h === 'VSL') && !h.includes('HANG TAU')) cm.vessel = idx;
+                if (cm.voyage == null && (h.includes('CHUYEN') || h.includes('VOY'))) cm.voyage = idx;
+                if (cm.line == null && (h.includes('HANG TAU') || h.includes('CHU KT') || h.includes('OPERATOR') || h === 'OPR' || h === 'LINE')) cm.line = idx;
+                if (cm.weight == null && (h.includes('TRONG LUONG') || h.includes('TAN') || h.includes('WEIGHT'))) cm.weight = idx;
+              });
+              break;
+            }
+          }
+          if (hIdx >= 0) {
+            const vMap = new Map(), lMap = new Map();
+            const sb = { sz20f:0, sz20e:0, sz40f:0, sz40e:0, sz45f:0, sz45e:0, sz20:0, sz40:0, sz45:0, c20h:0, c20r:0, c40h:0, c40r:0 };
+            for (let r = hIdx + 1; r < mat.length; r++) {
+              const ln = mat[r] || [];
+              const cv = cm.cont != null ? String(ln[cm.cont] || '').trim() : '';
+              const vr = cm.vessel != null ? String(ln[cm.vessel] || '').trim() : '';
+              const lr = cm.line != null ? String(ln[cm.line] || '').trim() : '';
+              if (!cv && !vr && !lr) continue;
+              if (normRowLabel(cv || vr).includes('TONG CONG')) continue;
+              detCount++;
+              const iso = normRowLabel(cm.iso != null ? ln[cm.iso] : '');
+              const fe = normRowLabel(cm.fe != null ? ln[cm.fe] : '');
+              const dir = normRowLabel(cm.dir != null ? ln[cm.dir] : '');
+              const sz = /^L|^9|^45|45/.test(iso) ? 45 : (/^4|40/.test(iso) ? 40 : 20);
+              const isE = fe === 'E' || fe.includes('RONG') || fe.includes('VO') || fe.includes('EMPTY');
+              const teu = sz === 20 ? 1 : (sz === 45 ? 2.25 : 2);
+              let wt = cm.weight != null ? pNum(ln[cm.weight]) : 0;
+              if (wt > 200) wt /= 1000;
+              if (sz === 20) { sb.sz20++; if (isE) { sb.sz20e++; sb.c20r++; } else { sb.sz20f++; sb.c20h++; } }
+              else if (sz === 45) { sb.sz45++; if (isE) { sb.sz45e++; sb.c40r++; } else { sb.sz45f++; sb.c40h++; } }
+              else { sb.sz40++; if (isE) { sb.sz40e++; sb.c40r++; } else { sb.sz40f++; sb.c40h++; } }
+              const dk = dir.includes('NOI') ? 'DOM' : dir.includes('NHAP') ? 'IMP' : dir.includes('XUAT') ? 'EXP' : 'OTH';
+              const vn = (vr || 'KHÔNG RÕ TÀU').toUpperCase();
+              const voy = cm.voyage != null ? String(ln[cm.voyage] || '').trim().toUpperCase() : '';
+              if (!vMap.has(vn)) vMap.set(vn, { vessel: vn, voys: new Set(), boxes:0, teus:0, tons:0, imp_teus:0, exp_teus:0, dom_teus:0, sz20:0, sz40:0, sz45:0 });
+              const vRec = vMap.get(vn);
+              if (voy) vRec.voys.add(voy);
+              vRec.boxes++; vRec.teus += teu; vRec.tons += wt;
+              if (dk === 'IMP') vRec.imp_teus += teu; else if (dk === 'EXP') vRec.exp_teus += teu; else if (dk === 'DOM') vRec.dom_teus += teu;
+              if (sz === 20) vRec.sz20++; else if (sz === 45) vRec.sz45++; else vRec.sz40++;
+
+              const lnm = (lr || 'KHÔNG RÕ HÃNG').toUpperCase();
+              if (!lMap.has(lnm)) lMap.set(lnm, { line: lnm, boxes:0, teus:0, tons:0, imp_teus:0, exp_teus:0, dom_teus:0, sz20:0, sz40:0, sz45:0 });
+              const lRec = lMap.get(lnm);
+              lRec.boxes++; lRec.teus += teu; lRec.tons += wt;
+              if (dk === 'IMP') lRec.imp_teus += teu; else if (dk === 'EXP') lRec.exp_teus += teu; else if (dk === 'DOM') lRec.dom_teus += teu;
+              if (sz === 20) lRec.sz20++; else if (sz === 45) lRec.sz45++; else lRec.sz40++;
+            }
+            sizeBk = sb;
+            topVessels = Array.from(vMap.values()).map(v => ({
+              vessel: v.vessel, calls: Math.max(1, v.voys.size), boxes: v.boxes,
+              teus: Number(v.teus.toFixed(2)), tons: Number(v.tons.toFixed(3)),
+              imp_teus: Number(v.imp_teus.toFixed(2)), exp_teus: Number(v.exp_teus.toFixed(2)), dom_teus: Number(v.dom_teus.toFixed(2)),
+              sz20: v.sz20, sz40: v.sz40, sz45: v.sz45
+            })).sort((a, b) => b.teus - a.teus).slice(0, 100);
+            topLines = Array.from(lMap.values()).map(l => ({
+              line: l.line, boxes: l.boxes,
+              teus: Number(l.teus.toFixed(2)), tons: Number(l.tons.toFixed(3)),
+              imp_teus: Number(l.imp_teus.toFixed(2)), exp_teus: Number(l.exp_teus.toFixed(2)), dom_teus: Number(l.dom_teus.toFixed(2)),
+              sz20: l.sz20, sz40: l.sz40, sz45: l.sz45
+            })).sort((a, b) => b.teus - a.teus).slice(0, 80);
+            if (!sumRows) {
+              totBoxes = detCount;
+              totTeus = Number(topVessels.reduce((s, x) => s + x.teus, 0).toFixed(2));
+              totTons = Number(topVessels.reduce((s, x) => s + x.tons, 0).toFixed(3));
+            }
+          }
+        }
+
+        const [yP, mP] = ym.split('-');
+        const lastD = new Date(Date.UTC(Number(yP), Number(mP), 0)).getUTCDate();
+        const { data, error } = await sbVessel.rpc('tanvu_throughput_upsert_monthly', {
+          p_year_month: ym,
+          p_period_from: `01/${mP}/${yP} 00:00:00`,
+          p_period_to: `${String(lastD).padStart(2, '0')}/${mP}/${yP} 23:59:59`,
+          p_is_final: document.getElementById('tpImpFinal')?.value === '1',
+          p_rows_json: sumRows || [],
+          p_size_breakdown: sizeBk,
+          p_top_vessels: topVessels,
+          p_top_lines: topLines,
+          p_detail_row_count: detCount,
+          p_total_boxes: totBoxes,
+          p_total_teus: totTeus,
+          p_total_tons: totTons,
+          p_captured_slot: 'IMPORT',
+          p_session_token: tok
+        });
+        if (error || !data?.ok) throw new Error(data?.message || error?.message || 'Lưu Cloud thất bại.');
+        toast(`✅ Đã nhập ${ym}: ${fmtI(totTeus)} TEU · ${topVessels.length} tàu · ${topLines.length} hãng!`, 'ok');
+        this.closeModal('tvTpImportModal');
+        state.year = Number(yP);
+        state.month = String(Number(mP));
+        const ySel = document.getElementById('tpYearSel');
+        const mSel = document.getElementById('tpMonthSel');
+        if (ySel) ySel.value = yP;
+        if (mSel) mSel.value = String(Number(mP));
+        await this.loadYear(true);
+      } catch (e) {
+        if (stEl) stEl.textContent = '❌ ' + e.message;
+        toast('Lỗi nhập Excel: ' + e.message, 'err');
+      }
+    },
+
+    exportExcel() {
+      if (typeof window.XLSX === 'undefined') { toast('Thư viện Excel chưa sẵn sàng.', 'err'); return; }
+      const wb = window.XLSX.utils.book_new();
+      const rows = (state.tableMode === 'YTD' || state.month === 'ALL') ? sumMonthlyRows(state.records) : (this.getActiveRecord()?.rows_json || []);
+      const wsSum = window.XLSX.utils.json_to_sheet(rows);
+      window.XLSX.utils.book_append_sheet(wb, wsSum, 'TongKet_PLTOS');
+
+      const scopeRecs = state.month === 'ALL' ? state.records : (this.getActiveRecord() ? [this.getActiveRecord()] : []);
+      const wsVsl = window.XLSX.utils.json_to_sheet(mergeRankings(scopeRecs, 'top_vessels', 'vessel'));
+      window.XLSX.utils.book_append_sheet(wb, wsVsl, 'Top_Tau');
+      const wsLine = window.XLSX.utils.json_to_sheet(mergeRankings(scopeRecs, 'top_lines', 'line'));
+      window.XLSX.utils.book_append_sheet(wb, wsLine, 'Top_HangTau');
+
+      window.XLSX.writeFile(wb, `SanLuong_ThongQua_TanVu_${state.year}_${state.month === 'ALL' ? 'CaNam' : 'T' + state.month}.xlsx`);
+    }
+  };
+
+  window.HubThroughput = HubThroughput;
+
+  setTimeout(() => { HubThroughput.loadYear(false); }, 1200);
+  new MutationObserver(() => {
+    if (document.getElementById('view-tanvu-throughput')?.classList.contains('active')) {
+      HubThroughput.renderCharts();
+      HubThroughput.renderRankTables();
+    }
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 })();
 </script>
 
