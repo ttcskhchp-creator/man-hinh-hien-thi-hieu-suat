@@ -10771,27 +10771,63 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       toast('↺ Đã khôi phục ngưỡng cảnh báo KPI Hub & Master mặc định.', 'ok');
     },
 
+    fmtDeltaNum(n, maxDec = 1) {
+      const v = Number(n);
+      if (!Number.isFinite(v)) return '0';
+      const absV = Math.abs(v);
+      const dec = absV >= 100 ? 0 : (Math.abs(v - Math.round(v)) < 1e-6 ? 0 : maxDec);
+      return v.toFixed(dec).replace('.', ',');
+    },
+
+    fmtBenchDiff(val, bench, dir, label, unit = '') {
+      const v = Number(val), b = Number(bench);
+      if (!Number.isFinite(v) || !Number.isFinite(b)) return '';
+      const diff = v - b;
+      const absDiff = Math.abs(diff);
+      const pct = b !== 0 ? (diff / Math.abs(b)) * 100 : null;
+      const u = unit || '';
+      const bStr = this.fmtDeltaNum(b, u.trim() === 'm' ? 2 : 1);
+      const dStr = this.fmtDeltaNum(absDiff, u.trim() === 'm' ? 2 : 1);
+      const pStr = pct !== null ? ` (${diff >= 0 ? '+' : '-'}${this.fmtDeltaNum(Math.abs(pct), 1)}%)` : '';
+      if (dir === 'low') {
+        return `${label} thấp hơn ĐM ${bStr}${u} là -${dStr}${u}${pStr}`;
+      }
+      return `${label} vượt ĐM ${bStr}${u} là +${dStr}${u}${pStr}`;
+    },
+
     evalHigh(val, w, r, label, unit = '') {
-      if (val === null || val === undefined || !Number.isFinite(Number(val))) return { sev: 'ok', text: '' };
+      if (val === null || val === undefined || !Number.isFinite(Number(val))) return { sev: 'ok', text: '', reason: '' };
       const v = Number(val);
-      if (v >= r) return { sev: 'red', text: `${label} ${v}${unit} ≥ ${r}${unit}` };
-      if (v >= w) return { sev: 'warn', text: `${label} ${v}${unit} ≥ ${w}${unit}` };
-      return { sev: 'ok', text: '' };
+      if (v >= r) {
+        const txt = this.fmtBenchDiff(v, w, 'high', label, unit);
+        return { sev: 'red', text: txt, reason: txt, bench: w, redBench: r, diff: v - w, pct: w ? ((v - w) / w) * 100 : null };
+      }
+      if (v >= w) {
+        const txt = this.fmtBenchDiff(v, w, 'high', label, unit);
+        return { sev: 'warn', text: txt, reason: txt, bench: w, redBench: r, diff: v - w, pct: w ? ((v - w) / w) * 100 : null };
+      }
+      return { sev: 'ok', text: '', reason: '' };
     },
 
     evalLow(val, w, r, label, unit = '') {
-      if (val === null || val === undefined || !Number.isFinite(Number(val))) return { sev: 'ok', text: '' };
+      if (val === null || val === undefined || !Number.isFinite(Number(val))) return { sev: 'ok', text: '', reason: '' };
       const v = Number(val);
-      if (v <= r) return { sev: 'red', text: `${label} ${v}${unit} ≤ ${r}${unit}` };
-      if (v <= w) return { sev: 'warn', text: `${label} ${v}${unit} ≤ ${w}${unit}` };
-      return { sev: 'ok', text: '' };
+      if (v <= r) {
+        const txt = this.fmtBenchDiff(v, w, 'low', label, unit);
+        return { sev: 'red', text: txt, reason: txt, bench: w, redBench: r, diff: v - w, pct: w ? ((v - w) / w) * 100 : null };
+      }
+      if (v <= w) {
+        const txt = this.fmtBenchDiff(v, w, 'low', label, unit);
+        return { sev: 'warn', text: txt, reason: txt, bench: w, redBench: r, diff: v - w, pct: w ? ((v - w) / w) * 100 : null };
+      }
+      return { sev: 'ok', text: '', reason: '' };
     },
 
     combine(...results) {
       const reds = results.filter(x => x && x.sev === 'red');
-      if (reds.length) return { sev: 'red', reason: reds.map(x => x.text).join(' · ') };
+      if (reds.length) return { sev: 'red', reason: reds.map(x => x.text || x.reason).filter(Boolean).join(' · ') };
       const warns = results.filter(x => x && x.sev === 'warn');
-      if (warns.length) return { sev: 'warn', reason: warns.map(x => x.text).join(' · ') };
+      if (warns.length) return { sev: 'warn', reason: warns.map(x => x.text || x.reason).filter(Boolean).join(' · ') };
       return { sev: 'ok', reason: '' };
     }
   };
@@ -14278,7 +14314,7 @@ Hành động này không thể hoàn tác.`)) return;
       const [jobRes, snapRes] = await Promise.allSettled([
         useJobCache
           ? Promise.resolve({ data: this._jobStatCache.data, error: null })
-          : sbYard.from('tos_daily_job_stats').select('stat_date,total_jobs,rehandle_total,rehandle_exact,rehandle_plus_shift,rehandle_rate,by_type,updated_at').order('stat_date', { ascending: false }).limit(1).maybeSingle(),
+          : sbYard.from('tos_daily_job_stats').select('stat_date,total_jobs,rehandle_total,rehandle_exact,rehandle_plus_shift,rehandle_rate,by_type,by_equip,updated_at').order('stat_date', { ascending: false }).limit(1).maybeSingle(),
         fetchSnapsEdgeFirst()
       ]);
 
@@ -14349,12 +14385,32 @@ Hành động này không thể hoàn tác.`)) return;
         return s === 'E' || s === 'EMPTY' || s === 'MT' || s.startsWith('E');
       };
       const wF = [], wE = [], tLift = [], tDrop = [];
+      const blkWait = new Map(), eqWait = new Map();
+      let worstTruck = null;
       for (let i = 0; i < arr.length; i++) {
         const r = arr[i];
         if (!r || isDepotRec(r)) continue;
         const w = r.waitLiftMin != null ? Number(r.waitLiftMin) : null;
         if (w != null && Number.isFinite(w) && w >= 0 && w <= 360) {
           if (isEmp(r.fe)) wE.push(w); else wF.push(w);
+          const blk = String(r.yardBlk || r.yardArea || '').trim().toUpperCase();
+          if (blk) {
+            const b = blkWait.get(blk) || { id: blk, sum: 0, cnt: 0 };
+            b.sum += w; b.cnt++; blkWait.set(blk, b);
+          }
+          const eq = String(r.equip || '').trim().toUpperCase();
+          if (eq) {
+            const e = eqWait.get(eq) || { id: eq, sum: 0, cnt: 0 };
+            e.sum += w; e.cnt++; eqWait.set(eq, e);
+          }
+          if (!worstTruck || w > worstTruck.waitMin) {
+            worstTruck = {
+              truck: String(r.truck || r.plate || r.cont || '').trim().toUpperCase(),
+              cont: String(r.cont || '').trim().toUpperCase(),
+              blk, eq, waitMin: Number(w.toFixed(1)),
+              fe: isEmp(r.fe) ? 'E' : 'F'
+            };
+          }
         }
         const tot = r.totalMin != null ? Number(r.totalMin) : null;
         if (tot != null && Number.isFinite(tot) && tot >= 0.5 && tot <= 360) {
@@ -14362,12 +14418,20 @@ Hành động này không thể hoàn tác.`)) return;
         }
       }
       const mean = a => a.length ? Number((a.reduce((s, v) => s + v, 0) / a.length).toFixed(1)) : null;
+      const topByAvg = (mp) => Array.from(mp.values())
+        .filter(x => x.cnt >= 2 || mp.size <= 3)
+        .map(x => ({ id: x.id, avg: Number((x.sum / x.cnt).toFixed(1)), cnt: x.cnt }))
+        .sort((a, b) => (b.avg - a.avg) || (b.cnt - a.cnt))
+        .slice(0, 3);
       const allW = [...wF, ...wE];
       return {
         avgAll: mean(allW), avgF: mean(wF), avgE: mean(wE),
         cntAll: allW.length, cntF: wF.length, cntE: wE.length,
         avgLiftAll: mean(tLift), avgDropAll: mean(tDrop),
         liftCnt: tLift.length, dropCnt: tDrop.length,
+        topBlocks: topByAvg(blkWait),
+        topEquips: topByAvg(eqWait),
+        worstTruck,
         dateKey: targetKey
       };
     },
@@ -14565,6 +14629,20 @@ Hành động này không thể hoàn tác.`)) return;
       const jobsTotal = Number(j.total_jobs) || Number(k.jobs_total) || 0;
       const rehandleAll = Number(j.rehandle_total) || Number(k.rehandle_all) || 0;
       const rehandlePct = jobsTotal > 0 ? Number(((rehandleAll / jobsTotal) * 100).toFixed(2)) : Number(j.rehandle_rate || 0);
+      const topRehandleEquips = (() => {
+        const be = j && j.by_equip && typeof j.by_equip === 'object' ? j.by_equip : null;
+        if (!be) return [];
+        return Object.entries(be).map(([eq, val]) => {
+          if (val && typeof val === 'object') {
+            const rh = Number(val.rehandle ?? val.rehandle_total ?? val.rh ?? 0) || 0;
+            const tot = Number(val.total ?? val.jobs ?? val.count ?? 0) || 0;
+            return { id: String(eq).toUpperCase(), rh, tot, pct: tot > 0 ? Number(((rh / tot) * 100).toFixed(1)) : 0 };
+          }
+          return { id: String(eq).toUpperCase(), rh: 0, tot: Number(val) || 0, pct: 0 };
+        }).filter(x => x.rh > 0 || x.tot > 0)
+          .sort((a, b) => (b.rh - a.rh) || (b.tot - a.tot))
+          .slice(0, 3);
+      })();
       const rfCont = Number(k.rf_cont) || 0;
       const rfAlert = Number(k.rf_alert_cont) || 0;
       const dgCont = Number(k.dg_cont) || 0;
@@ -15453,7 +15531,7 @@ Hành động này không thể hoàn tác.`)) return;
           }).filter(x => x.totalJobs > 0).sort((a, b) => b.totalJobs - a.totalJobs || b.jobB - a.jobB || b.occPct - a.occPct);
         })(),
         yardOccPct, groundOccPct, avgTier, free20, free40, over85Cnt, hotBlocks, avgDwell,
-        jobsTotal, rehandleAll, rehandlePct,
+        jobsTotal, rehandleAll, rehandlePct, topRehandleEquips,
         jobByType: j.by_type || null,
         rfCont, rfAlert, dgCont, holdCont, over30Cont, over90Cont,
         trucksActive, trucksIn, trucksOut, trucksDrop,
@@ -15968,16 +16046,18 @@ Hành động này không thể hoàn tác.`)) return;
       const pill = $(pillId);
       if (!card) return;
       const sev = res?.sev || 'ok';
-      const reasonTxt = String(res?.reason || res?.text || '').trim();
+      const line1 = String(res?.line1 || res?.reason || res?.text || '').trim();
+      const line2 = String(res?.line2 || res?.advice || '').trim();
       card.classList.remove('kpi-sev-warn', 'kpi-sev-red');
       if (sev === 'red') card.classList.add('kpi-sev-red');
       else if (sev === 'warn') card.classList.add('kpi-sev-warn');
+      const fullTip = String(res?.detailTip || (line2 ? `${line1}\n→ ${line2}` : line1)).trim();
       if (pill) {
         pill.textContent = sev === 'red' ? 'Báo động' : (sev === 'warn' ? 'Cảnh báo' : '');
-        pill.title = reasonTxt;
+        pill.title = fullTip;
       }
       let rEl = card.querySelector('.hub-kpi-reason');
-      if (sev !== 'ok' && reasonTxt) {
+      if (sev !== 'ok' && line1) {
         if (!rEl) {
           rEl = document.createElement('div');
           rEl.className = 'hub-kpi-reason';
@@ -15985,12 +16065,10 @@ Hành động này không thể hoàn tác.`)) return;
           if (anchor && anchor.parentElement === card) card.insertBefore(rEl, anchor);
           else card.appendChild(rEl);
         }
-        const safeR = reasonTxt.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        const escH = (t) => String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
         rEl.style.display = 'flex';
-        rEl.innerHTML = `<span class="hub-kpi-reason-ic">${sev === 'red' ? '🚨' : '⚠'}</span><span class="hub-kpi-reason-txt">${safeR}</span>`;
-        const fullTip = String(res?.detailTip || reasonTxt).trim();
-        rEl.title = `Lý do ${sev === 'red' ? 'Báo động (Đỏ)' : 'Cảnh báo (Vàng)'}:\n${fullTip}\n(Bấm thẻ để xem chi tiết từng tàu/mục)`;
-        if (pill) pill.title = fullTip;
+        rEl.innerHTML = `<span class="hub-kpi-reason-ic">${sev === 'red' ? '🚨' : '⚠'}</span><div class="hub-kpi-reason-body"><div class="hub-kpi-reason-l1">${escH(line1)}</div>${line2 ? `<div class="hub-kpi-reason-l2">💡 ${escH(line2)}</div>` : ''}</div>`;
+        rEl.title = `Cảnh báo ${sev === 'red' ? 'Đỏ (Báo động)' : 'Vàng (Cần theo dõi)'}:\n${fullTip}\n(Bấm thẻ để mở chi tiết xử lý)`;
       } else if (rEl) {
         rEl.style.display = 'none';
         rEl.textContent = '';
@@ -16033,7 +16111,20 @@ Hành động này không thể hoàn tác.`)) return;
         this.setCardText('hkTideDate', this.fmtShortDate(s.tide.date));
         this.setCardText('hkTidePeak', `▲ ${s.tide.highVal.toFixed(2)}m (${s.tide.highTime || '—'})`);
         this.setCardText('hkTideDraftSub', `▼ ${Number.isFinite(s.tide.lowVal) ? s.tide.lowVal.toFixed(2) : '—'}m (${s.tide.lowTime || '—'}) · Luồng ${s.tide.chMin}–${s.tide.chMax}m`);
-        this.applyCardSeverity('kpiCardTide', 'kpiSevTide', HubKpiThresholds.evalLow(s.tide.lowVal, th.tideLowWarn, th.tideLowRed, 'Nước ròng', 'm'));
+        const rawSevTide = HubKpiThresholds.evalLow(s.tide.lowVal, th.tideLowWarn, th.tideLowRed, 'Nước ròng', 'm');
+        let sevTide = rawSevTide;
+        if (rawSevTide.sev !== 'ok') {
+          const deepShips = (s.portMovements || [])
+            .filter(x => x && x.status !== 'DEPARTED' && Math.max(Number(x.draft_in) || 0, Number(x.draft_out) || 0, Number(x.draft) || 0) >= 8.0)
+            .sort((a, b) => Math.max(Number(b.draft) || 0, Number(b.draft_in) || 0) - Math.max(Number(a.draft) || 0, Number(a.draft_in) || 0))
+            .slice(0, 2)
+            .map(x => `${x.vessel_name} (${Math.max(Number(x.draft_in) || 0, Number(x.draft_out) || 0, Number(x.draft) || 0).toFixed(1)}m)`);
+          const advTide = deepShips.length
+            ? `Kiểm tra tàu mớn lớn: ${deepShips.join(', ')} — đề nghị rà soát lịch triều & cửa sổ cập/rời.`
+            : `Kiểm tra lịch triều Hòn Dáu (${s.tide.lowTime || 'giờ ròng'}) — đề nghị điều chỉnh cửa sổ cập/rời tàu mớn sâu.`;
+          sevTide = { sev: rawSevTide.sev, line1: rawSevTide.text, line2: advTide, detailTip: `${rawSevTide.text}\n→ ${advTide}` };
+        }
+        this.applyCardSeverity('kpiCardTide', 'kpiSevTide', sevTide);
       } else {
         this.setCardText('hkTidePeak', 'Hòn Dáu');
         this.setCardText('hkTideDraftSub', 'Bấm mở lịch triều & mớn an toàn');
@@ -16043,8 +16134,15 @@ Hành động này không thể hoàn tác.`)) return;
       // 3. Hiệu suất bến — Hệ thống Cảng Hải Phòng (16 cầu: HTIT, Tân Vũ, Đình Vũ, Chùa Vẽ, Hoàng Diệu)
       const rawSevBerth = HubKpiThresholds.evalHigh(s.phpBerthUtilPct, th.berthUtilWarn, th.berthUtilRed, 'Hiệu suất bến', '%');
       const topPortRow = (s.phpBerthRows || []).slice().sort((a, b) => (b.util24hPct || 0) - (a.util24hPct || 0))[0];
-      const sevBerth = (rawSevBerth.sev !== 'ok' && topPortRow)
-        ? { sev: rawSevBerth.sev, reason: `${rawSevBerth.text} · Cao nhất: ${topPortRow.port} ${topPortRow.util24hPct}%` }
+      const sevBerth = (rawSevBerth.sev !== 'ok')
+        ? {
+            sev: rawSevBerth.sev,
+            line1: rawSevBerth.text,
+            line2: topPortRow
+              ? `Kiểm tra cầu tại ${topPortRow.port} (${topPortRow.util24hPct}%, ${topPortRow.calls24h || 0} lượt) — đề nghị tối ưu kế hoạch cầu & rút ngắn Port Stay.`
+              : `Kiểm tra mật độ 16 cầu CHP — đề nghị điều phối lịch cập giảm chờ phao.`,
+            detailTip: `${rawSevBerth.text}${topPortRow ? `\n→ Cao nhất: ${topPortRow.port} (${topPortRow.util24hPct}%, ${topPortRow.occHours24h || 0}h chiếm cầu). Đề nghị kiểm tra kế hoạch cầu bến & rút ngắn thời gian nằm cầu.` : ''}`
+          }
         : rawSevBerth;
       const berthCol = sevBerth.sev === 'red' ? 'var(--red)' : (sevBerth.sev === 'warn' ? 'var(--amber)' : '#7c3aed');
       this.applyCardSeverity('kpiCardBerthEff', 'kpiSevBerthEff', sevBerth);
@@ -16112,24 +16210,46 @@ Hành động này không thể hoàn tác.`)) return;
         s.hubSlaPct != null ? HubKpiThresholds.evalLow(s.hubSlaPct, th.slaPctWarn, th.slaPctRed, 'SLA xe', '%') : { sev: 'ok', reason: '' }
       );
       const badDiags = vDiags.filter(d => d.sev !== 'ok').sort((a, b) => (b.sevRank - a.sevRank));
-      let sev5 = { sev: fleetSev5.sev, reason: fleetSev5.reason };
+      const buildVesselActionAdvice = (diag) => {
+        if (!diag) return 'Mở Phân tích Cẩu/Xe Tân Vũ để kiểm tra cẩu yếu và đội xe đầu kéo.';
+        const hasWait = diag.fails.some(f => f.key === 'WAIT');
+        const hasSla  = diag.fails.some(f => f.key === 'SLA');
+        const ssShare = Number(diag.v?.fleetRaw?.craneWaitShipsideSharePct || 0);
+        const recAct  = (hasWait && ssShare >= 35)
+          ? 'điều tiết luồng xe bãi ngoài (Shipside) & mở Phân tích Cẩu/Xe'
+          : (hasWait || hasSla
+              ? 'bổ sung đầu kéo CY cho đúng cẩu & mở Phân tích Cẩu/Xe'
+              : 'kiểm tra nhịp cẩu/hàng khó & mở Phân tích Cẩu/Xe');
+        const wherePart = diag.whereLong ? `KT ${diag.shortName} — ${diag.whereLong}` : `KT tàu ${diag.shortName}`;
+        return `${wherePart} → Đề nghị ${recAct}.`;
+      };
+      let sev5 = {
+        sev: fleetSev5.sev,
+        line1: fleetSev5.reason,
+        line2: fleetSev5.sev !== 'ok' ? 'KT tab Phân tích Cẩu/Xe Tân Vũ — đề nghị bổ sung đầu kéo CY hoặc điều tiết luồng Shipside.' : ''
+      };
       if (badDiags.length) {
         const topBadSev = badDiags[0].sev;
         const effSev = (fleetSev5.sev === 'red' || topBadSev === 'red') ? 'red' : 'warn';
         if (badDiags.length === 1) {
           const d0 = badDiags[0];
-          const base = `${d0.shortName}: ${d0.compactReasons}`;
+          const l1 = `${d0.shortName}: ${d0.fullReasons}`;
+          const l2 = buildVesselActionAdvice(d0);
           sev5 = {
             sev: effSev,
-            reason: d0.whereShort ? `${base} (${d0.whereShort})` : base,
-            detailTip: `${d0.shortName}: ${d0.fullReasons}${d0.whereLong ? ' | Ở đâu: ' + d0.whereLong : ''}`
+            line1: l1,
+            line2: l2,
+            detailTip: `${l1}\n→ ${l2}`
           };
         } else {
-          const listShort = badDiags.map(d => `${d.shortName} (${d.topMetric})`).join(' · ');
+          const d0 = badDiags[0];
+          const l1 = `${badDiags.length}/${vDiags.length} tàu chưa đạt · Nặng nhất ${d0.shortName}: ${d0.fullReasons}`;
+          const l2 = buildVesselActionAdvice(d0);
           sev5 = {
             sev: effSev,
-            reason: `${badDiags.length}/${vDiags.length} tàu chưa đạt: ${listShort}`,
-            detailTip: badDiags.map(d => `• ${d.shortName}: ${d.fullReasons}${d.whereLong ? ' → ' + d.whereLong : ''}`).join('\n')
+            line1: l1,
+            line2: l2,
+            detailTip: badDiags.map(d => `• ${d.shortName}: ${d.fullReasons}\n  → ${buildVesselActionAdvice(d)}`).join('\n')
           };
         }
       }
@@ -16152,9 +16272,21 @@ Hành động này không thể hoàn tác.`)) return;
         const n = Number(m);
         return n >= 60 ? `${(n / 60).toFixed(2)} giờ` : `${n.toFixed(1)} phút`;
       };
-      const sevRd = (br.avgMin != null && Number.isFinite(Number(br.avgMin)))
-        ? HubKpiThresholds.evalHigh(br.avgMin, th.readinessWarn ?? 45, th.readinessRed ?? 90, 'Sẵn sàng làm hàng TB', 'p')
+      const rawSevRd = (br.avgMin != null && Number.isFinite(Number(br.avgMin)))
+        ? HubKpiThresholds.evalHigh(br.avgMin, th.readinessWarn ?? 45, th.readinessRed ?? 90, 'Sẵn sàng TB', 'p')
         : { sev: 'ok', reason: '' };
+      let sevRd = rawSevRd;
+      if (rawSevRd.sev !== 'ok') {
+        const worstRd = (Array.isArray(br.items) ? br.items : [])
+          .filter(x => x && x.wait_min != null && Number.isFinite(Number(x.wait_min)))
+          .sort((a, b) => Number(b.wait_min) - Number(a.wait_min))
+          .slice(0, 2);
+        const wTxt = worstRd.length
+          ? worstRd.map(x => `${x.vessel_name}${x.berth ? '(' + x.berth + ')' : ''} ${Number(x.wait_min).toFixed(0)}p`).join(', ')
+          : '';
+        const advRd = `${wTxt ? `Chậm nhất: ${wTxt} · ` : ''}Đề nghị kiểm tra bố trí cẩu & công nhân chờ cầu trước ATB 15 phút.`;
+        sevRd = { sev: rawSevRd.sev, line1: rawSevRd.text, line2: advRd, detailTip: `${rawSevRd.text}\n→ ${advRd}` };
+      }
       const rdCol = sevRd.sev === 'red' ? 'var(--red)' : (sevRd.sev === 'warn' ? 'var(--amber)' : '#0f766e');
       this.applyCardSeverity('kpiCardReadiness', 'kpiSevReadiness', sevRd);
       this.setCardText('hkReadinessAvg', fmtRdVal(br.avgMin));
@@ -16177,8 +16309,13 @@ Hành động này không thể hoàn tác.`)) return;
       const hotTopTxt = Array.isArray(s.hotBlocks) && s.hotBlocks.length
         ? s.hotBlocks.slice(0, 3).map(b => `${b.id} ${b.occPct}%`).join(', ')
         : '';
-      const sev6 = (rawSev6.sev !== 'ok' && hotTopTxt)
-        ? { sev: rawSev6.sev, reason: `${rawSev6.reason} · Nóng: ${hotTopTxt}` }
+      const sev6 = (rawSev6.sev !== 'ok')
+        ? {
+            sev: rawSev6.sev,
+            line1: rawSev6.reason,
+            line2: `${hotTopTxt ? `KT sơ đồ 2D/3D App 3 tại Block ${hotTopTxt}` : 'KT sơ đồ 2D/3D App 3'} → Đề nghị kích hoạt dồn dọn hoặc đẩy rỗng/tồn lâu ra bãi nối dài TV3.`,
+            detailTip: `${rawSev6.reason}\n→ ${hotTopTxt ? `Block nóng nhất: ${hotTopTxt}. ` : ''}Đề nghị mở Sơ đồ 2D/3D App 3 kiểm tra các Block trên, kích hoạt dồn dọn hoặc đẩy hàng rỗng/tồn lâu ra bãi nối dài TV3.`
+          }
         : rawSev6;
       const utilCol = sev6.sev === 'red' ? 'var(--red)' : (sev6.sev === 'warn' ? 'var(--amber)' : 'var(--green)');
       this.applyCardSeverity('kpiCardYardCap', 'kpiSevYardCap', sev6);
@@ -16194,7 +16331,18 @@ Hành động này không thể hoàn tác.`)) return;
 
       // 7. Đảo chuyển ngày Tân Vũ
       this.setCardText('hkJobDate', s.jobDate);
-      const sev7 = s.jobsTotal ? HubKpiThresholds.evalHigh(s.rehandlePct, th.rehandleWarn, th.rehandleRed, 'Đảo chuyển', '%') : { sev: 'ok', reason: '' };
+      const rawSev7 = s.jobsTotal ? HubKpiThresholds.evalHigh(s.rehandlePct, th.rehandleWarn, th.rehandleRed, 'Đảo chuyển', '%') : { sev: 'ok', reason: '' };
+      let sev7 = rawSev7;
+      if (rawSev7.sev !== 'ok') {
+        const eqTop = Array.isArray(s.topRehandleEquips) && s.topRehandleEquips.length
+          ? s.topRehandleEquips.slice(0, 2).map(e => e.rh > 0 ? `${e.id} (${e.rh} job/${e.pct}%)` : `${e.id} (${e.tot} job)`).join(', ')
+          : '';
+        const locParts = [];
+        if (eqTop) locParts.push(`TB ${eqTop}`);
+        if (hotTopTxt) locParts.push(`Block nóng ${hotTopTxt}`);
+        const adv7 = `${locParts.length ? `KT ${locParts.join(' · ')} trên App 3` : 'KT tab Công việc bãi App 3'} → Đề nghị dồn dọn giảm chồng tầng & tách luồng cấp/hạ.`;
+        sev7 = { sev: rawSev7.sev, line1: rawSev7.text, line2: adv7, detailTip: `${rawSev7.text}\n→ ${adv7}` };
+      }
       const rhCol = sev7.sev === 'red' ? 'var(--red)' : (sev7.sev === 'warn' ? 'var(--amber)' : 'var(--green)');
       this.applyCardSeverity('kpiCardRehandle', 'kpiSevRehandle', sev7);
       this.setCardText('hkRehandleRate', s.jobsTotal ? `${s.rehandlePct.toFixed(2)}%` : '—%');
@@ -16211,9 +16359,22 @@ Hành động này không thể hoàn tác.`)) return;
       this.setCardText('hkRfDg', fmtM(we.avgAll));
       this.setCardText('hkDwellBadge', `${this.fmtNum(we.cntAll || 0)} lượt`);
       this.setCardText('hkHoldSub', `Hàng (F): ${fmtM(we.avgF)} (${this.fmtNum(we.cntF || 0)}) · Vỏ (E): ${fmtM(we.avgE)} (${this.fmtNum(we.cntE || 0)})`);
-      const sev8 = (we.avgAll != null && Number.isFinite(Number(we.avgAll)))
-        ? HubKpiThresholds.evalHigh(we.avgAll, th.waitEquipWarn ?? 20, th.waitEquipRed ?? 35, 'TB Chờ TB nâng/hạ', 'p')
+      const rawSev8 = (we.avgAll != null && Number.isFinite(Number(we.avgAll)))
+        ? HubKpiThresholds.evalHigh(we.avgAll, th.waitEquipWarn ?? 20, th.waitEquipRed ?? 35, 'TB Chờ TB', 'p')
         : { sev: 'ok', reason: '' };
+      let sev8 = rawSev8;
+      if (rawSev8.sev !== 'ok') {
+        const slowGroup = (we.avgF != null && we.avgE != null)
+          ? (we.avgF >= we.avgE ? `Hàng F (${we.avgF}p)` : `Vỏ E (${we.avgE}p)`)
+          : (we.avgF != null ? `Hàng F (${we.avgF}p)` : (we.avgE != null ? `Vỏ E (${we.avgE}p)` : ''));
+        const blkTxt = Array.isArray(we.topBlocks) && we.topBlocks.length ? we.topBlocks.slice(0, 2).map(b => `${b.id} ${b.avg}p`).join(', ') : '';
+        const eqTxt  = Array.isArray(we.topEquips) && we.topEquips.length ? we.topEquips.slice(0, 2).map(e => `${e.id} ${e.avg}p`).join(', ') : '';
+        const wt = we.worstTruck;
+        const wtTxt = wt && wt.waitMin > 0 ? `xe ${wt.truck || wt.cont} (${wt.waitMin}p${wt.blk ? ' @' + wt.blk : ''})` : '';
+        const wSegs = [slowGroup ? `Kéo chậm: ${slowGroup}` : '', blkTxt ? `Blk ${blkTxt}` : '', eqTxt ? `TB ${eqTxt}` : '', wtTxt ? `Lâu nhất ${wtTxt}` : ''].filter(Boolean);
+        const adv8 = `KT tab Xe & Cổng App 3 (${wSegs.join(' · ') || 'cụm cổng'}) → Đề nghị điều tăng RTG/RS hỗ trợ cụm cổng.`;
+        sev8 = { sev: rawSev8.sev, line1: rawSev8.text, line2: adv8, detailTip: `${rawSev8.text}\n→ ${adv8}` };
+      }
       if ($('hkRfDg')) {
         $('hkRfDg').style.color = sev8.sev === 'red' ? 'var(--red)' : (sev8.sev === 'warn' ? 'var(--amber)' : '#0284c7');
       }
@@ -19015,39 +19176,82 @@ Hành động này không thể hoàn tác.`)) return;
       }
       if ($('navMasterKpiPill')) $('navMasterKpiPill').textContent = `${m.tanVuTotalBerth.occPct}%`;
 
-      // Top 6 Highlight Strip
+      // Top 6 Highlight Strip (v13.66.21: kèm hộp cảnh báo 2 dòng gọn: mức lệch vs ĐM + kiểm tra ở đâu & đề nghị xử lý)
       const topStrip = $('mkTopStrip');
       if (topStrip) {
+        const escMk = (t) => String(t ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        const mkReasonHtml = (sev, line1, line2) => {
+          if ((sev !== 'warn' && sev !== 'red') || !line1) return '';
+          const tip = escMk(line2 ? `${line1}\n→ ${line2}` : line1);
+          return `<div class="mk-kpi-reason ${sev}" title="${tip}"><span class="hub-kpi-reason-ic">${sev === 'red' ? '🚨' : '⚠'}</span><div class="hub-kpi-reason-body"><div class="hub-kpi-reason-l1">${escMk(line1)}</div>${line2 ? `<div class="hub-kpi-reason-l2">💡 ${escMk(line2)}</div>` : ''}</div></div>`;
+        };
         const bSev = m.scopeBerthAgg.occPct >= th.berthUtilRed ? 'red' : (m.scopeBerthAgg.occPct >= th.berthUtilWarn ? 'warn' : 'ok');
         const psSev = m.scopeBerthAgg.avgStayHr == null ? 'info' : (m.scopeBerthAgg.avgStayHr >= th.masterPortStayRed ? 'red' : (m.scopeBerthAgg.avgStayHr >= th.masterPortStayWarn ? 'warn' : 'ok'));
         const ySev = m.periodYardUtilPct == null ? 'info' : (m.periodYardUtilPct >= th.yardOccRed ? 'red' : (m.periodYardUtilPct >= th.yardOccWarn ? 'warn' : 'ok'));
         const rSev = m.periodRestowPct == null ? 'info' : (m.periodRestowPct >= th.rehandleRed ? 'red' : (m.periodRestowPct >= th.rehandleWarn ? 'warn' : 'ok'));
         const iSev = m.scopeBerthAgg.avgIdleHr == null ? 'info' : (m.scopeBerthAgg.avgIdleHr >= th.masterIdleRed ? 'red' : (m.scopeBerthAgg.avgIdleHr >= th.masterIdleWarn ? 'warn' : 'ok'));
         const cSev = m.allCraneSummary.cmphNet == null ? 'info' : (m.allCraneSummary.cmphNet < th.craneMphRed ? 'red' : (m.allCraneSummary.cmphNet < th.craneMphWarn ? 'warn' : 'ok'));
+
+        const callsArr = Array.isArray(m.filteredCalls) ? m.filteredCalls : [];
+        const busiestBerth = (Array.isArray(m.berthRows) ? m.berthRows : []).slice().sort((a, b) => (b.occPct || 0) - (a.occPct || 0))[0];
+        const longestStayVsl = callsArr.filter(c => c && c.stayHr > 0).sort((a, b) => (b.stayHr || 0) - (a.stayHr || 0))[0];
+        const longestIdleVsl = callsArr.filter(c => c && c.idleHr > 0).sort((a, b) => (b.idleHr || 0) - (a.idleHr || 0))[0];
+        const weakCranesMk = (Array.isArray(m.craneList) ? m.craneList : [])
+          .filter(c => c && c.moves > 0 && c.cmphNet != null)
+          .sort((a, b) => (a.cmphNet - b.cmphNet) || ((b.waitPct || 0) - (a.waitPct || 0)))
+          .slice(0, 2);
+        const hotBlkMk = (Array.isArray(m.liveKpi?.hotBlocks) ? m.liveKpi.hotBlocks : []).slice(0, 3).map(b => `${b.id} ${b.occPct}%`).join(', ');
+        const worstRhDay = (Array.isArray(m.yardDays) ? m.yardDays : []).filter(d => d && d.rehandlePct > 0).sort((a, b) => b.rehandlePct - a.rehandlePct)[0];
+
+        const bL1 = bSev === 'warn' || bSev === 'red' ? HubKpiThresholds.fmtBenchDiff(m.scopeBerthAgg.occPct, th.berthUtilWarn, 'high', 'Cầu bến', '%') : '';
+        const bL2 = busiestBerth ? `KT cầu ${busiestBerth.berth} (${busiestBerth.occPct}%, ${busiestBerth.callsCnt} tàu) — đề nghị điều phối giãn lịch cầu & tăng NS làm hàng.` : 'KT bảng 5 cầu B1–B5 để giãn mật độ cập cầu.';
+
+        const psL1 = psSev === 'warn' || psSev === 'red' ? HubKpiThresholds.fmtBenchDiff(m.scopeBerthAgg.avgStayHr, th.masterPortStayWarn, 'high', 'Nằm cảng TB', 'h') : '';
+        const psL2 = longestStayVsl ? `KT tàu ${longestStayVsl.vessel_name} (${longestStayVsl.berth || 'TV'}: ${longestStayVsl.stayHr}h) — đề nghị kiểm tra dừng cẩu/chờ rời.` : 'KT danh sách tàu nằm cầu dài nhất để xử lý nút thắt.';
+
+        const iL1 = iSev === 'warn' || iSev === 'red' ? HubKpiThresholds.fmtBenchDiff(m.scopeBerthAgg.avgIdleHr, th.masterIdleWarn, 'high', 'Chờ tàu TB', 'h') : '';
+        const iL2 = longestIdleVsl ? `KT tàu ${longestIdleVsl.vessel_name} (${longestIdleVsl.berth || 'TV'}: chờ ${longestIdleVsl.idleHr}h) — đề nghị bố trí cẩu/công nhân sớm trước ATB 15p.` : 'KT thời gian chuẩn bị trước làm hàng và chờ rời cầu.';
+
+        const cL1 = cSev === 'warn' || cSev === 'red' ? HubKpiThresholds.fmtBenchDiff(m.allCraneSummary.cmphNet, th.craneMphWarn, 'low', 'NS cẩu', ' mv/h') : '';
+        const cL2 = weakCranesMk.length
+          ? `KT cẩu ${weakCranesMk.map(c => `${c.id} (${c.cmphNet} mv/h${c.waitPct != null ? `, chờ ${c.waitPct}%` : ''})`).join(', ')} — đề nghị tăng xe CY hoặc xử lý dừng/chờ Shipside.`
+          : 'KT bảng 14 cẩu bờ để xác định cẩu hụt định mức và tăng cường đầu kéo.';
+
+        const yL1 = ySev === 'warn' || ySev === 'red' ? HubKpiThresholds.fmtBenchDiff(m.periodYardUtilPct, th.yardOccWarn, 'high', 'Dùng bãi', '%') : '';
+        const yL2 = `${hotBlkMk ? `KT sơ đồ 2D/3D App 3 tại Block ${hotBlkMk}` : 'KT sơ đồ 2D/3D App 3'} — đề nghị dồn dọn hoặc đẩy rỗng/tồn lâu ra bãi nối dài TV3.`;
+
+        const rL1 = rSev === 'warn' || rSev === 'red' ? HubKpiThresholds.fmtBenchDiff(m.periodRestowPct, th.rehandleWarn, 'high', 'Đảo chuyển', '%') : '';
+        const rL2 = `${worstRhDay ? `Đỉnh ngày ${this._fmtVnDate(worstRhDay.date)} (${worstRhDay.rehandlePct}%)` : 'KT tab Công việc bãi App 3'}${hotBlkMk ? ` · Blk nóng ${hotBlkMk}` : ''} — đề nghị tối ưu quy hoạch xếp bãi.`;
+
         topStrip.innerHTML = `
           <div class="mk-kpi-box sev-${bSev} clickable" onclick="HubMasterKpi.openDrilldown('VESSELS', '${m.bFilter}', 'stay')" title="Bấm xem chi tiết danh sách tàu &amp; tải Excel">
             <small>Mức dùng cầu bến (${m.bFilter === 'ALL' ? 'B1–B5' : m.bFilter}) ↗</small>
             <strong>${m.scopeBerthAgg.occPct}%</strong>
+            ${mkReasonHtml(bSev, bL1, bL2)}
             <div class="mk-sub">${m.scopeBerthAgg.callsCnt} lượt · ${(m.scopeBerthAgg.totalMoves || 0).toLocaleString('en-US')} mv (N:${(m.scopeBerthAgg.impMoves || 0).toLocaleString('en-US')} · X:${(m.scopeBerthAgg.expMoves || 0).toLocaleString('en-US')} · ~${(m.scopeBerthAgg.totalTeu || 0).toLocaleString('en-US')} TEU)</div>
           </div>
           <div class="mk-kpi-box sev-${psSev} clickable" onclick="HubMasterKpi.openDrilldown('VESSELS', '${m.bFilter}', 'stay')" title="Bấm xem chi tiết Port Stay &amp; Port Net từng tàu + tải Excel">
             <small>Nằm cảng / làm hàng (TB) ↗</small>
             <strong>${m.scopeBerthAgg.avgStayHr != null ? m.scopeBerthAgg.avgStayHr + 'h' : '—'}</strong>
+            ${mkReasonHtml(psSev, psL1, psL2)}
             <div class="mk-sub">Làm hàng thực: ${m.scopeBerthAgg.avgNetHr != null ? m.scopeBerthAgg.avgNetHr + 'h/tàu' : '—'}</div>
           </div>
           <div class="mk-kpi-box sev-${iSev} clickable" onclick="HubMasterKpi.openDrilldown('VESSELS', '${m.bFilter}', 'idle')" title="Bấm xem chi tiết Idle Time &amp; Readiness từng tàu + tải Excel">
             <small>Chờ / chuẩn bị làm hàng ↗</small>
             <strong>${m.scopeBerthAgg.avgIdleHr != null ? m.scopeBerthAgg.avgIdleHr + 'h' : '—'}</strong>
+            ${mkReasonHtml(iSev, iL1, iL2)}
             <div class="mk-sub">Chuẩn bị (cập cầu → cont đầu): ${m.scopeBerthAgg.avgRdMin != null ? m.scopeBerthAgg.avgRdMin + 'p' : '—'}</div>
           </div>
           <div class="mk-kpi-box sev-${cSev} clickable" onclick="HubMasterKpi.openDrilldown('CRANE_CALLS', 'ALL', 'cmph')" title="Bấm xem chi tiết năng suất 14 cẩu từng chuyến + tải Excel">
             <small>Năng suất cẩu và tàu ↗</small>
             <strong>${m.allCraneSummary.cmphNet != null ? m.allCraneSummary.cmphNet : '—'} <span style="font-size:11px;font-weight:700;">mv/h</span></strong>
+            ${mkReasonHtml(cSev, cL1, cL2)}
             <div class="mk-sub">Gross: ${m.scopeBerthAgg.pmphGross ?? '—'} · Net: ${m.scopeBerthAgg.pmphNet ?? '—'} · Giờ cảng: ${m.scopeBerthAgg.bmph ?? '—'}</div>
           </div>
           <div class="mk-kpi-box sev-${ySev} clickable" onclick="HubMasterKpi.openDrilldown('YARD_DAYS', 'ALL', 'util')" title="Bấm xem chi tiết mật độ bãi theo ngày + tải Excel">
             <small>Mức dùng bãi ↗</small>
             <strong>${m.periodYardUtilPct != null ? m.periodYardUtilPct + '%' : '—'}</strong>
+            ${mkReasonHtml(ySev, yL1, yL2)}
             <div class="mk-sub">Live: ${(() => {
               if (!m.liveKpi) return '—';
               const activeDwell = this.excludeOver1Y ? (m.dwellByCargoNoOver1Y || []) : (m.dwellByCargo || []);
@@ -19059,6 +19263,7 @@ Hành động này không thể hoàn tác.`)) return;
           <div class="mk-kpi-box sev-${rSev} clickable" onclick="HubMasterKpi.openDrilldown('YARD_DAYS', 'ALL', 'restow')" title="Bấm xem chi tiết đảo chuyển bãi theo ngày + tải Excel">
             <small>Đảo chuyển ↗</small>
             <strong>${m.periodRestowPct != null ? m.periodRestowPct + '%' : '—'}</strong>
+            ${mkReasonHtml(rSev, rL1, rL2)}
             <div class="mk-sub">${m.periodRehandleJobs.toLocaleString('en-US')} / ${m.periodTotalJobs.toLocaleString('en-US')} job</div>
           </div>
         `;
@@ -20869,32 +21074,41 @@ Hành động này không thể hoàn tác.`)) return;
 </script>
 
 <style id="v1247-hub-kpi-reason-css">
-.hub-kpi-reason {
-  display: flex; align-items: center; gap: 5px;
-  font-family: var(--mono); font-size: 10.5px; font-weight: 800; line-height: 1.25;
-  padding: 3px 7px; border-radius: 7px; min-width: 0; max-width: 100%;
+.hub-kpi-reason, .mk-kpi-reason {
+  display: flex; align-items: flex-start; gap: 5px;
+  font-size: 10.3px; line-height: 1.3;
+  padding: 4px 7px; border-radius: 7px; min-width: 0; max-width: 100%;
+  margin-top: 2px;
 }
-.hub-kpi-reason-ic { flex: none; font-size: 11px; }
-.hub-kpi-reason-txt {
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1 1 auto;
+.hub-kpi-reason-ic { flex: none; font-size: 11px; line-height: 1.25; margin-top: 1px; }
+.hub-kpi-reason-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.hub-kpi-reason-l1 {
+  font-family: var(--mono); font-weight: 800;
+  white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
 }
-.hub-kpi-card.kpi-sev-red .hub-kpi-reason {
-  background: rgba(239, 68, 68, 0.14); color: #b91c1c;
+.hub-kpi-reason-l2 {
+  font-family: var(--sans, system-ui, sans-serif); font-size: 10px; font-weight: 650; opacity: 0.94;
+  white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.hub-kpi-card.kpi-sev-red .hub-kpi-reason, .mk-kpi-reason.red {
+  background: rgba(239, 68, 68, 0.13); color: #b91c1c;
   border: 1px solid rgba(239, 68, 68, 0.36);
 }
-.hub-kpi-card.kpi-sev-warn .hub-kpi-reason {
-  background: rgba(245, 158, 11, 0.16); color: #92400e;
+.hub-kpi-card.kpi-sev-warn .hub-kpi-reason, .mk-kpi-reason.warn {
+  background: rgba(245, 158, 11, 0.15); color: #92400e;
   border: 1px solid rgba(245, 158, 11, 0.42);
 }
-:root[data-theme="dark"] .hub-kpi-card.kpi-sev-red .hub-kpi-reason {
+:root[data-theme="dark"] .hub-kpi-card.kpi-sev-red .hub-kpi-reason,
+:root[data-theme="dark"] .mk-kpi-reason.red {
   background: rgba(239, 68, 68, 0.22); color: #fca5a5; border-color: rgba(248, 113, 113, 0.45);
 }
-:root[data-theme="dark"] .hub-kpi-card.kpi-sev-warn .hub-kpi-reason {
+:root[data-theme="dark"] .hub-kpi-card.kpi-sev-warn .hub-kpi-reason,
+:root[data-theme="dark"] .mk-kpi-reason.warn {
   background: rgba(245, 158, 11, 0.22); color: #fde68a; border-color: rgba(251, 191, 36, 0.45);
 }
 @media (max-width: 640px) {
-  .hub-kpi-reason { font-size: 9.6px; padding: 2px 5px; }
-  .hub-kpi-reason-txt { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .hub-kpi-reason, .mk-kpi-reason { font-size: 9.6px; padding: 3px 5px; }
+  .hub-kpi-reason-l2 { font-size: 9.3px; }
 }
 </style>
 
