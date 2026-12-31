@@ -532,7 +532,7 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
 #fxCanvas{background:transparent !important}
 .chp-logo img{aspect-ratio:270/233;object-fit:contain}
 .hub-nav-scroll,.hub-body,.modal-box{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-@media (prefers-reduced-motion:reduce){*:not(.hub-mq-track):not(.sw-ticker-track):not(.sw-live-dot){animation-duration:.01ms !important;transition-duration:.01ms !important}}
+@media (prefers-reduced-motion:reduce){*:not(.hub-mq-track):not(.kpi-r-track):not(.sw-ticker-track):not(.sw-live-dot){animation-duration:.01ms !important;transition-duration:.01ms !important}}
 
 /* ==================== v19.8: EXECUTIVE KPI DASHBOARD (PC & MOBILE · CẢNH BÁO VÀNG/ĐỎ · POPUP ?) ==================== */
 .hub-dash-bar {
@@ -1209,14 +1209,16 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
   text-overflow: clip !important;
   white-space: nowrap !important;
   position: relative;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 94%, transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 94%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 93%, transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0%, #000 93%, transparent 100%);
 }
 .hub-mq-track {
   display: inline-block !important;
   white-space: nowrap !important;
+  padding-right: 18px;
+  box-sizing: content-box;
   will-change: transform;
-  animation: hubCardMarquee var(--mq-dur, 7s) linear infinite;
+  animation: hubCardMarquee var(--mq-dur, 8s) linear infinite;
 }
 .hub-kpi-card:hover .hub-mq-track,
 .hub-berth-slot:hover .hub-mq-track,
@@ -1224,9 +1226,9 @@ body:not(.can-admin-edit) .admin-edit-only { display: none !important; }
   animation-play-state: paused;
 }
 @keyframes hubCardMarquee {
-  0%, 16%   { transform: translate3d(0, 0, 0); }
-  46%, 64%  { transform: translate3d(var(--mq-shift, 0px), 0, 0); }
-  92%, 100% { transform: translate3d(0, 0, 0); }
+  0%, 18%   { transform: translate3d(0, 0, 0); }
+  48%, 68%  { transform: translate3d(var(--mq-shift, 0px), 0, 0); }
+  94%, 100% { transform: translate3d(0, 0, 0); }
 }
 #hkCraneWaitBadge {
   flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; margin-right: 4px;
@@ -13854,7 +13856,7 @@ Hành động này không thể hoàn tác.`)) return;
       else if (safeTab === 'app-yard') HubFrames.ensureLoaded('yard');
       else if (safeTab === 'bots') BotHub.refreshAll(false);
       else if (safeTab === 'admin') { if (window.HubStorageHealth) HubStorageHealth.refresh(false); }
-      else if (safeTab === 'master-kpi') { if (window.HubMasterKpi) HubMasterKpi.ensureLoaded(false); }
+      else if (safeTab === 'master-kpi') { if (window.HubMasterKpi) HubMasterKpi.ensureLoaded(false); if (window.HubKpiDashboard && typeof HubKpiDashboard.syncReasonMarquees === 'function') setTimeout(() => HubKpiDashboard.syncReasonMarquees($('view-master-kpi')), 120); }
       else if (safeTab === 'tanvu-throughput') { if (window.HubThroughput) HubThroughput.ensureLoaded(false); }
       else if (safeTab === 'overview') { BotHub.refreshAll(false); if (window.HubKpiDashboard) { const fromExport = (prevTab === 'app-export'); if (fromExport && window.VesselOpsGateway?.invalidateCache) window.VesselOpsGateway.invalidateCache(); HubKpiDashboard.refresh(fromExport); setTimeout(() => HubKpiDashboard.scheduleMarqueeSync(), 120); } }
       if (window.HubSubNav && typeof window.HubSubNav.notifyFrameVisibility === 'function') {
@@ -16126,12 +16128,18 @@ Hành động này không thể hoàn tác.`)) return;
           if (anchor && anchor.parentElement === card) card.insertBefore(rEl, anchor);
           else card.appendChild(rEl);
         }
-        const escH = (t) => String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        const sig = `${sev}|${line1}|${line2}`;
         rEl.style.display = 'flex';
-        rEl.innerHTML = `<span class="hub-kpi-reason-ic">${sev === 'red' ? '🚨' : '⚠'}</span><div class="hub-kpi-reason-body"><div class="hub-kpi-reason-l1">${escH(line1)}</div>${line2 ? `<div class="hub-kpi-reason-l2">💡 ${escH(line2)}</div>` : ''}</div>`;
-        rEl.title = `Cảnh báo ${sev === 'red' ? 'Đỏ (Báo động)' : 'Vàng (Cần theo dõi)'}:\n${fullTip}\n(Bấm thẻ để mở chi tiết xử lý)`;
+        rEl.title = `Cảnh báo ${sev === 'red' ? 'Đỏ (Báo động)' : 'Vàng (Cần theo dõi)'}:\n${fullTip}\n(Rê chuột để tạm dừng chạy chữ · Bấm thẻ để mở chi tiết)`;
+        if (rEl.dataset.mqSig !== sig) {
+          rEl.dataset.mqSig = sig;
+          const escH = (t) => String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+          const segHtml = `<span class="kpi-r-item"><span class="hub-kpi-reason-l1">${escH(line1)}</span>${line2 ? `<span class="hub-kpi-reason-sep">·</span><span class="hub-kpi-reason-l2">💡 ${escH(line2)}</span>` : ''}</span>`;
+          rEl.innerHTML = `<span class="hub-kpi-reason-ic">${sev === 'red' ? '🚨' : '⚠'}</span><div class="kpi-r-vp"><div class="kpi-r-track">${segHtml}</div></div>`;
+        }
       } else if (rEl) {
         rEl.style.display = 'none';
+        rEl.dataset.mqSig = '';
         rEl.textContent = '';
       }
     },
@@ -16397,7 +16405,7 @@ Hành động này không thể hoàn tác.`)) return;
       if (grandSubEl) {
         const extC = Number(s.outerExtCont) || 0;
         const extT = Number(s.outerExtTeu) || 0;
-        grandSubEl.textContent = `Gồm bãi ngoài: ${this.fmtNum(s.totalCont)}c · ${this.fmtNum(s.totalTeu)} TEU${extC > 0 ? ` (Ngoài: ${this.fmtNum(extC)}c)` : ''}`;
+        this.setCardText('hkYardGrandSub', `Gồm bãi ngoài: ${this.fmtNum(s.totalCont)}c · ${this.fmtNum(s.totalTeu)} TEU${extC > 0 ? ` (Ngoài: ${this.fmtNum(extC)}c)` : ''}`);
         grandSubEl.title = `Tổng gồm bãi ngoài: ${this.fmtNum(s.totalCont)} cont (${this.fmtNum(s.totalTeu)} TEU) = Nội bộ Tân Vũ ${this.fmtNum(tvContMain)} cont (${this.fmtNum(tvTeuMain)} TEU) + Bãi ngoài ${this.fmtNum(extC)} cont (${this.fmtNum(extT)} TEU)`;
       }
       this.setCardText('hkYardUtilSub', `Chân ${s.groundOccPct.toFixed(1)}% · TB ${s.avgTier.toFixed(2)}T · ${s.over85Cnt} blk ≥85% · +${this.fmtNum(s.free20)}/20'`);
@@ -16633,20 +16641,72 @@ Hành động này không thể hoàn tác.`)) return;
         });
       };
       run();
-      this._mqTimer2 = setTimeout(run, 380);
+      this._mqTimer2 = setTimeout(run, 420);
       if (!this._fontsMqBound && document.fonts && document.fonts.ready) {
         this._fontsMqBound = true;
-        document.fonts.ready.then(() => setTimeout(run, 80)).catch(() => {});
+        document.fonts.ready.then(() => setTimeout(run, 100)).catch(() => {});
+      }
+      if (!this._kpiRoBound && typeof ResizeObserver === 'function') {
+        const bar = $('hubMainKpiBar');
+        if (bar) {
+          this._kpiRoBound = true;
+          let roT = null;
+          new ResizeObserver(() => {
+            clearTimeout(roT);
+            roT = setTimeout(() => this.scheduleMarqueeSync(), 160);
+          }).observe(bar);
+        }
+      }
+    },
+
+    syncReasonMarquees(rootEl) {
+      const scope = rootEl || document;
+      const vps = scope.querySelectorAll('.kpi-r-vp');
+      for (let i = 0; i < vps.length; i++) {
+        const vp = vps[i];
+        const track = vp.querySelector(':scope > .kpi-r-track');
+        if (!track) continue;
+        const firstItem = track.querySelector(':scope > .kpi-r-item');
+        if (!firstItem) continue;
+        const boxW = Math.floor(vp.getBoundingClientRect().width);
+        if (boxW < 20) continue;
+        const wasMq = vp.classList.contains('is-mq');
+        const rawItemW = Math.ceil(firstItem.getBoundingClientRect().width);
+        const contentW = wasMq ? Math.max(0, rawItemW - 38) : rawItemW;
+        if (contentW > boxW + 2) {
+          if (track.children.length < 2) {
+            const clone = firstItem.cloneNode(true);
+            clone.setAttribute('aria-hidden', 'true');
+            track.appendChild(clone);
+          }
+          const durSec = Math.max(10, Math.min(48, (contentW + 38) / 26)).toFixed(2) + 's';
+          if (track.dataset.rMqDur !== durSec) {
+            track.dataset.rMqDur = durSec;
+            track.style.setProperty('--r-mq-dur', durSec);
+          }
+          vp.classList.add('is-mq');
+        } else {
+          while (track.children.length > 1) track.removeChild(track.lastElementChild);
+          vp.classList.remove('is-mq');
+          track.dataset.rMqDur = '';
+        }
       }
     },
 
     syncCardMarquees() {
+      const mkView = $('view-master-kpi');
+      if (mkView && mkView.classList.contains('active')) {
+        this.syncReasonMarquees(mkView);
+      }
       const root = $('view-overview');
       if (!root || !root.classList.contains('active')) return;
+      this.syncReasonMarquees(root);
+
       const targets = root.querySelectorAll(
-        '.hub-kpi-sub, .hub-kpi-chip, .hub-rot-pill, #hkCraneWaitBadge, .hub-berth-slot > b, .hub-berth-slot > span.meta'
+        '.hub-kpi-val, .hub-kpi-title, .hub-kpi-sub-secondary, .hub-kpi-sub, .hub-kpi-chip, .hub-rot-pill, #hkCraneWaitBadge, .hub-berth-slot > b, .hub-berth-slot > span.meta'
       );
-      // Pha 1: Đọc kích thước trong 1 nhịp layout (so cả độ rộng thẻ cha để bắt chắc mọi chữ tràn trên điện thoại)
+      // Pha 1: Đọc kích thước thực (kể cả đo chính xác trên .hub-mq-track để số lớn luôn chạy hết 100% nội dung)
+      const needsWrap = [];
       const plan = [];
       for (let i = 0; i < targets.length; i++) {
         const el = targets[i];
@@ -16655,39 +16715,52 @@ Hành động này không thể hoàn tác.`)) return;
         if (!txt) { plan.push({ el, existingTrack, txt: '', overflow: 0, availW: 0 }); continue; }
         const boxStyle = window.getComputedStyle(el);
         const padX = (parseFloat(boxStyle.paddingLeft) || 0) + (parseFloat(boxStyle.paddingRight) || 0);
-        const card = el.closest('.hub-kpi-card, .hub-berth-slot');
-        let maxBoxW = Math.floor(el.clientWidth - padX);
-        if (card) {
-          const cStyle = window.getComputedStyle(card);
-          const cInnerW = Math.floor(card.clientWidth - (parseFloat(cStyle.paddingLeft) || 0) - (parseFloat(cStyle.paddingRight) || 0) - padX);
-          if (cInnerW > 20 && maxBoxW > cInnerW) maxBoxW = cInnerW;
+        const availW = Math.floor(el.getBoundingClientRect().width - padX);
+        if (availW <= 18) { plan.push({ el, existingTrack, txt, overflow: 0, availW: 0 }); continue; }
+        if (existingTrack) {
+          // existingTrack đã có padding-right: 18px; chỉ coi là tràn khi phần chữ thực (trừ 18px) vượt availW
+          const trackW = Math.ceil(existingTrack.getBoundingClientRect().width);
+          const pureTextW = Math.max(0, trackW - 18);
+          const overflow = pureTextW > availW + 1 ? Math.ceil(trackW - availW) : 0;
+          plan.push({ el, existingTrack, txt, overflow, availW });
+        } else {
+          const estW = Math.ceil(el.scrollWidth - padX);
+          if (estW > availW + 1) {
+            // Bọc thử vào span inline-block rồi đo chính xác bề rộng pixel thực tế ở Pha 2
+            el.textContent = '';
+            const tr = document.createElement('span');
+            tr.className = 'hub-mq-track';
+            tr.textContent = txt;
+            el.appendChild(tr);
+            needsWrap.push({ el, track: tr, txt, availW });
+          } else {
+            plan.push({ el, existingTrack: null, txt, overflow: 0, availW });
+          }
         }
-        const contentW = existingTrack
-          ? Math.ceil(existingTrack.scrollWidth)
-          : Math.ceil(el.scrollWidth - padX);
-        const overflow = contentW - maxBoxW;
-        plan.push({ el, existingTrack, txt, overflow, availW: maxBoxW });
       }
-      // Pha 2: Cập nhật DOM gộp
+      // Pha 1B: Đo chính xác bề rộng thực tế của các phần tử vừa bọc mới (tránh đo thiếu trên số lớn tabular-nums!)
+      for (let i = 0; i < needsWrap.length; i++) {
+        const it = needsWrap[i];
+        const trackW = Math.ceil(it.track.getBoundingClientRect().width);
+        const pureTextW = Math.max(0, trackW - 18);
+        const overflow = pureTextW > it.availW + 1 ? Math.ceil(trackW - it.availW) : 0;
+        plan.push({ el: it.el, existingTrack: it.track, txt: it.txt, overflow, availW: it.availW });
+      }
+      // Pha 2: Áp dụng dịch chuyển chính xác --mq-shift cho toàn bộ thẻ
       for (let i = 0; i < plan.length; i++) {
         const { el, existingTrack, txt, overflow, availW } = plan[i];
         if (!txt) { el.classList.remove('hub-mq-on'); continue; }
-        if (overflow > 1 && availW > 18) {
-          const shiftPx = -(overflow + 10);
-          const durSec = Math.max(4.6, Math.min(14, 2.8 + (overflow / 22))).toFixed(2) + 's';
-          if (existingTrack && existingTrack.dataset.mqTxt === txt && existingTrack.dataset.mqShift === String(shiftPx)) {
+        if (overflow > 1 && availW > 18 && existingTrack) {
+          const shiftPx = -(overflow + 4);
+          const durSec = Math.max(6.2, Math.min(18, 3.6 + (overflow / 24))).toFixed(2) + 's';
+          if (existingTrack.dataset.mqTxt === txt && existingTrack.dataset.mqShift === String(shiftPx)) {
             el.classList.add('hub-mq-on');
             continue;
           }
-          el.textContent = '';
-          const track = document.createElement('span');
-          track.className = 'hub-mq-track';
-          track.textContent = txt;
-          track.dataset.mqTxt = txt;
-          track.dataset.mqShift = String(shiftPx);
-          track.style.setProperty('--mq-shift', `${shiftPx}px`);
-          track.style.setProperty('--mq-dur', durSec);
-          el.appendChild(track);
+          existingTrack.dataset.mqTxt = txt;
+          existingTrack.dataset.mqShift = String(shiftPx);
+          existingTrack.style.setProperty('--mq-shift', `${shiftPx}px`);
+          existingTrack.style.setProperty('--mq-dur', durSec);
           el.classList.add('hub-mq-on');
         } else {
           if (existingTrack) el.textContent = txt;
@@ -18892,8 +18965,8 @@ Hành động này không thể hoàn tác.`)) return;
         rec.daysSet.add(o.stat_date);
         const k = (o.kpi_2359 && Object.keys(o.kpi_2359).length) ? o.kpi_2359 : (o.kpi_1200 || {});
         const u = Number(k.yard_occ_pct ?? k.util_pct ?? k.yardUtilPct ?? NaN);
-        const cVal = Number(k.total_cont ?? k.totalCont ?? NaN);
-        const tVal = Number(k.total_teu ?? k.totalTeu ?? NaN);
+        const cVal = Number(k.tanvu_cont ?? k.tanVuCont ?? k.total_cont ?? k.totalCont ?? NaN);
+        const tVal = Number(k.tanvu_teu ?? k.tanVuTeu ?? k.total_teu ?? k.totalTeu ?? NaN);
         if (Number.isFinite(u) && u > 0) { rec.utilSum += u; rec.utilCnt++; }
         if (Number.isFinite(cVal) && cVal > 0) { rec.contSum += cVal; rec.contCnt++; }
         if (Number.isFinite(tVal) && tVal > 0) { rec.teuSum += tVal; rec.teuCnt++; }
@@ -18902,12 +18975,14 @@ Hành động này không thể hoàn tác.`)) return;
       const liveKpi = raw.yardLive?.kpi || null;
       const liveJob = raw.yardLive?.job || null;
       const todayIso = HubKpiDashboard.todayIsoVn();
+      const liveTvCont = liveKpi ? Number(liveKpi.tanvu_cont ?? liveKpi.total_cont ?? 0) : 0;
+      const liveTvTeu  = liveKpi ? Number(liveKpi.tanvu_teu ?? liveKpi.total_teu ?? 0) : 0;
       if (liveKpi && todayIso >= fromIso && todayIso <= toIso) {
         const rec = getYm(todayIso.slice(0, 7));
         rec.daysSet.add(todayIso);
         if (rec.utilCnt === 0 && Number(liveKpi.yard_occ_pct) > 0) { rec.utilSum += Number(liveKpi.yard_occ_pct); rec.utilCnt++; }
-        if (rec.contCnt === 0 && Number(liveKpi.total_cont) > 0) { rec.contSum += Number(liveKpi.total_cont); rec.contCnt++; }
-        if (rec.teuCnt === 0 && Number(liveKpi.total_teu) > 0) { rec.teuSum += Number(liveKpi.total_teu); rec.teuCnt++; }
+        if (rec.contCnt === 0 && liveTvCont > 0) { rec.contSum += liveTvCont; rec.contCnt++; }
+        if (rec.teuCnt === 0 && liveTvTeu > 0) { rec.teuSum += liveTvTeu; rec.teuCnt++; }
       }
 
       const yardMonthlyRows = Array.from(ymMap.values()).sort((a, b) => b.month.localeCompare(a.month)).map(r => {
@@ -18954,8 +19029,8 @@ Hành động này không thể hoàn tác.`)) return;
         const row = ensureDay(String(o.stat_date).slice(0, 10));
         const k = (o.kpi_2359 && Object.keys(o.kpi_2359).length) ? o.kpi_2359 : (o.kpi_1200 || {});
         const u = Number(k.yard_occ_pct ?? k.util_pct ?? k.yardUtilPct ?? NaN);
-        const cVal = Number(k.total_cont ?? k.totalCont ?? NaN);
-        const tVal = Number(k.total_teu ?? k.totalTeu ?? NaN);
+        const cVal = Number(k.tanvu_cont ?? k.tanVuCont ?? k.total_cont ?? k.totalCont ?? NaN);
+        const tVal = Number(k.tanvu_teu ?? k.tanVuTeu ?? k.total_teu ?? k.totalTeu ?? NaN);
         if (Number.isFinite(u) && u > 0) row.util_pct = Number(u.toFixed(1));
         if (Number.isFinite(cVal) && cVal > 0) row.total_cont = Math.round(cVal);
         if (Number.isFinite(tVal) && tVal > 0) row.total_teu = Math.round(tVal);
@@ -18968,8 +19043,12 @@ Hành động này không thể hoàn tác.`)) return;
       if (liveKpi && todayIso >= fromIso && todayIso <= toIso) {
         const row = ensureDay(todayIso);
         if (row.util_pct == null && Number(liveKpi.yard_occ_pct) > 0) row.util_pct = Number(liveKpi.yard_occ_pct);
-        if (row.total_cont == null && Number(liveKpi.total_cont) > 0) row.total_cont = Math.round(Number(liveKpi.total_cont));
-        if (row.total_teu == null && Number(liveKpi.total_teu) > 0) row.total_teu = Math.round(Number(liveKpi.total_teu));
+        if (row.total_cont == null && liveTvCont > 0) row.total_cont = Math.round(liveTvCont);
+        if (row.total_teu == null && liveTvTeu > 0) row.total_teu = Math.round(liveTvTeu);
+        row.grand_cont = Number(liveKpi.total_cont || 0) > 0 ? Math.round(Number(liveKpi.total_cont)) : null;
+        row.grand_teu  = Number(liveKpi.total_teu || 0) > 0 ? Math.round(Number(liveKpi.total_teu)) : null;
+        row.outer_ext_cont = Number(liveKpi.outer_ext_cont || 0);
+        row.outer_ext_teu  = Number(liveKpi.outer_ext_teu || 0);
       }
       const yardDailyRows = Array.from(dayMap.values()).sort((a, b) => b.stat_date.localeCompare(a.stat_date));
 
@@ -19159,7 +19238,7 @@ Hành động này không thể hoàn tác.`)) return;
           '5 · Mức sử dụng bãi',
           'Yard Utilization (%) = Trung bình gia quyền theo số ngày của (Tổng TEU tồn bãi ÷ Sức chứa thiết kế khả dụng của các Block đang mở).',
           'Nhật ký chốt KPI hàng ngày của App 3 Yard Monitoring (đã trừ Block khóa ô tô và Bay khóa trong Setting Quy hoạch).',
-          `<b>${m.periodYardUtilPct ?? '—'}%</b> (Live hiện tại: ${(m.liveKpi?.total_teu || 0).toLocaleString('en-US')} TEU).`,
+          `<b>${m.periodYardUtilPct ?? '—'}%</b> (Live nội bộ TV: ${(m.liveKpi?.tanvu_teu ?? m.liveKpi?.total_teu ?? 0).toLocaleString('en-US')} TEU / ${(m.liveKpi?.tanvu_cont ?? m.liveKpi?.total_cont ?? 0).toLocaleString('en-US')} cont · Gồm bãi ngoài: ${(m.liveKpi?.total_teu || 0).toLocaleString('en-US')} TEU / ${(m.liveKpi?.total_cont || 0).toLocaleString('en-US')} cont).`,
           'Kiểm soát độ căng của bãi container. Trên 70% bắt đầu tăng đảo chuyển; trên 85% gây tắc nghẽn xe đầu kéo và làm tụt trực tiếp năng suất cẩu bờ.'
         ),
         row_6: box(
@@ -19257,7 +19336,8 @@ Hành động này không thể hoàn tác.`)) return;
         const mkReasonHtml = (sev, line1, line2) => {
           if ((sev !== 'warn' && sev !== 'red') || !line1) return '';
           const tip = escMk(line2 ? `${line1}\n→ ${line2}` : line1);
-          return `<div class="mk-kpi-reason ${sev}" title="${tip}"><span class="hub-kpi-reason-ic">${sev === 'red' ? '🚨' : '⚠'}</span><div class="hub-kpi-reason-body"><div class="hub-kpi-reason-l1">${escMk(line1)}</div>${line2 ? `<div class="hub-kpi-reason-l2">💡 ${escMk(line2)}</div>` : ''}</div></div>`;
+          const seg = `<span class="kpi-r-item"><span class="hub-kpi-reason-l1">${escMk(line1)}</span>${line2 ? `<span class="hub-kpi-reason-sep">·</span><span class="hub-kpi-reason-l2">💡 ${escMk(line2)}</span>` : ''}</span>`;
+          return `<div class="mk-kpi-reason ${sev}" title="${tip}"><span class="hub-kpi-reason-ic">${sev === 'red' ? '🚨' : '⚠'}</span><div class="kpi-r-vp"><div class="kpi-r-track">${seg}</div></div></div>`;
         };
         const bSev = m.scopeBerthAgg.occPct >= th.berthUtilRed ? 'red' : (m.scopeBerthAgg.occPct >= th.berthUtilWarn ? 'warn' : 'ok');
         const psSev = m.scopeBerthAgg.avgStayHr == null ? 'info' : (m.scopeBerthAgg.avgStayHr >= th.masterPortStayRed ? 'red' : (m.scopeBerthAgg.avgStayHr >= th.masterPortStayWarn ? 'warn' : 'ok'));
@@ -19326,12 +19406,17 @@ Hành động này không thể hoàn tác.`)) return;
             <small>Mức dùng bãi ↗</small>
             <strong>${m.periodYardUtilPct != null ? m.periodYardUtilPct + '%' : '—'}</strong>
             ${mkReasonHtml(ySev, yL1, yL2)}
-            <div class="mk-sub">Live: ${(() => {
-              if (!m.liveKpi) return '—';
+            <div class="mk-sub">${(() => {
+              if (!m.liveKpi) return 'Live: —';
               const activeDwell = this.excludeOver1Y ? (m.dwellByCargoNoOver1Y || []) : (m.dwellByCargo || []);
               const allRow = activeDwell.find(x => x.key === 'ALL');
               const dTxt = allRow && allRow.avgDays != null ? allRow.avgDays : m.liveKpi.avg_dwell;
-              return m.liveKpi.total_teu.toLocaleString('en-US') + ' TEU · Lưu TB ' + dTxt + 'n' + (this.excludeOver1Y && m.over1YearCount > 0 ? ' (trừ >1n)' : '');
+              const tvTeu = Number(m.liveKpi.tanvu_teu ?? m.liveKpi.total_teu ?? 0);
+              const tvCont = Number(m.liveKpi.tanvu_cont ?? m.liveKpi.total_cont ?? 0);
+              const grTeu = Number(m.liveKpi.total_teu ?? tvTeu);
+              const grCont = Number(m.liveKpi.total_cont ?? tvCont);
+              const extC = Number(m.liveKpi.outer_ext_cont || 0);
+              return `<b>Nội bộ TV:</b> ${tvTeu.toLocaleString('en-US')} TEU (${tvCont.toLocaleString('en-US')}c) · Lưu ${dTxt}n${this.excludeOver1Y && m.over1YearCount > 0 ? ' (trừ >1n)' : ''}<div style="font-size:9.8px;opacity:0.9;margin-top:1px;">Gồm bãi ngoài: ${grTeu.toLocaleString('en-US')} TEU · ${grCont.toLocaleString('en-US')}c${extC > 0 ? ` (Ngoài: ${extC.toLocaleString('en-US')}c)` : ''}</div>`;
             })()}</div>
           </div>
           <div class="mk-kpi-box sev-${rSev} clickable" onclick="HubMasterKpi.openDrilldown('YARD_DAYS', 'ALL', 'restow')" title="Bấm xem chi tiết đảo chuyển bãi theo ngày + tải Excel">
@@ -19388,6 +19473,9 @@ Hành động này không thể hoàn tác.`)) return;
         {
           stt: '5', name: 'Mức sử dụng bãi', unit: '%',
           val: m.periodYardUtilPct != null ? `${m.periodYardUtilPct}%` : '—',
+          valHtml: m.periodYardUtilPct != null
+            ? `<span class="mk-val-stack"><span class="mk-val-main">${m.periodYardUtilPct}%</span>${m.liveKpi ? `<span class="mk-val-sub">Nội bộ TV: ${(m.liveKpi.tanvu_teu ?? m.liveKpi.total_teu ?? 0).toLocaleString('en-US')} TEU · Gồm ngoài: ${(m.liveKpi.total_teu || 0).toLocaleString('en-US')} TEU</span>` : ''}</span>`
+            : '—',
           ref: `Kiểm soát < ${th.yardOccWarn}% (Vàng ≥${th.yardOccWarn}% · Đỏ ≥${th.yardOccRed}%)`,
           sev: m.periodYardUtilPct == null ? 'info' : (m.periodYardUtilPct >= th.yardOccRed ? 'red' : (m.periodYardUtilPct >= th.yardOccWarn ? 'warn' : 'ok')),
           stTxt: m.periodYardUtilPct == null ? '—' : (m.periodYardUtilPct >= th.yardOccRed ? 'Đầy bãi' : (m.periodYardUtilPct >= th.yardOccWarn ? 'Cảnh báo' : 'Ổn định')),
@@ -19689,6 +19777,9 @@ Hành động này không thể hoàn tác.`)) return;
 
       // KHU 5: Vessels Table
       this.renderVesselsTableOnly();
+      if (window.HubKpiDashboard && typeof HubKpiDashboard.syncReasonMarquees === 'function') {
+        requestAnimationFrame(() => HubKpiDashboard.syncReasonMarquees($('view-master-kpi')));
+      }
     },
 
     renderVesselsTableOnly() {
@@ -20337,15 +20428,15 @@ Hành động này không thể hoàn tác.`)) return;
         ],
         summaryBoxes: [
           { lbl: 'Số ngày có dữ liệu', val: `${rows.length} ngày`, sub: `Kỳ: ${scopeLbl}`, col: 'var(--cyan)' },
-          { lbl: 'Mật độ bãi TB', val: avgU, sub: `Ngưỡng < ${th.yardOccWarn}% (Đỏ ≥${th.yardOccRed}%)`, col: 'var(--green)' },
+          { lbl: 'Mật độ bãi TB', val: avgU, sub: m.liveKpi ? `Nội bộ TV Live: ${(m.liveKpi.tanvu_cont ?? m.liveKpi.total_cont ?? 0).toLocaleString('en-US')}c (${(m.liveKpi.tanvu_teu ?? m.liveKpi.total_teu ?? 0).toLocaleString('en-US')} TEU) · Gồm bãi ngoài: ${(m.liveKpi.total_teu || 0).toLocaleString('en-US')} TEU` : `Ngưỡng < ${th.yardOccWarn}% (Đỏ ≥${th.yardOccRed}%)`, col: 'var(--green)' },
           { lbl: 'Tổng Job bãi', val: sumJobs.toLocaleString('en-US'), sub: `Đảo chuyển: ${sumReh.toLocaleString('en-US')} job`, col: 'var(--purple)' },
           { lbl: 'Tỷ lệ Đảo chuyển TB', val: avgReh, sub: `Ngưỡng < ${th.rehandleWarn}% (Đỏ ≥${th.rehandleRed}%)`, col: 'var(--amber)' }
         ],
         columns: [
           { lbl: '#', sort: '' },
           { lbl: 'Ngày', sort: 'date' },
-          { lbl: 'Tồn Cont', sort: 'teu', num: true },
-          { lbl: 'Tồn TEU', sort: 'teu', num: true },
+          { lbl: 'Tồn TV (Cont)', sort: 'teu', num: true },
+          { lbl: 'Tồn TV (TEU)', sort: 'teu', num: true },
           { lbl: 'Mật độ bãi (%)', sort: 'util', num: true },
           { lbl: 'Tổng Job', sort: 'jobs', num: true },
           { lbl: 'Job Đảo chuyển', sort: 'restow', num: true },
@@ -20355,8 +20446,8 @@ Hành động này không thể hoàn tác.`)) return;
         renderRow: (r, idx) => `<tr>
           <td style="color:var(--muted);">${idx + 1}</td>
           <td style="font-family:var(--mono);font-weight:700;">${this._fmtVnDate(r.stat_date)}</td>
-          <td style="text-align:right;font-family:var(--mono);">${r.total_cont != null ? r.total_cont.toLocaleString('en-US') : '—'}</td>
-          <td style="text-align:right;font-family:var(--mono);">${r.total_teu != null ? r.total_teu.toLocaleString('en-US') : '—'}</td>
+          <td style="text-align:right;font-family:var(--mono);">${r.total_cont != null ? r.total_cont.toLocaleString('en-US') : '—'}${r.grand_cont && r.outer_ext_cont > 0 ? `<div style="font-size:9.5px;color:var(--muted);">Gồm ngoài: ${r.grand_cont.toLocaleString('en-US')}</div>` : ''}</td>
+          <td style="text-align:right;font-family:var(--mono);">${r.total_teu != null ? r.total_teu.toLocaleString('en-US') : '—'}${r.grand_teu && r.outer_ext_teu > 0 ? `<div style="font-size:9.5px;color:var(--muted);">Gồm ngoài: ${r.grand_teu.toLocaleString('en-US')}</div>` : ''}</td>
           <td style="text-align:right;font-family:var(--mono);">${r.util_pct != null ? this._sevBadge(r.util_pct >= th.yardOccRed ? 'red' : (r.util_pct >= th.yardOccWarn ? 'warn' : 'ok'), r.util_pct + '%') : '—'}</td>
           <td style="text-align:right;font-family:var(--mono);">${r.total_jobs ? r.total_jobs.toLocaleString('en-US') : '—'}</td>
           <td style="text-align:right;font-family:var(--mono);">${r.rehandle_jobs ? r.rehandle_jobs.toLocaleString('en-US') : '—'}</td>
@@ -21149,20 +21240,46 @@ Hành động này không thể hoàn tác.`)) return;
 
 <style id="v1247-hub-kpi-reason-css">
 .hub-kpi-reason, .mk-kpi-reason {
-  display: flex; align-items: flex-start; gap: 5px;
-  font-size: 10.3px; line-height: 1.3;
-  padding: 4px 7px; border-radius: 7px; min-width: 0; max-width: 100%;
-  margin-top: 2px;
+  display: flex; align-items: center; gap: 5px;
+  font-size: 10.3px; line-height: 1.25;
+  padding: 3px 7px; border-radius: 6px; min-width: 0; max-width: 100%;
+  margin-top: 1px; overflow: hidden;
 }
-.hub-kpi-reason-ic { flex: none; font-size: 11px; line-height: 1.25; margin-top: 1px; }
-.hub-kpi-reason-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.hub-kpi-reason-ic { flex: none; font-size: 11px; line-height: 1; }
+.kpi-r-vp {
+  flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; position: relative;
+}
+.kpi-r-vp.is-mq {
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 94%, transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0%, #000 94%, transparent 100%);
+}
+.kpi-r-track {
+  display: inline-flex; align-items: center; white-space: nowrap; will-change: transform;
+}
+.kpi-r-vp.is-mq .kpi-r-track {
+  animation: chpReasonSlowMq var(--r-mq-dur, 18s) linear 1.2s infinite;
+}
+.kpi-r-item {
+  display: inline-flex; align-items: center; white-space: nowrap; flex: none;
+}
+.kpi-r-vp.is-mq .kpi-r-item {
+  padding-right: 38px;
+}
+.hub-kpi-card:hover .kpi-r-track,
+.mk-kpi-box:hover .kpi-r-track,
+.kpi-r-vp:active .kpi-r-track {
+  animation-play-state: paused;
+}
+@keyframes chpReasonSlowMq {
+  0%   { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
 .hub-kpi-reason-l1 {
-  font-family: var(--mono); font-weight: 800;
-  white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  font-family: var(--mono); font-weight: 850;
 }
+.hub-kpi-reason-sep { opacity: 0.65; margin: 0 5px; font-weight: 700; }
 .hub-kpi-reason-l2 {
   font-family: var(--sans, system-ui, sans-serif); font-size: 10px; font-weight: 650; opacity: 0.94;
-  white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
 }
 .hub-kpi-card.kpi-sev-red .hub-kpi-reason, .mk-kpi-reason.red {
   background: rgba(239, 68, 68, 0.13); color: #b91c1c;
@@ -21181,8 +21298,8 @@ Hành động này không thể hoàn tác.`)) return;
   background: rgba(245, 158, 11, 0.22); color: #fde68a; border-color: rgba(251, 191, 36, 0.45);
 }
 @media (max-width: 640px) {
-  .hub-kpi-reason, .mk-kpi-reason { font-size: 9.6px; padding: 3px 5px; }
-  .hub-kpi-reason-l2 { font-size: 9.3px; }
+  .hub-kpi-reason, .mk-kpi-reason { font-size: 9.6px; padding: 2.5px 5px; }
+  .hub-kpi-reason-l2 { font-size: 9.4px; }
 }
 </style>
 
@@ -23807,7 +23924,7 @@ window.HubShowWall = (() => {
       `🌊 TRIỀU HÒN DẤU: Đỉnh ${t.highVal || '—'}m (${t.highTime || '—'}) · Ròng ${t.lowVal || '—'}m (${t.lowTime || '—'})`,
       `🏗️ CẨU BỜ TÂN VŨ: ${cr.cmphNet ?? '—'} mv/h (Nhập ${cr.cmphImp ?? '—'} · Xuất ${cr.cmphExp ?? '—'} · Chờ xe ${cr.waitPct ?? '—'}%)`,
       `📊 MỨC DÙNG CẦU B1–B5: ${bAgg.occPct ?? '—'}% · Lưu cầu TB ${bAgg.avgStayHr ?? '—'}h · Sẵn sàng ${bAgg.avgRdMin ?? '—'}p`,
-      `🧱 BÃI CHÍNH TÂN VŨ: ${fmtN(s.slotCont)} cont (${fmtN(s.slotTeu)} TEU · Đầy ${s.yardOccPct ?? '—'}%) · Bãi ngoài: ${fmtN(s.zoneCont)} cont · Đảo chuyển ${s.rehandlePct ?? '—'}%`,
+      (() => { const tvC = s.tanVuCont ?? s.slotCont ?? s.totalCont; const tvT = s.tanVuTeu ?? s.slotTeu ?? s.totalTeu; const extC = s.outerExtCont ?? s.zoneCont ?? 0; return `🧱 TỒN BÃI TÂN VŨ: ${fmtN(tvC)} cont (${fmtN(tvT)} TEU · Đầy ${s.yardOccPct ?? '—'}%) · Gồm bãi ngoài: ${fmtN(s.totalCont)}c (${fmtN(s.totalTeu)} TEU · Ngoài ${fmtN(extC)}c) · Đảo chuyển ${s.rehandlePct ?? '—'}%`; })(),
       ...ships
     ];
     const sig = items.join('||');
@@ -24543,10 +24660,13 @@ window.HubShowWall = (() => {
     const pg = (st.heroPg.h5 || 0) % 2;
     const pager = `<span class="sw-hero-pager" onclick="event.stopPropagation();HubShowWall.stepHeroPage('h5',1,2)" title="Bấm sang trang thẻ">${pg + 1}/2 ↻</span>`;
     if (pg === 0) {
+      const tvC = s.tanVuCont ?? s.slotCont ?? s.totalCont;
+      const tvT = s.tanVuTeu ?? s.slotTeu ?? s.totalTeu;
+      const extC = s.outerExtCont ?? s.zoneCont ?? 0;
       return `
-        <div class="sw-hero-top"><span>🧱 BÃI CHÍNH TÂN VŨ</span><span style="display:inline-flex;gap:4px;align-items:center;"><span class="sw-hero-pill">${s.yardOccPct ?? '—'}%</span>${pager}</span></div>
-        <div class="sw-hero-val">${fmtN(s.slotTeu || s.totalTeu)} <span style="font-size:0.42em;">TEU</span></div>
-        <div class="sw-hero-sub"><span>📦 Bãi chính: <b>${fmtN(s.slotCont)} cont</b> · Đảo chuyển: <b>${s.rehandlePct ?? '—'}%</b></span><span>🌐 Gồm bãi ngoài: ${fmtN(s.totalTeu)} TEU (${fmtN(s.totalCont)}c · Ngoài ${fmtN(s.zoneCont)}c)</span></div>`;
+        <div class="sw-hero-top"><span>🧱 TỒN BÃI TÂN VŨ</span><span style="display:inline-flex;gap:4px;align-items:center;"><span class="sw-hero-pill">${s.yardOccPct ?? '—'}%</span>${pager}</span></div>
+        <div class="sw-hero-val">${fmtN(tvT)} <span style="font-size:0.42em;">TEU</span></div>
+        <div class="sw-hero-sub"><span>📦 Nội bộ TV: <b>${fmtN(tvC)} cont</b> · Đảo chuyển: <b>${s.rehandlePct ?? '—'}%</b></span><span>🌐 Gồm bãi ngoài: ${fmtN(s.totalTeu)} TEU (${fmtN(s.totalCont)}c · Ngoài ${fmtN(extC)}c)</span></div>`;
     }
     return `
       <div class="sw-hero-top"><span>⚙️ HIỆU SUẤT CẨU BỜ</span><span style="display:inline-flex;gap:4px;align-items:center;"><span class="sw-hero-pill">${escS(m._periodShort || '1 Tháng')}</span>${pager}</span></div>
@@ -24601,7 +24721,7 @@ window.HubShowWall = (() => {
       const rSev = rVal == null ? 'info' : (rVal >= th.rehandleRed ? 'red' : (rVal >= th.rehandleWarn ? 'warn' : 'ok'));
       tilesHtml = [
         tile('4', 'Mức dùng cầu bến', bAgg.occPct != null ? `${bAgg.occPct}%` : '—', `${bAgg.occHrs ?? '—'}h / ${bAgg.availHrs ?? '—'}h · An toàn <${th.berthUtilWarn}%`, bSev, bSev === 'ok' ? 'An toàn' : (bSev === 'warn' ? 'Căng cầu' : 'Quá tải')),
-        tile('5', `Mức dùng bãi (${m._periodShort || '1 Tháng'})`, yVal != null ? `${yVal}%` : '—', `Bãi chính Live: ${s.yardOccPct ?? '—'}% (${fmtN(s.slotTeu || s.totalTeu)} TEU) · <${th.yardOccWarn}%`, ySev, ySev === 'ok' ? 'Ổn định' : (ySev === 'warn' ? 'Cảnh báo' : 'Đầy bãi')),
+        tile('5', `Mức dùng bãi (${m._periodShort || '1 Tháng'})`, yVal != null ? `${yVal}%` : '—', `Nội bộ TV: ${fmtN(s.tanVuTeu ?? s.slotTeu ?? s.totalTeu)} TEU · Gồm ngoài: ${fmtN(s.totalTeu)} TEU`, ySev, ySev === 'ok' ? 'Ổn định' : (ySev === 'warn' ? 'Cảnh báo' : 'Đầy bãi')),
         tile('6', 'Hiệu suất Cẩu bờ', cr.utilPct != null ? `${cr.utilPct}%` : '—', `${cr.workingHrs ?? '—'}h thực làm · Mục tiêu ≥${th.masterEquipUtilWarn}%`, eSev, eSev === 'ok' ? 'Hiệu quả' : (eSev === 'warn' ? 'Tối ưu' : 'Thấp')),
         tile('7', `Đảo chuyển (${m._periodShort || '1 Tháng'})`, rVal != null ? `${rVal}%` : '—', `${fmtN(m.periodRehandleJobs)} / ${fmtN(m.periodTotalJobs)} job · <${th.rehandleWarn}%`, rSev, rSev === 'ok' ? 'Đạt' : (rSev === 'warn' ? 'Cảnh báo' : 'Rất cao'))
       ].join('');
@@ -24884,17 +25004,20 @@ window.HubShowWall = (() => {
         </div>`;
     }
     if (pg === 1) {
+      const sortedZones = outerList.slice().sort((a, b) => (Number(Boolean(b.isOuter)) - Number(Boolean(a.isOuter))) || ((b.total || 0) - (a.total || 0)));
+      const extC = s.outerExtCont ?? s.zoneCont ?? 0;
+      const extT = s.outerExtTeu ?? s.zoneTeu ?? 0;
       return `
         <div class="sw-card-h">
-          <h3>🌐 Chi tiết Nối dài/ vùng chất xếp</h3>
-          <div style="display:inline-flex;align-items:center;gap:5px;"><span class="sw-tag">${fmtN(s.zoneCont)}c · ${fmtN(s.zoneTeu)}T</span>${renderCardPager('yard', pg, 3)}</div>
+          <h3>🌐 Bãi ngoài &amp; Vùng rìa bãi</h3>
+          <div style="display:inline-flex;align-items:center;gap:5px;"><span class="sw-tag warn" title="Tồn các vùng được phân loại Bãi ngoài trong App 3 Quy hoạch">Ngoài: ${fmtN(extC)}c · ${fmtN(extT)}T</span>${renderCardPager('yard', pg, 3)}</div>
         </div>
         <div class="sw-roll-box sw-roll-box-compact" data-sw-autoroll="18">
           <table class="sw-mini-tbl">
-            <thead><tr><th>Nối dài / Vùng chất xếp</th><th class="num">Cont</th><th class="num">TEU</th><th class="num">N / X / Vỏ</th><th class="num">Lưu TB</th></tr></thead>
+            <thead><tr><th>Vùng (🚚 Ngoài / 🧱 NB TV)</th><th class="num">Cont</th><th class="num">TEU</th><th class="num">N / X / Vỏ</th><th class="num">Lưu TB</th></tr></thead>
             <tbody>
-              ${outerList.length ? outerList.map(z => `<tr>
-                <td><b>${escS(z.zone)}</b></td>
+              ${sortedZones.length ? sortedZones.map(z => `<tr>
+                <td><b>${z.isOuter ? '🚚 ' : '🧱 '}${escS(z.zone)}</b></td>
                 <td class="num">${fmtN(z.total)}</td>
                 <td class="num" style="color:var(--sw-accent);">${fmtN(z.teu)}</td>
                 <td class="num">${z.impF}/${z.expF}/${z.empty}</td>
@@ -24946,20 +25069,24 @@ window.HubShowWall = (() => {
     const pg = (st.cardPg.hot7 || 0) % totalPages;
 
     if (outerList.length > 0 && pg === hotPages) {
+      const sortedOuter7 = outerList.slice().sort((a, b) => (Number(Boolean(b.isOuter)) - Number(Boolean(a.isOuter))) || ((b.total || 0) - (a.total || 0)));
+      const extC7 = s.outerExtCont ?? s.zoneCont ?? 0;
+      const extT7 = s.outerExtTeu ?? s.zoneTeu ?? 0;
       return `
         <div class="sw-card-h">
-          <h3>🌐 Chi tiết các loại hàng tại Nối dài/ vùng chất xếp</h3>
+          <h3>🌐 Chi tiết hàng tại Bãi ngoài &amp; Vùng rìa bãi</h3>
           <div style="display:inline-flex;align-items:center;gap:6px;">
-            <span class="sw-tag ok">${outerList.length} vùng · ${fmtN(s.zoneCont)}c (${fmtN(s.zoneTeu)} TEU)</span>
+            <span class="sw-tag warn">Bãi ngoài: ${fmtN(extC7)}c (${fmtN(extT7)} TEU)</span>
+            <span class="sw-tag ok">Tổng ${outerList.length} vùng: ${fmtN(s.zoneCont)}c</span>
             ${renderCardPager('hot7', pg, totalPages)}
           </div>
         </div>
         <div class="sw-roll-box sw-roll-box-tall" data-sw-autoroll="22">
           <table class="sw-mini-tbl">
-            <thead><tr><th>Nối dài / Vùng chất xếp</th><th class="num">Tổng Cont</th><th class="num">TEU</th><th class="num">20' / 40'</th><th class="num">Nhập / Xuất / Vỏ</th><th class="num">RF / DG</th><th class="num">&gt;30n · Lưu TB</th></tr></thead>
+            <thead><tr><th>Vùng (🚚 Bãi ngoài · 🧱 Nội bộ TV)</th><th class="num">Tổng Cont</th><th class="num">TEU</th><th class="num">20' / 40'</th><th class="num">Nhập / Xuất / Vỏ</th><th class="num">RF / DG</th><th class="num">&gt;30n · Lưu TB</th></tr></thead>
             <tbody>
-              ${outerList.map(z => `<tr>
-                <td><b>🌐 ${escS(z.zone)}</b></td>
+              ${sortedOuter7.map(z => `<tr>
+                <td><b>${z.isOuter ? '🚚 ' : '🧱 '}${escS(z.zone)}</b></td>
                 <td class="num"><b>${fmtN(z.total)}</b></td>
                 <td class="num" style="color:var(--sw-accent);font-weight:900;">${fmtN(z.teu)}</td>
                 <td class="num">${fmtN(z.c20)} / ${fmtN(z.c40)}</td>
@@ -25808,11 +25935,11 @@ window.HubShowWall = (() => {
           </div>
           <div class="sw-side-rail">
             <div class="sw-hero c-amber sw-clickable" style="min-height:auto;padding:10px 13px;" onclick="HubShowWall.drillFrom3D({kind:'app',appTab:'app-yard',subTarget:'tabAnaUtil',returnSceneIdx:5})" title="Bấm mở Phân tích Sử dụng bãi (tự quay lại 3D sau 30s không thao tác)">
-              <div class="sw-hero-top"><span>🧱 BÃI CHÍNH TÂN VŨ</span><span class="sw-hero-pill">${s.yardOccPct ?? '—'}%</span></div>
-              <div class="sw-hero-val" style="font-size:clamp(21px,calc(1.8 * var(--sw-vw, 1vw)),32px);">${fmtN(s.slotTeu || s.totalTeu)} TEU</div>
+              <div class="sw-hero-top"><span>🧱 TỒN BÃI TÂN VŨ</span><span class="sw-hero-pill">${s.yardOccPct ?? '—'}%</span></div>
+              <div class="sw-hero-val" style="font-size:clamp(21px,calc(1.8 * var(--sw-vw, 1vw)),32px);">${fmtN(s.tanVuTeu ?? s.slotTeu ?? s.totalTeu)} TEU</div>
               <div class="sw-hero-sub">
-                <span>📦 Bãi chính: <b>${fmtN(s.slotCont)} cont</b> · TB ${s.avgTier ?? '—'}T · Lưu ${s.avgDwell ?? '—'}n</span>
-                <span>🌐 Tổng gồm nối dài: ${fmtN(s.totalTeu)} TEU (${fmtN(s.totalCont)}c · Ngoài ${fmtN(s.zoneCont)}c)</span>
+                <span>📦 Nội bộ TV: <b>${fmtN(s.tanVuCont ?? s.slotCont ?? s.totalCont)} cont</b> · TB ${s.avgTier ?? '—'}T · Lưu ${s.avgDwell ?? '—'}n</span>
+                <span>🌐 Tổng gồm bãi ngoài: ${fmtN(s.totalTeu)} TEU (${fmtN(s.totalCont)}c · Ngoài ${fmtN(s.outerExtCont ?? s.zoneCont ?? 0)}c)</span>
               </div>
             </div>
             <div class="sw-card" style="flex:0 0 auto;">
@@ -25865,10 +25992,10 @@ window.HubShowWall = (() => {
     return `
       <div class="sw-scene-fade">
         <div class="sw-hero-grid">
-          <div class="sw-hero c-amber sw-clickable" onclick="HubShowWall.openDetail('yard_blocks')" title="Bấm xem chi tiết các block bãi chính &amp; bãi ngoài">
-            <div class="sw-hero-top"><span>🧱 BÃI CHÍNH TÂN VŨ</span><span class="sw-hero-pill">${s.yardOccPct ?? '—'}%</span></div>
-            <div class="sw-hero-val">${fmtN(s.slotTeu || s.totalTeu)} <span style="font-size:0.45em;">TEU</span></div>
-            <div class="sw-hero-sub"><span>📦 Bãi chính: <b>${fmtN(s.slotCont)} cont</b> · TB ${s.avgTier ?? '—'} tầng · Lưu ${s.avgDwell ?? '—'}n</span><span>🌐 Tổng gồm bãi ngoài: ${fmtN(s.totalTeu)} TEU (${fmtN(s.totalCont)}c · Ngoài ${fmtN(s.zoneCont)}c)</span></div>
+          <div class="sw-hero c-amber sw-clickable" onclick="HubShowWall.openDetail('yard_blocks')" title="Bấm xem chi tiết tồn nội bộ Tân Vũ &amp; bãi ngoài">
+            <div class="sw-hero-top"><span>🧱 TỒN BÃI TÂN VŨ</span><span class="sw-hero-pill">${s.yardOccPct ?? '—'}%</span></div>
+            <div class="sw-hero-val">${fmtN(s.tanVuTeu ?? s.slotTeu ?? s.totalTeu)} <span style="font-size:0.45em;">TEU</span></div>
+            <div class="sw-hero-sub"><span>📦 Nội bộ TV: <b>${fmtN(s.tanVuCont ?? s.slotCont ?? s.totalCont)} cont</b> · TB ${s.avgTier ?? '—'} tầng · Lưu ${s.avgDwell ?? '—'}n</span><span>🌐 Tổng gồm bãi ngoài: ${fmtN(s.totalTeu)} TEU (${fmtN(s.totalCont)}c · Ngoài ${fmtN(s.outerExtCont ?? s.zoneCont ?? 0)}c)</span></div>
           </div>
           <div class="sw-hero c-coral sw-clickable" onclick="HubShowWall.openDetail('yard_blocks')" title="Bấm xem chi tiết toàn bộ Block mật độ cao ≥85%">
             <div class="sw-hero-top"><span>🔥 BLOCK ≥85%</span><span class="sw-hero-pill">Cần giãn</span></div>
@@ -26833,16 +26960,25 @@ window.HubShowWall = (() => {
     }
 
     if (kind === 'yard_outer') {
-      const rows = Array.isArray(s.outerZonesDetail) ? s.outerZonesDetail : [];
+      const rows = (Array.isArray(s.outerZonesDetail) ? s.outerZonesDetail : []).slice().sort((a, b) => (Number(Boolean(b.isOuter)) - Number(Boolean(a.isOuter))) || ((b.total || 0) - (a.total || 0)));
+      const outRowsCnt = rows.filter(x => x.isOuter).length;
+      const inRowsCnt  = rows.length - outRowsCnt;
       return {
-        title: '🌐 Chi tiết Tồn kho Nối dài/ vùng chất xếp',
-        sub: `Tổng bãi ngoài: ${fmtN(s.zoneCont)} cont · ${fmtN(s.zoneTeu)} TEU`,
-        summary: [{ lbl: `${rows.length} khu bãi ngoài`, cls: 'ok' }],
-        chips: [{ k: 'ALL', l: `Tất cả (${rows.length})` }],
-        filterFn: () => true,
+        title: '🌐 Chi tiết Tồn kho Bãi ngoài & Vùng rìa bãi',
+        sub: `Bãi ngoài (nối dài): ${fmtN(s.outerExtCont ?? s.zoneCont ?? 0)} cont · ${fmtN(s.outerExtTeu ?? s.zoneTeu ?? 0)} TEU | Vùng nội bộ TV: ${fmtN(s.innerZoneCont || 0)} cont · ${fmtN(s.innerZoneTeu || 0)} TEU`,
+        summary: [
+          { lbl: `🚚 Bãi ngoài: ${outRowsCnt} vùng (${fmtN(s.outerExtCont ?? 0)}c)`, cls: 'warn' },
+          { lbl: `🧱 Nội bộ TV: ${inRowsCnt} vùng (${fmtN(s.innerZoneCont ?? 0)}c)`, cls: 'ok' }
+        ],
+        chips: [
+          { k: 'ALL', l: `Tất cả (${rows.length})` },
+          { k: 'OUTER', l: `🚚 Bãi ngoài (${outRowsCnt})` },
+          { k: 'INNER', l: `🧱 Nội bộ TV (${inRowsCnt})` }
+        ],
+        filterFn: (x, chip) => chip === 'OUTER' ? Boolean(x.isOuter) : (chip === 'INNER' ? !x.isOuter : true),
         cols: [
           { k: '_idx', lbl: '#', num: true },
-          { k: 'zone', lbl: 'Bãi ngoài', render: x => `<b>${escS(x.zone)}</b>` },
+          { k: 'zone', lbl: 'Vùng / Phân loại', render: x => `<b>${x.isOuter ? '🚚 ' : '🧱 '}${escS(x.zone)}</b>` },
           { k: 'total', lbl: 'Cont', num: true, render: x => fmtN(x.total) },
           { k: 'teu', lbl: 'TEU', num: true, render: x => `<b>${fmtN(x.teu)}</b>` },
           { k: 'impF', lbl: 'Nhập', num: true }, { k: 'expF', lbl: 'Xuất', num: true }, { k: 'empty', lbl: 'Vỏ', num: true },
@@ -26857,7 +26993,7 @@ window.HubShowWall = (() => {
       const rows = Array.isArray(mRaw.dwellByCargo) ? mRaw.dwellByCargo : [];
       return {
         title: '⏳ Cơ cấu Thời gian Lưu bãi theo Loại hàng',
-        sub: `Bãi chính: ${fmtN(s.slotCont)} cont (${fmtN(s.slotTeu)} TEU) · Tồn >30 ngày: ${fmtN(s.over30Cont)} cont`,
+        sub: `Nội bộ Tân Vũ: ${fmtN(s.tanVuCont ?? s.slotCont ?? s.totalCont)} cont (${fmtN(s.tanVuTeu ?? s.slotTeu ?? s.totalTeu)} TEU) · Gồm bãi ngoài: ${fmtN(s.totalCont)} cont (${fmtN(s.totalTeu)} TEU) · Tồn >30 ngày: ${fmtN(s.over30Cont)} cont`,
         summary: [{ lbl: `${rows.length} nhóm hàng`, cls: 'ok' }],
         chips: [{ k: 'ALL', l: `Tất cả (${rows.length})` }],
         filterFn: () => true,
@@ -26876,7 +27012,7 @@ window.HubShowWall = (() => {
     const rows = Array.isArray(s.hotBlocks) ? s.hotBlocks : [];
     return {
       title: '🔥 Danh sách Block Mật độ cao Bãi chính Tân Vũ (≥85%)',
-      sub: `Bãi chính: ${s.yardOccPct ?? '—'}% (${fmtN(s.slotTeu || s.totalTeu)} TEU · ${fmtN(s.slotCont)} cont) · Tổng gồm bãi ngoài: ${fmtN(s.totalTeu)} TEU`,
+      sub: `Nội bộ Tân Vũ: ${s.yardOccPct ?? '—'}% (${fmtN(s.tanVuTeu ?? s.slotTeu ?? s.totalTeu)} TEU · ${fmtN(s.tanVuCont ?? s.slotCont ?? s.totalCont)} cont) · Tổng gồm bãi ngoài: ${fmtN(s.totalTeu)} TEU (${fmtN(s.totalCont)}c)`,
       summary: [
         { lbl: `Block ≥85%: ${rows.length}`, cls: rows.length ? 'crit' : 'ok' },
         { lbl: `Block ≥95%: ${rows.filter(x => Number(x.occPct || x.occ || 0) >= 95).length}`, cls: 'crit' }
