@@ -21058,7 +21058,18 @@ Hành động này không thể hoàn tác.`)) return;
     shade.dataset.rszH = box.style.height || '';
   }
 
+  function clearInlineSizeForMobile(box) {
+    if (!box) return;
+    box.classList.remove('is-user-resized', 'is-maximized');
+    box.style.width = '';
+    box.style.height = '';
+  }
+
   function restoreShadeState(box) {
+    if (window.innerWidth <= 768) {
+      clearInlineSizeForMobile(box);
+      return;
+    }
     const shade = box.closest('.modal-bg, .vog-shade');
     if (!shade) return;
     if (shade.dataset.rszMax === '1') {
@@ -21069,6 +21080,12 @@ Hành động này không thể hoàn tác.`)) return;
       if (shade.dataset.rszH) box.style.height = shade.dataset.rszH;
     }
   }
+
+  window.addEventListener('resize', () => {
+    if (window.innerWidth <= 768) {
+      document.querySelectorAll('.modal-box.is-resizable, .vog-modal.is-resizable').forEach(clearInlineSizeForMobile);
+    }
+  });
 
   function toggleMaximize(box, btn) {
     const isMax = box.classList.toggle('is-maximized');
@@ -21098,6 +21115,7 @@ Hành động này không thể hoàn tác.`)) return;
   }
 
   function startPointerResize(e, box, mode) {
+    if (window.innerWidth <= 768) return;
     if (e.button !== undefined && e.button !== 0) return;
     e.preventDefault();
     e.stopPropagation();
@@ -27661,18 +27679,67 @@ body.app-fullscreen-mode #hubGreetBanner { display: none !important; }
   .hub-greet-tag { font-size: 9.8px; padding: 1px 7px; margin: 0 4px 0 6px; }
   .hub-greet-track { font-size: 11.2px; }
 
-  /* Popup Phân tích Cẩu-Xe: full màn hình điện thoại, cuộn liền mạch không bị header/bar nuốt mất nửa màn hình */
-  .vog-shade { padding: 0 !important; align-items: stretch !important; }
-  .vog-modal {
+  /* v13.66.27: Khắc phục triệt để lỗi popup chi tiết không kéo cuộn xuống được trên điện thoại */
+  .hub-rsz-grip, .hub-rsz-edge-r, .hub-rsz-edge-l, .hub-rsz-edge-b, .hub-rsz-max-btn {
+    display: none !important;
+    pointer-events: none !important;
+  }
+
+  /* 1. Popup Phân tích Cẩu-Xe / Drilldown / Help Gateway (.vog-modal & .vog-modal.is-resizable) */
+  .vog-shade {
+    padding: 0 !important;
+    align-items: stretch !important;
+    overflow: hidden !important;
+  }
+  .vog-modal,
+  .vog-modal.is-resizable,
+  .vog-modal.is-maximized,
+  .vog-modal.is-user-resized {
+    display: block !important;
     width: 100vw !important; max-width: 100vw !important; min-width: 0 !important;
     height: 100dvh !important; max-height: 100dvh !important; min-height: 0 !important;
-    border-radius: 0 !important; padding: 8px 10px calc(14px + env(safe-area-inset-bottom)) !important;
-    resize: none !important; overflow-y: auto !important; -webkit-overflow-scrolling: touch !important;
+    border-radius: 0 !important;
+    padding: 0 10px calc(22px + env(safe-area-inset-bottom)) !important;
+    resize: none !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior: contain !important;
+    touch-action: pan-x pan-y !important;
   }
-  .vog-modal-head { padding-bottom: 6px !important; gap: 5px !important; }
+  .vog-modal-head,
+  .vog-modal.is-resizable > .vog-modal-head {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 25 !important;
+    background: #fff !important;
+    padding: 8px 0 6px !important;
+    margin-bottom: 6px !important;
+    gap: 5px !important;
+  }
+  [data-theme="dark"] .vog-modal-head,
+  [data-theme="dark"] .vog-modal.is-resizable > .vog-modal-head {
+    background: #0f2238 !important;
+  }
   .vog-modal-head h3 { font-size: 13px !important; }
   #vogMainMax { display: none !important; }
-  #vogMainBody { flex: 0 0 auto !important; overflow-y: visible !important; padding-right: 0 !important; }
+  #vogMainBody,
+  .vog-modal.is-resizable > #vogMainBody {
+    flex: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    padding-right: 0 !important;
+  }
+  .vog-modal .vog-tbl-wrap,
+  .vog-modal.is-resizable > .vog-tbl-wrap {
+    flex: none !important;
+    max-height: none !important;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-x pan-y !important;
+  }
   .vog-shift-bar {
     flex-wrap: nowrap !important;
     overflow-x: auto !important;
@@ -27681,13 +27748,114 @@ body.app-fullscreen-mode #hubGreetBanner { display: none !important; }
   }
   .vog-shift-bar::-webkit-scrollbar { display: none; }
 
+  /* 2. Popup chi tiết Hub (#hubDetailModal, #tvTpDetailModal, #helpModal, #kpiThresholdModal, #botInboxModal, #userModal, #hub3dModal) */
+  .modal-bg:not(#pinModal):not(#changePinModal):not(#internalLaunchModal):not(#yardTokenModal) {
+    padding: 0 !important;
+    align-items: stretch !important;
+    overflow: hidden !important;
+  }
+  .modal-bg:not(#pinModal):not(#changePinModal):not(#internalLaunchModal):not(#yardTokenModal) > .modal-box,
+  .modal-bg:not(#pinModal):not(#changePinModal):not(#internalLaunchModal):not(#yardTokenModal) > .modal-box.is-resizable,
+  .modal-bg:not(#pinModal):not(#changePinModal):not(#internalLaunchModal):not(#yardTokenModal) > .modal-box.is-maximized,
+  .modal-bg:not(#pinModal):not(#changePinModal):not(#internalLaunchModal):not(#yardTokenModal) > .modal-box.is-user-resized {
+    width: 100vw !important; max-width: 100vw !important; min-width: 0 !important;
+    height: 100dvh !important; max-height: 100dvh !important; min-height: 0 !important;
+    border-radius: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+  .modal-box > .modal-head,
+  .modal-box.is-resizable > .modal-head {
+    flex: 0 0 auto !important;
+  }
+  .modal-box > .modal-body,
+  .modal-box.is-resizable > .modal-body {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior: contain !important;
+    touch-action: pan-x pan-y !important;
+    padding-bottom: calc(22px + env(safe-area-inset-bottom)) !important;
+  }
+  .modal-box > .modal-body > *:not(#hub3dMount) {
+    flex-shrink: 0 !important;
+  }
+  #hubDetailBody .tbl-wrap,
+  #hubDetailBody .hub-help-tbl-wrap,
+  #helpModal .hub-help-tbl-wrap,
+  #tvTpDetailModal .tp-table-scroll,
+  #botInboxModal .inbox-list {
+    max-height: none !important;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-x pan-y !important;
+  }
+
+  /* 3. Hộp thoại nhỏ (PIN / Token / Launch): giữ gọn giữa màn hình nhưng cuộn mượt nếu bàn phím đẩy lên */
+  #pinModal .modal-box,
+  #changePinModal .modal-box,
+  #internalLaunchModal .modal-box,
+  #yardTokenModal .modal-box {
+    width: min(420px, 95vw) !important; max-width: 95vw !important; min-width: 0 !important;
+    height: auto !important; max-height: 92dvh !important;
+    border-radius: 12px !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior: contain !important;
+    touch-action: pan-x pan-y !important;
+  }
+
+  /* 4. Popup chi tiết Màn hình Trình chiếu (#swDetailModal) & 3D Hầm tàu rời (#chp-3d-modal-shade) */
+  #swDetailModal {
+    padding: 0 !important;
+    align-items: stretch !important;
+    overflow: hidden !important;
+  }
+  #swDetailModal .sw-dm-box {
+    display: block !important;
+    width: 100vw !important; max-width: 100vw !important;
+    height: 100dvh !important; max-height: 100dvh !important;
+    border-radius: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior: contain !important;
+    touch-action: pan-x pan-y !important;
+    padding-bottom: calc(22px + env(safe-area-inset-bottom)) !important;
+  }
+  #swDetailModal .sw-dm-head {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 25 !important;
+  }
+  #swDetailModal .sw-dm-body {
+    flex: none !important;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-x pan-y !important;
+  }
+  #chp-3d-modal-shade { padding: 0 !important; align-items: stretch !important; }
+  #chp-3d-modal-shade > div {
+    width: 100vw !important; max-width: 100vw !important;
+    height: 100dvh !important; max-height: 100dvh !important;
+    border-radius: 0 !important;
+    display: flex !important; flex-direction: column !important;
+  }
+  #chp3dHost {
+    flex: 1 1 0% !important; min-height: 0 !important; height: auto !important;
+    overflow-y: auto !important; -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior: contain !important;
+  }
+
   /* Slidewall trên điện thoại: gọn topbar, mở rộng khung 3D */
   #hubShowWallOverlay .sw-topbar { padding: 4px 7px !important; gap: 4px !important; }
   #hubShowWallOverlay .sw-3d-frame-box { height: calc(68 * var(--sw-vh, 1vh)) !important; min-height: 300px !important; }
-  .modal-box {
-    width: 98vw !important; max-width: 98vw !important;
-    max-height: 94dvh !important; border-radius: 12px !important;
-  }
 }
 </style>
 <script id="v1362-hub-greeting-ticker-js">
