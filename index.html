@@ -15074,6 +15074,33 @@ Hành động này không thể hoàn tác.`)) return;
         const netMph = Number(v.vessel_productivity?.final_net_mph ?? cr.vessel_net_mph) || 0;
         const grossMph = Number(v.vessel_productivity?.final_gross_mph ?? cr.vessel_gross_mph) || 0;
         const m60 = Number(cr.vessel_last_60m_mph) || 0;
+        // v13.66.18: Tính chính xác thời lượng làm hàng thực & số cẩu-giờ hiệu dụng trong cửa sổ 60p để không báo đỏ ảo khi tàu mới làm < 60p hoặc mới ghép thêm cẩu
+        const firstMoveMs = this.parseTimeMs(v.vessel_productivity?.first_move_at || cr.first_move_at);
+        const activeNetMin = Number(v.vessel_productivity?.active_net_hr || 0) > 0
+          ? Number((Number(v.vessel_productivity.active_net_hr) * 60).toFixed(1))
+          : ((done > 0 && netMph > 0) ? Number(((done / netMph) * 60).toFixed(1)) : 0);
+        const refEnd60Ms = realCraneMoveMs || lastMoveMs || nowMs;
+        const byCrArr = Array.isArray(cr.by_crane) ? cr.by_crane : [];
+        let effCr60Sum = 0;
+        let crActiveMinSum = 0;
+        let crActiveMinCnt = 0;
+        byCrArr.forEach(c => {
+          if (!c) return;
+          const m60c = Number(c.last_60m_mph ?? c.last_60m_moves ?? 0);
+          const isLiveC = m60c > 0 || c.status === 'ACTIVE' || c.status === 'WAITING_TRUCK';
+          const cActMin = Number(c.active_hours || 0) * 60;
+          if (cActMin > 0) { crActiveMinSum += cActMin; crActiveMinCnt++; }
+          if (!isLiveC) return;
+          const cFirst = this.parseTimeMs(c.first_done_at);
+          if (cFirst > 0 && refEnd60Ms > cFirst) {
+            const workedIn60 = Math.min(60, Math.max(12, (refEnd60Ms - cFirst) / 60000));
+            effCr60Sum += (workedIn60 / 60);
+          } else {
+            effCr60Sum += 1;
+          }
+        });
+        const effCr60 = effCr60Sum > 0 ? Number(Math.min(activeCr || totalCr || effCr60Sum, Math.max(0.5, effCr60Sum)).toFixed(2)) : (activeCr || totalCr || 0);
+        const craneAvgActiveMin = crActiveMinCnt > 0 ? Number((crActiveMinSum / crActiveMinCnt).toFixed(1)) : 0;
         const impDone = Number(p.import?.done ?? 0);
         const impTot = Number(p.import?.total ?? 0);
         const expDone = Number(p.export?.done ?? 0);
@@ -15154,7 +15181,11 @@ Hành động này không thể hoàn tác.`)) return;
           isActiveNow,
           isDone100,
           ageSinceMoveMs,
+          firstMoveMs,
           lastMoveMs,
+          activeNetMin,
+          effCr60,
+          craneAvgActiveMin,
           vesselProductivity: v.vessel_productivity || null,
           cranesChart: (Array.isArray(eta.cranes) && eta.cranes.length)
             ? eta.cranes
@@ -16059,16 +16090,27 @@ Hành động này không thể hoàn tác.`)) return;
         ? `Soi & chọn ${onBerthPool5.length} tàu tại cầu`
         : (modalPool5.length >= 2 ? `Phân tích & chuyển ${modalPool5.length} tàu` : 'Phân tích Cẩu/Xe Tân Vũ'));
 
+      // Chẩn đoán từng tàu trước để tính bình quân NS/cẩu theo đúng cẩu-giờ hiệu dụng (không bị tàu mới làm < 60p kéo tụt trung bình cả cảng!)
+      const vDiags = (s.vesselsDetailed || []).map(v => this.diagnoseVesselKpi(v, th));
+      let fleetCrRateNum = 0, fleetCrRateDen = 0;
+      vDiags.forEach(d => {
+        if (d.evalCraneMph !== null && Number.isFinite(d.evalCraneMph)) {
+          const w = Math.max(1, Number(d.v.activeCr || d.v.totalCr || 1));
+          fleetCrRateNum += d.evalCraneMph * w;
+          fleetCrRateDen += w;
+        }
+      });
       const denomCr60 = (s.cranes60m > 0) ? s.cranes60m : s.workingCranes;
-      const avgMphPerCrane = (denomCr60 > 0 && s.sum60mMph > 0) ? Number((s.sum60mMph / denomCr60).toFixed(1)) : null;
+      const avgMphPerCrane = fleetCrRateDen > 0
+        ? Number((fleetCrRateNum / fleetCrRateDen).toFixed(1))
+        : ((denomCr60 > 0 && s.sum60mMph > 0) ? Number((s.sum60mMph / denomCr60).toFixed(1)) : null);
+      const anyUnder60Fleet = vDiags.some(d => d.isUnder60m);
+      const fleetCrLabel = anyUnder60Fleet ? 'NS cẩu hiệu dụng' : 'NS 60p/cẩu';
       const fleetSev5 = HubKpiThresholds.combine(
-        avgMphPerCrane !== null ? HubKpiThresholds.evalLow(avgMphPerCrane, th.craneMphWarn, th.craneMphRed, 'NS 60p/cẩu', ' mv/h') : { sev: 'ok', reason: '' },
+        avgMphPerCrane !== null ? HubKpiThresholds.evalLow(avgMphPerCrane, th.craneMphWarn, th.craneMphRed, fleetCrLabel, ' mv/h') : { sev: 'ok', reason: '' },
         s.hubWaitPct != null ? HubKpiThresholds.evalHigh(s.hubWaitPct, th.waitPctWarn, th.waitPctRed, 'Chờ xe', '%') : { sev: 'ok', reason: '' },
         s.hubSlaPct != null ? HubKpiThresholds.evalLow(s.hubSlaPct, th.slaPctWarn, th.slaPctRed, 'SLA xe', '%') : { sev: 'ok', reason: '' }
       );
-
-      // Chẩn đoán từng tàu để biết rõ nguyên nhân từ tàu nào, ở cẩu/xe nào (kể cả khi nhiều tàu cùng chưa đạt hoặc 1 tàu bị trung bình che khuất)
-      const vDiags = (s.vesselsDetailed || []).map(v => this.diagnoseVesselKpi(v, th));
       const badDiags = vDiags.filter(d => d.sev !== 'ok').sort((a, b) => (b.sevRank - a.sevRank));
       let sev5 = { sev: fleetSev5.sev, reason: fleetSev5.reason };
       if (badDiags.length) {
@@ -16781,15 +16823,46 @@ Hành động này không thể hoàn tác.`)) return;
     diagnoseVesselKpi(v, thArg) {
       const th = thArg || HubKpiThresholds.cfg;
       const crCnt = Number(v.activeCr || v.totalCr || 0);
-      const avgCr60 = (crCnt > 0 && Number(v.m60) > 0) ? Number((Number(v.m60) / crCnt).toFixed(1)) : null;
-      const rCr = avgCr60 !== null ? HubKpiThresholds.evalLow(avgCr60, th.craneMphWarn, th.craneMphRed, 'NS 60p/cẩu', ' mv/h') : { sev: 'ok', text: '' };
+      const crListDiag = Array.isArray(v.cranesChart) ? v.cranesChart : [];
+      const crNetVals = crListDiag.map(c => Number(c?.netMph ?? c?.net_mph)).filter(x => Number.isFinite(x) && x > 0);
+      const avgCraneNetMph = (Number(v.craneNetMphFleet) > 0)
+        ? Number(Number(v.craneNetMphFleet).toFixed(1))
+        : (crNetVals.length
+            ? Number((crNetVals.reduce((a, b) => a + b, 0) / crNetVals.length).toFixed(1))
+            : ((crCnt > 0 && Number(v.netMph) > 0) ? Number((Number(v.netMph) / crCnt).toFixed(1)) : null));
+
+      // v13.66.18: Phát hiện tàu mới khởi động < 60 phút (hoặc các cẩu mới làm trung bình < 55 phút) -> chấm theo NS thuần/cẩu thay vì chia thô 60p!
+      const spanMin = (Number(v.firstMoveMs) > 0 && Number(v.lastMoveMs) > Number(v.firstMoveMs))
+        ? ((Number(v.lastMoveMs) - Number(v.firstMoveMs)) / 60000)
+        : 0;
+      const activeNetMin = Number(v.activeNetMin) > 0
+        ? Number(v.activeNetMin)
+        : ((Number(v.done) > 0 && Number(v.netMph) > 0) ? ((Number(v.done) / Number(v.netMph)) * 60) : 0);
+      const craneAvgActMin = Number(v.craneAvgActiveMin) || 0;
+      const isUnder60m = Boolean(
+        (spanMin > 0 && spanMin < 60) ||
+        (activeNetMin > 0 && activeNetMin < 60) ||
+        (Number(v.done) > 0 && Number(v.m60) >= Number(v.done) && Number(v.netMph) > 0 && ((Number(v.done) / Number(v.netMph)) * 60) < 58) ||
+        (craneAvgActMin > 0 && craneAvgActMin < 55)
+      );
+      const effDenom60 = (Number(v.effCr60) > 0 && Number(v.effCr60) <= Math.max(crCnt, 1)) ? Number(v.effCr60) : crCnt;
+      const avgCr60 = (effDenom60 > 0 && Number(v.m60) > 0) ? Number((Number(v.m60) / effDenom60).toFixed(1)) : null;
+
+      let evalCraneMph = avgCr60;
+      let craneMetricLabel = 'NS 60p/cẩu';
+      if (isUnder60m && avgCraneNetMph !== null) {
+        evalCraneMph = avgCraneNetMph;
+        craneMetricLabel = 'NS thuần/cẩu';
+      }
+
+      const rCr = evalCraneMph !== null ? HubKpiThresholds.evalLow(evalCraneMph, th.craneMphWarn, th.craneMphRed, craneMetricLabel, ' mv/h') : { sev: 'ok', text: '' };
       const rWait = v.waitPct != null ? HubKpiThresholds.evalHigh(v.waitPct, th.waitPctWarn, th.waitPctRed, 'Chờ xe', '%') : { sev: 'ok', text: '' };
       const rSla = v.slaPct != null ? HubKpiThresholds.evalLow(v.slaPct, th.slaPctWarn, th.slaPctRed, 'SLA xe', '%') : { sev: 'ok', text: '' };
 
       const fails = [];
       if (rSla.sev !== 'ok') fails.push({ key: 'SLA', sev: rSla.sev, short: `SLA ${v.slaPct}%`, full: rSla.text });
       if (rWait.sev !== 'ok') fails.push({ key: 'WAIT', sev: rWait.sev, short: `Chờ ${v.waitPct}%`, full: rWait.text });
-      if (rCr.sev !== 'ok') fails.push({ key: 'CRANE', sev: rCr.sev, short: `NS ${avgCr60} mv/h`, full: rCr.text });
+      if (rCr.sev !== 'ok') fails.push({ key: 'CRANE', sev: rCr.sev, short: `NS ${evalCraneMph} mv/h`, full: rCr.text });
       fails.sort((a, b) => (b.sev === 'red' ? 2 : 1) - (a.sev === 'red' ? 2 : 1));
 
       const sev = fails.some(x => x.sev === 'red') ? 'red' : (fails.length ? 'warn' : 'ok');
@@ -16825,7 +16898,7 @@ Hành động này không thể hoàn tác.`)) return;
       }
       const shortName = `${v.vessel_name}${v.berth ? '(' + v.berth + ')' : ''}`;
       return {
-        v, sev, sevRank, fails, rCr, rWait, rSla, avgCr60,
+        v, sev, sevRank, fails, rCr, rWait, rSla, avgCr60, evalCraneMph, avgCraneNetMph, isUnder60m, craneMetricLabel,
         shortName,
         topMetric: fails[0]?.short || '',
         compactReasons: fails.map(x => x.short).join(' · '),
