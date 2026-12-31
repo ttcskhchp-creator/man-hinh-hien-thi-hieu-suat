@@ -11529,6 +11529,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       this.session = null;
       this.setYardToken('');
       localStorage.removeItem(CFG.SESSION_KEY);
+      try { localStorage.removeItem('chp_hub_kpi_swr_v1'); } catch (_) {}
       ['iframeVesselDaily', 'iframeVesselExport'].forEach(id => {
         window.chpPostToFrame($(id), { type: 'CHP_AUTH_LOGOUT' });
       });
@@ -11537,7 +11538,11 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       $('adminUsersTbody').innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:18px;">Bấm <b>"Tải DS &amp; Audit (PIN)"</b> để xác thực quản trị và nạp danh sách tài khoản.</td></tr>';
       $('adminLogsTbody').innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:14px;">Chưa tải Audit Log.</td></tr>';
       document.body.classList.remove('app-fullscreen-mode', 'can-admin-audit', 'can-admin-edit');
-      if (window.HubKpiDashboard) HubKpiDashboard._archiveInst = null;
+      if (window.HubKpiDashboard) {
+        HubKpiDashboard._archiveInst = null;
+        HubKpiDashboard._swrHydrated = false;
+        HubKpiDashboard.lastSummary = null;
+      }
       if (window.HubShowWall && typeof HubShowWall.close === 'function') {
         try { HubShowWall.close(); } catch (_) {}
       }
@@ -17172,7 +17177,8 @@ Hành động này không thể hoàn tác.`)) return;
         const raw = localStorage.getItem('chp_hub_kpi_swr_v1');
         if (!raw) return;
         const pack = JSON.parse(raw);
-        if (pack && pack.ts && (Date.now() - pack.ts) < 10 * 60000 && pack.summary) {
+        const curViewer = Boolean(window.HubAuth && typeof HubAuth.isViewer === 'function' && HubAuth.isViewer());
+        if (pack && pack.ts && (Date.now() - pack.ts) < 10 * 60000 && pack.summary && Boolean(pack.isViewer) === curViewer) {
           this.lastSummary = pack.summary;
           this.render(pack.summary);
         }
@@ -17182,11 +17188,12 @@ Hành động này không thể hoàn tác.`)) return;
     _saveSwrCache(summary) {
       try {
         if (!summary || typeof summary !== 'object') return;
+        const curViewer = Boolean(window.HubAuth && typeof HubAuth.isViewer === 'function' && HubAuth.isViewer());
         const slim = { ...summary };
         if (slim.yardLive && typeof slim.yardLive === 'object') {
           slim.yardLive = { ...slim.yardLive, liveDwellContainers: [], over1YearContainers: [] };
         }
-        const txt = JSON.stringify({ ts: Date.now(), summary: slim });
+        const txt = JSON.stringify({ ts: Date.now(), isViewer: curViewer, summary: slim });
         if (txt.length < 350000) localStorage.setItem('chp_hub_kpi_swr_v1', txt);
       } catch (_) {}
     },
