@@ -14717,16 +14717,44 @@ Hành động này không thể hoàn tác.`)) return;
       const trucksOut = Number(k.trucks_out_lift) || 0;
       const trucksDrop = Number(k.trucks_in_drop) || 0;
 
-      // --- App 1 KPIs (v19: chặn 2 lớp tàu đã rời & tàu thiếu ETD quá hạn >36h/72h) ---
+      // --- App 1 KPIs (v13.66.29: đồng bộ chuẩn App 1, sà lan (SB) không bao giờ đá tàu mẹ, tàu đang khai thác <100% không bị đánh rời cầu ảo) ---
       const allPortVessels = Array.isArray(pvData.berthsAll?.vessels) ? pvData.berthsAll.vessels
         : (Array.isArray(pvData.cangVu) ? pvData.cangVu : []);
       const DEPARTED_GRACE_MS = 2 * 3600000;
+      const _quickNormCoreHub = (s) => String(s || '').toUpperCase().replace(/\(\s*SB\s*\)/g, '').replace(/^(?:M\/V|MV|M\.V\.|MT|MS)\s+/i, '').replace(/[^A-Z0-9]/g, '');
+      const _quickIsBargeHub = (rec) => {
+        if (!rec) return false;
+        if (rec.is_barge === true) return true;
+        const vn = String(rec.vessel || rec.vessel_name || rec.ship_name || rec.name || rec.v || '').toUpperCase();
+        const vt = String(rec.vessel_type || rec.type || '').toUpperCase();
+        return /\(\s*SB\s*\)|\bVR[\s\-]*SB\b|\bBARGE\b|SÀ\s*LAN|SA\s*LAN/i.test(vn + ' ' + vt)
+          || /^(?:BV|BN|HP|SG|NB|HD|QN|TB|DN|SL|ND|TH|NA|HT|BG|HY|VP|PT)[\s\-]*\d{3,5}$/i.test(vn.trim());
+      };
+      // Gom danh sách tàu đang khai thác thực tế (<100%) từ App 2 / Bot OM để bảo vệ trước cache /api/berths cũ
+      const activeOpsCoreSet = new Set();
+      (Array.isArray(pvData.opsFeed?.vessels) ? pvData.opsFeed.vessels : []).forEach(fv => {
+        if (!fv) return;
+        const p = fv.progress || {};
+        const done = Number(p.done_c ?? p.done ?? 0) || 0;
+        const tot = Number(p.total ?? 0) || 0;
+        const rem = Math.max(0, Number(p.remaining ?? (tot - done)) || 0);
+        const pct = tot > 0 ? Math.round((done / tot) * 100) : (Number(p.pct) || 0);
+        const botSt = String(fv.bot_status || fv.status || '').toUpperCase();
+        const isDone = botSt === 'COMPLETED_100' || Boolean(fv.is_finalized) || Boolean(fv.vessel_productivity?.is_finalized) || (tot > 0 && rem <= 0);
+        const lastMv = this.parseTimeMs(fv.vessel_productivity?.last_move_at || fv.cranes?.last_move_at || fv.updated_at);
+        const etdFv = this.parseTimeMs(fv.etd);
+        if (!isDone && done > 0 && pct < 100 && (!etdFv || nowMs < etdFv) && (!lastMv || (nowMs - lastMv) <= 12 * 3600000)) {
+          const fc = _quickNormCoreHub(fv.vessel_name || fv.session_id || '');
+          if (fc) activeOpsCoreSet.add(fc);
+        }
+      });
       const newestSlotEtb = new Map();
       allPortVessels.forEach(v => {
+        if (_quickIsBargeHub(v)) return; // Sà lan (SB) cập ghép chung cầu không được kích hoạt Berth Takeover cho tàu mẹ!
         const t1 = this.parseTimeMs(v.etb || v.ata || v.arrival_time);
         const term = String(v.terminal || v.port || '').trim().toUpperCase();
         const b = String(v.berth || '').trim().toUpperCase();
-        const core = String(v.vessel || v.vessel_name || v.ship_name || v.name || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const core = _quickNormCoreHub(v.vessel || v.vessel_name || v.ship_name || v.name || '');
         if (!t1 || t1 > nowMs || !term || !b || !core) return;
         const sk = `${term}|${b}`;
         const prev = newestSlotEtb.get(sk);
@@ -14889,17 +14917,26 @@ Hành động này không thể hoàn tác.`)) return;
         const ops = v.ops_progress || null;
         const portKey = normPortKeyHub(term);
         const isLongStayPort = (portKey === 'HOÀNG DIỆU' || portKey === 'CHÙA VẼ');
-        const hasFreshOps = Boolean(ops && !ops.is_finalized && Number(ops.pct || 0) < 100 && (ops.source === 'DAILYOPS'));
+        const vCoreClean = _quickNormCoreHub(vName);
+        const isLiveInFeed = Boolean(portKey === 'TÂN VŨ' && vCoreClean && activeOpsCoreSet.has(vCoreClean));
+        const hasFreshOps = Boolean(
+          isLiveInFeed ||
+          (ops && !ops.is_finalized && Number(ops.pct || 0) < 100 && (ops.source === 'DAILYOPS' || ops.source === 'EPORT' || Number(ops.done_c || 0) > 0))
+        );
         // Cảng Hoàng Diệu & Chùa Vẽ: tàu hàng tổng hợp/rời nằm cầu thực tế tới 7–14 ngày nếu chưa có ETD (vẫn tự chốt rời khi có ETD hoặc tàu mới thế cầu)
         const staleLimit = isLongStayPort
           ? (14 * 86400000)
           : (hasFreshOps ? (96 * 3600000) : (/CONT|RO-?RO|FEEDER|VEHICLE/i.test(vTypeStr) ? (36 * 3600000) : (72 * 3600000)));
         const slotTop = (term && berth) ? newestSlotEtb.get(`${term.toUpperCase()}|${berth.toUpperCase()}`) : null;
-        const replacedAtBerth = Boolean(!etdMs && etbMs > 0 && slotTop && slotTop.core !== vCore && slotTop.t1 >= etbMs + 6 * 3600000);
+        const replacedAtBerth = Boolean(
+          !etdMs && etbMs > 0 && !hasFreshOps &&
+          slotTop && slotTop.core !== vCoreClean &&
+          slotTop.t1 >= etbMs + 12 * 3600000
+        );
         const isStaleNoEtd = Boolean(!etdMs && etbMs > 0 && ((nowMs - etbMs) > staleLimit || replacedAtBerth));
         const isDepartedByEtd = Boolean(etdMs > 0 && nowMs >= etdMs);
-        // Luôn ưu tiên xác định DEPARTED trước WORKING (chặn bản ghi cache cũ còn gắn WORKING)
-        const isDeparted = isDepartedByEtd || isStaleNoEtd || st === 'DEPARTED' || Boolean(v.is_departed);
+        // Nếu tàu đang có tiến độ khai thác sống <100% tại Tân Vũ và CHƯA có giờ ra (etdMs=0) -> không để nhãn DEPARTED ảo từ cache cũ đá rớt tàu!
+        const isDeparted = isDepartedByEtd || isStaleNoEtd || (!isLiveInFeed && (st === 'DEPARTED' || Boolean(v.is_departed)));
         const departedElapsedMs = isDepartedByEtd ? (nowMs - etdMs) : (isStaleNoEtd ? DEPARTED_GRACE_MS + 1 : Number(v.departed_elapsed_ms || 0));
         const hideDeparted = Boolean(v.hide_from_spotlight) || (isDeparted && (isStaleNoEtd || departedElapsedMs >= DEPARTED_GRACE_MS));
         const livePctVal = Number(v.display_pct ?? v.ops_progress?.pct ?? 0) || 0;
@@ -15175,7 +15212,9 @@ Hành động này không thể hoàn tác.`)) return;
         const portRec = portStatusByCore.get(vCore);
         const isTvWorking = Boolean(portRec && portRec.tvWorking);
         const isTvUpcoming = Boolean(portRec && portRec.tvUpcoming && !portRec.tvWorking);
-        const isTvDeparted = Boolean(portRec && !portRec.tvWorking && !portRec.tvUpcoming && portRec.tvDeparted);
+        const hasRealPassedTvEtd = Boolean(portRec && portRec.tvEtdMs > 0 && nowMs >= portRec.tvEtdMs);
+        const hasRecentActiveMove = Boolean(!isDone100 && done > 0 && pct < 100 && ageSinceMoveMs <= 3 * 3600000 && !isDepartedByFeedEtd && !hasRealPassedTvEtd);
+        const isTvDeparted = Boolean(portRec && !portRec.tvWorking && !portRec.tvUpcoming && portRec.tvDeparted && !hasRecentActiveMove);
         // Nếu tàu đang ở cảng khác (VD: MACSTAR NGHI SON ở HHIT) và KHÔNG có lịch đang cầu tại Tân Vũ -> chắc chắn đã rời Tân Vũ!
         const isAtOtherPort = Boolean(portRec && !portRec.tvWorking && !portRec.tvUpcoming && (portRec.otherWorking || portRec.otherUpcoming));
         // Nếu không có trên lịch Tân Vũ của App 1: chỉ chấp nhận đang làm nếu có nhịp cẩu thật mới trong <= 2 giờ (và chưa 100%)
@@ -15348,7 +15387,19 @@ Hành động này không thể hoàn tác.`)) return;
         };
       });
 
-      const vesselsDetailed = mappedFeed.filter(v => v.isActiveNow);
+      const berthRankOrd = (b) => {
+        const m = String(b || '').toUpperCase().match(/([1-5])/);
+        return m ? parseInt(m[1], 10) : 9;
+      };
+      const vesselsDetailed = mappedFeed
+        .filter(v => v.isActiveNow)
+        .sort((a, b) => {
+          const bo = berthRankOrd(a.berth) - berthRankOrd(b.berth);
+          if (bo !== 0) return bo;
+          const ta = this.parseTimeMs(a.atbAt || a.etbAt) || Number.MAX_SAFE_INTEGER;
+          const tb = this.parseTimeMs(b.atbAt || b.etbAt) || Number.MAX_SAFE_INTEGER;
+          return ta - tb;
+        });
       const vesselsRecentDone = mappedFeed
         .filter(v => !v.isActiveNow && v.ageSinceMoveMs <= 24 * 3600000)
         .sort((a, b) => (b.lastMoveMs || 0) - (a.lastMoveMs || 0));
@@ -15612,8 +15663,19 @@ Hành động này không thể hoàn tác.`)) return;
 
     extractTanVuBerths(berthPayload, vesselsDetailed, mappedFeed = [], archiveIndex = []) {
       const nowMs = Date.now();
-      const slots = ['B1', 'B2', 'B3', 'B4', 'B5'].map(code => ({ code, vessel: '', session_id: '', meta: 'Trống cầu', pct: null, status: 'EMPTY' }));
+      const slots = ['B1', 'B2', 'B3', 'B4', 'B5'].map(code => ({
+        code, vessel: '', session_id: '', meta: 'Trống cầu', pct: null, status: 'EMPTY',
+        etbMs: 0, isBarge: false, coBerthVessels: []
+      }));
       const map = new Map(slots.map(s => [s.code, s]));
+      const normName = (s) => String(s || '').toUpperCase().replace(/\(\s*SB\s*\)/g, '').replace(/^(?:M\/V|MV|M\.V\.|MT|MS)\s+/i, '').replace(/[^A-Z0-9]/g, '');
+      const isBargeItem = (x) => {
+        if (!x) return false;
+        if (typeof window._chpIsBargeVessel === 'function') return window._chpIsBargeVessel(x);
+        const vn = String(x.vessel || x.vessel_name || '').toUpperCase();
+        const vt = String(x.vessel_type || x.type || '').toUpperCase();
+        return /\(\s*SB\s*\)|\bVR[\s\-]*SB\b|\bBARGE\b|SÀ\s*LAN|SA\s*LAN/i.test(vn + ' ' + vt);
+      };
       const isLiveBerthShip = (x) => {
         if (!x || !(x.vessel || x.vessel_name)) return false;
         const st = String(x.status || '').toUpperCase();
@@ -15625,66 +15687,112 @@ Hành động này không thể hoàn tác.`)) return;
         if (!t2 && t1 > 0 && !hasOps && (nowMs - t1) > 36 * 3600000) return false;
         return true;
       };
-
       const effectiveStatus = (x) => {
         const t1 = this.parseTimeMs(x.etb || x.ata);
         const pct = Number(x.display_pct ?? x.ops_progress?.pct ?? 0) || 0;
-        if (t1 > 0 && nowMs < t1 && pct <= 0) return 'UPCOMING';
-        return String(x.status || 'WORKING').toUpperCase();
+        const done = Number(x.ops_progress?.done_c ?? x.ops_progress?.done ?? 0) || 0;
+        if (t1 > 0 && nowMs < t1 && pct <= 0 && done <= 0) return 'UPCOMING';
+        if (pct >= 100 || String(x.status || '').toUpperCase() === 'CARGO_DONE') return 'CARGO_DONE';
+        return 'WORKING';
       };
+      // Thứ tự chuẩn khớp 100% App 1:
+      // 0: Tàu mẹ đang khai thác (<100%) | 1: Tàu mẹ xong hàng chờ rời | 2: Sà lan đang ở cầu | 3: Tàu mẹ sắp cập | 4: Sà lan sắp cập
+      // Cùng nhóm: TÀU ĐẾN TRƯỚC (ETB sớm hơn) luôn hiển thị trước!
+      const rankBerthCand = (x) => {
+        const barge = isBargeItem(x);
+        const st = x._effSt || effectiveStatus(x);
+        if (st === 'WORKING') return barge ? 2 : 0;
+        if (st === 'CARGO_DONE') return barge ? 2 : 1;
+        return barge ? 4 : 3;
+      };
+      const sortBerthListApp1 = (arr) => arr.slice().sort((a, b) => {
+        const rd = rankBerthCand(a) - rankBerthCand(b);
+        if (rd !== 0) return rd;
+        const ta = this.parseTimeMs(a.etb || a.ata) || Number.MAX_SAFE_INTEGER;
+        const tb = this.parseTimeMs(b.etb || b.ata) || Number.MAX_SAFE_INTEGER;
+        if (ta !== tb) return ta - tb;
+        const pa = Number(a.display_pct ?? a.ops_progress?.pct ?? 0) || 0;
+        const pb = Number(b.display_pct ?? b.ops_progress?.pct ?? 0) || 0;
+        return pb - pa;
+      });
+      const assignBerthListToSlot = (slot, rawArr) => {
+        if (!slot || !Array.isArray(rawArr) || !rawArr.length) return;
+        const liveList = sortBerthListApp1(rawArr.filter(isLiveBerthShip).map(x => ({ ...x, _effSt: effectiveStatus(x) })));
+        if (!liveList.length) return;
+        const cur = liveList[0];
+        slot.vessel = cur.vessel || cur.vessel_name;
+        slot.status = cur._effSt;
+        slot.pct = cur.display_pct ?? cur.ops_progress?.pct ?? null;
+        slot.etbMs = this.parseTimeMs(cur.etb || cur.ata) || 0;
+        slot.isBarge = isBargeItem(cur);
+        slot.meta = cur._effSt === 'UPCOMING'
+          ? (cur.etb ? `ETB ${this.fmtDateTimeShort(cur.etb)}` : 'Sắp cập')
+          : (cur.etd ? `ETD ${this.fmtDateTimeShort(cur.etd)}` : (cur.etb ? `ETB ${this.fmtDateTimeShort(cur.etb)}` : slot.status));
+        slot.coBerthVessels = liveList.slice(1).map(co => ({
+          vessel: co.vessel || co.vessel_name,
+          status: co._effSt,
+          etb: co.etb || '',
+          etbMs: this.parseTimeMs(co.etb || co.ata) || 0,
+          isBarge: isBargeItem(co)
+        }));
+      };
+
       const tvMap = berthPayload?.tan_vu_by_berth;
       if (tvMap && typeof tvMap === 'object') {
         Object.entries(tvMap).forEach(([bCode, list]) => {
-          const slot = map.get(String(bCode).toUpperCase());
-          if (!slot || !Array.isArray(list) || !list.length) return;
-          const liveList = list.filter(isLiveBerthShip).map(x => ({ ...x, _effSt: effectiveStatus(x) }));
-          const cur = liveList.find(x => x._effSt === 'WORKING' || x._effSt === 'CARGO_DONE') || liveList.find(x => x._effSt === 'UPCOMING') || liveList[0];
-          if (cur) {
-            slot.vessel = cur.vessel || cur.vessel_name;
-            slot.status = cur._effSt;
-            slot.pct = cur.display_pct ?? cur.ops_progress?.pct ?? null;
-            slot.meta = cur._effSt === 'UPCOMING'
-              ? (cur.etb ? `ETB ${this.fmtDateTimeShort(cur.etb)}` : 'Sắp cập')
-              : (cur.etd ? `ETD ${this.fmtDateTimeShort(cur.etd)}` : (cur.etb ? `ETB ${this.fmtDateTimeShort(cur.etb)}` : slot.status));
-          }
+          assignBerthListToSlot(map.get(String(bCode).toUpperCase()), list);
         });
       } else {
+        const grouped = { B1: [], B2: [], B3: [], B4: [], B5: [] };
         const rawList = Array.isArray(berthPayload?.vessels) ? berthPayload.vessels : [];
         rawList.filter(x => (!x.terminal || /TÂN VŨ|TAN VU/i.test(x.terminal)) && isLiveBerthShip(x)).forEach(item => {
           const m = String(item.berth || '').toUpperCase().match(/([1-5])/);
-          if (!m) return;
-          const slot = map.get(`B${m[1]}`);
-          if (slot && !slot.vessel) {
-            const effSt = effectiveStatus(item);
-            slot.vessel = item.vessel || item.vessel_name;
-            slot.status = effSt;
-            slot.pct = item.display_pct ?? item.ops_progress?.pct ?? null;
-            slot.meta = effSt === 'UPCOMING'
-              ? (item.etb ? `ETB ${this.fmtDateTimeShort(item.etb)}` : 'Sắp cập')
-              : (item.etd ? `ETD ${this.fmtDateTimeShort(item.etd)}` : effSt);
-          }
+          if (m && grouped[`B${m[1]}`]) grouped[`B${m[1]}`].push(item);
         });
+        Object.entries(grouped).forEach(([bCode, list]) => assignBerthListToSlot(map.get(bCode), list));
       }
-      const normName = (s) => String(s || '').toUpperCase().replace(/\(\s*SB\s*\)/g, '').replace(/[^A-Z0-9]/g, '');
+
       vesselsDetailed.forEach(v => {
         // Chỉ gắn dữ liệu App 2 cho tàu thực sự đang làm tại Tân Vũ (chưa xong 100%, chưa rời Tân Vũ, không phải đang ở cảng khác như HHIT)
         if (!v || !v.isActiveNow || v.isDone100 || v.isTvDeparted || v.isAtOtherPort) return;
         const vNorm = normName(v.vessel_name);
+        const vIsBarge = isBargeItem(v);
+        const vEtbMs = this.parseTimeMs(v.atbAt || v.etbAt) || 0;
+        const hasFreshCraneMove = v.done > 0 && v.pct < 100 && (!Number(v.realCraneMoveMs) || (nowMs - v.realCraneMoveMs) <= 3 * 3600000);
         // Ưu tiên khớp đúng tàu đã có sẵn trên cầu B1–B5 của App 1 (kể cả khi cầu bị đổi tay trên App 1)
         let slot = slots.find(s => s.vessel && normName(s.vessel) === vNorm) || null;
         if (!slot) {
           const m = String(v.berth || '').toUpperCase().match(/([1-5])/);
           const cand = m ? map.get(`B${m[1]}`) : null;
-          // Chỉ điền vào cầu đang trống khi có moves thật (>0, <100%) và nhịp cẩu cuối trong vòng 90 phút gần nhất
-          const hasFreshCraneMove = v.done > 0 && v.pct < 100 && Number(v.realCraneMoveMs) > 0 && (nowMs - v.realCraneMoveMs) <= 90 * 60000;
-          if (cand && !cand.vessel && hasFreshCraneMove) {
+          if (cand && !cand.vessel && (hasFreshCraneMove || v.isTvWorking)) {
             slot = cand;
+          } else if (cand && cand.vessel && !vIsBarge && hasFreshCraneMove) {
+            // Bảo vệ tàu mẹ đang làm hàng (<100%, có moves thật) không bị sà lan (SB) hoặc tàu 0%/sắp cập đến sau chiếm mất ô cầu!
+            const candPct = Number(cand.pct || 0);
+            const candIsBargeOrUpcoming = cand.isBarge || cand.status === 'UPCOMING';
+            const candIsZeroLater = !cand.session_id && candPct <= 0 && vEtbMs > 0 && cand.etbMs > vEtbMs;
+            if (candIsBargeOrUpcoming || candIsZeroLater) {
+              const displaced = {
+                vessel: cand.vessel,
+                status: cand.status,
+                etbMs: cand.etbMs || 0,
+                isBarge: cand.isBarge
+              };
+              const restCo = (cand.coBerthVessels || []).filter(co => normName(co.vessel) !== vNorm);
+              cand.coBerthVessels = [displaced, ...restCo];
+              cand.vessel = v.vessel_name;
+              cand.etbMs = vEtbMs || cand.etbMs;
+              cand.isBarge = false;
+              cand.status = 'WORKING';
+              slot = cand;
+            }
           }
         }
         if (!slot) return;
         slot.vessel = slot.vessel || v.vessel_name;
         slot.session_id = v.session_id;
         slot.vesselObj = v;
+        if (vEtbMs > 0 && !slot.etbMs) slot.etbMs = vEtbMs;
         if (v.voyage) slot.voyage = v.voyage;
         if (v.commercial_voyage) slot.commercial_voyage = v.commercial_voyage;
         if (slot.status === 'UPCOMING' && v.done <= 0) {
@@ -16555,6 +16663,7 @@ Hành động này không thể hoàn tác.`)) return;
           </div>
           <b title="${vSafe}">${vSafe || 'Trống cầu'}${b.commercial_voyage ? ` <span style="font-size:9.5px;font-weight:700;color:var(--purple);">(${esc(b.commercial_voyage)})</span>` : ''}</b>
           <span class="meta">${esc(b.meta)}</span>
+          ${Array.isArray(b.coBerthVessels) && b.coBerthVessels.length ? `<span class="meta" style="font-size:9.8px;color:var(--amber);font-weight:750;" title="Cùng cầu ${b.code}: ${esc(b.coBerthVessels.map(x => x.vessel + (x.status === 'UPCOMING' ? ' (Sắp cập)' : ' (Đang cầu)')).join(' · '))}">+ ${esc(b.coBerthVessels[0].vessel)}${b.coBerthVessels[0].status === 'UPCOMING' ? ' (Sắp cập)' : ''}${b.coBerthVessels.length > 1 ? ` (+${b.coBerthVessels.length - 1})` : ''}</span>` : ''}
           ${miniBarsHtml}
           ${b.vessel ? `<div class="hub-berth-acts" onclick="event.stopPropagation()">
             ${b.session_id ? `<button type="button" onclick="HubKpiDashboard.selectBerthSpotlight('${sidJs}', true)" title="Xem biểu đồ Tàu/Cẩu/Xe ngay phía dưới">📈 Biểu đồ</button>` : ''}
