@@ -28490,6 +28490,7 @@ body.role-viewer .tp-admin-only { display:none !important; }
       const tok = HubAuth.session?.session_token || '';
       if (!tok) { toast('🔒 Vui lòng đăng xuất & đăng nhập lại trên Hub.', 'err'); return; }
       const ym = `${state.year}-${String(this.getActiveMonthNum()).padStart(2, '0')}`;
+      const targetLbl = action === 'BACKFILL_YEAR' ? ('Năm ' + state.year) : ym;
       try {
         const sb = getSbVessel(); if (!sb) throw new Error('Chưa kết nối Supabase Chính.');
         const { data, error } = await sb.rpc('tanvu_throughput_request_cmd', {
@@ -28499,7 +28500,81 @@ body.role-viewer .tp-admin-only { display:none !important; }
           p_year_num: state.year
         });
         if (error || !data?.ok) throw new Error(data?.message || error?.message || 'Gửi lệnh thất bại.');
-        toast(`🤖 Đã gửi lệnh cào Sản lượng Thông qua (${action === 'BACKFILL_YEAR' ? 'Năm ' + state.year : ym}) tới Bot CSKH!`, 'ok');
+
+        // v13.66.19: Đồng gửi tín hiệu đánh thức qua kênh bot3_command.json (10s) để Bot 3 nhận lệnh ngay lập tức (không chứa token/bí mật!)
+        const cmdId = data.command_id || '';
+        const b3Action = action === 'BACKFILL_YEAR' ? 'BACKFILL_THROUGHPUT_YEAR' : 'RUN_THROUGHPUT';
+        const reqId = `hub_b3_tp_${Date.now()}`;
+        try {
+          const sbPort = (typeof HubClients !== 'undefined' && HubClients.port) ? HubClients.port : null;
+          if (sbPort) {
+            const nowIso = new Date().toISOString();
+            const b3Payload = {
+              request_id: reqId,
+              action: b3Action,
+              year_month: ym,
+              year_num: state.year,
+              tp_cmd_id: cmdId || null,
+              requested_by: `HUB:${data.requested_by || HubAuth.session?.username || 'ADMIN'}`,
+              requested_at: nowIso,
+              status: 'PENDING',
+              message: `Hub yêu cầu cào Sản lượng Thông qua (${targetLbl}). Đang chờ Bot 3 nhận lệnh...`,
+              updated_at: nowIso
+            };
+            await sbPort.storage.from('port-documents').upload(
+              'bot3_command.json',
+              new Blob([JSON.stringify(b3Payload)], { type: 'application/json' }),
+              { upsert: true, cacheControl: '0' }
+            );
+          }
+        } catch (_) {}
+
+        toast(`🤖 Đã gửi lệnh cào Sản lượng Thông qua (${targetLbl}) tới Bot 3 (chờ nhận lệnh trong ~10–15s)...`, 'ok');
+
+        // Theo dõi tiến độ thực thi từ Bot 3 (tối đa 3 phút) và tự tải lại số liệu khi hoàn tất
+        if (this._cmdPollTimer) { clearInterval(this._cmdPollTimer); this._cmdPollTimer = null; }
+        let polls = 0;
+        let sawRunning = false;
+        this._cmdPollTimer = setInterval(async () => {
+          polls++;
+          if (polls > 45) {
+            clearInterval(this._cmdPollTimer);
+            this._cmdPollTimer = null;
+            return;
+          }
+          try {
+            let st = '', msg = '';
+            if (cmdId) {
+              const r = await sb.from('tanvu_throughput_commands').select('status,message').eq('id', cmdId).maybeSingle();
+              if (r && r.data) { st = String(r.data.status || '').toUpperCase(); msg = r.data.message || ''; }
+            }
+            if ((!st || st === 'PENDING') && typeof CFG !== 'undefined' && CFG.PORT_URL) {
+              const r2 = await fetch(`${CFG.PORT_URL}/storage/v1/object/public/port-documents/bot3_command.json?t=${Date.now()}`, { cache: 'no-store' });
+              if (r2.ok) {
+                const j2 = await r2.json().catch(() => null);
+                if (j2 && j2.request_id === reqId && j2.status) {
+                  st = String(j2.status).toUpperCase();
+                  msg = j2.message || msg;
+                }
+              }
+            }
+            if (st === 'RUNNING' && !sawRunning) {
+              sawRunning = true;
+              toast(`⏳ Bot 3 đang cào Sản lượng Thông qua (${targetLbl}) trên PL-TOS OM...`, 'info');
+            } else if (st === 'DONE') {
+              clearInterval(this._cmdPollTimer);
+              this._cmdPollTimer = null;
+              toast(`✅ ${msg || `Bot 3 đã cào xong Sản lượng (${targetLbl})!`}`, 'ok');
+              this.loadYear(true);
+            } else if (st === 'ERROR') {
+              clearInterval(this._cmdPollTimer);
+              this._cmdPollTimer = null;
+              toast(`❌ ${msg || `Bot 3 báo lỗi khi cào Sản lượng (${targetLbl}).`}`, 'err');
+            } else if (polls === 8 && !sawRunning && st === 'PENDING') {
+              toast('⚠️ Sau 32s Bot 3 chưa nhận lệnh — kiểm tra cửa sổ Bot 3 (đã cập nhật v13.66.19 & có CHP_FLEET_BOT_SECRET trong .env chưa).', 'warn');
+            }
+          } catch (_) {}
+        }, 4000);
       } catch (e) {
         toast('Lỗi gửi lệnh Bot CSKH: ' + e.message, 'err');
       }
