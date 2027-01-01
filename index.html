@@ -6039,6 +6039,29 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         truckCycle: fleetTruckCycle,
         truckSla15Pct: allTruckCycles.length ? roundNum((fleetTruckSla15 / allTruckCycles.length) * 100, 1) : null,
         truckSlowOver20: fleetTruckSlow20,
+        truckRecent2h: (() => {
+          const wMin = 120;
+          const validTr = truckTrips.filter(tr => tr && tr.isValid && tr.curTs > 0);
+          const refMs = lastVesselMs || (validTr.length ? Math.max(...validTr.map(x => x.curTs)) : 0);
+          if (!refMs || !validTr.length) return { windowMin: wMin, active: false, n: 0, med: null, p90: null, avg: null, slaPct: null, slowOver20: 0, targetCycleMin: truckTargetCycleMin };
+          const cutoff = refMs - wMin * 60000;
+          const rec = validTr.filter(tr => tr.curTs >= cutoff);
+          const stAll = calcDistributionStats(rec.map(tr => tr.diffMin), 1);
+          const okSla = rec.filter(tr => tr.isSla15).length;
+          const slow20 = rec.filter(tr => tr.isSlow).length;
+          const tgtAvg = rec.length ? roundNum(rec.reduce((s, tr) => s + (Number(tr.targetMin) || truckTargetCycleMin || 12), 0) / rec.length, 1) : truckTargetCycleMin;
+          return {
+            windowMin: wMin,
+            active: rec.length >= 5,
+            n: rec.length,
+            med: stAll.med,
+            p90: stAll.p90,
+            avg: stAll.avg,
+            slaPct: rec.length ? roundNum((okSla / rec.length) * 100, 1) : null,
+            slowOver20: slow20,
+            targetCycleMin: tgtAvg
+          };
+        })(),
         truckTargetCycleMin,
         truckTargetTripsPerHr,
         truckDeltaCycleMin,
@@ -6293,7 +6316,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       truckTargetCycleMin: fl.truckTargetCycleMin ?? null,
       truckMed: fl.truckCycle?.med ?? null,
       truckP90: fl.truckCycle?.p90 ?? null,
-      slaPct: fl.truckSla15Pct ?? null
+      slaPct: fl.truckSla15Pct ?? null,
+      truckRecent2h: fl.truckRecent2h || null
     };
   }
 
@@ -7814,8 +7838,13 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       const f = report.fleet || {};
 
       const waitCls = (f.craneWaitPct || 0) >= 28 ? 'k-red' : ((f.craneWaitPct || 0) >= 15 ? 'k-amber' : 'k-green');
-      const truckCls = (f.truckCycle?.p90 || 0) > 22 ? 'k-red' : ((f.truckCycle?.p90 || 0) > 16 ? 'k-amber' : 'k-green');
-      const slaCls = f.truckSla15Pct === null || f.truckSla15Pct === undefined ? '' : (f.truckSla15Pct >= 75 ? 'k-green' : (f.truckSla15Pct >= 55 ? 'k-amber' : 'k-red'));
+      const rec2hGw = (!isSingleSh && f.truckRecent2h && f.truckRecent2h.active) ? f.truckRecent2h : null;
+      const evalMedGw = rec2hGw ? rec2hGw.med : f.truckCycle?.med;
+      const evalP90Gw = rec2hGw ? rec2hGw.p90 : f.truckCycle?.p90;
+      const evalSlaGw = rec2hGw ? rec2hGw.slaPct : f.truckSla15Pct;
+      const evalSlowGw = rec2hGw ? rec2hGw.slowOver20 : f.truckSlowOver20;
+      const truckCls = (evalP90Gw || 0) > 22 ? 'k-red' : ((evalP90Gw || 0) > 16 ? 'k-amber' : 'k-green');
+      const slaCls = evalSlaGw === null || evalSlaGw === undefined ? '' : (evalSlaGw >= 75 ? 'k-green' : (evalSlaGw >= 55 ? 'k-amber' : 'k-red'));
       const q = stateUi.search.trim().toUpperCase();
 
       const shiftScopeBarHtml = availShifts.length ? `
@@ -7929,8 +7958,8 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           <div class="vog-kpi ${waitCls}" data-act="KPI_CRANE_WAIT"><small><span>⏱️ Cẩu bờ chờ xe</span><button type="button" class="vog-q" data-help="KPI_CRANE_WAIT" title="Giải thích Cẩu bờ chờ xe">?</button></small><strong>${f.craneWaitPct}% (${f.craneWaitMin}p)</strong><div class="vog-sub"><b>CY:</b> ${f.craneWaitCyMin ?? f.craneWaitMin ?? 0}p (${f.craneWaitCyPct ?? f.craneWaitPct ?? 0}%) · <b>SS:</b> ${f.craneWaitShipsideMin ?? 0}p (${f.craneWaitShipsidePct ?? 0}%)<br><b>📥 N:</b> ${f.craneWaitImpPct != null ? `${f.craneWaitImpPct}%(${f.craneWaitImpMin ?? 0}p)` : '—'}<br><b>📤 X:</b> ${f.craneWaitExpPct != null ? `${f.craneWaitExpPct}%(${f.craneWaitExpMin ?? 0}p)` : '—'}</div><div class="vog-hint"><span>🔍 Xem ${f.craneWaitEvents} nhịp</span><span>→</span></div></div>
           <div class="vog-kpi k-amber" data-act="KPI_HARD_POSITIONS"><small><span>🎯 Vị trí khó (R≥${OPS_BENCHMARKS.HARD_ROW_FROM} · T${OPS_BENCHMARKS.HARD_DECK_TIER_MIN}–5)</span><button type="button" class="vog-q" data-help="KPI_HARD_POSITIONS" title="Giải thích Vị trí khó">?</button></small><strong>${f.hardMoves || 0} cont (N:${f.hardImpMoves || 0}/X:${f.hardExpMoves || 0})</strong><div class="vog-sub">ĐM ${f.hardAllowanceMin || 0}p · Mọi QC Row≥${OPS_BENCHMARKS.HARD_ROW_FROM}</div><div class="vog-hint"><span>🔍 Chi tiết vị trí khó</span><span>→</span></div></div>
           <div class="vog-kpi k-purple" data-act="KPI_STOP_EVENTS"><small><span>⏸️ Nhịp dừng &amp; Nhường chân cẩu</span><button type="button" class="vog-q" data-help="KPI_STOP_EVENTS" title="Giải thích Nhịp dừng &amp; Nhường chân cẩu">?</button></small><strong>${(report.stopSummary?.totalEvents) || 0} nhịp (${f.craneDowntimeMin || 0}p)</strong><div class="vog-sub">Nhường chân cẩu: <b>${f.nhuongQcStops || 0}</b> (${f.nhuongQcMin || 0}p) · Tàu nghỉ: ${report.stopSummary?.vesselRestEvents || 0}</div><div class="vog-hint"><span>🔍 Giải trình dừng</span><span>→</span></div></div>
-          <div class="vog-kpi ${truckCls}" data-act="KPI_TRUCK_CYCLE"><small><span>🚛 Vòng Đầu kéo (Med/P90)</span><button type="button" class="vog-q" data-help="KPI_TRUCK_CYCLE" title="Giải thích Vòng Đầu kéo &amp; Định mức">?</button></small><strong>${fmtVal(f.truckCycle.med, 'p')} / ${fmtVal(f.truckCycle.p90, 'p')}</strong><div class="vog-sub">ĐM: <b>${fmtVal(f.truckTargetCycleMin, 'p')}</b> (${fmtVal(f.truckTargetTripsPerHr)} ch/h) · Đạt <b>${fmtVal(f.truckBenchPct, '%')}</b><br><b>📥 N:</b> ${fmtVal(f.truckImpCycle?.med, 'p')}/${fmtVal(f.truckImpCycle?.p90, 'p')} (${f.truckImpCycle?.n || 0})<br><b>📤 X:</b> ${fmtVal(f.truckExpCycle?.med, 'p')}/${fmtVal(f.truckExpCycle?.p90, 'p')} (${f.truckExpCycle?.n || 0})</div><div class="vog-hint"><span>🔍 Xem ${f.truckCycle.n} vòng</span><span>→</span></div></div>
-          <div class="vog-kpi ${slaCls}" data-act="KPI_TRUCK_SLA"><small><span>🎯 ${OPS_BENCHMARKS.getSlaShortLabel()} &amp; Đội xe (4 Ca)</span><button type="button" class="vog-q" data-help="KPI_TRUCK_SLA" title="Giải thích SLA &amp; Dual-Cycle">?</button></small><strong>${fmtVal(f.truckSla15Pct, '%')} · ${isSingleSh ? `${f.truckCount} xe` : `${f.avgShiftTrucks ?? f.truckCount} xe/ca`}</strong><div class="vog-sub">${isSingleSh ? `${f.trucksPerCrane || 0} xe/cẩu · ` : `Đỉnh ${f.peakShiftTrucks ?? f.truckCount} · ${f.trucksPerCrane || 0} xe/cẩu · `}&gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p: ${f.truckSlowOver20} · Dual: ${f.dualCyclePct}%<br><b>📥 N:</b> ${fmtVal(f.truckSlaImpPct, '%')} (chậm:${f.truckSlowImp ?? 0})<br><b>📤 X:</b> ${fmtVal(f.truckSlaExpPct, '%')} (chậm:${f.truckSlowExp ?? 0})</div><div class="vog-hint"><span>🔍 Soi vòng chậm</span><span>→</span></div></div>
+          <div class="vog-kpi ${truckCls}" data-act="KPI_TRUCK_CYCLE"><small><span>🚛 Vòng Đầu kéo (Med/P90)${rec2hGw ? ' · 2h' : ''}</span><button type="button" class="vog-q" data-help="KPI_TRUCK_CYCLE" title="Giải thích Vòng Đầu kéo &amp; Định mức (xét cảnh báo theo 2h gần nhất)">?</button></small><strong>${fmtVal(evalMedGw, 'p')} / ${fmtVal(evalP90Gw, 'p')}</strong><div class="vog-sub">${rec2hGw ? `<b>⏱ 2h (${rec2hGw.n}v)</b> · Cả tàu: ${fmtVal(f.truckCycle.med, 'p')}/${fmtVal(f.truckCycle.p90, 'p')}<br>` : ''}ĐM: <b>${fmtVal(f.truckTargetCycleMin, 'p')}</b> (${fmtVal(f.truckTargetTripsPerHr)} ch/h) · Đạt <b>${fmtVal(f.truckBenchPct, '%')}</b><br><b>📥 N:</b> ${fmtVal(f.truckImpCycle?.med, 'p')}/${fmtVal(f.truckImpCycle?.p90, 'p')} · <b>📤 X:</b> ${fmtVal(f.truckExpCycle?.med, 'p')}/${fmtVal(f.truckExpCycle?.p90, 'p')}</div><div class="vog-hint"><span>🔍 Xem ${f.truckCycle.n} vòng</span><span>→</span></div></div>
+          <div class="vog-kpi ${slaCls}" data-act="KPI_TRUCK_SLA"><small><span>🎯 ${OPS_BENCHMARKS.getSlaShortLabel()}${rec2hGw ? ' (2h)' : ''} &amp; Đội xe</span><button type="button" class="vog-q" data-help="KPI_TRUCK_SLA" title="Giải thích SLA &amp; Dual-Cycle (xét cảnh báo theo 2h gần nhất)">?</button></small><strong>${fmtVal(evalSlaGw, '%')} · ${isSingleSh ? `${f.truckCount} xe` : `${f.avgShiftTrucks ?? f.truckCount} xe/ca`}</strong><div class="vog-sub">${rec2hGw ? `<b>⏱ 2h (${rec2hGw.n}v)</b> · Cả tàu: <b>${fmtVal(f.truckSla15Pct, '%')}</b><br>` : ''}${isSingleSh ? `${f.trucksPerCrane || 0} xe/cẩu · ` : `Đỉnh ${f.peakShiftTrucks ?? f.truckCount} · ${f.trucksPerCrane || 0} xe/cẩu · `}&gt;${OPS_BENCHMARKS.TRUCK_SLOW_MIN}p: ${evalSlowGw} · Dual: ${f.dualCyclePct}%<br><b>📥 N:</b> ${fmtVal(f.truckSlaImpPct, '%')} · <b>📤 X:</b> ${fmtVal(f.truckSlaExpPct, '%')}</div><div class="vog-hint"><span>🔍 Soi vòng chậm</span><span>→</span></div></div>
           <div class="vog-kpi ${(f.craneWaitShipsideSharePct || 0) >= 35 ? 'k-amber' : 'k-purple'}" data-act="KPI_SHIPSIDE"><small><span>🚢 Hàng xuất giao thẳng (bãi ngoài)</span></small><strong>${f.expShipsideDone ?? 0} cont (${f.expShipsidePct ?? 0}% X)</strong><div class="vog-sub">Chờ SS: <b>${f.craneWaitShipsideMin ?? 0}p</b> (${f.craneWaitShipsidePct ?? 0}% làm · <b>${f.craneWaitShipsideSharePct ?? 0}% tổng chờ</b>)${f.topShipsideYardsTxt ? ` · ${escHtml(f.topShipsideYardsTxt)}` : ''}</div><div class="vog-hint"><span>🔍 Đối chiếu List từng bãi ngoài</span><span>→</span></div></div>
         </div>
         ${(stateUi.showCharts && stateUi.tab !== 'charts') ? renderBenchmarkChartsPack(report, { large: false, clickable: true, height: 152 }) : ''}
@@ -15527,7 +15556,10 @@ Hành động này không thể hoàn tác.`)) return;
         const teuDone = Number(p.teu_done) || Math.round(done * 1.55);
         const teuTot = Number(p.teu_total) || Math.round(tot * 1.55);
         const waitPct = fl.craneWaitPct != null ? Number(fl.craneWaitPct) : null;
-        const slaPct = fl.truckSla15Pct != null ? Number(fl.truckSla15Pct) : null;
+        const slaPct = fl.truckSla15Pct != null ? Number(fl.truckSla15Pct) : (v.truck_wait?.tractor_cycle?.sla_pct != null ? Number(v.truck_wait.tractor_cycle.sla_pct) : null);
+        const truckRecent2h = (fl.truckRecent2h && fl.truckRecent2h.active)
+          ? fl.truckRecent2h
+          : ((v.truck_wait?.tractor_cycle?.recent_2h && v.truck_wait.tractor_cycle.recent_2h.active) ? v.truck_wait.tractor_cycle.recent_2h : null);
         const hardCnt = Number(fl.hardMoves ?? eta.hardSummary?.total ?? 0);
         const nhuongCnt = Number(fl.nhuongQcStops ?? fl.nhuongQcCnt ?? eta.stopSummary?.nhuongQcStops ?? eta.stopSummary?.nhuongQcCnt ?? 0);
         const nhuongMin = Number(fl.nhuongQcMin ?? eta.stopSummary?.nhuongQcMin ?? 0);
@@ -15584,6 +15616,11 @@ Hành động này không thể hoàn tác.`)) return;
           truckP90: fl.truckCycle?.p90 ?? v.truck_wait?.tractor_cycle?.p90_cycle_min ?? null,
           truckSlow20: Number(fl.truckSlowOver20 ?? v.truck_wait?.tractor_cycle?.slow_over_20m ?? 0),
           truckTrips: Number(fl.truckCycle?.n ?? v.truck_wait?.tractor_cycle?.valid_cycles ?? 0),
+          truckRecent2h,
+          evalSlaPct: truckRecent2h && truckRecent2h.slaPct != null ? Number(truckRecent2h.slaPct) : slaPct,
+          evalTruckMed: truckRecent2h && truckRecent2h.med != null ? Number(truckRecent2h.med) : (fl.truckCycle?.med ?? v.truck_wait?.tractor_cycle?.median_cycle_min ?? null),
+          evalTruckP90: truckRecent2h && truckRecent2h.p90 != null ? Number(truckRecent2h.p90) : (fl.truckCycle?.p90 ?? v.truck_wait?.tractor_cycle?.p90_cycle_min ?? null),
+          evalTruckSlow20: truckRecent2h ? Number(truckRecent2h.slowOver20 || 0) : Number(fl.truckSlowOver20 ?? v.truck_wait?.tractor_cycle?.slow_over_20m ?? 0),
           truckDualPct: fl.dualCyclePct ?? v.truck_wait?.tractor_cycle?.dual_cycle_pct ?? null,
           waitCyMin: fl.craneWaitCyMin ?? null,
           waitShipsideMin: fl.craneWaitShipsideMin ?? null,
@@ -15659,7 +15696,8 @@ Hành động này không thể hoàn tác.`)) return;
         sumGrossMph += (v.grossMph || 0); sumNetMph += v.netMph; sum60mMph += v.m60;
         totalHardMoves += v.hardCnt; totalNhuong25m += v.nhuongCnt; totalStops += v.stopCnt;
         if (v.waitPct != null && v.done > 0) { wWaitNum += v.waitPct * v.done; wWaitDen += v.done; }
-        if (v.slaPct != null && v.done > 0) { wSlaNum += v.slaPct * v.done; wSlaDen += v.done; }
+        const vSlaForHub = (v.truckRecent2h?.active && v.truckRecent2h.slaPct != null) ? Number(v.truckRecent2h.slaPct) : v.slaPct;
+        if (vSlaForHub != null && v.done > 0) { wSlaNum += vSlaForHub * v.done; wSlaDen += v.done; }
       });
 
       const berthSlots = this.extractTanVuBerths(pvData.tanVuRes || pvData.berthsAll, vesselsDetailed, mappedFeed, pvData.archiveIndex || []);
@@ -16872,7 +16910,8 @@ Hành động này không thể hoàn tác.`)) return;
           const cRefPos = Math.min(96, Math.round((cTgt / cMax) * 100));
           const cCol = cNet >= cTgt ? 'var(--green)' : (cNet >= cTgt - 2 ? 'var(--amber)' : 'var(--red)');
 
-          const tMed = Number(vObj.truckMed) || 0;
+          const has2hBar = Boolean(vObj.truckRecent2h && vObj.truckRecent2h.active && vObj.truckRecent2h.med != null);
+          const tMed = Number(has2hBar ? vObj.truckRecent2h.med : vObj.truckMed) || 0;
           const tTgt = Number(vObj.truckTargetCycleMin) || defTruckBm;
           const tMax = Math.max(tMed, tTgt * 1.4, 22);
           const tPctBar = tMed > 0 ? Math.min(100, Math.round((tMed / tMax) * 100)) : 0;
@@ -17633,10 +17672,13 @@ Hành động này không thể hoàn tác.`)) return;
 
       const rCr = evalCraneMph !== null ? HubKpiThresholds.evalLow(evalCraneMph, th.craneMphWarn, th.craneMphRed, craneMetricLabel, ' mv/h') : { sev: 'ok', text: '' };
       const rWait = v.waitPct != null ? HubKpiThresholds.evalHigh(v.waitPct, th.waitPctWarn, th.waitPctRed, 'Chờ xe', '%') : { sev: 'ok', text: '' };
-      const rSla = v.slaPct != null ? HubKpiThresholds.evalLow(v.slaPct, th.slaPctWarn, th.slaPctRed, 'SLA xe', '%') : { sev: 'ok', text: '' };
+      const has2hSla = Boolean(v.truckRecent2h && v.truckRecent2h.active && v.truckRecent2h.slaPct != null);
+      const effSlaEval = has2hSla ? Number(v.truckRecent2h.slaPct) : (v.evalSlaPct ?? v.slaPct);
+      const slaLblEval = has2hSla ? 'SLA xe (2h)' : 'SLA xe';
+      const rSla = effSlaEval != null ? HubKpiThresholds.evalLow(effSlaEval, th.slaPctWarn, th.slaPctRed, slaLblEval, '%') : { sev: 'ok', text: '' };
 
       const fails = [];
-      if (rSla.sev !== 'ok') fails.push({ key: 'SLA', sev: rSla.sev, short: `SLA ${v.slaPct}%`, full: rSla.text });
+      if (rSla.sev !== 'ok') fails.push({ key: 'SLA', sev: rSla.sev, short: `${has2hSla ? 'SLA 2h' : 'SLA'} ${effSlaEval}%`, full: rSla.text });
       if (rWait.sev !== 'ok') fails.push({ key: 'WAIT', sev: rWait.sev, short: `Chờ ${v.waitPct}%`, full: rWait.text });
       if (rCr.sev !== 'ok') fails.push({ key: 'CRANE', sev: rCr.sev, short: `NS ${evalCraneMph} mv/h`, full: rCr.text });
       fails.sort((a, b) => (b.sev === 'red' ? 2 : 1) - (a.sev === 'red' ? 2 : 1));
@@ -23359,8 +23401,10 @@ window.HubSubNav = (() => {
 .sw-sla-ring-box svg { width: 64px; height: 64px; display: block; }
 .sw-sla-status-lbl { font-size: 8.5px; font-weight: 900; text-transform: uppercase; padding: 2px 6px; border-radius: 8px; line-height: 1.15; text-align: center; white-space: nowrap; }
 .sw-truck-advice { font-size: 10px; font-weight: 800; line-height: 1.3; padding: 4px 7px; border-radius: 7px; margin-top: 2px; border: 1px solid transparent; }
+.sw-truck-advice.ok   { background: rgba(16,185,129,0.13); border-color: rgba(16,185,129,0.34); color: #047857; }
 .sw-truck-advice.warn { background: rgba(245,158,11,0.14); border-color: rgba(245,158,11,0.34); color: #b45309; }
 .sw-truck-advice.red  { background: rgba(239,68,68,0.13);  border-color: rgba(239,68,68,0.34);  color: #dc2626; }
+#hubShowWallOverlay[data-wall-theme="dark"] .sw-truck-advice.ok   { color: #6ee7b7; }
 #hubShowWallOverlay[data-wall-theme="dark"] .sw-truck-advice.warn { color: #fcd34d; }
 #hubShowWallOverlay[data-wall-theme="dark"] .sw-truck-advice.red  { color: #fca5a5; }
 .sw-truck-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -26062,6 +26106,7 @@ window.HubShowWall = (() => {
           v.slaPct = pack.slaPct ?? fl.truckSla15Pct ?? v.slaPct;
           v.truckTargetCycleMin = pack.truckTargetCycleMin ?? fl.truckTargetCycleMin ?? v.truckTargetCycleMin;
           v.truckSlow20 = Number(fl.truckSlowOver20 ?? v.truckSlow20 ?? 0);
+          if (pack.truckRecent2h || fl.truckRecent2h) v.truckRecent2h = pack.truckRecent2h || fl.truckRecent2h;
           v.waitPct = fl.craneWaitPct ?? v.waitPct;
           v.avgShiftTrucks = fl.avgShiftTrucks ?? fl.truckCount ?? v.avgShiftTrucks;
           v.trucksPerCrane = fl.trucksPerCrane ?? v.trucksPerCrane;
@@ -26171,30 +26216,34 @@ window.HubShowWall = (() => {
     const defTruckSlowMin = Number(bmLiveQuay.truck_slow_min || 20);
 
     const renderTruckSlaCard = (v) => {
-      const med = Number(v.truckMed) || 0;
-      const p90 = Number(v.truckP90) || 0;
-      const targetMin = Number(v.truckTargetCycleMin) || defTruckSlaMin;
+      const r2h = (v.truckRecent2h && v.truckRecent2h.active && v.truckRecent2h.slaPct != null) ? v.truckRecent2h : null;
+      const med = Number(r2h && r2h.med != null ? r2h.med : v.truckMed) || 0;
+      const p90 = Number(r2h && r2h.p90 != null ? r2h.p90 : v.truckP90) || 0;
+      const targetMin = Number(r2h?.targetCycleMin || v.truckTargetCycleMin) || defTruckSlaMin;
       const isDoneVsl = Boolean(v.isDone100 || (v.pct != null && Number(v.pct) >= 100));
-      const sla = v.slaPct != null ? Math.max(0, Math.min(100, Number(v.slaPct))) : null;
+      const fullSla = v.slaPct != null ? Math.max(0, Math.min(100, Number(v.slaPct))) : null;
+      const sla = r2h ? Math.max(0, Math.min(100, Number(r2h.slaPct))) : fullSla;
       const waitP = v.waitPct != null ? Number(v.waitPct) : null;
       const trucksShift = v.avgShiftTrucks != null ? v.avgShiftTrucks : '—';
       const trucksPerCr = v.trucksPerCrane != null ? v.trucksPerCrane : null;
-      const slow20 = Number(v.truckSlow20) || 0;
+      const slow20 = r2h ? Number(r2h.slowOver20 || 0) : (Number(v.truckSlow20) || 0);
+      const isRecovered2h = Boolean(r2h && fullSla != null && fullSla < 75 && sla != null && sla >= 75);
 
       const sev = sla == null ? 'ok' : (sla >= 75 ? 'ok' : (sla >= 55 ? 'warn' : 'red'));
       const ringCol = sev === 'ok' ? '#10b981' : (sev === 'warn' ? '#f59e0b' : '#ef4444');
       const needMoreHint = (waitP != null && waitP >= 22 && trucksPerCr != null && Number(trucksPerCr) < 3.2);
       const statusTxt = sev === 'ok'
-        ? 'Đạt chuẩn'
+        ? (isRecovered2h ? 'Đã ổn (2h)' : (r2h ? 'Đạt chuẩn 2h' : 'Đạt chuẩn'))
         : (sev === 'warn' ? 'KT xe · Tăng tốc' : (needMoreHint ? 'KT xe / Tăng xe' : 'KT HĐ xe'));
       const statusBg = sev === 'ok' ? 'rgba(16,185,129,0.16)' : (sev === 'warn' ? 'rgba(245,158,11,0.18)' : 'rgba(239,68,68,0.16)');
+      const scopeNote = r2h ? ' trong 2h' : '';
       const adviceTxt = sev === 'ok'
-        ? ''
+        ? (isRecovered2h ? `✅ 2h gần nhất đội xe đã chạy tốt (${Math.round(sla)}% · ${r2h.n} vòng | cả tàu ${Math.round(fullSla)}%)` : '')
         : (needMoreHint
-            ? `🚨 KT lại hoạt động các xe · Tăng tốc, tăng chuyến &amp; xem xét bổ sung xe (${trucksPerCr}/cẩu · chờ ${waitP}%)`
+            ? `🚨 KT lại hoạt động các xe${scopeNote} · Tăng tốc, tăng chuyến &amp; xem xét bổ sung xe (${trucksPerCr}/cẩu · chờ ${waitP}%)`
             : (slow20 > 0 || p90 > 20
-                ? `${sev === 'red' ? '🚨' : '⚠️'} KT lại hoạt động các xe (${slow20 > 0 ? `${slow20} vòng &gt;${defTruckSlowMin}p` : `P90 ${p90}p`}) · Tăng tốc, tăng chuyến hoặc bổ sung xe`
-                : `${sev === 'red' ? '🚨' : '⚠️'} KT lại hoạt động đội xe · Tăng tốc, tăng chuyến hoặc điều tiết thêm xe`));
+                ? `${sev === 'red' ? '🚨' : '⚠️'} KT lại hoạt động các xe${scopeNote} (${slow20 > 0 ? `${slow20} vòng &gt;${defTruckSlowMin}p` : `P90 ${p90}p`}) · Tăng tốc, tăng chuyến hoặc bổ sung xe`
+                : `${sev === 'red' ? '🚨' : '⚠️'} KT lại hoạt động đội xe${scopeNote} · Tăng tốc, tăng chuyến hoặc điều tiết thêm xe`));
 
       const r = 24, circ = 2 * Math.PI * r;
       const dash = sla != null ? (circ * sla / 100) : 0;
@@ -26219,7 +26268,7 @@ window.HubShowWall = (() => {
         </div>
         <div class="sw-truck-main">
           <div class="sw-truck-head">
-            <span class="sw-truck-vsl">🚢 ${escS(v.vessel_name)} <span class="sw-tag ok" style="margin-left:3px;">${escS(v.berth)}</span>${isDoneVsl ? ' <span class="sw-tag ok" style="font-size:9px;margin-left:2px;">✓ Xong 100%</span>' : ''}</span>
+            <span class="sw-truck-vsl">🚢 ${escS(v.vessel_name)} <span class="sw-tag ok" style="margin-left:3px;">${escS(v.berth)}</span>${r2h ? ` <span class="sw-tag" style="font-size:9px;margin-left:2px;" title="Đánh giá cảnh báo theo 2 giờ gần nhất (${r2h.n} vòng) · Cả tàu ${fullSla != null ? Math.round(fullSla) + '%' : '—'}">⏱ 2h</span>` : ''}${isDoneVsl ? ' <span class="sw-tag ok" style="font-size:9px;margin-left:2px;">✓ Xong 100%</span>' : ''}</span>
             <span class="sw-tag" style="font-size:10px;">🚛 ${trucksShift} xe/ca${trucksPerCr ? ` · ${trucksPerCr}/cẩu` : ''}</span>
           </div>
           <div class="sw-truck-metrics">
@@ -26251,7 +26300,7 @@ window.HubShowWall = (() => {
               <span>25p+</span>
             </div>
           </div>
-          ${adviceTxt ? `<div class="sw-truck-advice ${sev}">${adviceTxt}</div>` : ''}
+          ${adviceTxt ? `<div class="sw-truck-advice ${sev === 'ok' ? 'ok' : sev}">${adviceTxt}</div>` : ''}
         </div>
       </div>`;
     };
@@ -26299,7 +26348,7 @@ window.HubShowWall = (() => {
               ${quayVessels.length ? quayVessels.map(renderTruckSlaCard).join('') : '<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--sw-muted);font-weight:700;">Chưa có dữ liệu đầu kéo đang chạy.</div>'}
             </div>
             <div class="sw-truck-foot">
-              <span>🎯 <b>Đạt SLA</b>: vòng xe ≤ định mức (${defTruckSlaMin}p) · Chậm: &gt;${defTruckSlowMin}p</span>
+              <span>🎯 <b>Đạt SLA (xét lại mỗi 2h gần nhất)</b>: vòng xe ≤ định mức (${defTruckSlaMin}p) · Chậm: &gt;${defTruckSlowMin}p</span>
               <span>💡 Bấm thẻ tàu để xem chi tiết</span>
             </div>
           </div>

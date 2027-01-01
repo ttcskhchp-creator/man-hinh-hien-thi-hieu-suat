@@ -1793,6 +1793,24 @@
         truckCycle: fleetTruckCycle,
         truckSla15Pct: allTruckCycles.length ? roundNum((fleetTruckSla15 / allTruckCycles.length) * 100, 1) : null,
         truckSlowOver20: fleetTruckSlow20,
+        truckRecent2h: (() => {
+          const wMin = 120;
+          const validTr = truckTrips.filter(tr => tr && tr.isValid && tr.curTs > 0);
+          const refMs = lastVesselMs || (validTr.length ? Math.max(...validTr.map(x => x.curTs)) : 0);
+          if (!refMs || !validTr.length) return { windowMin: wMin, active: false, n: 0, med: null, p90: null, avg: null, slaPct: null, slowOver20: 0 };
+          const rec = validTr.filter(tr => tr.curTs >= refMs - wMin * 60000);
+          const stAll = calcDistributionStats(rec.map(tr => tr.diffMin), 1);
+          return {
+            windowMin: wMin,
+            active: rec.length >= 5,
+            n: rec.length,
+            med: stAll.med,
+            p90: stAll.p90,
+            avg: stAll.avg,
+            slaPct: rec.length ? roundNum((rec.filter(tr => tr.isSla15).length / rec.length) * 100, 1) : null,
+            slowOver20: rec.filter(tr => tr.isSlow).length
+          };
+        })(),
         dualCycleCount: fleetDualCount,
         dualCyclePct: fleetDualEligible ? roundNum((fleetDualCount / fleetDualEligible) * 100, 1) : 0,
         twin20Pairs: fleetTwin20Pairs,
