@@ -9948,9 +9948,30 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
     const el = typeof containerOrId === 'string' ? (document.querySelector(containerOrId) || document.getElementById(containerOrId)) : containerOrId;
     if (!el) throw new Error('CHPHubKPI.mountArchiveExplorer: Không tìm thấy container.');
 
-    const fState = { year: 'ALL', month: 'ALL', vessel: 'ALL', status: 'ALL', viewMode: 'CALLS', fromDate: '', toDate: '', search: '' };
+    const _vnNow = new Date(Date.now() + 7 * 3600000);
+    const curYear = String(_vnNow.getUTCFullYear());
+    const curMonthNum = _vnNow.getUTCMonth() + 1;
+    const curMonth = `${curYear}-${String(curMonthNum).padStart(2, '0')}`;
+    const prevYear = curMonthNum === 1 ? String(Number(curYear) - 1) : curYear;
+    const prevMonth = `${prevYear}-${String(curMonthNum === 1 ? 12 : (curMonthNum - 1)).padStart(2, '0')}`;
+
+    const fState = { year: curYear, month: curMonth, vessel: 'ALL', status: 'ALL', viewMode: 'CALLS', fromDate: '', toDate: '', search: '' };
     async function draw() {
       const data = await fetchArchiveHistory(fState);
+      const allYears = Array.from(new Set([curYear, prevYear, ...(data.allYears || [])])).filter(Boolean).sort((a, b) => b.localeCompare(a));
+      const allMonthsRaw = Array.from(new Set([curMonth, prevMonth, ...(data.allMonths || [])])).filter(Boolean).sort((a, b) => b.localeCompare(a));
+      const monthOpts = (fState.year && fState.year !== 'ALL')
+        ? allMonthsRaw.filter(m => m.startsWith(fState.year + '-'))
+        : allMonthsRaw;
+      const isCurMonth = fState.year === curYear && fState.month === curMonth && !fState.fromDate && !fState.toDate;
+      const isPrevMonth = fState.year === prevYear && fState.month === prevMonth && !fState.fromDate && !fState.toDate;
+      const isCurYear = fState.year === curYear && fState.month === 'ALL' && !fState.fromDate && !fState.toDate;
+      const isAllTime = fState.year === 'ALL' && fState.month === 'ALL' && !fState.fromDate && !fState.toDate;
+      const periodBadgeTxt = (fState.fromDate || fState.toDate)
+        ? `${fState.fromDate ? fmtVnDateHub(fState.fromDate) : '...'} → ${fState.toDate ? fmtVnDateHub(fState.toDate) : '...'}`
+        : (isCurMonth
+            ? `Tháng ${curMonth.slice(5, 7)}/${curYear}`
+            : (fState.month !== 'ALL' ? `Tháng ${fState.month.slice(5, 7)}/${fState.month.slice(0, 4)}` : (fState.year !== 'ALL' ? `Năm ${fState.year}` : 'Toàn bộ lịch sử')));
       const isViewer = isViewerRestricted();
       const canEditArc = canManageArchive();
       const canDelArc = canDeleteArchive();
@@ -10017,20 +10038,21 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
               ${canDelArc ? `<button type="button" class="chp-btn err" data-arc-del="${idx}" title="Xóa vĩnh viễn bản ghi sai (yêu cầu quyền Xóa dữ liệu & PIN)">🗑️ Xóa</button>` : ''}
             </td>`}
           </tr>`;
-          }).join('') || `<tr><td colspan="${isViewer ? 9 : 10}" style="text-align:center;color:var(--muted);padding:14px;">Chưa có chuyến tàu khớp bộ lọc.</td></tr>`
+          }).join('') || `<tr><td colspan="${isViewer ? 9 : 10}" style="text-align:center;color:var(--muted);padding:16px;">Chưa có chuyến tàu nào trong <b>${escHtml(periodBadgeTxt)}</b>.<button type="button" class="chp-btn" style="margin-left:8px;" data-arc-preset="PREV_MONTH">⏪ Xem Tháng ${prevMonth.slice(5, 7)}/${prevYear}</button><button type="button" class="chp-btn" style="margin-left:4px;" data-arc-preset="ALL">🌐 Xem tất cả</button></td></tr>`
         }</tbody></table>`;
       }
 
       el.innerHTML = `<div class="chp-hub">
-        <div class="chp-hub-bar">
+        <div class="chp-hub-bar" style="padding:7px 9px;background:var(--bg);border:1px solid var(--line);border-radius:10px;gap:8px;">
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <span class="badge" style="background:rgba(37,99,235,0.12);color:#1d4ed8;border-color:rgba(37,99,235,0.32);font-weight:900;">📅 ${escHtml(periodBadgeTxt)}</span>
             <span class="badge ok">${data.summary.calls} chuyến</span>
             <span class="badge">${data.summary.totalMoves.toLocaleString('en-US')} moves (N: ${(data.summary.totalImp || 0).toLocaleString('en-US')} · X: ${(data.summary.totalExp || 0).toLocaleString('en-US')})</span>
             <span class="badge" style="background:rgba(2,132,199,0.12);color:#0369a1;border-color:rgba(2,132,199,0.34);">📦 ~${(data.summary.totalTeu || 0).toLocaleString('en-US')} TEU</span>
             <span class="badge purple">Gross TB ${data.summary.weightedGrossMph} · Net TB ${data.summary.weightedNetMph} mv/h</span>
             <span class="badge ok" style="background:rgba(20,184,166,0.14);color:#0f766e;border-color:rgba(20,184,166,0.38);" title="Thời gian chờ sẵn sàng làm hàng trung bình (ATB Berth Planning -> Cont 1)">⏳ Sẵn sàng TB: ${data.summary.avgReadinessMin != null ? `${data.summary.avgReadinessMin}p (${data.summary.readinessCount}/${data.summary.calls} tàu)` : 'Chưa có ATB'}</span>
           </div>
-          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-left:auto;">
             <button type="button" class="chp-btn ${fState.viewMode === 'CALLS' ? 'pri' : ''}" data-vm="CALLS">📅 Theo chuyến</button>
             <button type="button" class="chp-btn ${fState.viewMode === 'MONTH' ? 'pri' : ''}" data-vm="MONTH">🗂️ Gom Tháng</button>
             <button type="button" class="chp-btn ${fState.viewMode === 'VESSEL' ? 'pri' : ''}" data-vm="VESSEL">🚢 Gom Tàu</button>
@@ -10039,9 +10061,15 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
             ${isViewer ? '' : '<button type="button" class="chp-btn ok hub-excel-btn" data-arc-xls="1">📥 Excel Kỳ lọc (4 sheet)</button>'}
           </div>
         </div>
-        <div class="chp-hub-bar" style="justify-content:flex-start;">
-          <select class="chp-btn" data-f="year"><option value="ALL">Tất cả năm</option>${data.allYears.map(y => `<option value="${y}" ${fState.year === y ? 'selected' : ''}>Năm ${y}</option>`).join('')}</select>
-          <select class="chp-btn" data-f="month"><option value="ALL">Tất cả tháng</option>${data.allMonths.map(m => `<option value="${m}" ${fState.month === m ? 'selected' : ''}>Tháng ${m.slice(5, 7)}/${m.slice(0, 4)}</option>`).join('')}</select>
+        <div class="chp-hub-bar" style="justify-content:flex-start;gap:6px;">
+          <div style="display:inline-flex;gap:4px;flex-wrap:wrap;padding-right:6px;border-right:1px solid var(--line);">
+            <button type="button" class="chp-btn ${isCurMonth ? 'pri' : ''}" data-arc-preset="CUR_MONTH">📅 Tháng này (${curMonth.slice(5, 7)}/${curYear})</button>
+            <button type="button" class="chp-btn ${isPrevMonth ? 'pri' : ''}" data-arc-preset="PREV_MONTH">⏪ Tháng trước (${prevMonth.slice(5, 7)}/${prevYear})</button>
+            <button type="button" class="chp-btn ${isCurYear ? 'pri' : ''}" data-arc-preset="CUR_YEAR">🗓️ Cả năm ${curYear}</button>
+            <button type="button" class="chp-btn ${isAllTime ? 'pri' : ''}" data-arc-preset="ALL">🌐 Tất cả</button>
+          </div>
+          <select class="chp-btn" data-f="year"><option value="ALL">Tất cả năm</option>${allYears.map(y => `<option value="${y}" ${fState.year === y ? 'selected' : ''}>Năm ${y}</option>`).join('')}</select>
+          <select class="chp-btn" data-f="month"><option value="ALL">${fState.year !== 'ALL' ? `Cả năm ${fState.year}` : 'Tất cả tháng'}</option>${monthOpts.map(m => `<option value="${m}" ${fState.month === m ? 'selected' : ''}>Tháng ${m.slice(5, 7)}/${m.slice(0, 4)}</option>`).join('')}</select>
           <select class="chp-btn" data-f="vessel"><option value="ALL">Tất cả tàu</option>${data.allVessels.map(v => `<option value="${escHtml(v)}" ${fState.vessel === v ? 'selected' : ''}>${escHtml(v)}</option>`).join('')}</select>
           <select class="chp-btn" data-f="status"><option value="ALL" ${fState.status === 'ALL' ? 'selected' : ''}>Mọi trạng thái</option><option value="FINAL" ${fState.status === 'FINAL' ? 'selected' : ''}>Đã chốt</option><option value="ACTIVE" ${fState.status === 'ACTIVE' ? 'selected' : ''}>Đang làm</option></select>
           <input class="chp-btn" type="date" data-f="fromDate" value="${escHtml(fState.fromDate)}" title="Từ ngày">
@@ -10080,9 +10108,33 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         }
       });
       el.querySelectorAll('[data-vm]').forEach(b => b.addEventListener('click', () => { fState.viewMode = b.getAttribute('data-vm'); draw(); }));
+      el.querySelectorAll('[data-arc-preset]').forEach(b => b.addEventListener('click', () => {
+        const p = b.getAttribute('data-arc-preset');
+        fState.fromDate = ''; fState.toDate = '';
+        if (p === 'CUR_MONTH') { fState.year = curYear; fState.month = curMonth; }
+        else if (p === 'PREV_MONTH') { fState.year = prevYear; fState.month = prevMonth; }
+        else if (p === 'CUR_YEAR') { fState.year = curYear; fState.month = 'ALL'; }
+        else { fState.year = 'ALL'; fState.month = 'ALL'; }
+        draw();
+      }));
       el.querySelectorAll('[data-f]').forEach(inp => {
+        const key = inp.getAttribute('data-f');
         const ev = inp.tagName === 'INPUT' && inp.type === 'search' ? 'input' : 'change';
-        inp.addEventListener(ev, () => { fState[inp.getAttribute('data-f')] = inp.value; draw(); });
+        inp.addEventListener(ev, () => {
+          fState[key] = inp.value;
+          if (key === 'year') {
+            if (fState.year === 'ALL') fState.month = 'ALL';
+            else if (fState.month !== 'ALL' && !fState.month.startsWith(fState.year + '-')) fState.month = 'ALL';
+          } else if (key === 'month' && fState.month !== 'ALL') {
+            fState.year = fState.month.slice(0, 4);
+          } else if ((key === 'fromDate' || key === 'toDate') && inp.value) {
+            const valYm = inp.value.slice(0, 7);
+            const valY = inp.value.slice(0, 4);
+            if (fState.month !== 'ALL' && valYm !== fState.month) fState.month = 'ALL';
+            if (fState.year !== 'ALL' && valY !== fState.year) fState.year = 'ALL';
+          }
+          draw();
+        });
       });
       el.querySelectorAll('[data-arc-open]').forEach(b => b.addEventListener('click', () => {
         const r = data.rows[Number(b.getAttribute('data-arc-open'))];
@@ -16480,9 +16532,9 @@ Hành động này không thể hoàn tác.`)) return;
         const hasSla  = diag.fails.some(f => f.key === 'SLA');
         const ssShare = Number(diag.v?.fleetRaw?.craneWaitShipsideSharePct || 0);
         const recAct  = (hasWait && ssShare >= 35)
-          ? 'điều tiết luồng xe bãi ngoài (Shipside) & mở Phân tích Cẩu/Xe'
+          ? 'điều tiết luồng xe bãi ngoài (Shipside) & kiểm tra lại hoạt động các xe'
           : (hasWait || hasSla
-              ? 'bổ sung đầu kéo CY cho đúng cẩu & mở Phân tích Cẩu/Xe'
+              ? 'kiểm tra lại hoạt động các xe, tăng tốc/tăng chuyến hoặc bổ sung thêm đầu kéo CY cho đúng cẩu'
               : 'kiểm tra nhịp cẩu/hàng khó & mở Phân tích Cẩu/Xe');
         const wherePart = diag.whereLong ? `KT ${diag.shortName} — ${diag.whereLong}` : `KT tàu ${diag.shortName}`;
         return `${wherePart} → Đề nghị ${recAct}.`;
@@ -16490,7 +16542,7 @@ Hành động này không thể hoàn tác.`)) return;
       let sev5 = {
         sev: fleetSev5.sev,
         line1: fleetSev5.reason,
-        line2: fleetSev5.sev !== 'ok' ? 'KT tab Phân tích Cẩu/Xe Tân Vũ — đề nghị bổ sung đầu kéo CY hoặc điều tiết luồng Shipside.' : ''
+        line2: fleetSev5.sev !== 'ok' ? 'KT lại hoạt động các xe · tăng tốc, tăng chuyến hoặc bổ sung đầu kéo CY / điều tiết luồng Shipside.' : ''
       };
       if (badDiags.length) {
         const topBadSev = badDiags[0].sev;
@@ -23076,7 +23128,7 @@ window.HubSubNav = (() => {
 .sw-roll-box-compact { max-height: clamp(148px, calc(23 * var(--sw-vh, 1vh)), 250px); }
 .sw-roll-box-tall { max-height: clamp(230px, calc(42 * var(--sw-vh, 1vh)), 460px); }
 .sw-truck-card {
-  display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 10px; align-items: center;
+  display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 10px; align-items: center;
   padding: 9px 11px; border-radius: 12px; background: var(--sw-card-soft);
   border: 1px solid var(--sw-line); border-left: 4px solid var(--sw-accent);
 }
@@ -23085,7 +23137,12 @@ window.HubSubNav = (() => {
 .sw-truck-card.sev-red  { border-left-color: #ef4444; }
 .sw-sla-ring-box { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
 .sw-sla-ring-box svg { width: 64px; height: 64px; display: block; }
-.sw-sla-status-lbl { font-size: 9px; font-weight: 900; text-transform: uppercase; padding: 1px 6px; border-radius: 99px; white-space: nowrap; }
+.sw-sla-status-lbl { font-size: 8.5px; font-weight: 900; text-transform: uppercase; padding: 2px 6px; border-radius: 8px; line-height: 1.15; text-align: center; white-space: nowrap; }
+.sw-truck-advice { font-size: 10px; font-weight: 800; line-height: 1.3; padding: 4px 7px; border-radius: 7px; margin-top: 2px; border: 1px solid transparent; }
+.sw-truck-advice.warn { background: rgba(245,158,11,0.14); border-color: rgba(245,158,11,0.34); color: #b45309; }
+.sw-truck-advice.red  { background: rgba(239,68,68,0.13);  border-color: rgba(239,68,68,0.34);  color: #dc2626; }
+#hubShowWallOverlay[data-wall-theme="dark"] .sw-truck-advice.warn { color: #fcd34d; }
+#hubShowWallOverlay[data-wall-theme="dark"] .sw-truck-advice.red  { color: #fca5a5; }
 .sw-truck-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .sw-truck-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
 .sw-truck-vsl { font-size: 12.5px; font-weight: 900; color: var(--sw-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -25906,8 +25963,18 @@ window.HubShowWall = (() => {
 
       const sev = sla == null ? 'ok' : (sla >= 75 ? 'ok' : (sla >= 55 ? 'warn' : 'red'));
       const ringCol = sev === 'ok' ? '#10b981' : (sev === 'warn' ? '#f59e0b' : '#ef4444');
-      const statusTxt = sev === 'ok' ? 'Đạt chuẩn' : (sev === 'warn' ? 'Theo dõi' : 'Cần thêm xe');
+      const needMoreHint = (waitP != null && waitP >= 22 && trucksPerCr != null && Number(trucksPerCr) < 3.2);
+      const statusTxt = sev === 'ok'
+        ? 'Đạt chuẩn'
+        : (sev === 'warn' ? 'KT xe · Tăng tốc' : (needMoreHint ? 'KT xe / Tăng xe' : 'KT HĐ xe'));
       const statusBg = sev === 'ok' ? 'rgba(16,185,129,0.16)' : (sev === 'warn' ? 'rgba(245,158,11,0.18)' : 'rgba(239,68,68,0.16)');
+      const adviceTxt = sev === 'ok'
+        ? ''
+        : (needMoreHint
+            ? `🚨 KT lại hoạt động các xe · Tăng tốc, tăng chuyến &amp; xem xét bổ sung xe (${trucksPerCr}/cẩu · chờ ${waitP}%)`
+            : (slow20 > 0 || p90 > 20
+                ? `${sev === 'red' ? '🚨' : '⚠️'} KT lại hoạt động các xe (${slow20 > 0 ? `${slow20} vòng &gt;${defTruckSlowMin}p` : `P90 ${p90}p`}) · Tăng tốc, tăng chuyến hoặc bổ sung xe`
+                : `${sev === 'red' ? '🚨' : '⚠️'} KT lại hoạt động đội xe · Tăng tốc, tăng chuyến hoặc điều tiết thêm xe`));
 
       const r = 24, circ = 2 * Math.PI * r;
       const dash = sla != null ? (circ * sla / 100) : 0;
@@ -25964,6 +26031,7 @@ window.HubShowWall = (() => {
               <span>25p+</span>
             </div>
           </div>
+          ${adviceTxt ? `<div class="sw-truck-advice ${sev}">${adviceTxt}</div>` : ''}
         </div>
       </div>`;
     };
