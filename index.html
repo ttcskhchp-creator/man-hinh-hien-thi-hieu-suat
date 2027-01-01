@@ -978,75 +978,66 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
 .hub-berth-acts { display: flex; gap: 4px; margin-top: auto; padding-top: 4px; align-items: center; }
 .hub-berth-acts button { min-height: 22px; padding: 1px 6px; font-size: 10px; border-radius: 6px; }
 
-.hub-berth-status-grid {
-  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; margin-top: 6px;
-  align-items: stretch;
+.hub-berth-slot.st-ok   { border-left-color: #10b981; }
+.hub-berth-slot.st-warn { border-left-color: #f59e0b; }
+.hub-berth-slot.st-red  { border-left-color: #ef4444; }
+.hub-berth-slot.st-info { border-left-color: #0284c7; }
+.hub-berth-diag {
+  margin-top: 3px; padding: 5px 7px; border-radius: 7px;
+  border: 1px solid var(--line); background: var(--bg-soft);
+  display: flex; flex-direction: column; gap: 2px; min-width: 0;
 }
-@media (max-width: 1060px) { .hub-berth-status-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 580px)  { .hub-berth-status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.hub-bstat-card {
-  border: 1px solid var(--line); border-left: 3.5px solid var(--line); border-radius: 9px;
-  padding: 7px 8px; background: var(--bg);
-  display: flex; flex-direction: column; justify-content: space-between; gap: 4px;
-  min-width: 0; min-height: 76px; cursor: pointer;
-  box-shadow: 0 1px 4px rgba(15,23,42,0.04);
-  transition: border-color .15s ease, transform .14s ease, box-shadow .15s ease;
+.hub-berth-diag.st-ok   { background: rgba(16,185,129,0.10); border-color: rgba(16,185,129,0.34); }
+.hub-berth-diag.st-info { background: rgba(2,132,199,0.09);  border-color: rgba(2,132,199,0.30); }
+.hub-berth-diag.st-warn { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.40); }
+.hub-berth-diag.st-red  { background: rgba(239,68,68,0.12);  border-color: rgba(239,68,68,0.44); }
+.hub-bdiag-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 10.2px; font-weight: 900; font-family: var(--mono); }
+.hub-berth-diag.st-ok   .hub-bdiag-top { color: #047857; }
+.hub-berth-diag.st-info .hub-bdiag-top { color: #0369a1; }
+.hub-berth-diag.st-warn .hub-bdiag-top { color: #b45309; }
+.hub-berth-diag.st-red  .hub-bdiag-top { color: #dc2626; }
+[data-theme="dark"] .hub-berth-diag.st-ok   .hub-bdiag-top { color: #34d399; }
+[data-theme="dark"] .hub-berth-diag.st-info .hub-bdiag-top { color: #38bdf8; }
+[data-theme="dark"] .hub-berth-diag.st-warn .hub-bdiag-top { color: #fbbf24; }
+[data-theme="dark"] .hub-berth-diag.st-red  .hub-bdiag-top { color: #f87171; }
+.hub-bdiag-sub { font-size: 9.8px; font-weight: 750; color: var(--ink); line-height: 1.3; overflow: hidden; min-width: 0; }
+.hub-berth-slot:hover .kpi-r-track { animation-play-state: paused; }
+.hub-berth-st-chip { font-size: 9.2px; font-weight: 900; padding: 1px 6px; border-radius: 99px; white-space: nowrap; }
+.hub-berth-st-chip.st-ok   { background: rgba(16,185,129,0.16); color: #047857; }
+.hub-berth-st-chip.st-info { background: rgba(2,132,199,0.14);  color: #0369a1; }
+.hub-berth-st-chip.st-warn { background: rgba(245,158,11,0.18); color: #b45309; }
+.hub-berth-st-chip.st-red  { background: rgba(239,68,68,0.18);  color: #dc2626; }
+[data-theme="dark"] .hub-berth-st-chip.st-ok   { color: #34d399; }
+[data-theme="dark"] .hub-berth-st-chip.st-info { color: #38bdf8; }
+[data-theme="dark"] .hub-berth-st-chip.st-warn { color: #fbbf24; }
+[data-theme="dark"] .hub-berth-st-chip.st-red  { color: #f87171; }
+
+/* Auto-collapse KPI tiers on mobile */
+.hub-tier-left { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.hub-tier-mob-meta { display: none; align-items: center; gap: 6px; flex: none; }
+.hub-tier-mob-sum { font-size: 10.5px; font-weight: 800; font-family: var(--mono); color: var(--ink); padding: 2px 7px; border-radius: 99px; background: color-mix(in srgb, var(--tier-col, #0284c7) 13%, var(--bg)); white-space: nowrap; }
+.hub-tier-chev { font-size: 12px; font-weight: 900; color: var(--muted); transition: transform .18s ease; }
+@media (max-width: 768px) {
+  #btnKpi2Toggle { display: none !important; }
+  html[data-ui=basic]:not([data-kpi2=open]) .basic-collapsible { display: block !important; }
+  .hub-kpi-tier { border: 1px solid var(--line); border-radius: 11px; padding: 7px 9px; background: var(--bg-elev); }
+  .hub-kpi-tier-head { cursor: pointer; user-select: none; margin-bottom: 0 !important; display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 6px !important; }
+  .hub-tier-desk-sub { display: none !important; }
+  .hub-tier-mob-meta { display: inline-flex !important; }
+  .hub-kpi-tier.mob-collapsed > .hub-kpi-grid { display: none !important; }
+  .hub-kpi-tier:not(.mob-collapsed) > .hub-kpi-grid { margin-top: 8px; }
+  .hub-kpi-tier.mob-collapsed .hub-tier-chev { transform: rotate(-90deg); }
+  .hub-berth-grid { grid-template-columns: 1fr !important; gap: 7px !important; }
+  .hub-berth-slot.empty { flex-direction: row; align-items: center; justify-content: space-between; padding: 6px 10px; }
+  .hub-berth-slot.empty .hub-berth-diag { display: none; }
+  .hub-move-list { flex-wrap: nowrap !important; overflow-x: auto !important; max-height: none !important; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+  .hub-move-pill { flex: 0 0 auto; }
+  #hubLauncher .hl-sub, #hubLauncher .hl-legend { display: none !important; }
+  #hubLauncher h2 { font-size: 13px !important; margin-bottom: 7px !important; }
+  #hubLauncher .hl-tile { min-height: 62px !important; padding: 8px 9px !important; flex-direction: row !important; align-items: center !important; gap: 8px !important; }
+  #hubLauncher .hl-ico { width: 32px !important; height: 32px !important; font-size: 17px !important; }
+  #hubLauncher .hl-txt small { display: none !important; }
 }
-.hub-bstat-card:hover { transform: translateY(-1px); border-color: var(--cyan); box-shadow: 0 5px 14px rgba(2,132,199,0.12); }
-.hub-bstat-card.st-ok    { border-left-color: #10b981; border-color: rgba(16,185,129,0.34); background: linear-gradient(155deg, rgba(16,185,129,0.10), var(--bg) 68%); }
-.hub-bstat-card.st-info  { border-left-color: #0284c7; border-color: rgba(2,132,199,0.30);  background: linear-gradient(155deg, rgba(2,132,199,0.09), var(--bg) 68%); }
-.hub-bstat-card.st-warn  { border-left-color: #f59e0b; border-color: rgba(245,158,11,0.42); background: linear-gradient(155deg, rgba(245,158,11,0.12), var(--bg) 68%); }
-.hub-bstat-card.st-red   { border-left-color: #ef4444; border-color: rgba(239,68,68,0.46);  background: linear-gradient(155deg, rgba(239,68,68,0.13), var(--bg) 68%); }
-.hub-bstat-card.st-empty { border-left-color: var(--line); border-style: dashed; opacity: .72; justify-content: center; align-items: flex-start; }
-.hub-bstat-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-width: 0; }
-.hub-bstat-title { display: inline-flex; align-items: center; gap: 4px; font-size: 10.2px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.hub-bstat-code {
-  display: inline-flex; align-items: center; justify-content: center;
-  font-size: 9px; font-weight: 900; font-family: var(--mono);
-  padding: 0 4px; height: 15px; border-radius: 4px;
-  background: rgba(15,23,42,0.08); color: var(--ink); flex: none;
-}
-[data-theme="dark"] .hub-bstat-code { background: rgba(255,255,255,0.12); color: #e2e8f0; }
-.hub-bstat-chip {
-  font-size: 9.5px; font-weight: 900; font-family: var(--mono);
-  padding: 1px 5px; border-radius: 99px; white-space: nowrap; flex: none;
-  background: rgba(15,23,42,0.06);
-}
-.hub-bstat-card.st-ok   .hub-bstat-title { color: #047857; }
-.hub-bstat-card.st-ok   .hub-bstat-chip  { background: rgba(16,185,129,0.16); color: #047857; }
-.hub-bstat-card.st-info .hub-bstat-title { color: #0369a1; }
-.hub-bstat-card.st-info .hub-bstat-chip  { background: rgba(2,132,199,0.14); color: #0369a1; }
-.hub-bstat-card.st-warn .hub-bstat-title { color: #b45309; }
-.hub-bstat-card.st-warn .hub-bstat-chip  { background: rgba(245,158,11,0.18); color: #b45309; }
-.hub-bstat-card.st-red  .hub-bstat-title { color: #dc2626; }
-.hub-bstat-card.st-red  .hub-bstat-chip  { background: rgba(239,68,68,0.18); color: #dc2626; }
-[data-theme="dark"] .hub-bstat-card.st-ok   .hub-bstat-title,
-[data-theme="dark"] .hub-bstat-card.st-ok   .hub-bstat-chip { color: #34d399; }
-[data-theme="dark"] .hub-bstat-card.st-info .hub-bstat-title,
-[data-theme="dark"] .hub-bstat-card.st-info .hub-bstat-chip { color: #38bdf8; }
-[data-theme="dark"] .hub-bstat-card.st-warn .hub-bstat-title,
-[data-theme="dark"] .hub-bstat-card.st-warn .hub-bstat-chip { color: #fbbf24; }
-[data-theme="dark"] .hub-bstat-card.st-red  .hub-bstat-title,
-[data-theme="dark"] .hub-bstat-card.st-red  .hub-bstat-chip { color: #f87171; }
-.hub-bstat-main {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 4px;
-  font-size: 11px; font-weight: 850; color: var(--ink); font-family: var(--mono);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.hub-bstat-main small { font-family: inherit; font-size: 9.8px; font-weight: 700; color: var(--muted); }
-.hub-bstat-foot {
-  display: flex; align-items: center; gap: 4px;
-  padding: 2.5px 6px; border-radius: 6px;
-  font-size: 9.7px; font-weight: 750; line-height: 1.25;
-  background: rgba(15,23,42,0.045); color: var(--muted);
-  min-width: 0; overflow: hidden;
-}
-[data-theme="dark"] .hub-bstat-foot { background: rgba(255,255,255,0.06); }
-.hub-bstat-card.st-warn .hub-bstat-foot { background: rgba(245,158,11,0.14); color: #92400e; }
-.hub-bstat-card.st-red  .hub-bstat-foot { background: rgba(239,68,68,0.14); color: #b91c1c; font-weight: 850; }
-[data-theme="dark"] .hub-bstat-card.st-warn .hub-bstat-foot { color: #fde68a; }
-[data-theme="dark"] .hub-bstat-card.st-red  .hub-bstat-foot { color: #fca5a5; }
-.hub-bstat-card:hover .kpi-r-track { animation-play-state: paused; }
 
 .hub-move-chips { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
 .hub-move-chips button.active { background: var(--cyan); border-color: var(--cyan); color: #fff; }
@@ -1947,10 +1938,16 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         <div id="hubMainKpiBar" style="display:flex;flex-direction:column;gap:10px;">
 
           <!-- HÀNG 1: 4 THẺ KPI TỔNG QUAN (HỆ THỐNG CẢNG HẢI PHÒNG & TOÀN KHU VỰC) -->
-          <div class="hub-kpi-tier" style="--tier-col:#0284c7;">
-            <div class="hub-kpi-tier-head">
-              <b>🌐 KPI Tổng quan · Hệ thống Cảng Hải Phòng &amp; Khu vực</b>
-              <span>HTIT · Tân Vũ · Đình Vũ · Chùa Vẽ · Hoàng Diệu</span>
+          <div class="hub-kpi-tier" id="hubKpiTierChp" style="--tier-col:#0284c7;">
+            <div class="hub-kpi-tier-head" onclick="window.__toggleMobKpiTier && window.__toggleMobKpiTier('hubKpiTierChp')">
+              <div class="hub-tier-left">
+                <b>🌐 Điều hành Tổng hợp · Cảng Hải Phòng</b>
+                <span class="hub-tier-desk-sub">HTIT · Tân Vũ · Đình Vũ · Chùa Vẽ · Hoàng Diệu</span>
+              </div>
+              <div class="hub-tier-mob-meta">
+                <span class="hub-tier-mob-sum" id="mobTierSumChp">Đang tải...</span>
+                <span class="hub-tier-chev">▾</span>
+              </div>
             </div>
             <div class="hub-kpi-grid">
               <!-- 1. TOÀN CẢNH HỆ THỐNG CẢNG HP -->
@@ -2044,9 +2041,15 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
 
           <!-- HÀNG 2: 6 THẺ KPI KHAI THÁC CẢNG TÂN VŨ (ẨN VỚI VIEWER) -->
           <div class="hub-kpi-tier viewer-restricted-block" id="hubKpiTierTanVu" style="--tier-col:#059669;">
-            <div class="hub-kpi-tier-head">
-              <b>🏗️ KPI Khai thác · Chi nhánh Cảng Tân Vũ</b>
-              <span>Tàu &amp; Cầu B1–B5 · Sản lượng Thông qua · Sẵn sàng làm hàng · Tồn bãi &amp; Sức chứa · Đảo chuyển · TB Chờ TB nâng/hạ</span>
+            <div class="hub-kpi-tier-head" onclick="window.__toggleMobKpiTier && window.__toggleMobKpiTier('hubKpiTierTanVu')">
+              <div class="hub-tier-left">
+                <b>🏗️ Điều hành Tổng hợp · Cảng Tân Vũ</b>
+                <span class="hub-tier-desk-sub">Tàu &amp; Cầu B1–B5 · SL Thông qua · Sẵn sàng · Tồn bãi · Đảo chuyển · Chờ TB</span>
+              </div>
+              <div class="hub-tier-mob-meta">
+                <span class="hub-tier-mob-sum" id="mobTierSumTv">Đang tải...</span>
+                <span class="hub-tier-chev">▾</span>
+              </div>
             </div>
             <div class="hub-kpi-grid cols-6">
               <!-- 5. TÀU & CẦU TÂN VŨ (APP 1 + APP 2) -->
@@ -2201,8 +2204,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           </div>
           <div class="card-body">
             <div class="hub-berth-grid" id="hubTanVuBerthGrid"></div>
-            <div class="hub-berth-status-grid" id="hubTanVuBerthStatusGrid"></div>
-            <div id="hubBerthChartSpotlight" style="display:none;"></div>
+            <div id="hubBerthChartSpotlight" class="adv-only" style="display:none;"></div>
             <div style="padding-top:7px;border-top:1px dashed var(--line);">
               <div class="hub-move-chips">
                 <b style="font-size:11.5px;">🧭 Điều động 24h:</b>
@@ -16881,6 +16883,26 @@ Hành động này không thể hoàn tác.`)) return;
       }
       const activeSpotSid = spotVessels[this.spotIdx]?.session_id || '';
 
+      // Cập nhật tóm tắt nhanh trên 2 thanh thu gọn KPI cho chế độ điện thoại
+      if ($('mobTierSumChp')) {
+        const chpW = Number(s.portWorking || 0);
+        const effP = s.phpBerthUtilPct != null ? `${s.phpBerthUtilPct}% bến` : '';
+        const tPk = s.tideHighVal != null ? `Triều ${s.tideHighVal}m` : '';
+        $('mobTierSumChp').textContent = [`${chpW} tàu`, effP, tPk].filter(Boolean).join(' · ');
+      }
+      if ($('mobTierSumTv')) {
+        const tvCnt = (s.vesselsDetailed || []).length || busyBerths;
+        const yPct = s.yardUtilPct != null ? `Bãi ${Math.round(s.yardUtilPct)}%` : '';
+        const badTvCnt = (s.vesselsDetailed || []).filter(v => this.diagnoseVesselKpi(v, th).sev !== 'ok').length;
+        $('mobTierSumTv').textContent = [`${tvCnt} tàu`, yPct, badTvCnt ? `⚠ ${badTvCnt}` : '✓ Ổn'].filter(Boolean).join(' · ');
+      }
+
+      // Render 5 cầu bến Tân Vũ (B1–B5) gọn 1 tầng: Tình trạng + Dự báo xong/ETD + Chẩn đoán tiến độ (bỏ thanh mini Tàu/Cẩu/Xe — bấm Chi tiết để soi sâu)
+      const nowMsB = Date.now();
+      const normCoreB = (t) => String(t || '').toUpperCase().replace(/\(\s*SB\s*\)/g, '').replace(/^(?:M\/V|MV|M\.V\.|MT|MS)\s+/i, '').replace(/[^A-Z0-9]/g, '');
+      const tvMovesPoolB = (s.portMovements || []).filter(pm => /TÂN VŨ|TAN VU/i.test(String(pm.terminal || '')));
+      const mkDiagMq = (txt) => `<div class="hub-bdiag-sub"><div class="kpi-r-vp"><div class="kpi-r-track"><span class="kpi-r-item">${esc(txt)}</span></div></div></div>`;
+
       $('hubTanVuBerthGrid').innerHTML = s.berthSlots.map(b => {
         const vSafe = esc(b.vessel);
         const vJs = escJsAttr(b.vessel);
@@ -16891,185 +16913,132 @@ Hành động này không thể hoàn tác.`)) return;
           ? `HubKpiDashboard.onClickBerthSlot('${sidJs}')`
           : (b.vessel ? `HubKpiDashboard.openDetailModal('PORT_OVERVIEW')` : `HubUI.openAppSection('app-berth','planning')`);
 
-        let miniBarsHtml = '';
-        if (vObj && vObj.done > 0) {
-          const vNet = Number(vObj.netMph) || 0;
-          const vTgt = Number(vObj.vesselTargetMph) || 0;
-          const vMax = Math.max(vNet, vTgt * 1.25, 30);
-          const vPctBar = Math.min(100, Math.round((vNet / vMax) * 100));
-          const vRefPos = vTgt > 0 ? Math.min(96, Math.round((vTgt / vMax) * 100)) : 75;
-          const vCol = (vTgt > 0 && vNet >= vTgt) ? 'var(--green)' : (vTgt > 0 && vNet >= vTgt * 0.9 ? 'var(--amber)' : 'var(--cyan)');
-
-          const bmLive = s.benchmarks || window.VesselOpsGateway?.getBenchmarks?.() || {};
-          const defCraneBm = Number((((bmLive.qc_imp_mph || 24) + (bmLive.qc_exp_mph || 22)) / 2).toFixed(1));
-          const defTruckBm = Number(bmLive.truck_exp_min_per_move || 12);
-          const cNet = Number(vObj.craneNetMphFleet) || (vObj.cranesChart?.length ? Number((vObj.cranesChart.reduce((a, c) => a + (Number(c.netMph) || 0), 0) / vObj.cranesChart.length).toFixed(1)) : 0);
-          const cTgt = Number(vObj.craneTargetMph) || defCraneBm;
-          const cMax = Math.max(cNet, cTgt * 1.25, 32);
-          const cPctBar = Math.min(100, Math.round((cNet / cMax) * 100));
-          const cRefPos = Math.min(96, Math.round((cTgt / cMax) * 100));
-          const cCol = cNet >= cTgt ? 'var(--green)' : (cNet >= cTgt - 2 ? 'var(--amber)' : 'var(--red)');
-
-          const has2hBar = Boolean(vObj.truckRecent2h && vObj.truckRecent2h.active && vObj.truckRecent2h.med != null);
-          const tMed = Number(has2hBar ? vObj.truckRecent2h.med : vObj.truckMed) || 0;
-          const tTgt = Number(vObj.truckTargetCycleMin) || defTruckBm;
-          const tMax = Math.max(tMed, tTgt * 1.4, 22);
-          const tPctBar = tMed > 0 ? Math.min(100, Math.round((tMed / tMax) * 100)) : 0;
-          const tRefPos = Math.min(96, Math.round((tTgt / tMax) * 100));
-          const tCol = tMed <= 0 ? 'var(--muted)' : (tMed <= tTgt ? 'var(--green)' : (tMed <= tTgt + 2.5 ? 'var(--amber)' : 'var(--red)'));
-
-          miniBarsHtml = `<div class="hub-berth-mini-bars" title="Thanh so sánh nhanh với vạch Định mức (vạch đứng)">
-            <div class="hub-bm-row">
-              <span class="hub-bm-lbl">Tàu</span>
-              <div class="hub-bm-track"><div class="hub-bm-fill" style="width:${vPctBar}%;background:${vCol};"></div><i class="hub-bm-ref" style="left:${vRefPos}%;"></i></div>
-              <span class="hub-bm-val" style="color:${vCol};">${vNet}/${vTgt || '—'}</span>
+        if (!b.vessel) {
+          return `<div class="hub-berth-slot empty" onclick="${onClickCard}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+              <span class="badge">${b.code}</span>
+              <span style="font-size:10px;color:var(--muted);font-weight:750;">Trống cầu</span>
             </div>
-            <div class="hub-bm-row">
-              <span class="hub-bm-lbl">Cẩu</span>
-              <div class="hub-bm-track"><div class="hub-bm-fill" style="width:${cPctBar}%;background:${cCol};"></div><i class="hub-bm-ref" style="left:${cRefPos}%;"></i></div>
-              <span class="hub-bm-val" style="color:${cCol};">${cNet || '—'}/${cTgt}</span>
-            </div>
-            <div class="hub-bm-row">
-              <span class="hub-bm-lbl">Xe</span>
-              <div class="hub-bm-track"><div class="hub-bm-fill" style="width:${tPctBar}%;background:${tCol};"></div><i class="hub-bm-ref" style="left:${tRefPos}%;"></i></div>
-              <span class="hub-bm-val" style="color:${tCol};">${tMed ? tMed + 'p' : '—'}/${tTgt}</span>
+            <div class="hub-berth-diag" style="border-style:dashed;opacity:.8;">
+              <div class="hub-bdiag-top" style="color:var(--muted);"><span>Sẵn sàng tiếp nhận</span><span>—</span></div>
             </div>
           </div>`;
         }
 
-        return `<div class="hub-berth-slot ${b.vessel ? '' : 'empty'}${isSpot ? ' is-spot-active' : ''}" onclick="${onClickCard}">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
-            <span class="badge ${b.vessel ? (b.status === 'UPCOMING' ? 'warn' : 'ok') : ''}">${b.code}</span>
-            ${b.vessel ? (b.status === 'UPCOMING'
-              ? '<span style="font-size:10px;font-weight:850;color:var(--amber);">Sắp cập</span>'
-              : (b.pct != null ? `<span style="font-size:10.5px;font-weight:900;color:var(--cyan);font-family:var(--mono);">${b.pct}%</span>` : '')) : ''}
-          </div>
-          <b title="${vSafe}">${vSafe || 'Trống cầu'}${b.commercial_voyage ? ` <span style="font-size:9.5px;font-weight:700;color:var(--purple);">(${esc(b.commercial_voyage)})</span>` : ''}</b>
-          <span class="meta">${esc(b.meta)}</span>
-          ${Array.isArray(b.coBerthVessels) && b.coBerthVessels.length ? `<span class="meta" style="font-size:9.8px;color:var(--amber);font-weight:750;" title="Cùng cầu ${b.code}: ${esc(b.coBerthVessels.map(x => x.vessel + (x.status === 'UPCOMING' ? ' (Sắp cập)' : ' (Đang cầu)')).join(' · '))}">+ ${esc(b.coBerthVessels[0].vessel)}${b.coBerthVessels[0].status === 'UPCOMING' ? ' (Sắp cập)' : ''}${b.coBerthVessels.length > 1 ? ` (+${b.coBerthVessels.length - 1})` : ''}</span>` : ''}
-          ${miniBarsHtml}
-          ${b.vessel ? `<div class="hub-berth-acts" onclick="event.stopPropagation()">
-            ${b.session_id ? `<button type="button" onclick="HubKpiDashboard.selectBerthSpotlight('${sidJs}', true)" title="Xem biểu đồ Tàu/Cẩu/Xe ngay phía dưới">📈 Biểu đồ</button>` : ''}
-            ${b.session_id ? `<button type="button" class="primary hub-detail-btn" onclick="HubKpiDashboard.openAnalytics('${sidJs}')">📊 KPI</button>` : ''}
-            <button type="button" onclick="HubKpiDashboard.open3DModal('${sidJs}','${vJs}')">🧊 3D</button>
-          </div>` : ''}
-        </div>`;
-      }).join('');
+        let etdMs = Number(b.etdMs) || this.parseTimeMs(b.etd || vObj?.etdAt || vObj?.etd || '') || 0;
+        if (!etdMs) {
+          const bCore = normCoreB(b.vessel);
+          const mvHit = tvMovesPoolB.find(pm => pm && normCoreB(pm.vessel) === bCore && pm.etd && this.parseTimeMs(pm.etd) > nowMsB - 6 * 3600000);
+          if (mvHit) etdMs = this.parseTimeMs(mvHit.etd) || 0;
+        }
+        const etdShort = etdMs > 0 ? this.fmtDateTimeShort(new Date(etdMs).toISOString()) : '';
 
-      // 5 thẻ trạng thái tiến độ & dự báo xong hàng / đối chiếu ETD ngay dưới 5 cầu B1–B5
-      const stGrid = $('hubTanVuBerthStatusGrid');
-      if (stGrid) {
-        const nowMsSt = Date.now();
-        const normCoreSt = (t) => String(t || '').toUpperCase().replace(/\(\s*SB\s*\)/g, '').replace(/^(?:M\/V|MV|M\.V\.|MT|MS)\s+/i, '').replace(/[^A-Z0-9]/g, '');
-        const fmtDurShort = (h) => {
-          if (!Number.isFinite(h) || h <= 0) return '0p';
-          const mins = Math.max(1, Math.round(h * 60));
-          const hh = Math.floor(mins / 60), mm = mins % 60;
-          if (hh === 0) return `${mm}p`;
-          return `${h.toFixed(1)}h (${hh}h${String(mm).padStart(2, '0')}p)`;
-        };
-        const tvMovesPool = (s.portMovements || []).filter(pm => /TÂN VŨ|TAN VU/i.test(String(pm.terminal || '')));
+        let stCls = 'st-info';
+        let stChipTxt = 'Đang làm';
+        let diagTopL = '';
+        let diagTopR = '';
+        let diagMsg = '';
+        let cargoMetaTxt = esc(b.meta);
 
-        const mkFootMq = (txt) => `<div class="hub-bstat-foot"><div class="kpi-r-vp"><div class="kpi-r-track"><span class="kpi-r-item">${esc(txt)}</span></div></div></div>`;
-
-        stGrid.innerHTML = s.berthSlots.map(b => {
-          const sidJs = escJsAttr(b.session_id || b.vessel || '');
-          const onClickSt = b.session_id
-            ? `HubKpiDashboard.onClickBerthSlot('${sidJs}')`
-            : (b.vessel ? `HubKpiDashboard.openDetailModal('PORT_OVERVIEW')` : `HubUI.openAppSection('app-berth','planning')`);
-
-          if (!b.vessel) {
-            return `<div class="hub-bstat-card st-empty" onclick="${onClickSt}">
-              <div class="hub-bstat-head" style="width:100%;"><span class="hub-bstat-title"><span class="hub-bstat-code">${b.code}</span> Trống cầu</span><span class="hub-bstat-chip">Sẵn sàng</span></div>
-              <div style="font-size:10px;color:var(--muted);">Chưa có tàu làm hàng · Bấm xem kế hoạch</div>
-            </div>`;
-          }
-
-          const vObj = b.vesselObj || null;
-          let etdMs = Number(b.etdMs) || this.parseTimeMs(b.etd || vObj?.etdAt || vObj?.etd || '') || 0;
-          if (!etdMs) {
-            const bCore = normCoreSt(b.vessel);
-            const mvHit = tvMovesPool.find(pm => pm && normCoreSt(pm.vessel) === bCore && pm.etd && this.parseTimeMs(pm.etd) > nowMsSt - 6 * 3600000);
-            if (mvHit) etdMs = this.parseTimeMs(mvHit.etd) || 0;
-          }
-          const etdShort = etdMs > 0 ? this.fmtDateTimeShort(new Date(etdMs).toISOString()) : '';
-
-          if (b.status === 'UPCOMING') {
-            const etbShort = b.etbMs > 0 ? this.fmtDateTimeShort(new Date(b.etbMs).toISOString()) : (b.etb ? this.fmtDateTimeShort(b.etb) : '—');
-            return `<div class="hub-bstat-card st-info" onclick="${onClickSt}" title="Tàu sắp cập ${esc(b.vessel)} tại cầu ${b.code}">
-              <div class="hub-bstat-head"><span class="hub-bstat-title"><span class="hub-bstat-code">${b.code}</span> 🕒 Sắp cập</span><span class="hub-bstat-chip">${esc(etbShort)}</span></div>
-              <div class="hub-bstat-main"><span>${esc(b.vessel)}</span></div>
-              ${mkFootMq(etdShort ? `ETD dự kiến ${etdShort} · Chờ cập cầu làm hàng` : 'Chờ cập cầu bắt đầu khai thác')}
-            </div>`;
-          }
-
+        if (b.status === 'UPCOMING') {
+          stCls = 'st-info';
+          stChipTxt = '🕒 Sắp cập';
+          const etbShort = b.etbMs > 0 ? this.fmtDateTimeShort(new Date(b.etbMs).toISOString()) : (b.etb ? this.fmtDateTimeShort(b.etb) : '—');
+          diagTopL = `ETB ${etbShort}`;
+          diagTopR = etdShort ? `ETD ${etdShort}` : 'Chờ cập';
+          diagMsg = 'Chờ cập cầu bắt đầu khai thác';
+        } else {
           const done = Number(vObj?.done || 0);
           const tot = Number(vObj?.tot || 0);
           const rem = vObj ? Math.max(0, Number(vObj.rem ?? (tot - done)) || 0) : 0;
           const isDone = b.status === 'CARGO_DONE' || Boolean(vObj?.isDone100) || (tot > 0 && rem <= 0) || (b.pct != null && Number(b.pct) >= 100);
+          const kpiDiag = vObj ? this.diagnoseVesselKpi(vObj, th) : null;
+          if (vObj && tot > 0) {
+            cargoMetaTxt = `${vObj.pct}% · Còn ${rem.toLocaleString('en-US')}/${tot.toLocaleString('en-US')} job · N:${vObj.impDone}/${vObj.impTot} X:${vObj.expDone}/${vObj.expTot}`;
+          }
 
           if (isDone) {
-            return `<div class="hub-bstat-card st-ok" onclick="${onClickSt}" title="Tàu ${esc(b.vessel)} đã hoàn tất 100% hàng">
-              <div class="hub-bstat-head"><span class="hub-bstat-title"><span class="hub-bstat-code">${b.code}</span> ✅ Xong 100%</span><span class="hub-bstat-chip">Kịp ETD</span></div>
-              <div class="hub-bstat-main"><span>🏁 Hoàn tất ${done || tot ? `${(done || tot).toLocaleString('en-US')} job` : '100%'}</span></div>
-              ${mkFootMq(etdShort ? `ETD rời cầu ${etdShort} · Sẵn sàng khởi hành` : 'Đã xong hàng · Sẵn sàng rời cầu')}
-            </div>`;
+            stCls = 'st-ok';
+            stChipTxt = '✅ Xong 100%';
+            diagTopL = `Hoàn tất ${(done || tot).toLocaleString('en-US')} job`;
+            diagTopR = etdShort ? `ETD ${etdShort}` : 'Sẵn sàng rời';
+            diagMsg = 'Đã xong toàn bộ hàng · Chờ thủ tục rời cầu';
+          } else {
+            const rate = Number(vObj?.netMph) || Number(vObj?.grossMph) || Number(vObj?.m60) || 0;
+            if (rem > 0 && rate > 0) {
+              const hrsLeft = rem / rate;
+              const estFinMs = nowMsB + hrsLeft * 3600000;
+              const finShort = this.fmtDateTimeShort(new Date(estFinMs).toISOString());
+              const hrsCompact = hrsLeft < 1 ? `${Math.max(1, Math.round(hrsLeft * 60))}p` : `${hrsLeft.toFixed(1)}h`;
+              diagTopL = `🏁 ~${finShort} (còn ${hrsCompact})`;
+
+              if (!etdMs) {
+                stCls = (kpiDiag && kpiDiag.sev === 'red') ? 'st-warn' : 'st-info';
+                stChipTxt = '⏱️ Dự báo';
+                diagTopR = `${rate.toFixed(0)} mv/h`;
+                diagMsg = (kpiDiag && kpiDiag.sev !== 'ok')
+                  ? `Chưa có ETD · ⚠ KT: ${kpiDiag.compactReasons}`
+                  : `Chưa có ETD · Tiến độ ${rate.toFixed(1)} mv/h ổn định`;
+              } else {
+                const deltaHrs = (etdMs - estFinMs) / 3600000;
+                if (deltaHrs >= 0.5) {
+                  stCls = (kpiDiag && kpiDiag.sev === 'red') ? 'st-warn' : 'st-ok';
+                  stChipTxt = `✅ Kịp ETD`;
+                  diagTopR = `Dư ${deltaHrs.toFixed(1)}h`;
+                  diagMsg = (kpiDiag && kpiDiag.sev !== 'ok')
+                    ? `Kịp ETD ${etdShort} · Lưu ý: ${kpiDiag.compactReasons}`
+                    : `Tiến độ tốt · Kịp ETD ${etdShort} (${rate.toFixed(1)} mv/h)`;
+                } else if (deltaHrs >= 0) {
+                  const mP = Math.max(0, Math.round(deltaHrs * 60));
+                  stCls = 'st-warn';
+                  stChipTxt = `⚠️ Sát ETD`;
+                  diagTopR = `Dư ${mP}p`;
+                  diagMsg = `Sát ETD ${etdShort} · Cần giữ nhịp / tăng tốc nhẹ${kpiDiag && kpiDiag.compactReasons ? ` (${kpiDiag.compactReasons})` : ''}`;
+                } else {
+                  const overHrs = Math.abs(deltaHrs);
+                  const overLbl = overHrs < 1 ? `${Math.round(overHrs * 60)}p` : `${overHrs.toFixed(1)}h`;
+                  const hrsToEtd = (etdMs - nowMsB) / 3600000;
+                  const reqRate = hrsToEtd > 0.25 ? Math.ceil(rem / hrsToEtd) : 0;
+                  stCls = 'st-red';
+                  stChipTxt = `🚨 Vượt +${overLbl}`;
+                  diagTopR = `ETD ${etdShort}`;
+                  diagMsg = hrsToEtd <= 0
+                    ? `Quá ETD ${etdShort} → tăng tốc tối đa hoặc điều chỉnh lịch rời`
+                    : `Vượt ETD +${overLbl} → cần tăng tốc (~${reqRate} mv/h) hoặc chỉnh lịch cập rời`;
+                }
+              }
+            } else {
+              stCls = 'st-info';
+              stChipTxt = '⚓ Khai thác';
+              diagTopL = etdShort ? `ETD ${etdShort}` : 'Đang đồng bộ';
+              diagTopR = b.pct != null ? `${b.pct}%` : '—';
+              diagMsg = rem > 0 ? `Còn ${rem.toLocaleString('en-US')} job · Đang tính dự báo xong hàng` : 'Đang cập nhật dữ liệu từ Bot OM';
+            }
           }
+        }
 
-          const rate = Number(vObj?.netMph) || Number(vObj?.grossMph) || Number(vObj?.m60) || 0;
-          if (rem > 0 && rate > 0) {
-            const hrsLeft = rem / rate;
-            const estFinMs = nowMsSt + hrsLeft * 3600000;
-            const finShort = this.fmtDateTimeShort(new Date(estFinMs).toISOString());
-            const hrsCompact = hrsLeft < 1 ? `${Math.max(1, Math.round(hrsLeft * 60))}p` : `${hrsLeft.toFixed(1)}h`;
-            const hrsTxt = fmtDurShort(hrsLeft);
-
-            if (!etdMs) {
-              return `<div class="hub-bstat-card st-info" onclick="${onClickSt}" title="Dự báo thời gian xong hàng tàu ${esc(b.vessel)} (chưa có ETD)">
-                <div class="hub-bstat-head"><span class="hub-bstat-title"><span class="hub-bstat-code">${b.code}</span> ⏱️ Dự báo xong</span><span class="hub-bstat-chip">~${hrsCompact}</span></div>
-                <div class="hub-bstat-main"><span>🏁 ~${esc(finShort)}</span><small>còn ${esc(hrsTxt)}</small></div>
-                ${mkFootMq(`Còn ${rem.toLocaleString('en-US')} job @ ${rate.toFixed(1)} mv/h · Chưa có ETD`)}
-              </div>`;
-            }
-
-            const deltaHrs = (etdMs - estFinMs) / 3600000;
-            if (deltaHrs >= 0.5) {
-              return `<div class="hub-bstat-card st-ok" onclick="${onClickSt}" title="Tàu ${esc(b.vessel)} tiến độ tốt, kịp ETD ${esc(etdShort)}">
-                <div class="hub-bstat-head"><span class="hub-bstat-title"><span class="hub-bstat-code">${b.code}</span> ✅ Tiến độ tốt · Kịp ETD</span><span class="hub-bstat-chip">Dư ${deltaHrs.toFixed(1)}h</span></div>
-                <div class="hub-bstat-main"><span>🏁 ~${esc(finShort)}</span><small>còn ${hrsCompact}</small></div>
-                ${mkFootMq(`ETD ${etdShort} · Còn ${rem.toLocaleString('en-US')} job @ ${rate.toFixed(1)} mv/h`)}
-              </div>`;
-            }
-            if (deltaHrs >= 0) {
-              const marginP = Math.max(0, Math.round(deltaHrs * 60));
-              return `<div class="hub-bstat-card st-warn" onclick="${onClickSt}" title="Tàu ${esc(b.vessel)} sát giờ ETD ${esc(etdShort)}">
-                <div class="hub-bstat-head"><span class="hub-bstat-title"><span class="hub-bstat-code">${b.code}</span> ⚠️ Sát giờ ETD</span><span class="hub-bstat-chip">Dư ${marginP}p</span></div>
-                <div class="hub-bstat-main"><span>🏁 ~${esc(finShort)}</span><small>ETD ${esc(etdShort)}</small></div>
-                ${mkFootMq(`Còn ${rem.toLocaleString('en-US')} job (${hrsTxt}) @ ${rate.toFixed(1)} mv/h · Giữ nhịp / tăng tốc nhẹ`)}
-              </div>`;
-            }
-
-            const overHrs = Math.abs(deltaHrs);
-            const overLbl = overHrs < 1 ? `${Math.round(overHrs * 60)}p` : `${overHrs.toFixed(1)}h`;
-            const hrsToEtd = (etdMs - nowMsSt) / 3600000;
-            const reqRate = hrsToEtd > 0.25 ? Math.ceil(rem / hrsToEtd) : 0;
-            const redActTxt = hrsToEtd <= 0
-              ? `🚨 Đã quá ETD ${etdShort} · Cần tăng tốc tối đa hoặc điều chỉnh kế hoạch cập rời (${rem} job @ ${rate.toFixed(1)} mv/h)`
-              : `🚨 Cần tăng tốc (~${reqRate} mv/h) hoặc điều chỉnh kế hoạch cập rời · ETD ${etdShort} · Còn ${rem} job @ ${rate.toFixed(1)} mv/h`;
-            return `<div class="hub-bstat-card st-red" onclick="${onClickSt}" title="Cảnh báo tàu ${esc(b.vessel)} dự kiến xong sau ETD ${esc(etdShort)}">
-              <div class="hub-bstat-head"><span class="hub-bstat-title"><span class="hub-bstat-code">${b.code}</span> 🚨 Vượt ETD</span><span class="hub-bstat-chip">+${overLbl}</span></div>
-              <div class="hub-bstat-main"><span>🏁 ~${esc(finShort)}</span><small>còn ${hrsCompact}</small></div>
-              ${mkFootMq(redActTxt)}
-            </div>`;
-          }
-
-          return `<div class="hub-bstat-card st-info" onclick="${onClickSt}">
-            <div class="hub-bstat-head"><span class="hub-bstat-title"><span class="hub-bstat-code">${b.code}</span> ⚓ Đang khai thác</span><span class="hub-bstat-chip">${b.pct != null ? b.pct + '%' : '—'}</span></div>
-            <div class="hub-bstat-main"><span>${etdShort ? `ETD ${esc(etdShort)}` : 'Đang tính dự báo'}</span></div>
-            ${mkFootMq(rem > 0 ? `Còn ${rem.toLocaleString('en-US')} job · Chờ cập nhật năng suất` : 'Đang đồng bộ sản lượng từ Bot OM')}
-          </div>`;
-        }).join('');
-      }
+        return `<div class="hub-berth-slot ${stCls}${isSpot ? ' is-spot-active' : ''}" onclick="${onClickCard}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+            <div style="display:inline-flex;align-items:center;gap:4px;">
+              <span class="badge ${b.status === 'UPCOMING' ? 'warn' : 'ok'}">${b.code}</span>
+              ${b.status !== 'UPCOMING' && b.pct != null ? `<span style="font-size:10.5px;font-weight:900;color:var(--cyan);font-family:var(--mono);">${b.pct}%</span>` : ''}
+            </div>
+            <span class="hub-berth-st-chip ${stCls}">${stChipTxt}</span>
+          </div>
+          <b title="${vSafe}">${vSafe}${b.commercial_voyage ? ` <span style="font-size:9.5px;font-weight:700;color:var(--purple);">(${esc(b.commercial_voyage)})</span>` : ''}</b>
+          <span class="meta">${cargoMetaTxt}</span>
+          ${Array.isArray(b.coBerthVessels) && b.coBerthVessels.length ? `<span class="meta" style="font-size:9.6px;color:var(--amber);font-weight:750;" title="Cùng cầu ${b.code}">+ ${esc(b.coBerthVessels[0].vessel)}${b.coBerthVessels[0].status === 'UPCOMING' ? ' (Sắp cập)' : ''}</span>` : ''}
+          <div class="hub-berth-diag ${stCls}">
+            <div class="hub-bdiag-top"><span>${esc(diagTopL)}</span><span>${esc(diagTopR)}</span></div>
+            ${mkDiagMq(diagMsg)}
+          </div>
+          <div class="hub-berth-acts" onclick="event.stopPropagation()">
+            ${b.session_id ? `<button type="button" class="primary hub-detail-btn" onclick="HubKpiDashboard.openAnalytics('${sidJs}')">📊 Chi tiết</button>` : ''}
+            <button type="button" onclick="HubKpiDashboard.open3DModal('${sidJs}','${vJs}')">🧊 3D</button>
+            ${b.session_id ? `<button type="button" class="adv-only" onclick="HubKpiDashboard.selectBerthSpotlight('${sidJs}', true)" title="Mở biểu đồ Tàu/Cẩu/Xe (Nâng cao)">📈 Biểu đồ</button>` : ''}
+          </div>
+        </div>`;
+      }).join('');
 
       this.renderBerthChartSpotlight(false);
       this.renderMovementStrip();
@@ -21941,6 +21910,32 @@ html[data-ui=basic] #basicAdvNote{display:flex}
   const LS = { get: k => { try { return localStorage.getItem(k); } catch (_) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} }, del: k => { try { localStorage.removeItem(k); } catch (_) {} } };
   const mobile = () => window.innerWidth <= 960;
   const call = (fn) => { try { fn(); } catch (e) { console.warn('[HubUX]', e); } };
+
+  // Auto-collapse 2 cụm KPI (Cảng HP & Tân Vũ) trên chế độ điện thoại để màn hình thoáng tức thời
+  window.__toggleMobKpiTier = (tierId) => {
+    if (window.innerWidth > 768) return;
+    const el = $(tierId);
+    if (!el) return;
+    el.classList.toggle('mob-collapsed');
+    el.dataset.mobUserToggled = '1';
+    if (!el.classList.contains('mob-collapsed') && window.HubKpiDashboard?.scheduleMarqueeSync) {
+      setTimeout(() => HubKpiDashboard.scheduleMarqueeSync(), 120);
+    }
+  };
+  const applyMobTierAutoCollapse = () => {
+    const isPhone = window.innerWidth <= 768;
+    ['hubKpiTierChp', 'hubKpiTierTanVu'].forEach(id => {
+      const el = $(id);
+      if (!el) return;
+      if (isPhone) {
+        if (el.dataset.mobUserToggled !== '1') el.classList.add('mob-collapsed');
+      } else {
+        el.classList.remove('mob-collapsed');
+      }
+    });
+  };
+  applyMobTierAutoCollapse();
+  window.addEventListener('resize', applyMobTierAutoCollapse);
 
   // ---------- 1) Gắn nhãn Nâng cao cho các khối phức tạp (chỉ ẩn bằng CSS ở chế độ Cơ bản) ----------
   const adv = el => { if (el) el.classList.add('adv-only'); };
