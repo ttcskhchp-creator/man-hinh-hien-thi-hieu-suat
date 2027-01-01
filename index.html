@@ -875,7 +875,7 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
   background: color-mix(in srgb, var(--bg-soft) 55%, var(--bg));
   border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
 }
-.hub-bm-row { display: grid; grid-template-columns: 28px 1fr 44px; align-items: center; gap: 4px; font-size: 9.2px; font-family: var(--mono); }
+.hub-bm-row { display: grid; grid-template-columns: 24px minmax(36px, 1fr) 54px; align-items: center; gap: 4px; font-size: 9.2px; font-family: var(--mono); }
 .hub-bm-lbl { color: var(--muted); font-weight: 800; }
 .hub-bm-track { position: relative; height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--line) 55%, var(--bg)); overflow: visible; }
 .hub-bm-fill { height: 100%; border-radius: 99px; transition: width .35s ease; }
@@ -975,8 +975,78 @@ button{transition:background-color .15s ease,border-color .15s ease,box-shadow .
 .hub-berth-slot.empty { border-left-color: var(--line); opacity: .74; }
 .hub-berth-slot b { font-size: 11.8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hub-berth-slot span.meta { font-size: 10.2px; color: var(--muted); font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hub-berth-acts { display: flex; gap: 4px; margin-top: 2px; align-items: center; }
+.hub-berth-acts { display: flex; gap: 4px; margin-top: auto; padding-top: 4px; align-items: center; }
 .hub-berth-acts button { min-height: 22px; padding: 1px 6px; font-size: 10px; border-radius: 6px; }
+
+.hub-berth-status-grid {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; margin-top: 6px;
+  align-items: stretch;
+}
+@media (max-width: 1060px) { .hub-berth-status-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 580px)  { .hub-berth-status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.hub-bstat-card {
+  border: 1px solid var(--line); border-left: 3.5px solid var(--line); border-radius: 9px;
+  padding: 7px 8px; background: var(--bg);
+  display: flex; flex-direction: column; justify-content: space-between; gap: 4px;
+  min-width: 0; min-height: 76px; cursor: pointer;
+  box-shadow: 0 1px 4px rgba(15,23,42,0.04);
+  transition: border-color .15s ease, transform .14s ease, box-shadow .15s ease;
+}
+.hub-bstat-card:hover { transform: translateY(-1px); border-color: var(--cyan); box-shadow: 0 5px 14px rgba(2,132,199,0.12); }
+.hub-bstat-card.st-ok    { border-left-color: #10b981; border-color: rgba(16,185,129,0.34); background: linear-gradient(155deg, rgba(16,185,129,0.10), var(--bg) 68%); }
+.hub-bstat-card.st-info  { border-left-color: #0284c7; border-color: rgba(2,132,199,0.30);  background: linear-gradient(155deg, rgba(2,132,199,0.09), var(--bg) 68%); }
+.hub-bstat-card.st-warn  { border-left-color: #f59e0b; border-color: rgba(245,158,11,0.42); background: linear-gradient(155deg, rgba(245,158,11,0.12), var(--bg) 68%); }
+.hub-bstat-card.st-red   { border-left-color: #ef4444; border-color: rgba(239,68,68,0.46);  background: linear-gradient(155deg, rgba(239,68,68,0.13), var(--bg) 68%); }
+.hub-bstat-card.st-empty { border-left-color: var(--line); border-style: dashed; opacity: .72; justify-content: center; align-items: flex-start; }
+.hub-bstat-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-width: 0; }
+.hub-bstat-title { display: inline-flex; align-items: center; gap: 4px; font-size: 10.2px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.hub-bstat-code {
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 9px; font-weight: 900; font-family: var(--mono);
+  padding: 0 4px; height: 15px; border-radius: 4px;
+  background: rgba(15,23,42,0.08); color: var(--ink); flex: none;
+}
+[data-theme="dark"] .hub-bstat-code { background: rgba(255,255,255,0.12); color: #e2e8f0; }
+.hub-bstat-chip {
+  font-size: 9.5px; font-weight: 900; font-family: var(--mono);
+  padding: 1px 5px; border-radius: 99px; white-space: nowrap; flex: none;
+  background: rgba(15,23,42,0.06);
+}
+.hub-bstat-card.st-ok   .hub-bstat-title { color: #047857; }
+.hub-bstat-card.st-ok   .hub-bstat-chip  { background: rgba(16,185,129,0.16); color: #047857; }
+.hub-bstat-card.st-info .hub-bstat-title { color: #0369a1; }
+.hub-bstat-card.st-info .hub-bstat-chip  { background: rgba(2,132,199,0.14); color: #0369a1; }
+.hub-bstat-card.st-warn .hub-bstat-title { color: #b45309; }
+.hub-bstat-card.st-warn .hub-bstat-chip  { background: rgba(245,158,11,0.18); color: #b45309; }
+.hub-bstat-card.st-red  .hub-bstat-title { color: #dc2626; }
+.hub-bstat-card.st-red  .hub-bstat-chip  { background: rgba(239,68,68,0.18); color: #dc2626; }
+[data-theme="dark"] .hub-bstat-card.st-ok   .hub-bstat-title,
+[data-theme="dark"] .hub-bstat-card.st-ok   .hub-bstat-chip { color: #34d399; }
+[data-theme="dark"] .hub-bstat-card.st-info .hub-bstat-title,
+[data-theme="dark"] .hub-bstat-card.st-info .hub-bstat-chip { color: #38bdf8; }
+[data-theme="dark"] .hub-bstat-card.st-warn .hub-bstat-title,
+[data-theme="dark"] .hub-bstat-card.st-warn .hub-bstat-chip { color: #fbbf24; }
+[data-theme="dark"] .hub-bstat-card.st-red  .hub-bstat-title,
+[data-theme="dark"] .hub-bstat-card.st-red  .hub-bstat-chip { color: #f87171; }
+.hub-bstat-main {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 4px;
+  font-size: 11px; font-weight: 850; color: var(--ink); font-family: var(--mono);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.hub-bstat-main small { font-family: inherit; font-size: 9.8px; font-weight: 700; color: var(--muted); }
+.hub-bstat-foot {
+  display: flex; align-items: center; gap: 4px;
+  padding: 2.5px 6px; border-radius: 6px;
+  font-size: 9.7px; font-weight: 750; line-height: 1.25;
+  background: rgba(15,23,42,0.045); color: var(--muted);
+  min-width: 0; overflow: hidden;
+}
+[data-theme="dark"] .hub-bstat-foot { background: rgba(255,255,255,0.06); }
+.hub-bstat-card.st-warn .hub-bstat-foot { background: rgba(245,158,11,0.14); color: #92400e; }
+.hub-bstat-card.st-red  .hub-bstat-foot { background: rgba(239,68,68,0.14); color: #b91c1c; font-weight: 850; }
+[data-theme="dark"] .hub-bstat-card.st-warn .hub-bstat-foot { color: #fde68a; }
+[data-theme="dark"] .hub-bstat-card.st-red  .hub-bstat-foot { color: #fca5a5; }
+.hub-bstat-card:hover .kpi-r-track { animation-play-state: paused; }
 
 .hub-move-chips { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
 .hub-move-chips button.active { background: var(--cyan); border-color: var(--cyan); color: #fff; }
@@ -2131,6 +2201,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
           </div>
           <div class="card-body">
             <div class="hub-berth-grid" id="hubTanVuBerthGrid"></div>
+            <div class="hub-berth-status-grid" id="hubTanVuBerthStatusGrid"></div>
             <div id="hubBerthChartSpotlight" style="display:none;"></div>
             <div style="padding-top:7px;border-top:1px dashed var(--line);">
               <div class="hub-move-chips">
@@ -9439,6 +9510,28 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       .chp-btn.warn{background:#d97706;border-color:#d97706;color:#fff;}
       .chp-btn.err{background:#dc2626;border-color:#dc2626;color:#fff;}
       .chp-btn:disabled{opacity:0.55;cursor:not-allowed;}
+      .chp-arc-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 10px;background:var(--bg-elev,#fff);border:1px solid var(--line,#cbd5e1);border-radius:10px;margin-bottom:6px;box-shadow:0 1px 3px rgba(15,23,42,0.03);}
+      .chp-arc-statstrip{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0;font-size:11px;color:var(--ink,#0f172a);}
+      .chp-arc-stat{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;font-variant-numeric:tabular-nums;}
+      .chp-arc-stat b{font-weight:850;}
+      .chp-arc-stat small{color:var(--muted,#64748b);font-size:10px;font-weight:650;}
+      .chp-arc-div{width:1px;height:13px;background:var(--line,#cbd5e1);flex:none;}
+      .chp-arc-period{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:900;background:rgba(2,132,199,0.12);color:#0369a1;border:1px solid rgba(2,132,199,0.28);white-space:nowrap;}
+      [data-theme="dark"] .chp-arc-period{background:rgba(56,189,248,0.16);color:#7dd3fc;border-color:rgba(56,189,248,0.34);}
+      .chp-arc-acts{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-left:auto;}
+      .chp-arc-seg{display:inline-flex;align-items:center;background:var(--bg-soft,#f1f5f9);border:1px solid var(--line,#cbd5e1);border-radius:8px;padding:2px;gap:2px;flex:none;}
+      .chp-arc-seg .chp-btn{border:0;background:transparent;min-height:22px;height:22px;padding:0 8px;font-size:10.6px;font-weight:750;border-radius:6px;box-shadow:none;line-height:22px;}
+      .chp-arc-seg .chp-btn:hover:not(.pri){background:rgba(15,23,42,0.06);}
+      [data-theme="dark"] .chp-arc-seg .chp-btn:hover:not(.pri){background:rgba(255,255,255,0.08);}
+      .chp-arc-seg .chp-btn.pri{background:#0284c7;color:#fff;box-shadow:0 1px 2px rgba(2,132,199,0.28);}
+      .chp-arc-acts > .chp-btn{min-height:26px;height:26px;padding:0 9px;font-size:10.8px;display:inline-flex;align-items:center;gap:4px;border-radius:7px;}
+      .chp-arc-filters{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:5px 7px;background:var(--bg-soft,#f1f5f9);border:1px solid var(--line,#cbd5e1);border-radius:9px;margin-bottom:7px;}
+      .chp-arc-filters .chp-arc-seg{background:var(--bg,#fff);}
+      .chp-arc-filters select.chp-btn,.chp-arc-filters input.chp-btn{min-height:26px;height:26px;padding:0 7px;font-size:10.8px;border-radius:7px;background:var(--bg,#fff);}
+      .chp-arc-filters input[type="date"].chp-btn{width:106px;padding:0 5px;font-family:var(--mono,monospace);font-size:10.2px;}
+      .chp-arc-filters input[type="search"].chp-btn{flex:1 1 120px;min-width:110px;max-width:220px;margin-left:auto;}
+      .chp-tbl tbody tr:hover{background:color-mix(in srgb,var(--cyan,#0284c7) 6%,transparent);}
+      .chp-tbl td .chp-btn{min-height:24px;height:24px;padding:0 7px;font-size:10.5px;border-radius:6px;}
     `;
     document.head.appendChild(st);
   }
@@ -10043,38 +10136,45 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
       }
 
       el.innerHTML = `<div class="chp-hub">
-        <div class="chp-hub-bar" style="padding:7px 9px;background:var(--bg);border:1px solid var(--line);border-radius:10px;gap:8px;">
-          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-            <span class="badge" style="background:rgba(37,99,235,0.12);color:#1d4ed8;border-color:rgba(37,99,235,0.32);font-weight:900;">📅 ${escHtml(periodBadgeTxt)}</span>
-            <span class="badge ok">${data.summary.calls} chuyến</span>
-            <span class="badge">${data.summary.totalMoves.toLocaleString('en-US')} moves (N: ${(data.summary.totalImp || 0).toLocaleString('en-US')} · X: ${(data.summary.totalExp || 0).toLocaleString('en-US')})</span>
-            <span class="badge" style="background:rgba(2,132,199,0.12);color:#0369a1;border-color:rgba(2,132,199,0.34);">📦 ~${(data.summary.totalTeu || 0).toLocaleString('en-US')} TEU</span>
-            <span class="badge purple">Gross TB ${data.summary.weightedGrossMph} · Net TB ${data.summary.weightedNetMph} mv/h</span>
-            <span class="badge ok" style="background:rgba(20,184,166,0.14);color:#0f766e;border-color:rgba(20,184,166,0.38);" title="Thời gian chờ sẵn sàng làm hàng trung bình (ATB Berth Planning -> Cont 1)">⏳ Sẵn sàng TB: ${data.summary.avgReadinessMin != null ? `${data.summary.avgReadinessMin}p (${data.summary.readinessCount}/${data.summary.calls} tàu)` : 'Chưa có ATB'}</span>
+        <div class="chp-arc-top">
+          <div class="chp-arc-statstrip">
+            <span class="chp-arc-period">📅 ${escHtml(periodBadgeTxt)}</span>
+            <span class="chp-arc-stat"><b style="color:var(--green,#059669);">${data.summary.calls}</b> <small>chuyến</small></span>
+            <i class="chp-arc-div"></i>
+            <span class="chp-arc-stat"><b>${data.summary.totalMoves.toLocaleString('en-US')}</b> <small>mv (${(data.summary.totalImp || 0).toLocaleString('en-US')}N/${(data.summary.totalExp || 0).toLocaleString('en-US')}X)</small></span>
+            <i class="chp-arc-div"></i>
+            <span class="chp-arc-stat"><b style="color:#0284c7;">~${(data.summary.totalTeu || 0).toLocaleString('en-US')}</b> <small>TEU</small></span>
+            <i class="chp-arc-div"></i>
+            <span class="chp-arc-stat"><small>NS</small> <b style="color:var(--purple,#7c3aed);">${data.summary.weightedGrossMph}/${data.summary.weightedNetMph}</b> <small>mv/h</small></span>
+            <i class="chp-arc-div"></i>
+            <span class="chp-arc-stat" title="Thời gian chờ sẵn sàng làm hàng trung bình (ATB Berth Planning -> Cont 1)"><small>⏳ SS</small> <b style="color:#0f766e;">${data.summary.avgReadinessMin != null ? `${data.summary.avgReadinessMin}p` : '—'}</b>${data.summary.avgReadinessMin != null ? ` <small>(${data.summary.readinessCount}/${data.summary.calls})</small>` : ''}</span>
           </div>
-          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-left:auto;">
-            <button type="button" class="chp-btn ${fState.viewMode === 'CALLS' ? 'pri' : ''}" data-vm="CALLS">📅 Theo chuyến</button>
-            <button type="button" class="chp-btn ${fState.viewMode === 'MONTH' ? 'pri' : ''}" data-vm="MONTH">🗂️ Gom Tháng</button>
-            <button type="button" class="chp-btn ${fState.viewMode === 'VESSEL' ? 'pri' : ''}" data-vm="VESSEL">🚢 Gom Tàu</button>
-            ${canEditArc ? `<button type="button" class="chp-btn" style="background:#0f766e;border-color:#0f766e;color:#fff;" data-arc-bp-sync="1" title="Đối chiếu 1 chạm với bảng tháng Berth Planning: điền bù ATB + Chờ sẵn sàng và chuẩn hóa đồng nhất số chuyến nội bộ">⏳ Bù ATB &amp; Chuẩn chuyến</button>` : ''}
-            ${canDelArc ? `<button type="button" class="chp-btn ${dupCount > 0 ? 'warn' : ''}" data-arc-dedupe="1" title="Quét & gỡ bản ghi trùng chuyến hoặc lệch ngày (yêu cầu quyền Xóa dữ liệu & PIN)">🧹 Dọn trùng${dupCount > 0 ? ` (${dupCount})` : ''}</button>` : ''}
-            ${isViewer ? '' : '<button type="button" class="chp-btn ok hub-excel-btn" data-arc-xls="1">📥 Excel Kỳ lọc (4 sheet)</button>'}
+          <div class="chp-arc-acts">
+            <div class="chp-arc-seg" title="Chế độ xem bảng">
+              <button type="button" class="chp-btn ${fState.viewMode === 'CALLS' ? 'pri' : ''}" data-vm="CALLS">Chuyến</button>
+              <button type="button" class="chp-btn ${fState.viewMode === 'MONTH' ? 'pri' : ''}" data-vm="MONTH">Tháng</button>
+              <button type="button" class="chp-btn ${fState.viewMode === 'VESSEL' ? 'pri' : ''}" data-vm="VESSEL">Tàu</button>
+            </div>
+            ${canEditArc ? `<button type="button" class="chp-btn" style="background:#0f766e;border-color:#0f766e;color:#fff;" data-arc-bp-sync="1" title="Đối chiếu 1 chạm với bảng tháng Berth Planning: điền bù ATB + Chờ sẵn sàng và chuẩn hóa số chuyến nội bộ">⏳ Bù ATB</button>` : ''}
+            ${canDelArc ? `<button type="button" class="chp-btn ${dupCount > 0 ? 'warn' : ''}" data-arc-dedupe="1" title="Quét & gỡ bản ghi trùng chuyến hoặc lệch ngày (yêu cầu PIN)">🧹 Dọn trùng${dupCount > 0 ? ` (${dupCount})` : ''}</button>` : ''}
+            ${isViewer ? '' : '<button type="button" class="chp-btn ok hub-excel-btn" data-arc-xls="1" title="Xuất báo cáo Excel 4 sheet theo đúng kỳ đang lọc">📥 Excel</button>'}
           </div>
         </div>
-        <div class="chp-hub-bar" style="justify-content:flex-start;gap:6px;">
-          <div style="display:inline-flex;gap:4px;flex-wrap:wrap;padding-right:6px;border-right:1px solid var(--line);">
-            <button type="button" class="chp-btn ${isCurMonth ? 'pri' : ''}" data-arc-preset="CUR_MONTH">📅 Tháng này (${curMonth.slice(5, 7)}/${curYear})</button>
-            <button type="button" class="chp-btn ${isPrevMonth ? 'pri' : ''}" data-arc-preset="PREV_MONTH">⏪ Tháng trước (${prevMonth.slice(5, 7)}/${prevYear})</button>
-            <button type="button" class="chp-btn ${isCurYear ? 'pri' : ''}" data-arc-preset="CUR_YEAR">🗓️ Cả năm ${curYear}</button>
-            <button type="button" class="chp-btn ${isAllTime ? 'pri' : ''}" data-arc-preset="ALL">🌐 Tất cả</button>
+        <div class="chp-arc-filters">
+          <div class="chp-arc-seg" title="Chọn nhanh kỳ lọc">
+            <button type="button" class="chp-btn ${isCurMonth ? 'pri' : ''}" data-arc-preset="CUR_MONTH">T${curMonth.slice(5, 7)}/${curYear.slice(2)}</button>
+            <button type="button" class="chp-btn ${isPrevMonth ? 'pri' : ''}" data-arc-preset="PREV_MONTH">T${prevMonth.slice(5, 7)}/${prevYear.slice(2)}</button>
+            <button type="button" class="chp-btn ${isCurYear ? 'pri' : ''}" data-arc-preset="CUR_YEAR">${curYear}</button>
+            <button type="button" class="chp-btn ${isAllTime ? 'pri' : ''}" data-arc-preset="ALL">Tất cả</button>
           </div>
-          <select class="chp-btn" data-f="year"><option value="ALL">Tất cả năm</option>${allYears.map(y => `<option value="${y}" ${fState.year === y ? 'selected' : ''}>Năm ${y}</option>`).join('')}</select>
-          <select class="chp-btn" data-f="month"><option value="ALL">${fState.year !== 'ALL' ? `Cả năm ${fState.year}` : 'Tất cả tháng'}</option>${monthOpts.map(m => `<option value="${m}" ${fState.month === m ? 'selected' : ''}>Tháng ${m.slice(5, 7)}/${m.slice(0, 4)}</option>`).join('')}</select>
-          <select class="chp-btn" data-f="vessel"><option value="ALL">Tất cả tàu</option>${data.allVessels.map(v => `<option value="${escHtml(v)}" ${fState.vessel === v ? 'selected' : ''}>${escHtml(v)}</option>`).join('')}</select>
-          <select class="chp-btn" data-f="status"><option value="ALL" ${fState.status === 'ALL' ? 'selected' : ''}>Mọi trạng thái</option><option value="FINAL" ${fState.status === 'FINAL' ? 'selected' : ''}>Đã chốt</option><option value="ACTIVE" ${fState.status === 'ACTIVE' ? 'selected' : ''}>Đang làm</option></select>
+          <i class="chp-arc-div"></i>
+          <select class="chp-btn" data-f="year" title="Lọc theo Năm"><option value="ALL">Mọi năm</option>${allYears.map(y => `<option value="${y}" ${fState.year === y ? 'selected' : ''}>${y}</option>`).join('')}</select>
+          <select class="chp-btn" data-f="month" title="Lọc theo Tháng"><option value="ALL">${fState.year !== 'ALL' ? `Cả năm ${fState.year}` : 'Mọi tháng'}</option>${monthOpts.map(m => `<option value="${m}" ${fState.month === m ? 'selected' : ''}>T${m.slice(5, 7)}/${m.slice(0, 4)}</option>`).join('')}</select>
+          <select class="chp-btn" data-f="vessel" title="Lọc theo Tên tàu" style="max-width:130px;"><option value="ALL">Mọi tàu</option>${data.allVessels.map(v => `<option value="${escHtml(v)}" ${fState.vessel === v ? 'selected' : ''}>${escHtml(v)}</option>`).join('')}</select>
+          <select class="chp-btn" data-f="status" title="Trạng thái chốt"><option value="ALL" ${fState.status === 'ALL' ? 'selected' : ''}>Mọi TT</option><option value="FINAL" ${fState.status === 'FINAL' ? 'selected' : ''}>Đã chốt</option><option value="ACTIVE" ${fState.status === 'ACTIVE' ? 'selected' : ''}>Đang làm</option></select>
           <input class="chp-btn" type="date" data-f="fromDate" value="${escHtml(fState.fromDate)}" title="Từ ngày">
           <input class="chp-btn" type="date" data-f="toDate" value="${escHtml(fState.toDate)}" title="Đến ngày">
-          <input class="chp-btn" type="search" data-f="search" value="${escHtml(fState.search)}" placeholder="🔎 Tàu, chuyến, ngày..." style="margin-left:auto;min-width:155px;">
+          <input class="chp-btn" type="search" data-f="search" value="${escHtml(fState.search)}" placeholder="🔎 Tàu, chuyến...">
         </div>
         <div class="chp-tbl-wrap">${tblHtml}</div>
       </div>`;
@@ -15804,7 +15904,7 @@ Hành động này không thể hoàn tác.`)) return;
       const nowMs = Date.now();
       const slots = ['B1', 'B2', 'B3', 'B4', 'B5'].map(code => ({
         code, vessel: '', session_id: '', meta: 'Trống cầu', pct: null, status: 'EMPTY',
-        etbMs: 0, isBarge: false, coBerthVessels: []
+        etb: '', etbMs: 0, etd: '', etdMs: 0, isBarge: false, coBerthVessels: []
       }));
       const map = new Map(slots.map(s => [s.code, s]));
       const normName = (s) => String(s || '').toUpperCase().replace(/\(\s*SB\s*\)/g, '').replace(/^(?:M\/V|MV|M\.V\.|MT|MS)\s+/i, '').replace(/[^A-Z0-9]/g, '');
@@ -15862,7 +15962,10 @@ Hành động này không thể hoàn tác.`)) return;
         slot.vessel = cur.vessel || cur.vessel_name;
         slot.status = cur._effSt;
         slot.pct = cur.display_pct ?? cur.ops_progress?.pct ?? null;
-        slot.etbMs = this.parseTimeMs(cur.etb || cur.ata) || 0;
+        slot.etb = cur.etb || cur.ata || '';
+        slot.etbMs = this.parseTimeMs(slot.etb) || 0;
+        slot.etd = cur.etd || cur.atd || '';
+        slot.etdMs = this.parseTimeMs(slot.etd) || 0;
         slot.isBarge = isBargeItem(cur);
         slot.meta = cur._effSt === 'UPCOMING'
           ? (cur.etb ? `ETB ${this.fmtDateTimeShort(cur.etb)}` : 'Sắp cập')
@@ -15931,7 +16034,9 @@ Hành động này không thể hoàn tác.`)) return;
         slot.vessel = slot.vessel || v.vessel_name;
         slot.session_id = v.session_id;
         slot.vesselObj = v;
-        if (vEtbMs > 0 && !slot.etbMs) slot.etbMs = vEtbMs;
+        if (vEtbMs > 0 && !slot.etbMs) { slot.etbMs = vEtbMs; slot.etb = v.atbAt || v.etbAt || ''; }
+        const vEtdMsSlot = this.parseTimeMs(v.etdAt || v.etd) || 0;
+        if (vEtdMsSlot > 0 && !slot.etdMs) { slot.etdMs = vEtdMsSlot; slot.etd = v.etdAt || v.etd || ''; }
         if (v.voyage) slot.voyage = v.voyage;
         if (v.commercial_voyage) slot.commercial_voyage = v.commercial_voyage;
         if (slot.status === 'UPCOMING' && v.done <= 0) {
@@ -16811,6 +16916,121 @@ Hành động này không thể hoàn tác.`)) return;
           </div>` : ''}
         </div>`;
       }).join('');
+
+      // 5 thẻ trạng thái tiến độ & dự báo xong hàng / đối chiếu ETD ngay dưới 5 cầu B1–B5
+      const stGrid = $('hubTanVuBerthStatusGrid');
+      if (stGrid) {
+        const nowMsSt = Date.now();
+        const normCoreSt = (t) => String(t || '').toUpperCase().replace(/\(\s*SB\s*\)/g, '').replace(/^(?:M\/V|MV|M\.V\.|MT|MS)\s+/i, '').replace(/[^A-Z0-9]/g, '');
+        const fmtDurShort = (h) => {
+          if (!Number.isFinite(h) || h <= 0) return '0p';
+          const mins = Math.max(1, Math.round(h * 60));
+          const hh = Math.floor(mins / 60), mm = mins % 60;
+          if (hh === 0) return `${mm}p`;
+          return `${h.toFixed(1)}h (${hh}h${String(mm).padStart(2, '0')}p)`;
+        };
+        const tvMovesPool = (s.portMovements || []).filter(pm => /TÂN VŨ|TAN VU/i.test(String(pm.terminal || '')));
+
+        const mkFootMq = (txt) => `<div class="hub-bstat-foot"><div class="kpi-r-vp"><div class="kpi-r-track"><span class="kpi-r-item">${esc(txt)}</span></div></div></div>`;
+
+        stGrid.innerHTML = s.berthSlots.map(b => {
+          const sidJs = escJsAttr(b.session_id || b.vessel || '');
+          const onClickSt = b.session_id
+            ? `HubKpiDashboard.onClickBerthSlot('${sidJs}')`
+            : (b.vessel ? `HubKpiDashboard.openDetailModal('PORT_OVERVIEW')` : `HubUI.openAppSection('app-berth','planning')`);
+
+          if (!b.vessel) {
+            return `<div class="hub-bstat-card st-empty" onclick="${onClickSt}">
+              <div class="hub-bstat-head" style="width:100%;"><span class="hub-bstat-title"><span class="hub-bstat-code">${b.code}</span> Trống cầu</span><span class="hub-bstat-chip">Sẵn sàng</span></div>
+              <div style="font-size:10px;color:var(--muted);">Chưa có tàu làm hàng · Bấm xem kế hoạch</div>
+            </div>`;
+          }
+
+          const vObj = b.vesselObj || null;
+          let etdMs = Number(b.etdMs) || this.parseTimeMs(b.etd || vObj?.etdAt || vObj?.etd || '') || 0;
+          if (!etdMs) {
+            const bCore = normCoreSt(b.vessel);
+            const mvHit = tvMovesPool.find(pm => pm && normCoreSt(pm.vessel) === bCore && pm.etd && this.parseTimeMs(pm.etd) > nowMsSt - 6 * 3600000);
+            if (mvHit) etdMs = this.parseTimeMs(mvHit.etd) || 0;
+          }
+          const etdShort = etdMs > 0 ? this.fmtDateTimeShort(new Date(etdMs).toISOString()) : '';
+
+          if (b.status === 'UPCOMING') {
+            const etbShort = b.etbMs > 0 ? this.fmtDateTimeShort(new Date(b.etbMs).toISOString()) : (b.etb ? this.fmtDateTimeShort(b.etb) : '—');
+            return `<div class="hub-bstat-card st-info" onclick="${onClickSt}" title="Tàu sắp cập ${esc(b.vessel)} tại cầu ${b.code}">
+              <div class="hub-bstat-head"><span class="hub-bstat-title"><span class="hub-bstat-code">${b.code}</span> 🕒 Sắp cập</span><span class="hub-bstat-chip">${esc(etbShort)}</span></div>
+              <div class="hub-bstat-main"><span>${esc(b.vessel)}</span></div>
+              ${mkFootMq(etdShort ? `ETD dự kiến ${etdShort} · Chờ cập cầu làm hàng` : 'Chờ cập cầu bắt đầu khai thác')}
+            </div>`;
+          }
+
+          const done = Number(vObj?.done || 0);
+          const tot = Number(vObj?.tot || 0);
+          const rem = vObj ? Math.max(0, Number(vObj.rem ?? (tot - done)) || 0) : 0;
+          const isDone = b.status === 'CARGO_DONE' || Boolean(vObj?.isDone100) || (tot > 0 && rem <= 0) || (b.pct != null && Number(b.pct) >= 100);
+
+          if (isDone) {
+            return `<div class="hub-bstat-card st-ok" onclick="${onClickSt}" title="Tàu ${esc(b.vessel)} đã hoàn tất 100% hàng">
+              <div class="hub-bstat-head"><span class="hub-bstat-title"><span class="hub-bstat-code">${b.code}</span> ✅ Xong 100%</span><span class="hub-bstat-chip">Kịp ETD</span></div>
+              <div class="hub-bstat-main"><span>🏁 Hoàn tất ${done || tot ? `${(done || tot).toLocaleString('en-US')} job` : '100%'}</span></div>
+              ${mkFootMq(etdShort ? `ETD rời cầu ${etdShort} · Sẵn sàng khởi hành` : 'Đã xong hàng · Sẵn sàng rời cầu')}
+            </div>`;
+          }
+
+          const rate = Number(vObj?.netMph) || Number(vObj?.grossMph) || Number(vObj?.m60) || 0;
+          if (rem > 0 && rate > 0) {
+            const hrsLeft = rem / rate;
+            const estFinMs = nowMsSt + hrsLeft * 3600000;
+            const finShort = this.fmtDateTimeShort(new Date(estFinMs).toISOString());
+            const hrsCompact = hrsLeft < 1 ? `${Math.max(1, Math.round(hrsLeft * 60))}p` : `${hrsLeft.toFixed(1)}h`;
+            const hrsTxt = fmtDurShort(hrsLeft);
+
+            if (!etdMs) {
+              return `<div class="hub-bstat-card st-info" onclick="${onClickSt}" title="Dự báo thời gian xong hàng tàu ${esc(b.vessel)} (chưa có ETD)">
+                <div class="hub-bstat-head"><span class="hub-bstat-title"><span class="hub-bstat-code">${b.code}</span> ⏱️ Dự báo xong</span><span class="hub-bstat-chip">~${hrsCompact}</span></div>
+                <div class="hub-bstat-main"><span>🏁 ~${esc(finShort)}</span><small>còn ${esc(hrsTxt)}</small></div>
+                ${mkFootMq(`Còn ${rem.toLocaleString('en-US')} job @ ${rate.toFixed(1)} mv/h · Chưa có ETD`)}
+              </div>`;
+            }
+
+            const deltaHrs = (etdMs - estFinMs) / 3600000;
+            if (deltaHrs >= 0.5) {
+              return `<div class="hub-bstat-card st-ok" onclick="${onClickSt}" title="Tàu ${esc(b.vessel)} tiến độ tốt, kịp ETD ${esc(etdShort)}">
+                <div class="hub-bstat-head"><span class="hub-bstat-title"><span class="hub-bstat-code">${b.code}</span> ✅ Tiến độ tốt · Kịp ETD</span><span class="hub-bstat-chip">Dư ${deltaHrs.toFixed(1)}h</span></div>
+                <div class="hub-bstat-main"><span>🏁 ~${esc(finShort)}</span><small>còn ${hrsCompact}</small></div>
+                ${mkFootMq(`ETD ${etdShort} · Còn ${rem.toLocaleString('en-US')} job @ ${rate.toFixed(1)} mv/h`)}
+              </div>`;
+            }
+            if (deltaHrs >= 0) {
+              const marginP = Math.max(0, Math.round(deltaHrs * 60));
+              return `<div class="hub-bstat-card st-warn" onclick="${onClickSt}" title="Tàu ${esc(b.vessel)} sát giờ ETD ${esc(etdShort)}">
+                <div class="hub-bstat-head"><span class="hub-bstat-title"><span class="hub-bstat-code">${b.code}</span> ⚠️ Sát giờ ETD</span><span class="hub-bstat-chip">Dư ${marginP}p</span></div>
+                <div class="hub-bstat-main"><span>🏁 ~${esc(finShort)}</span><small>ETD ${esc(etdShort)}</small></div>
+                ${mkFootMq(`Còn ${rem.toLocaleString('en-US')} job (${hrsTxt}) @ ${rate.toFixed(1)} mv/h · Giữ nhịp / tăng tốc nhẹ`)}
+              </div>`;
+            }
+
+            const overHrs = Math.abs(deltaHrs);
+            const overLbl = overHrs < 1 ? `${Math.round(overHrs * 60)}p` : `${overHrs.toFixed(1)}h`;
+            const hrsToEtd = (etdMs - nowMsSt) / 3600000;
+            const reqRate = hrsToEtd > 0.25 ? Math.ceil(rem / hrsToEtd) : 0;
+            const redActTxt = hrsToEtd <= 0
+              ? `🚨 Đã quá ETD ${etdShort} · Cần tăng tốc tối đa hoặc điều chỉnh kế hoạch cập rời (${rem} job @ ${rate.toFixed(1)} mv/h)`
+              : `🚨 Cần tăng tốc (~${reqRate} mv/h) hoặc điều chỉnh kế hoạch cập rời · ETD ${etdShort} · Còn ${rem} job @ ${rate.toFixed(1)} mv/h`;
+            return `<div class="hub-bstat-card st-red" onclick="${onClickSt}" title="Cảnh báo tàu ${esc(b.vessel)} dự kiến xong sau ETD ${esc(etdShort)}">
+              <div class="hub-bstat-head"><span class="hub-bstat-title"><span class="hub-bstat-code">${b.code}</span> 🚨 Vượt ETD</span><span class="hub-bstat-chip">+${overLbl}</span></div>
+              <div class="hub-bstat-main"><span>🏁 ~${esc(finShort)}</span><small>còn ${hrsCompact}</small></div>
+              ${mkFootMq(redActTxt)}
+            </div>`;
+          }
+
+          return `<div class="hub-bstat-card st-info" onclick="${onClickSt}">
+            <div class="hub-bstat-head"><span class="hub-bstat-title"><span class="hub-bstat-code">${b.code}</span> ⚓ Đang khai thác</span><span class="hub-bstat-chip">${b.pct != null ? b.pct + '%' : '—'}</span></div>
+            <div class="hub-bstat-main"><span>${etdShort ? `ETD ${esc(etdShort)}` : 'Đang tính dự báo'}</span></div>
+            ${mkFootMq(rem > 0 ? `Còn ${rem.toLocaleString('en-US')} job · Chờ cập nhật năng suất` : 'Đang đồng bộ sản lượng từ Bot OM')}
+          </div>`;
+        }).join('');
+      }
 
       this.renderBerthChartSpotlight(false);
       this.renderMovementStrip();
