@@ -9882,7 +9882,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
   }
 
 
-  async function syncArchiveBPReadinessAndVoyage() {
+  async function syncArchiveBPReadinessAndVoyage(scopeFilter = null) {
     if (!canManageArchive()) {
       window._chpHubToast?.('🔒 Tài khoản không có quyền Bù ATB & Chuẩn hóa số chuyến Kho.', 'err');
       return { ok: false, updated: 0 };
@@ -9944,6 +9944,13 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
     for (let i = 0; i < idxArr.length; i++) {
       const ar = idxArr[i];
       if (!ar || !ar.first_move_at) continue;
+      if (scopeFilter) {
+        if (scopeFilter.year && scopeFilter.year !== 'ALL' && String(ar.call_year) !== String(scopeFilter.year)) continue;
+        if (scopeFilter.month && scopeFilter.month !== 'ALL' && ar.call_month !== scopeFilter.month) continue;
+        if (scopeFilter.vessel && scopeFilter.vessel !== 'ALL' && ar.vessel_name !== String(scopeFilter.vessel).toUpperCase()) continue;
+        if (scopeFilter.fromDate && ar.call_date < scopeFilter.fromDate) continue;
+        if (scopeFilter.toDate && ar.call_date > scopeFilter.toDate) continue;
+      }
       const hasAtb = Boolean(ar.atb_at && ar.readiness_wait_min != null && Number.isFinite(Number(ar.readiness_wait_min)) && ar.readiness_source !== 'ETB_FALLBACK');
       const voyNeedsNorm = Boolean(ar.voyage && !/^\d{3,5}$/.test(String(ar.voyage).trim()));
       const commNeedsFill = !String(ar.commercial_voyage || '').trim();
@@ -10079,9 +10086,18 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
     const prevYear = curMonthNum === 1 ? String(Number(curYear) - 1) : curYear;
     const prevMonth = `${prevYear}-${String(curMonthNum === 1 ? 12 : (curMonthNum - 1)).padStart(2, '0')}`;
 
+    let _hubDefInit = false;
     const fState = { year: curYear, month: curMonth, vessel: 'ALL', status: 'ALL', viewMode: 'CALLS', fromDate: '', toDate: '', search: '' };
     async function draw() {
-      const data = await fetchArchiveHistory(fState);
+      let data = await fetchArchiveHistory(fState);
+      if (!_hubDefInit) {
+        _hubDefInit = true;
+        if (data.rows.length === 0 && Array.isArray(data.allMonths) && data.allMonths.length > 0 && data.allMonths[0] !== curMonth) {
+          fState.month = data.allMonths[0];
+          fState.year = data.allMonths[0].slice(0, 4);
+          data = await fetchArchiveHistory(fState);
+        }
+      }
       const allYears = Array.from(new Set([curYear, prevYear, ...(data.allYears || [])])).filter(Boolean).sort((a, b) => b.localeCompare(a));
       const allMonthsRaw = Array.from(new Set([curMonth, prevMonth, ...(data.allMonths || [])])).filter(Boolean).sort((a, b) => b.localeCompare(a));
       const monthOpts = (fState.year && fState.year !== 'ALL')
@@ -10216,7 +10232,7 @@ body.role-viewer .mk-num-link, body.role-viewer .mk-over1y-link {
         const origTxt = btn.textContent;
         btn.disabled = true; btn.textContent = '⏳ Đang đối chiếu BP...';
         try {
-          const r = await syncArchiveBPReadinessAndVoyage();
+          const r = await syncArchiveBPReadinessAndVoyage(fState);
           if (r && r.updated > 0) await draw();
         } catch (err) {
           window._chpHubToast?.('❌ Lỗi bù ATB: ' + (err.message || err), 'err');
